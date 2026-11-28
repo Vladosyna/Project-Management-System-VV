@@ -9,6 +9,8 @@ import { type DingtalkDrive, type DriveEntry, DriveError, type DriveUpload } fro
 
 const API = 'https://api.dingtalk.com/v1.0/storage/spaces';
 const PAGE = 50;
+/** v1.0 parentId of the space root. */
+const SPACE_ROOT = '0';
 
 const Dentry = z.object({
   id: z.string(),
@@ -35,10 +37,11 @@ export type PutFetch = (
 export interface DriveConfig {
   readonly appKey: string;
   readonly appSecret: string;
-  /** Enterprise storage space of `0交付中心项目文档` (from `dws wiki space list --type orgSpace`). */
+  /** Enterprise storage space of `0交付中心项目文档` (from `dws wiki space list --type orgSpace`). Config, not a secret. */
   readonly spaceId: string;
-  /** Folder id of `3-海外连锁项目资料归档` inside that space ('0' = space root). */
-  readonly rootFolderId: string;
+  /** Name of the archive folder at the space root (SOP-DEL-02 §3, sop-path.config `root[1]`). Resolved by name to
+   * its v1.0 numeric dentry id; the string dentryUuid that dws shows (`rootFolderId`) is v2.0 and is never mixed in. */
+  readonly archiveFolderName: string;
   /** unionId of the service account that performs the writes. */
   readonly operatorUnionId: string;
 }
@@ -75,26 +78,38 @@ export function createDingtalkDrive(
     return schema.parse(await res.json());
   }
 
-  return {
-    root: () => Promise.resolve(config.rootFolderId),
+  let archiveId: string | null = null;
 
-    async list(folderId) {
-      const out: DriveEntry[] = [];
-      let next: string | null | undefined;
-      do {
-        const q = new URLSearchParams({
-          parentId: folderId,
-          maxResults: String(PAGE),
-          orderBy: 'NAME',
-          order: 'ASC',
-        });
-        if (next) q.set('nextToken', next);
-        const page = await call('GET', `${space}/dentries?${q.toString()}&${who}`, ListBody);
-        out.push(...page.dentries.map(toEntry));
-        next = page.nextToken;
-      } while (next);
-      return out;
+  async function list(folderId: string): Promise<DriveEntry[]> {
+    const out: DriveEntry[] = [];
+    let next: string | null | undefined;
+    do {
+      const q = new URLSearchParams({
+        parentId: folderId,
+        maxResults: String(PAGE),
+        orderBy: 'NAME',
+        order: 'ASC',
+      });
+      if (next) q.set('nextToken', next);
+      const page = await call('GET', `${space}/dentries?${q.toString()}&${who}`, ListBody);
+      out.push(...page.dentries.map(toEntry));
+      next = page.nextToken; // every page, or later folders silently go missing
+    } while (next);
+    return out;
+  }
+
+  return {
+    async root() {
+      if (archiveId) return archiveId;
+      const hit = (await list(SPACE_ROOT)).find(
+        (e) => e.type === 'folder' && e.name === config.archiveFolderName,
+      );
+      if (!hit) throw new DriveError('archive folder not found at the space root');
+      archiveId = hit.id;
+      return hit.id;
     },
+
+    list,
 
     async createFolder(parentId, name) {
       const body = { name, option: { conflictStrategy: 'RETURN_DENTRY_IF_EXISTS' } };

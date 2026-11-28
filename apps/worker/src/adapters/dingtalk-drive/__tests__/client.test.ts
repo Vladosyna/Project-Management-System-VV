@@ -8,7 +8,7 @@ const config = {
   appKey: 'k',
   appSecret: 's',
   spaceId: 'space-1',
-  rootFolderId: 'folder-root',
+  archiveFolderName: '3-Archive',
   operatorUnionId: 'bot-union',
 };
 interface Call {
@@ -40,7 +40,6 @@ describe('DingTalk Drive client', () => {
       { status: 200, body: { dentries: [{ id: '2', name: 'a.pdf', type: 'FILE' }] } },
     ]);
     const drive = createDingtalkDrive(config, { fetch: s.fetch, now: () => 0 });
-    expect(await drive.root()).toBe('folder-root');
     expect(await drive.list('folder-root')).toEqual([
       { id: '1', name: '00 Contract', type: 'folder' },
       { id: '2', name: 'a.pdf', type: 'file' },
@@ -48,6 +47,23 @@ describe('DingTalk Drive client', () => {
     expect(s.calls[1]?.url).toContain('/v1.0/storage/spaces/space-1/dentries?parentId=folder-root');
     expect(s.calls[1]?.url).toContain('unionId=bot-union');
     expect(s.calls[2]?.url).toContain('nextToken=p2');
+  });
+
+  it('finds the archive folder by name at the space root (v1.0 id, not the v2.0 uuid) and caches it', async () => {
+    const s = scripted([
+      token,
+      { status: 200, body: { dentries: [{ id: '5', name: 'Other', type: 'FOLDER' }], nextToken: 'p2' } },
+      { status: 200, body: { dentries: [{ id: '42', name: '3-Archive', type: 'FOLDER' }] } },
+    ]);
+    const drive = createDingtalkDrive(config, { fetch: s.fetch, now: () => 0 });
+    expect(await drive.root()).toBe('42');
+    expect(await drive.root()).toBe('42');
+    expect(s.calls[1]?.url).toContain('parentId=0');
+    expect(s.calls).toHaveLength(3);
+    const empty = scripted([token, { status: 200, body: { dentries: [] } }]);
+    await expect(createDingtalkDrive(config, { fetch: empty.fetch, now: () => 0 }).root()).rejects.toThrow(
+      'archive',
+    );
   });
 
   it('creates a folder idempotently (existing folder is returned, not renamed)', async () => {
