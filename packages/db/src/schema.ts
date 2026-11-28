@@ -856,3 +856,14 @@ export const dingtalkUpload = pgTable('dingtalk_upload', {
   lastError: text('last_error'),
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }),
 });
+
+/** D-34 C8, R33 (0031): a staff member flagged as leaving, and who takes over. Internal only. */
+export const staffLeaver = pgTable('staff_leaver', {
+  userId: uuid('user_id').primaryKey(),
+  leftOn: date('left_on', { mode: 'string' }).notNull(),
+  successorId: uuid('successor_id'),
+  handoverNote: text('handover_note'),
+  flaggedBy: uuid('flagged_by').notNull(),
+  flaggedAt: timestamp('flagged_at', { withTimezone: true }).notNull().defaultNow(),
+  withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+});
