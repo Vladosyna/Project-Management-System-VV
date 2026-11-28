@@ -72,4 +72,43 @@ describe('DHL tracking', () => {
       createDhlTracking({ apiKey: KEY }, { fetch: down.fetch, sleep: noWait }).track('3'),
     ).rejects.toBeInstanceOf(TrackingError);
   });
+  it('reads the shape of the DHL spec v1.5.8 example; returnFlag, time-frame ETA and 429 retry', async () => {
+    const s = scripted([
+      { status: 429 },
+      {
+        status: 200,
+        body: {
+          shipments: [
+            {
+              id: 'TEST000001',
+              service: 'ecommerce',
+              status: {
+                timestamp: '2023-01-29T16:02:00',
+                statusCode: 'transit',
+                status: 'ARRIVED AT CUSTOMS',
+              },
+              estimatedDeliveryTimeFrame: {
+                estimatedFrom: '2023-02-01',
+                estimatedThrough: '2023-02-03T18:00:00',
+              },
+              events: [
+                { timestamp: '2023-01-29T16:02:00', statusCode: 'transit', status: 'ARRIVED AT CUSTOMS' },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        status: 200,
+        body: {
+          shipments: [{ returnFlag: true, status: { timestamp: '2023-02-05', statusCode: 'transit' } }],
+        },
+      },
+    ]);
+    const dhl = createDhlTracking({ apiKey: KEY }, { fetch: s.fetch, sleep: noWait });
+    const t = await dhl.track('TEST000001');
+    expect(t).toMatchObject({ status: 'customs_hold', eta: '2023-02-03', description: 'ARRIVED AT CUSTOMS' });
+    expect(s.calls).toHaveLength(2);
+    expect((await dhl.track('TEST000002'))?.status).toBe('returned');
+  });
 });
