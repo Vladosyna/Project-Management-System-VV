@@ -12,7 +12,7 @@ All adapters live in `apps/worker/adapters/<system>/` and follow the pattern in 
 
 ## DingTalk — V1 one-way, Jan interactive
 Internal enterprise app (Q5). Permissions to request: work notifications, robot/bot, interactive cards, contacts read (unionId lookup), Storage read (`Storage.DownloadInfo.Read`), knowledge-base node read, OA approval events (V2), Minutes read.
-- **V1 work notices**: new work item, ETA due, alert hit — to staff only; deep link to OCS.
+- **V1 work notices**: new work item, ETA due, alert hit — to staff only; deep link to OCS. Adapter: `apps/worker/src/adapters/dingtalk-notices` (action card via `asyncsend_v2`, ≤100 staff ids per call, link must be the OCS origin, fake first).
 - **Jan interactive cards**: accept / ask / reassign / set ETA (+ reason). Callback → command as that user (map DingTalk unionId → OCS user).
 - **Group messages**: bot likely receives only messages where it is @mentioned — verify; design for "@OCS attach CS-0412" and forwarding.
 - **Minutes (Action Record)**: read minutes whose Conference Theme starts with a Project ID → link to visit/meeting; extract action items as proposals (assignee is often empty → AI proposes owner, person confirms).
