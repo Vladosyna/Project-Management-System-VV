@@ -123,6 +123,8 @@ export const site = pgTable('site', {
   /** Migration 0018 (E3): the client's gate template for this project, and the planned installation date. */
   gateTemplateId: uuid('gate_template_id'),
   plannedInstallationDate: date('planned_installation_date'),
+  /** R8 (0030, D-44): when the planned date was agreed with the market; NULL = not agreed. */
+  installationAgreedOn: date('installation_agreed_on', { mode: 'string' }),
   visibility: text('visibility', { enum: ['internal', 'client'] })
     .notNull()
     .default('internal'),
