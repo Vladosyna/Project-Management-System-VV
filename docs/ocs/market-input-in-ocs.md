@@ -13,7 +13,7 @@ Goal: the questionnaire lives in OCS as a **form per store**, filled by the mark
 | **form_request** | One per store (site) and template version: sent to (market contacts), due date, status, current revision | Status: Not started → In progress → Ready for submission → Submitted → **Reviewed** / **Returned** (with the fields to fix) → **Changed — review needed** (after any edit to a submitted form) |
 | **form_revision** | Revision number, frozen snapshot (PDF/XLSX + answer set), submitted by, time, changed fields with reason | Archive of every submission and later change; never overwritten |
 | **form_answer** | Field, value, answered by, **source** (market link / Excel import / mail via AI agent / staff), time, superseded answer kept | Every change is audited (one write path); the latest value is shown, history on click |
-| **attachment** | Slot (floor plan, ceiling plan, photos, network/IT info, other), file in EU object storage, hash, version, uploader, source mail/message | Type and size allow-list, virus scan, never inline in the DB (03 §7); SOP-DEL-02 folder number recorded for the later DingTalk Drive link |
+| **attachment** | Slot (floor plan, ceiling plan, photos, network/IT info, other), file in object storage (deployment region, D-48), hash, version, uploader, source mail/message | Type and size allow-list, virus scan, never inline in the DB (03 §7); SOP-DEL-02 folder number recorded for the later DingTalk Drive link |
 | **form_comment** | Per field: "Comment from market" / "Comment from Vionvision" | Same as the two comment columns in the file; @mention turns into an action (E5) |
 
 **Field gaps in PMI MIF v2, added to the Vionvision template v1:**
@@ -86,7 +86,7 @@ All three end in the same `form_answer` rows with their source, so the record sh
 | Client portal (V1.1) | Submitted forms and status for the client's own stores |
 | AI agents | Same rights as the person they act for (D-07, D-33) |
 
-Personal data (names, e-mails) is client data in EU storage, under RLS per client, not written to logs.
+Personal data (names, e-mails) is client data in the deployment's storage (D-48), under RLS per client, not written to logs.
 
 ## 6. Alerts (rules for domain/rules.md)
 - Request not started 3 working days after sending; required fields missing at D−20; readiness items missing at D−2 → go/no-go "no"; DPIA missing when calibration is requested; attachment slot "To be provided" past its promised date; returned form not corrected in 2 working days.
@@ -95,7 +95,7 @@ Personal data (names, e-mails) is client data in EU storage, under RLS per clien
 | Slice | What |
 |---|---|
 | MI-1 | `forms` module: template, request, answer (with source and history), comment; **Vionvision Market Input template v1** seeded from PMI MIF v2 (all fields, guidance and checklist), with instructions as form text; staff form view with missing-first ordering, autosave, conditions, progress |
-| MI-2 | Attachments: EU object storage, slots, allow-list, virus-scan hook, versions; site Files tab |
+| MI-2 | Attachments: object storage (deployment region), slots, allow-list, virus-scan hook, versions; site Files tab |
 | MI-3 | AI agent intake: proposed answers and attachments from mail/WhatsApp with PM confirmation (tools from the registry, D-33) |
 | MI-4 | Derivations to site, lifecycle (readiness and DPIA gates), installer SOW page; alerts |
 | MI-5 | Country link: country page with one tab per store, batch grid, **fill for all open stores** (with the no-overwrite rule), add-store proposal, country-scoped token with named contributors (e-mail one-time code) — after the scoped security review |
