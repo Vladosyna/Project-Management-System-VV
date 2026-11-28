@@ -1,5 +1,16 @@
 // files repository — the only place in this module that touches tables.
-import { and, dingtalkUpload, eq, FILE_OWNER_TYPES, isNull, site, storedFile, type Tx } from '@ocs/db';
+import {
+  and,
+  asc,
+  client,
+  dingtalkUpload,
+  eq,
+  FILE_OWNER_TYPES,
+  isNull,
+  site,
+  storedFile,
+  type Tx,
+} from '@ocs/db';
 
 export { FILE_OWNER_TYPES };
 
@@ -45,4 +56,39 @@ export async function fileWithObjectKey(tx: Tx, objectKey: string) {
   return (
     await tx.select({ id: storedFile.id }).from(storedFile).where(eq(storedFile.objectKey, objectKey))
   )[0];
+}
+
+/** D-46: requested uploads still pending, with what the SOP-DEL-02 path and the upload need. */
+export async function pendingUploads(tx: Tx) {
+  return tx
+    .select({
+      uploadId: dingtalkUpload.id,
+      attempts: dingtalkUpload.attempts,
+      fileId: storedFile.id,
+      objectKey: storedFile.objectKey,
+      sopFolder: storedFile.sopFolder,
+      originalName: storedFile.originalName,
+      mimeType: storedFile.mimeType,
+      siteId: site.id,
+      projectId: site.projectId,
+      siteName: site.name,
+      countryCode: site.countryCode,
+      cityName: site.cityName,
+      standard: site.standard,
+      clientName: client.name,
+    })
+    .from(dingtalkUpload)
+    .innerJoin(storedFile, eq(storedFile.id, dingtalkUpload.fileId))
+    .innerJoin(site, eq(site.id, storedFile.siteId))
+    .innerJoin(client, eq(client.id, storedFile.clientId))
+    .where(and(eq(dingtalkUpload.status, 'pending'), isNull(storedFile.archivedAt)))
+    .orderBy(asc(dingtalkUpload.requestedAt));
+}
+
+export async function lockUpload(tx: Tx, id: string) {
+  return (await tx.select().from(dingtalkUpload).where(eq(dingtalkUpload.id, id)).for('update'))[0];
+}
+
+export async function updateUpload(tx: Tx, id: string, set: Partial<typeof dingtalkUpload.$inferInsert>) {
+  await tx.update(dingtalkUpload).set(set).where(eq(dingtalkUpload.id, id));
 }
