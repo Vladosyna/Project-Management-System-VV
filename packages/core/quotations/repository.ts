@@ -124,3 +124,21 @@ export async function pricesOf(tx: Tx, clientId: string, models: readonly string
       ),
     );
 }
+
+/** E15 AC4: the active quotation, locked for marking it sent. */
+export async function lockQuotation(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(clientQuotation)
+      .where(and(eq(clientQuotation.id, id), isNull(clientQuotation.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+export async function markQuotationSent(tx: Tx, id: string, by: string, at: Date) {
+  await tx
+    .update(clientQuotation)
+    .set({ status: 'sent', sentBy: by, sentAt: at })
+    .where(eq(clientQuotation.id, id));
+}
