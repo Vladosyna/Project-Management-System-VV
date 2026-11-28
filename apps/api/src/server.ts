@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from './app.ts';
 import { localObjectStore } from './object-store.ts';
+import { s3ObjectStore } from './s3-object-store.ts';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -30,11 +31,24 @@ if (!introspection) {
   );
 }
 const port = Number(process.env.PORT ?? '3000');
-// D-46: EU file storage (a directory on the EU host for now); without it, uploads answer 503.
+// D-46: EU file storage — an S3-compatible bucket in an EU region (OCS_S3_*), else a directory on the EU host
+// (OCS_FILE_STORE_DIR, development); without either, uploads answer 503. Keys come from the secret store.
 const fileDir = process.env.OCS_FILE_STORE_DIR;
+const bucket = process.env.OCS_S3_BUCKET;
+const fileStore = bucket
+  ? s3ObjectStore({
+      bucket,
+      region: required('OCS_S3_REGION'),
+      ...(process.env.OCS_S3_ENDPOINT ? { endpoint: process.env.OCS_S3_ENDPOINT } : {}),
+      accessKeyId: required('OCS_S3_ACCESS_KEY_ID'),
+      secretAccessKey: required('OCS_S3_SECRET_ACCESS_KEY'),
+    })
+  : fileDir
+    ? localObjectStore(fileDir)
+    : undefined;
 const options = {
   ...(introspection ? { introspection } : {}),
-  ...(fileDir ? { fileStore: localObjectStore(fileDir) } : {}),
+  ...(fileStore ? { fileStore } : {}),
 };
 serve({ fetch: createApp(runtime, options).fetch, port });
 console.log(JSON.stringify({ level: 'info', msg: 'api listening', port }));
