@@ -1,0 +1,3 @@
+// forms — Market Input forms: templates, per-store requests, answers with history and comments (D-37, MI-1)
+// Public API: other modules and apps may import only what this file exports (02-architecture §2).
+export { formsPermissions } from './permissions.ts';

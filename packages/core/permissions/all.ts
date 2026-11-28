@@ -11,3 +11,4 @@ import '../commercial/index.ts';
 import '../installers/index.ts';
 import '../quotations/index.ts';
 import '../files/index.ts';
+import '../forms/index.ts';
