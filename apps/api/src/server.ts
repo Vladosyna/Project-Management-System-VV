@@ -31,7 +31,7 @@ if (!introspection) {
   );
 }
 const port = Number(process.env.PORT ?? '3000');
-// D-46: EU file storage — an S3-compatible bucket in an EU region (OCS_S3_*), else a directory on the EU host
+// D-46: file storage — an S3-compatible bucket in the deployment's region (OCS_S3_*, D-48), else a directory on the host
 // (OCS_FILE_STORE_DIR, development); without either, uploads answer 503. Keys come from the secret store.
 const fileDir = process.env.OCS_FILE_STORE_DIR;
 const bucket = process.env.OCS_S3_BUCKET;

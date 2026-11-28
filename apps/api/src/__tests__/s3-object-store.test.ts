@@ -1,8 +1,7 @@
-// D-46 (1), CLAUDE.md §3 rule 7: the S3 store refuses a non-EU region, writes once with encryption at rest, and checks
-// keys. A recording client stands in for S3; no network, no credentials.
+// D-46 (1), D-48: the S3 store takes the deployment's region, writes once with encryption at rest, and checks keys. A recording client stands in for S3; no network, no credentials.
 import { describe, expect, it } from 'vitest';
 import { PutObjectCommand, type DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { assertEuRegion, s3ObjectStore, type S3Like } from '../s3-object-store.ts';
+import { s3ObjectStore, type S3Like } from '../s3-object-store.ts';
 
 const config = { bucket: 'ocs-files', region: 'eu-central-1', accessKeyId: 'test', secretAccessKey: 'test' };
 function recording() {
@@ -16,15 +15,9 @@ function recording() {
   return { client, sent };
 }
 
-describe('S3 object store (EU)', () => {
-  it('refuses a region outside the EU', () => {
-    expect(() => {
-      assertEuRegion('us-east-1');
-    }).toThrow(/EU region/);
-    expect(() => s3ObjectStore({ ...config, region: 'cn-north-1' }, recording().client)).toThrow(/EU region/);
-    expect(() => {
-      assertEuRegion('eu-west-3');
-    }).not.toThrow();
+describe('S3 object store', () => {
+  it('accepts any region the deployment chose (D-48)', () => {
+    expect(() => s3ObjectStore({ ...config, region: 'ap-southeast-3' }, recording().client)).not.toThrow();
   });
 
   it('writes once, encrypted at rest, under the key OCS made', async () => {
