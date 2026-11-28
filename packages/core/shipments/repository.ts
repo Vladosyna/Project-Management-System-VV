@@ -1,0 +1,50 @@
+// shipments repository — the only place in this module that touches tables (RLS: staff and system only, 0034).
+import { and, eq, inArray, isNull, shipment, shipmentItem, site, staffLeaver, type Tx } from '@ocs/db';
+
+export type ShipmentRow = typeof shipment.$inferSelect;
+
+/** The active sites of the items, with their client. */
+export async function activeSites(tx: Tx, ids: readonly string[]) {
+  return tx
+    .select({ id: site.id, clientId: site.clientId })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
+}
+
+/** D-34 C8: a staff member flagged as leaver (not withdrawn). */
+export async function isLeaver(tx: Tx, userId: string) {
+  const rows = await tx
+    .select({ userId: staffLeaver.userId })
+    .from(staffLeaver)
+    .where(and(eq(staffLeaver.userId, userId), isNull(staffLeaver.withdrawnAt)));
+  return rows.length > 0;
+}
+
+export async function insertShipment(
+  tx: Tx,
+  row: typeof shipment.$inferInsert,
+  items: (typeof shipmentItem.$inferInsert)[],
+) {
+  await tx.insert(shipment).values(row);
+  await tx.insert(shipmentItem).values(items);
+}
+
+/** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
+export async function lockShipment(
+  tx: Tx,
+  key: { id: string } | { carrier: string; awb: string },
+): Promise<ShipmentRow | undefined> {
+  const where =
+    'id' in key ? eq(shipment.id, key.id) : and(eq(shipment.carrier, key.carrier), eq(shipment.awb, key.awb));
+  return (
+    await tx
+      .select()
+      .from(shipment)
+      .where(and(where, isNull(shipment.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+export async function updateShipment(tx: Tx, id: string, set: Partial<typeof shipment.$inferInsert>) {
+  await tx.update(shipment).set(set).where(eq(shipment.id, id));
+}

@@ -1,0 +1,6 @@
+// shipments — Shipments per store or batch: carrier, AWB, declared value, consignee, devices, status and ETA (E14, D-34 N3)
+// Public API: other modules and apps may import only what this file exports (02-architecture §2).
+export { shipmentsPermissions } from './permissions.ts';
+export { proposeShipment } from './commands/propose-shipment.ts';
+export { confirmShipment } from './commands/confirm-shipment.ts';
+export { confirmArrival } from './commands/confirm-arrival.ts';

@@ -1,0 +1,35 @@
+// shipments.shipment.confirm — E14 AC2 (08-ai-and-mcp): a person confirms a proposed shipment; an AI agent or the
+// system never does. AC1: the declared value (actual sales price) must be set by then.
+import { z } from 'zod';
+import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { shipmentsPermissions } from '../permissions.ts';
+import { lockShipment, updateShipment } from '../repository.ts';
+
+export const confirmShipment = defineCommand({
+  name: 'shipments.shipment.confirm',
+  permission: shipmentsPermissions.confirmShipment,
+  input: z.object({ shipmentId: z.uuid() }),
+  describe: (i) => `Confirm shipment ${i.shipmentId}`,
+  handle: async (ctx, i) => {
+    if (ctx.actor.kind !== 'staff' || ctx.actor.via !== undefined)
+      throw new Forbidden('shipments.shipment.confirm (a person, not an AI agent)');
+    const current = await lockShipment(ctx.tx, { id: i.shipmentId });
+    if (!current) throw new NotFound('shipment', i.shipmentId);
+    if (current.confirmedAt) throw new Conflict('this shipment is already confirmed');
+    if (!current.declaredAmount)
+      throw new ValidationFailed([{ path: 'declared', message: 'set the declared value first (E14 AC1)' }]);
+    const set = { confirmedBy: ctx.actor.id, confirmedAt: ctx.now };
+    await updateShipment(ctx.tx, current.id, set);
+    ctx.emit('shipments.shipment.confirmed', { shipmentId: current.id }, current.clientId);
+    return {
+      result: { id: current.id },
+      audit: {
+        objectType: 'shipment',
+        objectId: current.id,
+        clientId: current.clientId,
+        before: { confirmedAt: null },
+        after: set,
+      },
+    };
+  },
+});
