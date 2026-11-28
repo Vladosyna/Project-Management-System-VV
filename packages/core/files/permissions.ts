@@ -23,5 +23,15 @@ export const filesPermissions = {
       'The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only.',
     roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
   }),
+  pendingUploads: permission('files.pendingUploads.read', {
+    description:
+      'For the upload worker (D-46): files a person asked to put into DingTalk, each with its SOP-DEL-02 folder path, file name and stored copy.',
+    roles: ['system'],
+  }),
+  recordUpload: permission('files.upload.record', {
+    description:
+      'For the upload worker (D-46): record that a file is in its DingTalk folder (link, version), or that an attempt failed; after 5 failures the upload stops and the PM is alerted.',
+    roles: ['system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
