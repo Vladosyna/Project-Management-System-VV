@@ -37,6 +37,14 @@ const SendBody = z.object({
   task_id: z.number().optional(),
 });
 
+/** Word with something@something.tld: plain string scan, no regex over free text (semgrep regex_dos). */
+function hasEmailAddress(text: string): boolean {
+  return text.split(/\s+/).some((word) => {
+    const at = word.indexOf('@');
+    return at > 0 && word.indexOf('.', at + 2) > at + 1;
+  });
+}
+
 /** Checks a notice before anything leaves OCS: staff ids only, link to OCS only, bounded text. */
 export function checkNotice(n: WorkNotice, ocsOrigin: string): void {
   if (n.staffUserIds.length === 0) throw new NoticeError('no recipients');
@@ -44,8 +52,7 @@ export function checkNotice(n: WorkNotice, ocsOrigin: string): void {
     throw new NoticeError('bad recipient id');
   if (!n.title.trim() || n.title.length > TITLE_MAX) throw new NoticeError('title 1..60 chars');
   if (n.text.length > TEXT_MAX) throw new NoticeError('text over 500 chars');
-  if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(`${n.title} ${n.text}`))
-    throw new NoticeError('no e-mail addresses in notices');
+  if (hasEmailAddress(`${n.title} ${n.text}`)) throw new NoticeError('no e-mail addresses in notices');
   let link: URL;
   try {
     link = new URL(n.url);
