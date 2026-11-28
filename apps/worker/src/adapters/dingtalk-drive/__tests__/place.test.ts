@@ -45,4 +45,32 @@ describe('placeFile (fake DingTalk Drive)', () => {
       placeFile(drive, { folders: path, fileName: 'x.pdf', data: bytes, mimeType: 'application/pdf' }),
     ).rejects.toThrow('upload failed');
   });
+
+  it("uses the client's own project folder found by Project ID, extra levels and all (Vlad, 28 Nov)", async () => {
+    const { drive, pathOf } = fakeDingtalkDrive();
+    const space = await drive.createFolder('root', 'Team space');
+    const archive = await drive.createFolder(space.id, 'Archive');
+    const client = await drive.createFolder(archive.id, 'Client A');
+    const country = await drive.createFolder(client.id, 'Portugal');
+    const kind = await drive.createFolder(country.id, 'New deployment');
+    const shape = await drive.createFolder(kind.id, 'Boutique');
+    await drive.createFolder(shape.id, 'CLIENTA-PT-LIS-001 Campo');
+    const done = await placeFile(drive, {
+      folders: path,
+      fileName: '01_PO-1.pdf',
+      data: bytes,
+      mimeType: 'application/pdf',
+    });
+    expect(pathOf(done.dentryId)).toEqual([
+      'Team space',
+      'Archive',
+      'Client A',
+      'Portugal',
+      'New deployment',
+      'Boutique',
+      'CLIENTA-PT-LIS-001 Campo',
+      '01_PO-1.pdf',
+    ]);
+    expect(done.folderPath).toContain('New deployment / Boutique / CLIENTA-PT-LIS-001 Campo');
+  });
 });
