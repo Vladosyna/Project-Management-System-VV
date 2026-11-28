@@ -1,0 +1,45 @@
+// SOP-DEL-02 §3–§5: where a project file lives in the DingTalk team space. Read only by ./sop-path.ts.
+export const sopPathRule = {
+  cite: 'SOP-DEL-02 §3–§5',
+  sopVersion: '1.4',
+  /** §3 root: DingTalk team space / folder. */
+  root: ['0交付中心项目文档', '3-海外连锁项目资料归档'],
+  /** §4 Standard L: fixed lifecycle folders, by number. Standard S (§5) uses the number as a file prefix. */
+  folders: {
+    '00': '00_Handover Card',
+    '01': '01_Commercial',
+    '02': '02_Site Information',
+    '03': '03_Site Visits',
+    '04': '04_Installation Plan',
+    '05': '05_Stock',
+    '06': '06_Installation',
+    '07': '07_Commissioning & Testing',
+    '08': '08_Client Handover',
+    '09': '09_Operation',
+    '10': '10_Project Management',
+    '11': '11_Internal Notes',
+  },
+  /** §3 level 2: country folders carry the English name. Countries not listed use the ISO code until added. */
+  countries: {
+    AT: 'Austria',
+    BE: 'Belgium',
+    BG: 'Bulgaria',
+    CH: 'Switzerland',
+    CZ: 'Czech Republic',
+    DE: 'Germany',
+    ES: 'Spain',
+    FR: 'France',
+    GB: 'United Kingdom',
+    GR: 'Greece',
+    HR: 'Croatia',
+    HU: 'Hungary',
+    IT: 'Italy',
+    NL: 'Netherlands',
+    PL: 'Poland',
+    PT: 'Portugal',
+    RO: 'Romania',
+    RS: 'Serbia',
+    SI: 'Slovenia',
+    SK: 'Slovakia',
+  } as Record<string, string>,
+} as const;
