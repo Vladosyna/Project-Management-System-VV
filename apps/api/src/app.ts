@@ -54,6 +54,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import { receiveFile } from './files.ts';
+import { programmeTrackerFile } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
@@ -286,14 +287,34 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(siteLifecycle, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
   // E11 AC3: the programme tracker — every project with stage, dates and gates; optional filters.
-  api.get('/programme-tracker', async (c) => {
-    const filter = Object.fromEntries(
+  const trackerFilter = (query: (k: string) => string | undefined) =>
+    Object.fromEntries(
       (['clientId', 'programmeId', 'countryCode'] as const).flatMap((k) => {
-        const v = c.req.query(k);
+        const v = query(k);
         return v ? [[k, v]] : [];
       }),
+    ) as Record<string, string>;
+  api.get('/programme-tracker', async (c) =>
+    c.json(
+      await rt.kernel.read(
+        programmeTracker,
+        c.get('actor'),
+        trackerFilter((k) => c.req.query(k)),
+      ),
+    ),
+  );
+  api.get('/programme-tracker/export.csv', async (c) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const file = await programmeTrackerFile(
+      rt,
+      c.get('actor'),
+      trackerFilter((k) => c.req.query(k)),
+      today,
     );
-    return c.json(await rt.kernel.read(programmeTracker, c.get('actor'), filter));
+    return c.body(file.body, 200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${file.filename}"`,
+    });
   });
   // D-46: attach a file (multipart: file, ownerType, sopFolder, …); confirm it; put it in its DingTalk folder.
   api.post('/sites/:siteId/files', async (c) => {

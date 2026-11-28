@@ -372,6 +372,7 @@ export const zh = {
   'projects.col.gates': '关卡',
   'projects.notStarted': '未开始',
   'projects.export': '导出 CSV',
+  'projects.exportFull': '下载完整跟踪表 (CSV)',
   'projects.col.daysTo': '距安装工作日',
   'projects.col.readiness': '就绪状态',
   'commercial.overview.eur': '{eur} 欧元',

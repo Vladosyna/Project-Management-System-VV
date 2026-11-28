@@ -149,9 +149,22 @@ export function ProjectsPage() {
             {shown.length === 0 ? (
               <p>{t('projects.empty')}</p>
             ) : (
-              <Button type="button" variant="secondary" onClick={exportCsv}>
-                {t('projects.export')}
-              </Button>
+              <div className="ocs-stack">
+                <Button type="button" variant="secondary" onClick={exportCsv}>
+                  {t('projects.export')}
+                </Button>
+                {/* E11 AC3: the full tracker from the API — key dates, gates and commercial status (config). */}
+                <a
+                  className="ocs-button ocs-button--secondary"
+                  href={`/api/programme-tracker/export.csv?${new URLSearchParams({
+                    ...(clientId ? { clientId } : {}),
+                    ...(country ? { countryCode: country } : {}),
+                  }).toString()}`}
+                  download
+                >
+                  {t('projects.exportFull')}
+                </a>
+              </div>
             )}
           </>
         ) : null}
