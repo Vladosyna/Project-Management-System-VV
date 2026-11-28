@@ -14,8 +14,8 @@ const base: WorkNotice = {
 
 function scripted(responses: { status: number; body: unknown }[]) {
   const calls: { url: string; body: string }[] = [];
-  const fetch = (url: string, init: { body: string }) => {
-    calls.push({ url, body: init.body });
+  const fetch = (url: string, init: { body?: string }) => {
+    calls.push({ url, body: init.body ?? '' });
     const next = responses.shift();
     if (!next) throw new Error('no more scripted responses');
     return Promise.resolve({ status: next.status, json: () => Promise.resolve(next.body) });

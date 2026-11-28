@@ -4,6 +4,7 @@
 // Text is a short title plus the OCS link, no client personal data (CLAUDE.md rule 7). App key/secret come from the
 // secret store; the access token is cached until shortly before expiry and never logged.
 import { z } from 'zod';
+import { appToken } from '../dingtalk-auth/token.ts';
 
 export const MAX_RECIPIENTS = 100; // DingTalk limit per asyncsend_v2 call
 const TITLE_MAX = 60;
@@ -27,10 +28,9 @@ export class NoticeError extends Error {}
 
 type Fetch = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: { method: string; headers: Record<string, string>; body?: string },
 ) => Promise<{ status: number; json(): Promise<unknown> }>;
 
-const TokenBody = z.object({ accessToken: z.string(), expireIn: z.number() });
 const SendBody = z.object({
   errcode: z.number(),
   errmsg: z.string().optional(),
@@ -69,20 +69,7 @@ export function createDingtalkNotices(
 ): DingtalkNotices {
   const doFetch: Fetch = options.fetch ?? globalThis.fetch;
   const now = options.now ?? Date.now;
-  let token: { value: string; until: number } | null = null;
-
-  async function accessToken(): Promise<string> {
-    if (token && token.until > now()) return token.value;
-    const res = await doFetch('https://api.dingtalk.com/v1.0/oauth2/accessToken', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ appKey: config.appKey, appSecret: config.appSecret }),
-    });
-    if (res.status !== 200) throw new NoticeError(`token HTTP ${String(res.status)}`);
-    const t = TokenBody.parse(await res.json());
-    token = { value: t.accessToken, until: now() + (t.expireIn - 300) * 1000 };
-    return t.accessToken;
-  }
+  const token = appToken(config, { fetch: doFetch, now });
 
   return {
     async send(notice) {
@@ -90,7 +77,7 @@ export function createDingtalkNotices(
       const ids: string[] = [];
       for (let i = 0; i < notice.staffUserIds.length; i += MAX_RECIPIENTS) {
         const batch = notice.staffUserIds.slice(i, i + MAX_RECIPIENTS);
-        const at = await accessToken();
+        const at = await token.get();
         const res = await doFetch(
           `https://oapi.dingtalk.com/topapi/message/corpconversation/asyncsend_v2?access_token=${encodeURIComponent(at)}`,
           {
@@ -114,7 +101,7 @@ export function createDingtalkNotices(
         if (res.status !== 200) throw new NoticeError(`send HTTP ${String(res.status)}`);
         const body = SendBody.parse(await res.json());
         if (body.errcode !== 0) {
-          if (body.errcode === 88 || body.errcode === 40014) token = null; // token rejected: fetch a new one next time
+          if (body.errcode === 88 || body.errcode === 40014) token.reset(); // token rejected: fetch a new one next time
           throw new NoticeError(`DingTalk errcode ${String(body.errcode)}`);
         }
         ids.push(String(body.task_id ?? ''));
