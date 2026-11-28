@@ -6,6 +6,8 @@ import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   client,
   createDatabase,
+  deviceCode,
+  deviceMovement,
   inActorTransaction,
   migrateUp,
   shipment,
@@ -99,4 +101,52 @@ it('one active per AWB; delivered needs a date; one active item per SN; same cli
   await asStaff((tx) =>
     tx.insert(shipment).values(ship({ awb: 'AWB-3', status: 'delivered', deliveredOn: '2026-11-27' })),
   );
+});
+
+it('a printed label code maps to one SN, and each SN to one label code (case-insensitive)', async () => {
+  const code = (labelCode: string, sn: string) => ({
+    labelCode,
+    sn,
+    source: 'manual' as const,
+    createdBy: staff.id,
+  });
+  await asStaff((tx) => tx.insert(deviceCode).values(code('LBL-1', 'SN-100')));
+  await expect(asStaff((tx) => tx.insert(deviceCode).values(code('lbl-1', 'SN-101')))).rejects.toThrow();
+  await expect(asStaff((tx) => tx.insert(deviceCode).values(code('LBL-2', 'sn-100')))).rejects.toThrow();
+});
+
+it('a movement records where a device went and why; the purpose needs its place', async () => {
+  const move = (more: Partial<typeof deviceMovement.$inferInsert>) => ({
+    id: randomUUID(),
+    sn: 'SN-100',
+    purpose: 'warehouse_in' as const,
+    recordedBy: staff.id,
+    recordedVia: 'scan' as const,
+    ...more,
+  });
+  await asStaff((tx) => tx.insert(deviceMovement).values(move({})));
+  await asStaff((tx) =>
+    tx.insert(deviceMovement).values(move({ purpose: 'shipment', clientId: clientA, shipmentId: shipA })),
+  );
+  await asStaff((tx) =>
+    tx.insert(deviceMovement).values(move({ purpose: 'installation', clientId: clientA, siteId: siteA })),
+  );
+  await expect(
+    asStaff((tx) => tx.insert(deviceMovement).values(move({ purpose: 'shipment' }))),
+  ).rejects.toThrow();
+  await expect(
+    asStaff((tx) => tx.insert(deviceMovement).values(move({ purpose: 'installation', clientId: clientA }))),
+  ).rejects.toThrow();
+  await expect(
+    asStaff((tx) =>
+      tx.insert(deviceMovement).values(move({ purpose: 'installation', clientId: clientB, siteId: siteA })),
+    ),
+  ).rejects.toThrow();
+  expect(
+    await inActorTransaction(
+      database.db,
+      userOfA,
+      async (tx) => (await tx.select().from(deviceMovement)).length,
+    ),
+  ).toBe(0);
 });
