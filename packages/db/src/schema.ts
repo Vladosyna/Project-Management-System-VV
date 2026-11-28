@@ -909,3 +909,85 @@ export const staffLeaver = pgTable('staff_leaver', {
   flaggedAt: timestamp('flagged_at', { withTimezone: true }).notNull().defaultNow(),
   withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
 });
+
+export const SHIPMENT_STATUSES = [
+  'planned',
+  'in_transit',
+  'customs_hold',
+  'delivered',
+  'returned',
+  'lost',
+] as const;
+
+/** E14 (0034, D-34 N3): a shipment for one store or a batch; R2 and R28 read it. Internal only. */
+export const shipment = pgTable('shipment', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  carrier: text('carrier').notNull(),
+  awb: text('awb').notNull(),
+  declaredAmount: numeric('declared_amount', { precision: 14, scale: 2 }),
+  declaredCurrency: text('declared_currency'),
+  consignee: text('consignee').notNull(),
+  status: text('status', { enum: SHIPMENT_STATUSES }).notNull().default('planned'),
+  eta: date('eta', { mode: 'string' }),
+  deliveredOn: date('delivered_on', { mode: 'string' }),
+  customsIssue: text('customs_issue'),
+  statusSource: text('status_source', { enum: ['manual', 'mail', 'tracking'] }),
+  statusAt: timestamp('status_at', { withTimezone: true }),
+  sourceRef: text('source_ref'),
+  proposedBy: uuid('proposed_by').notNull(),
+  proposedVia: text('proposed_via', { enum: ['web', 'ai'] }).notNull(),
+  confirmedBy: uuid('confirmed_by'),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** E14 (0034): a store a shipment serves and, by SN, a device in it. */
+export const shipmentItem = pgTable('shipment_item', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  shipmentId: uuid('shipment_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  sn: text('sn'),
+  model: text('model'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** E14 (0034): the code printed on a sensor or its box, mapped to the SN the device reports. Internal only. */
+export const deviceCode = pgTable('device_code', {
+  labelCode: text('label_code').notNull(),
+  sn: text('sn').notNull(),
+  model: text('model'),
+  source: text('source', { enum: ['factory_list', 'manual', 'scan'] }).notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+export const DEVICE_MOVE_PURPOSES = [
+  'warehouse_in',
+  'shipment',
+  'installer_issue',
+  'installation',
+  'replacement_out',
+  'replacement_in',
+  'return',
+] as const;
+
+/** E14 (0034): every scan or move of a device; the latest row says where it is now. Internal only. */
+export const deviceMovement = pgTable('device_movement', {
+  id: uuid('id').primaryKey(),
+  sn: text('sn').notNull(),
+  scannedCode: text('scanned_code'),
+  purpose: text('purpose', { enum: DEVICE_MOVE_PURPOSES }).notNull(),
+  clientId: uuid('client_id'),
+  siteId: uuid('site_id'),
+  shipmentId: uuid('shipment_id'),
+  note: text('note'),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedVia: text('recorded_via', { enum: ['scan', 'web', 'import', 'ai'] }).notNull(),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+});
