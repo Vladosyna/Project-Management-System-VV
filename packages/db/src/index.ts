@@ -45,4 +45,5 @@ export {
   FORM_REQUIREMENTS,
 } from './schema.ts';
 export { dingtalkUpload, FILE_OWNER_TYPES, storedFile } from './schema.ts';
+export { supplierInvoice } from './schema.ts';
 export { staffLeaver } from './schema.ts';
