@@ -18,5 +18,10 @@ export const filesPermissions = {
       'Put a confirmed file into its DingTalk project folder by SOP-DEL-02 ("Put in folder", D-46): the worker uploads it and records the DingTalk link. A person only.',
     roles: ['director', 'pm', 'finance'],
   }),
+  siteFiles: permission('files.siteFiles.read', {
+    description:
+      'The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only.',
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

@@ -4,3 +4,4 @@ export { filesPermissions } from './permissions.ts';
 export { storeFile } from './commands/store-file.ts';
 export { confirmFile } from './commands/confirm-file.ts';
 export { requestUpload } from './commands/request-upload.ts';
+export { siteFiles } from './queries/site-files.ts';

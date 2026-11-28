@@ -55,7 +55,7 @@ import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import { receiveFile } from './files.ts';
 import type { ObjectStore } from './object-store.ts';
-import { confirmFile, requestUpload } from '@ocs/core/files';
+import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';
 
@@ -307,6 +307,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     );
     return c.json(out.body, out.status);
   });
+  api.get('/sites/:siteId/files', async (c) =>
+    c.json(await rt.kernel.read(siteFiles, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
   api.post('/files/:fileId/confirm', async (c) =>
     c.json(await rt.kernel.execute(confirmFile, c.get('actor'), { fileId: c.req.param('fileId') }, 'web')),
   );

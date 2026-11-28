@@ -1,5 +1,5 @@
 // files repository — the only place in this module that touches tables.
-import { and, dingtalkUpload, eq, FILE_OWNER_TYPES, isNull, site, storedFile, type Tx } from '@ocs/db';
+import { and, desc, dingtalkUpload, eq, FILE_OWNER_TYPES, isNull, site, storedFile, type Tx } from '@ocs/db';
 
 export { FILE_OWNER_TYPES };
 
@@ -45,4 +45,14 @@ export async function fileWithObjectKey(tx: Tx, objectKey: string) {
   return (
     await tx.select({ id: storedFile.id }).from(storedFile).where(eq(storedFile.objectKey, objectKey))
   )[0];
+}
+
+/** D-46: the active files of a project with their upload, newest first. */
+export async function filesOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({ file: storedFile, upload: dingtalkUpload })
+    .from(storedFile)
+    .leftJoin(dingtalkUpload, eq(dingtalkUpload.fileId, storedFile.id))
+    .where(and(eq(storedFile.siteId, siteId), isNull(storedFile.archivedAt)))
+    .orderBy(desc(storedFile.createdAt));
 }

@@ -24,6 +24,7 @@ export const SITE_TABS = [
   'actions',
   'commercial',
   'installers',
+  'files',
   'timeline',
   'settings',
 ] as const;
