@@ -18,6 +18,11 @@ export const filesPermissions = {
       'Put a confirmed file into its DingTalk project folder by SOP-DEL-02 ("Put in folder", D-46): the worker uploads it and records the DingTalk link. A person only.',
     roles: ['director', 'pm', 'finance'],
   }),
+  siteFiles: permission('files.siteFiles.read', {
+    description:
+      'The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only.',
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+  }),
   pendingUploads: permission('files.pendingUploads.read', {
     description:
       'For the upload worker (D-46): files a person asked to put into DingTalk, each with its SOP-DEL-02 folder path, file name and stored copy.',

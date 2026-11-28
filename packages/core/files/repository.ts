@@ -3,6 +3,7 @@ import {
   and,
   asc,
   client,
+  desc,
   dingtalkUpload,
   eq,
   FILE_OWNER_TYPES,
@@ -56,6 +57,16 @@ export async function fileWithObjectKey(tx: Tx, objectKey: string) {
   return (
     await tx.select({ id: storedFile.id }).from(storedFile).where(eq(storedFile.objectKey, objectKey))
   )[0];
+}
+
+/** D-46: the active files of a project with their upload, newest first. */
+export async function filesOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({ file: storedFile, upload: dingtalkUpload })
+    .from(storedFile)
+    .leftJoin(dingtalkUpload, eq(dingtalkUpload.fileId, storedFile.id))
+    .where(and(eq(storedFile.siteId, siteId), isNull(storedFile.archivedAt)))
+    .orderBy(desc(storedFile.createdAt));
 }
 
 /** D-46: requested uploads still pending, with what the SOP-DEL-02 path and the upload need. */

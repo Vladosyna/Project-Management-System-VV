@@ -524,6 +524,30 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(row).toBeHidden();
 });
 
+test('a PM attaches a file on the Files tab and puts it in the DingTalk folder (D-46)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.files.e2e@example.com', 'Person 14', ['pm']);
+  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pm.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Files' }).click();
+  await expect(pm.getByRole('heading', { level: 2, name: 'Files' })).toBeVisible();
+  await pm.getByLabel('Folder (SOP-DEL-02)').selectOption('01');
+  await pm.getByLabel('File', { exact: true }).setInputFiles({
+    name: 'PO-E2E.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  });
+  await pm.getByRole('button', { name: 'Attach file' }).click();
+  const row = pm.getByRole('row', { name: /PO-E2E\.pdf/ });
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Put in folder' }).click();
+  await expect(row).toContainText('Uploading');
+  await pm.screenshot({ path: 'test-results/files-en.png', fullPage: true });
+});
+
 test('Projects is the programme tracker: projects by country with stage, dates and gates; CSV export (E11 AC3)', async ({
   page,
   browser,

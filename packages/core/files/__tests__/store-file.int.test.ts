@@ -16,6 +16,7 @@ import { createClient, createSite } from '../../org/index.ts';
 import { confirmFile } from '../commands/confirm-file.ts';
 import { requestUpload } from '../commands/request-upload.ts';
 import { storeFile } from '../commands/store-file.ts';
+import { siteFiles } from '../queries/site-files.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -39,7 +40,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission);
-  t.grant(pm, storeFile.permission, confirmFile.permission, requestUpload.permission);
+  t.grant(pm, storeFile.permission, confirmFile.permission, requestUpload.permission, siteFiles.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   ({ id: siteId } = await t.kernel.execute(
     createSite,
@@ -118,5 +119,13 @@ describe('files (D-46)', () => {
       ValidationFailed,
     );
     await expect(t.kernel.execute(storeFile, rnd, file(), 'test')).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('the Files tab lists the files with their state, newest first', async () => {
+    const rows = await t.kernel.read(siteFiles, pm, { siteId });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.some((r) => r.upload === 'pending' && r.confirmed)).toBe(true);
+    expect(rows.every((r) => r.dingtalkUrl === null)).toBe(true);
+    await expect(t.kernel.read(siteFiles, rnd, { siteId })).rejects.toBeInstanceOf(Forbidden);
   });
 });

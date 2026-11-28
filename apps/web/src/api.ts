@@ -617,3 +617,45 @@ export function loadAgents(): Promise<ConnectedAgent[]> {
 export function revokeAgentAccess(clientId: string): Promise<WriteOutcome> {
   return send('POST', `/api/agents/${encodeURIComponent(clientId)}/revoke`, {});
 }
+
+/** D-46: one file of a project, as the Files tab shows it. */
+export interface SiteFile {
+  readonly id: string;
+  readonly name: string;
+  readonly ownerType: string;
+  readonly sopFolder: string;
+  readonly version: number;
+  readonly sizeBytes: number | null;
+  readonly uploadedVia: string;
+  readonly createdOn: string;
+  readonly confirmed: boolean;
+  readonly dingtalkUrl: string | null;
+  readonly upload: 'none' | 'pending' | 'uploaded' | 'failed';
+}
+
+/** D-46: a project's files; undefined when the role may not see them. */
+export async function loadFiles(siteId: string): Promise<SiteFile[] | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/files`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET files → ${String(res.status)}`);
+  return (await res.json()) as SiteFile[];
+}
+
+/** D-46 (1): attach a file (multipart). */
+export async function attachFile(siteId: string, form: FormData): Promise<WriteOutcome> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/files`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: form,
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 400 || res.status === 404 || res.status === 409 || res.status === 422) return 'invalid';
+  if (!res.ok) throw new Error(`POST files → ${String(res.status)}`);
+  return 'ok';
+}
+
+export const confirmFile = (fileId: string) =>
+  send('POST', `/api/files/${encodeURIComponent(fileId)}/confirm`, {});
+/** D-46 (2): "Put in folder" — the worker uploads it to its DingTalk project folder. */
+export const putInFolder = (fileId: string) =>
+  send('POST', `/api/files/${encodeURIComponent(fileId)}/upload`, {});
