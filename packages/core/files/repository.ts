@@ -7,6 +7,7 @@ import {
   dingtalkUpload,
   eq,
   FILE_OWNER_TYPES,
+  inArray,
   isNull,
   site,
   storedFile,
@@ -102,4 +103,23 @@ export async function lockUpload(tx: Tx, id: string) {
 
 export async function updateUpload(tx: Tx, id: string, set: Partial<typeof dingtalkUpload.$inferInsert>) {
   await tx.update(dingtalkUpload).set(set).where(eq(dingtalkUpload.id, id));
+}
+
+/** D-46 audit: the dentry ids already known, so a second link run skips them. */
+export async function knownDentries(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return new Set<string>();
+  const rows = await tx
+    .select({ id: storedFile.dingtalkDentryId })
+    .from(storedFile)
+    .where(inArray(storedFile.dingtalkDentryId, [...ids]));
+  return new Set(rows.flatMap((r) => (r.id ? [r.id] : [])));
+}
+
+/** The active sites among these ids, with their client. */
+export async function activeSitesOf(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({ id: site.id, clientId: site.clientId })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
 }
