@@ -1,0 +1,102 @@
+// shipment / shipment_item — RLS and integrity (E14, D-34 N3): internal only; one active shipment per carrier and AWB;
+// delivered needs a date; an SN is in one active item; items stay with the shipment's client.
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { createTestDatabase, type TestDatabase } from '@ocs/testing';
+import {
+  client,
+  createDatabase,
+  inActorTransaction,
+  migrateUp,
+  shipment,
+  shipmentItem,
+  site,
+  type Database,
+  type DbActor,
+} from '../index.ts';
+
+const [clientA, clientB, siteA, siteB, shipA] = [
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+];
+const staff: DbActor = { id: randomUUID(), kind: 'staff', clientIds: [] };
+const userOfA: DbActor = { id: randomUUID(), kind: 'client', clientIds: [clientA] };
+const ship = (more: Partial<typeof shipment.$inferInsert> = {}) => ({
+  id: randomUUID(),
+  clientId: clientA,
+  countryCode: 'PT',
+  carrier: 'Carrier A',
+  awb: 'AWB-1',
+  consignee: 'Market contact',
+  proposedBy: staff.id,
+  proposedVia: 'web' as const,
+  ...more,
+});
+const item = (more: Partial<typeof shipmentItem.$inferInsert> = {}) => ({
+  id: randomUUID(),
+  clientId: clientA,
+  shipmentId: shipA,
+  siteId: siteA,
+  sn: 'SN-1',
+  model: 'G6',
+  ...more,
+});
+const store = (id: string, clientId: string, code: string) => ({
+  id,
+  clientId,
+  projectId: `${code}-PT-LIS-001`,
+  countryCode: 'PT',
+  cityCode: 'LIS',
+  cityName: 'Lisbon',
+  runningNo: 1,
+  name: 'Store 001',
+  standard: 'S' as const,
+});
+let testDb: TestDatabase;
+let database: Database;
+type Tx = Parameters<Parameters<typeof inActorTransaction>[2]>[0];
+const asStaff = <T>(work: (tx: Tx) => Promise<T>) => inActorTransaction(database.db, staff, work);
+
+beforeAll(async () => {
+  testDb = await createTestDatabase(inject('postgresUrl'));
+  database = createDatabase(testDb.url);
+  await migrateUp(database.pool);
+  await asStaff(async (tx) => {
+    await tx.insert(client).values([
+      { id: clientA, shortCode: 'CLIENTA', name: 'Client A' },
+      { id: clientB, shortCode: 'CLIENTB', name: 'Client B' },
+    ]);
+    await tx.insert(site).values([store(siteA, clientA, 'CLIENTA'), store(siteB, clientB, 'CLIENTB')]);
+    await tx.insert(shipment).values(ship({ id: shipA }));
+    await tx.insert(shipmentItem).values(item());
+  });
+});
+
+afterAll(async () => {
+  await database.close();
+  await testDb.drop();
+});
+
+it('staff see shipments; a client does not', async () => {
+  expect(await asStaff(async (tx) => (await tx.select().from(shipment)).length)).toBe(1);
+  expect(
+    await inActorTransaction(database.db, userOfA, async (tx) => (await tx.select().from(shipment)).length),
+  ).toBe(0);
+});
+
+it('one active per AWB; delivered needs a date; one active item per SN; same client', async () => {
+  await expect(asStaff((tx) => tx.insert(shipment).values(ship()))).rejects.toThrow();
+  await expect(
+    asStaff((tx) => tx.insert(shipment).values(ship({ awb: 'AWB-2', status: 'delivered' }))),
+  ).rejects.toThrow();
+  await expect(asStaff((tx) => tx.insert(shipmentItem).values(item({ sn: 'sn-1' })))).rejects.toThrow();
+  await expect(
+    asStaff((tx) => tx.insert(shipmentItem).values(item({ sn: 'SN-2', siteId: siteB }))),
+  ).rejects.toThrow();
+  await asStaff((tx) =>
+    tx.insert(shipment).values(ship({ awb: 'AWB-3', status: 'delivered', deliveredOn: '2026-11-27' })),
+  );
+});
