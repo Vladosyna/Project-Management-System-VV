@@ -89,25 +89,48 @@ export async function loadSiteActions(siteId: string): Promise<OpenAction[]> {
   return getJson<OpenAction[]>(`/api/actions?siteId=${encodeURIComponent(siteId)}`);
 }
 
+export type FeedKind =
+  | 'action_created'
+  | 'action_done'
+  | 'alert_raised'
+  | 'comment'
+  | 'visit'
+  | 'step'
+  | 'file_confirmed'
+  | 'file_filed'
+  | 'commercial'
+  | 'installer_job';
+
 export interface FeedItem {
-  readonly kind: 'action' | 'comment' | 'visit';
+  readonly kind: FeedKind;
   readonly id: string;
   readonly at: string;
+  readonly actor: { readonly id: string | null; readonly name: string | null };
   readonly text: string;
   readonly source: { readonly kind: string; readonly ref: string | null };
+  readonly visibility: 'internal' | 'client';
+  readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
+}
+
+export interface FeedPage {
+  readonly items: FeedItem[];
+  readonly nextCursor: string | null;
+}
+
+/** One page of a project's feed, newest first; `cursor` is the previous page's nextCursor. */
+export async function loadFeed(siteId: string, cursor?: string): Promise<FeedPage> {
+  const q = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return getJson<FeedPage>(`/api/sites/${encodeURIComponent(siteId)}/feed${q}`);
 }
 
 /** One project: its row, its client and its feed (newest first). */
 export async function loadSite(
   siteId: string,
 ): Promise<{ site: SiteSummary; client: ClientSummary | undefined; feed: FeedItem[] } | undefined> {
-  const [{ clients, sites }, feed] = await Promise.all([
-    loadPortfolio(),
-    getJson<FeedItem[]>(`/api/sites/${encodeURIComponent(siteId)}/feed`),
-  ]);
+  const [{ clients, sites }, feed] = await Promise.all([loadPortfolio(), loadFeed(siteId)]);
   const site = sites.find((s) => s.id === siteId);
-  return site ? { site, client: clients.find((c) => c.id === site.clientId), feed } : undefined;
+  return site ? { site, client: clients.find((c) => c.id === site.clientId), feed: feed.items } : undefined;
 }
 
 export interface StaffMember {

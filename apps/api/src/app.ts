@@ -168,13 +168,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json(await rt.kernel.read(openActions, c.get('actor'), { ...(siteId ? { siteId } : {}), mine }));
   });
 
-  // E5 AC4: a project's feed — actions, comments, visit records with their sources (?before= to page).
+  // E5 AC4: a project's feed, newest first, source on every item (?cursor= the previous page's nextCursor).
   api.get('/sites/:siteId/feed', async (c) => {
-    const before = c.req.query('before');
+    const cursor = c.req.query('cursor');
     return c.json(
       await rt.kernel.read(projectFeed, c.get('actor'), {
         siteId: c.req.param('siteId'),
-        ...(before ? { before } : {}),
+        ...(cursor ? { cursor } : {}),
       }),
     );
   });
