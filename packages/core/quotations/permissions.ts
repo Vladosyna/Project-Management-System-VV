@@ -17,5 +17,10 @@ export const quotationsPermissions = {
       "Draft a client quotation for a batch of stores: sensors (model price × count) and installation (hours × rate) as separate lines; hours by the time standard (partial N + 2, full 2N + 2 per store), an override needs a reason; tax by the country's settings. A draft only; a person sends it.",
     roles: ['director', 'pm', 'sales'],
   }),
+  markSent: permission('quotations.quotation.markSent', {
+    description:
+      'Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it.',
+    roles: ['director', 'pm', 'sales'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

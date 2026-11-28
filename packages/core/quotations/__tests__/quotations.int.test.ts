@@ -3,14 +3,23 @@
 // DDP with local VAT paid by Vionvision → no VAT on the document; total 57 027.30. A draft only.
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
-import { NotFound, openTestKernel, RuleViolation, type TestKernel } from '../../kernel/index.ts';
+import {
+  Conflict,
+  Forbidden,
+  NotFound,
+  openTestKernel,
+  RuleViolation,
+  type TestKernel,
+} from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { draftQuotation } from '../commands/draft-quotation.ts';
+import { markSent } from '../commands/mark-sent.ts';
 import { saveConfig } from '../commands/save-config.ts';
 import { savePrice } from '../commands/save-price.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 const pm = aStaffActor({ roles: ['pm'] });
+const agent = { ...pm, via: 'mcp:test-agent' };
 let testDb: TestDatabase;
 let t: TestKernel;
 let clientId: string;
@@ -41,7 +50,7 @@ beforeAll(async () => {
     saveConfig.permission,
     savePrice.permission,
   );
-  t.grant(pm, draftQuotation.permission);
+  t.grant(pm, draftQuotation.permission, markSent.permission);
   ({ id: clientId } = await t.kernel.execute(
     createClient,
     director,
@@ -165,6 +174,17 @@ describe('client quotations (D-40)', () => {
     expect([q.standardHours, q.lines[0]?.units]).toEqual([5, 3]);
     await expect(draft({ stores: [{ siteId: second?.siteId, scope: 'partial' }] })).rejects.toThrow(
       RuleViolation,
+    );
+  });
+
+  it('a person marks it sent, once; an AI agent may not (E15 AC4)', async () => {
+    const { id } = await draft();
+    await expect(t.kernel.execute(markSent, agent, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
+      Forbidden,
+    );
+    await t.kernel.execute(markSent, pm, { quotationId: id }, 'test');
+    await expect(t.kernel.execute(markSent, pm, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
+      Conflict,
     );
   });
 });
