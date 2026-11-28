@@ -1,6 +1,11 @@
-// Readiness alerts job (R9, R32): what it asks core to do (the query has its own integration test).
+// Readiness alerts job (R9, R32, R31): what it asks core to do (the query has its own integration test).
 import { describe, expect, it } from 'vitest';
-import { readinessD20Ref, readinessRef, runReadinessAlertsJob } from '../readiness-alerts.ts';
+import {
+  readinessD20Ref,
+  readinessEvidenceRef,
+  readinessRef,
+  runReadinessAlertsJob,
+} from '../readiness-alerts.ts';
 
 function recordingKernel(sites: unknown[]) {
   const calls: { name: string; input: unknown }[] = [];
@@ -17,8 +22,14 @@ function recordingKernel(sites: unknown[]) {
 describe('readiness alerts job (R9)', () => {
   it('raises R9 (level P0) for the PM of each project at risk; withdraws it on the others', async () => {
     const sites = [
-      { siteId: 's1', projectId: 'CLIENTA-GB-LON-001', r9: true, plannedInstallationDate: '2026-12-09' },
-      { siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r9: false, plannedInstallationDate: null },
+      {
+        siteId: 's1',
+        projectId: 'CLIENTA-GB-LON-001',
+        r9: true,
+        r31: [],
+        plannedInstallationDate: '2026-12-09',
+      },
+      { siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r9: false, r31: [], plannedInstallationDate: null },
     ];
     const k = recordingKernel(sites);
     expect(await runReadinessAlertsJob(k.kernel)).toEqual({ raised: 1, withdrawn: 0 });
@@ -45,9 +56,17 @@ describe('readiness alerts job (R9)', () => {
         projectId: 'CLIENTA-GB-LON-001',
         r9: false,
         r32: true,
+        r31: [],
         plannedInstallationDate: '2027-01-05',
       },
-      { siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r9: false, r32: false, plannedInstallationDate: null },
+      {
+        siteId: 's2',
+        projectId: 'CLIENTA-GB-LON-002',
+        r9: false,
+        r32: false,
+        r31: [],
+        plannedInstallationDate: null,
+      },
     ];
     const k = recordingKernel(sites);
     await runReadinessAlertsJob(k.kernel);
@@ -64,7 +83,51 @@ describe('readiness alerts job (R9)', () => {
     const refs = k.calls
       .filter((c) => c.name === 'work.alert.resolve')
       .flatMap((c) => (c.input as { refs: string[] }).refs);
-    expect(refs).toEqual([readinessRef('s1'), readinessRef('s2'), readinessD20Ref('s2')]);
+    expect(refs).toEqual([
+      readinessRef('s1'),
+      readinessRef('s2'),
+      readinessD20Ref('s2'),
+      readinessEvidenceRef('s1'),
+      readinessEvidenceRef('s2'),
+    ]);
+  });
+
+  it('raises R31 (level P0) naming the D−2 items without evidence (D-34 C3); withdraws it on the others', async () => {
+    const sites = [
+      {
+        siteId: 's1',
+        projectId: 'CLIENTA-GB-LON-001',
+        r9: false,
+        r32: false,
+        r31: ['cables', 'ladder'],
+        plannedInstallationDate: '2026-12-09',
+      },
+      {
+        siteId: 's2',
+        projectId: 'CLIENTA-GB-LON-002',
+        r9: false,
+        r32: false,
+        r31: [],
+        plannedInstallationDate: null,
+      },
+    ];
+    const k = recordingKernel(sites);
+    await runReadinessAlertsJob(k.kernel);
+    const raise = k.calls.find((c) => c.name === 'work.alert.raise')?.input as { alerts: unknown[] };
+    expect(raise.alerts).toEqual([
+      {
+        siteId: 's1',
+        ref: readinessEvidenceRef('s1'),
+        level: 'P0',
+        title:
+          'CLIENTA-GB-LON-001: installation 2026-12-09, readiness items without photo or written evidence: cables, ladder — get the evidence from the market (R31)',
+      },
+    ]);
+    const refs = k.calls
+      .filter((c) => c.name === 'work.alert.resolve')
+      .flatMap((c) => (c.input as { refs: string[] }).refs);
+    expect(refs).toContain(readinessEvidenceRef('s2'));
+    expect(refs).not.toContain(readinessEvidenceRef('s1'));
   });
 
   it('asks nothing when there are no projects', async () => {
