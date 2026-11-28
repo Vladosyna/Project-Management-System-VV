@@ -1,7 +1,8 @@
 // DHL Shipment Tracking — Unified API (developer.dhl.com), read only (E14, D-34 N3). One GET per AWB; the API key
 // comes from the secret store through the caller and is never logged, nor are response bodies. Retries on network
-// errors and 5xx with backoff (ocs-integration §4). The status is mapped to OCS's shipment statuses here, so core
-// only ever sees OCS values. The exact field set was taken from DHL's public docs; check it on the first real call.
+// errors, 429 and 5xx with backoff (ocs-integration §4). The status is mapped to OCS's shipment statuses here, so
+// core only ever sees OCS values. Fields follow DHL's OpenAPI spec v1.5.8 (servers: api-eu.dhl.com production,
+// api-sandbox.dhl.com test). Only status, dates and DHL's event text are read; sender/receiver data is ignored.
 import { z } from 'zod';
 
 export type TrackedStatus = 'planned' | 'in_transit' | 'customs_hold' | 'delivered' | 'returned' | 'lost';
@@ -28,17 +29,16 @@ const Event = z.object({
   status: z.string().optional(),
   description: z.string().optional(),
 });
-const Body = z.object({
-  shipments: z
-    .array(
-      z.object({
-        status: Event.optional(),
-        estimatedTimeOfDelivery: z.string().optional(),
-        events: z.array(Event).optional(),
-      }),
-    )
-    .default([]),
+/** One UTAPI shipment — the same shape in a pull response and in a push message. Only the fields OCS uses. */
+export const Shipment = z.object({
+  id: z.string().optional(),
+  status: Event.optional(),
+  estimatedTimeOfDelivery: z.string().optional(),
+  estimatedDeliveryTimeFrame: z.object({ estimatedThrough: z.string().optional() }).optional(),
+  returnFlag: z.boolean().optional(),
+  events: z.array(Event).optional(),
 });
+const Body = z.object({ shipments: z.array(Shipment).default([]) });
 
 const day = (iso: string | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : null);
 
@@ -53,9 +53,23 @@ export function mapStatus(code: string | undefined, text: string | undefined): T
   return 'in_transit';
 }
 
-type Fetch = (
+/** A UTAPI shipment → OCS tracking state. Shared by the pull client and the push receiver. */
+export function toTracking(s: z.infer<typeof Shipment>): Tracking {
+  const latest = s.status ?? s.events?.[0];
+  const mapped = mapStatus(latest?.statusCode, `${latest?.status ?? ''} ${latest?.description ?? ''}`);
+  const status = s.returnFlag && mapped !== 'delivered' ? 'returned' : mapped;
+  return {
+    status,
+    eta: day(s.estimatedTimeOfDelivery) ?? day(s.estimatedDeliveryTimeFrame?.estimatedThrough),
+    deliveredOn: status === 'delivered' ? day(latest?.timestamp) : null,
+    description: latest?.description ?? latest?.status ?? null,
+    at: latest?.timestamp ?? null,
+  };
+}
+
+export type Fetch = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { method?: string; headers: Record<string, string>; body?: string },
 ) => Promise<{ status: number; json(): Promise<unknown> }>;
 
 export function createDhlTracking(
@@ -79,22 +93,13 @@ export function createDhlTracking(
           continue;
         }
         if (res.status === 404) return null;
-        if (res.status >= 500 && attempt < attempts) {
+        if ((res.status === 429 || res.status >= 500) && attempt < attempts) {
           await sleep(500 * 2 ** attempt);
           continue;
         }
         if (res.status !== 200) throw new TrackingError(`HTTP ${String(res.status)}`);
         const s = Body.parse(await res.json()).shipments[0];
-        if (!s) return null;
-        const latest = s.status ?? s.events?.[0];
-        const status = mapStatus(latest?.statusCode, `${latest?.status ?? ''} ${latest?.description ?? ''}`);
-        return {
-          status,
-          eta: day(s.estimatedTimeOfDelivery),
-          deliveredOn: status === 'delivered' ? day(latest?.timestamp) : null,
-          description: latest?.description ?? latest?.status ?? null,
-          at: latest?.timestamp ?? null,
-        };
+        return s ? toTracking(s) : null;
       }
     },
   };
