@@ -51,7 +51,7 @@ OCS fixes this by making every problem a **case** with an owner, ETA and source 
 
 ## Constraints
 
-- EU hosting for all client data; developers may sit in China → development environments in the EU cloud.
+- Client data is hosted in the region set per deployment with Legal (EU for European clients, D-48); developers may sit in China → development environments in that region's cloud.
 - Claude and some AI tools are not officially available in mainland China — personal AI clients may differ (Qwen, DeepSeek); MCP must be model-agnostic.
 - Company mail: Aliyun enterprise mail (DingTalk-hosted).
 - Chinese New Year 2027: 6 Feb (holiday ≈ 5–13 Feb) — freeze. EU Christmas 23 Dec – 3 Jan — no rollouts.
