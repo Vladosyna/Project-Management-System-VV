@@ -21,6 +21,7 @@ import {
   recordStep,
   saveGateTemplate,
   siteLifecycle,
+  weeklyReport,
 } from '@ocs/core/lifecycle';
 import {
   archiveRecord,
@@ -28,6 +29,7 @@ import {
   portfolio as commercialPortfolio,
   proposeRecord,
   siteCommercial,
+  weeklyChanges,
 } from '@ocs/core/commercial';
 import {
   confirmQuote,
@@ -339,6 +341,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(requestUpload, c.get('actor'), { fileId: c.req.param('fileId') }, 'web'),
       202,
     ),
+  );
+  // E11 AC1: the Friday report per client — project part and commercial part (each with its own permission).
+  const week = (c: { req: { query: (k: string) => string | undefined } }) => ({
+    clientId: c.req.query('clientId'),
+    weekStart: c.req.query('weekStart'),
+  });
+  api.get('/weekly-report', async (c) => c.json(await rt.kernel.read(weeklyReport, c.get('actor'), week(c))));
+  api.get('/weekly-report/commercial', async (c) =>
+    c.json(await rt.kernel.read(weeklyChanges, c.get('actor'), week(c))),
   );
   api.post('/sites/:siteId/steps', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
