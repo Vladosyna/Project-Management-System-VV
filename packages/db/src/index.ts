@@ -47,3 +47,4 @@ export {
 export { dingtalkUpload, FILE_OWNER_TYPES, storedFile } from './schema.ts';
 export { shipment, shipmentItem, SHIPMENT_STATUSES } from './schema.ts';
 export { DEVICE_MOVE_PURPOSES, deviceCode, deviceMovement } from './schema.ts';
+export { staffLeaver } from './schema.ts';

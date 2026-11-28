@@ -123,6 +123,8 @@ export const site = pgTable('site', {
   /** Migration 0018 (E3): the client's gate template for this project, and the planned installation date. */
   gateTemplateId: uuid('gate_template_id'),
   plannedInstallationDate: date('planned_installation_date'),
+  /** R8 (0030, D-44): when the planned date was agreed with the market; NULL = not agreed. */
+  installationAgreedOn: date('installation_agreed_on', { mode: 'string' }),
   visibility: text('visibility', { enum: ['internal', 'client'] })
     .notNull()
     .default('internal'),
@@ -935,4 +937,15 @@ export const deviceMovement = pgTable('device_movement', {
   recordedBy: uuid('recorded_by').notNull(),
   recordedVia: text('recorded_via', { enum: ['scan', 'web', 'import', 'ai'] }).notNull(),
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** D-34 C8, R33 (0031): a staff member flagged as leaving, and who takes over. Internal only. */
+export const staffLeaver = pgTable('staff_leaver', {
+  userId: uuid('user_id').primaryKey(),
+  leftOn: date('left_on', { mode: 'string' }).notNull(),
+  successorId: uuid('successor_id'),
+  handoverNote: text('handover_note'),
+  flaggedBy: uuid('flagged_by').notNull(),
+  flaggedAt: timestamp('flagged_at', { withTimezone: true }).notNull().defaultNow(),
+  withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
 });
