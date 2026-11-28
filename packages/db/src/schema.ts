@@ -854,3 +854,16 @@ export const dingtalkUpload = pgTable('dingtalk_upload', {
   lastError: text('last_error'),
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }),
 });
+
+/** MI-2 (0033, D-37): a frozen submission of a store's form — answers, who, when, changed fields. Never updated. */
+export const formRevision = pgTable('form_revision', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  requestId: uuid('request_id').notNull(),
+  revision: integer('revision').notNull(),
+  answers: jsonb('answers').notNull(),
+  changedFields: jsonb('changed_fields').notNull().default([]),
+  submittedBy: uuid('submitted_by').notNull(),
+  submittedVia: text('submitted_via', { enum: ['link', 'excel', 'agent', 'staff'] }).notNull(),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
+});
