@@ -870,6 +870,35 @@ export const formRevision = pgTable('form_revision', {
   submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** E12 AC7, R25 (0032): an installer's invoice for a job, checked before the payment request. Internal only. */
+export const supplierInvoice = pgTable('supplier_invoice', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  jobId: uuid('job_id').notNull(),
+  partnerId: uuid('partner_id').notNull(),
+  reference: text('reference').notNull(),
+  invoiceDate: date('invoice_date', { mode: 'string' }).notNull(),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  currency: text('currency').notNull(),
+  eurAmount: numeric('eur_amount', { precision: 14, scale: 2 }).notNull(),
+  fxRate: numeric('fx_rate', { precision: 14, scale: 6 }).notNull(),
+  fxDate: date('fx_date', { mode: 'string' }).notNull(),
+  fxSource: text('fx_source', { enum: ['manual', 'agent', 'ecb'] }).notNull(),
+  status: text('status', { enum: ['received', 'checked', 'disputed', 'payment_requested'] })
+    .notNull()
+    .default('received'),
+  checkNote: text('check_note'),
+  paymentRef: text('payment_ref'),
+  sourceRef: text('source_ref'),
+  proposedBy: uuid('proposed_by').notNull(),
+  proposedVia: text('proposed_via', { enum: ['web', 'ai'] }).notNull(),
+  confirmedBy: uuid('confirmed_by'),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** D-34 C8, R33 (0031): a staff member flagged as leaving, and who takes over. Internal only. */
 export const staffLeaver = pgTable('staff_leaver', {
   userId: uuid('user_id').primaryKey(),
