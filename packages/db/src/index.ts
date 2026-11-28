@@ -25,6 +25,8 @@ export { DEVICE_PLATFORM_STATUSES, deviceChannel, zone } from './schema.ts';
 export { firmwareIssue } from './schema.ts';
 export { cronEvery, startScheduledJobs } from './queue.ts';
 export type { JobScheduler, ScheduledJob } from './queue.ts';
+export { dispatchOutbox } from './outbox-dispatch.ts';
+export type { DispatchResult, OutboxEvent, OutboxHandler } from './outbox-dispatch.ts';
 export { gateTemplate, siteStep } from './schema.ts';
 export { intakeDispute } from './schema.ts';
 export { COMMERCIAL_KINDS, commercialRecord } from './schema.ts';
