@@ -52,3 +52,4 @@ export { DEVICE_MOVE_PURPOSES, deviceCode, deviceMovement } from './schema.ts';
 export { formRevision } from './schema.ts';
 export { supplierInvoice } from './schema.ts';
 export { staffLeaver } from './schema.ts';
+export { staffDingtalk } from './schema.ts';
