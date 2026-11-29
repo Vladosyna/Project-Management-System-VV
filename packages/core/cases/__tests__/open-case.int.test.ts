@@ -15,6 +15,7 @@ import {
 import { createClient, createSite } from '../../org/index.ts';
 import { openCase } from '../commands/open-case.ts';
 import { caseDetail } from '../queries/case-detail.ts';
+import { caseList } from '../queries/case-list.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const finance = aStaffActor({ roles: ['finance'] });
@@ -63,7 +64,7 @@ beforeAll(async () => {
   ({ id: siteA } = await t.kernel.execute(createSite, admin, { clientId: clientA, ...place }, 'test'));
   await account(pm);
   t.grant(pm, openCase.permission, caseDetail.permission);
-  t.grant(finance, caseDetail.permission);
+  t.grant(finance, caseDetail.permission, caseList.permission);
 });
 
 afterAll(async () => {
@@ -83,6 +84,11 @@ describe('cases.case.open — E6 AC1', () => {
     expect(c.workItems).toEqual([]);
     expect(c.eta).toBeNull();
     expect(await audited()).toBe(2);
+    const list = await t.kernel.read(caseList, finance, {});
+    expect(list.map((r) => [r.number, r.clientCode, r.status])).toEqual([
+      [second.number, 'CLIENTA', 'new'],
+      [first.number, 'CLIENTA', 'new'],
+    ]);
   });
 
   it('refuses a store of another client, a non-staff owner, an unknown client, a reversed window', async () => {

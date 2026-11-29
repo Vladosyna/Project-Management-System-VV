@@ -8,6 +8,7 @@ import {
   caseComment,
   caseDevice,
   client,
+  desc,
   eq,
   inArray,
   isNull,
@@ -155,4 +156,14 @@ export async function visibleCases(tx: Tx) {
     .from(supportCase)
     .where(and(eq(supportCase.visibility, 'client'), isNull(supportCase.archivedAt)))
     .orderBy(asc(supportCase.number));
+}
+
+/** E6: every active case with its client code, newest first. */
+export async function allCases(tx: Tx) {
+  return tx
+    .select({ c: supportCase, clientCode: client.shortCode })
+    .from(supportCase)
+    .innerJoin(client, eq(client.id, supportCase.clientId))
+    .where(isNull(supportCase.archivedAt))
+    .orderBy(desc(supportCase.number));
 }
