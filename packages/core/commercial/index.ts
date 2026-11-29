@@ -12,3 +12,5 @@ export { portfolio } from './queries/portfolio.ts';
 export { proposeCountry } from './commands/propose-country.ts';
 export { confirmCountry } from './commands/confirm-country.ts';
 export { weeklyChanges } from './queries/weekly-changes.ts';
+export { linkSites } from './commands/link-sites.ts';
+export { unlinkSite } from './commands/unlink-site.ts';

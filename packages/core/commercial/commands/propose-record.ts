@@ -36,6 +36,8 @@ export const proposeRecord = defineCommand({
       /** dpia: pending | approved | rejected; client_invoice: issued | paid; others: received (default). */
       status: z.enum(['received', 'pending', 'approved', 'rejected', 'issued', 'paid']).default('received'),
       recordDate: z.iso.date(),
+      /** D-45 (2): a PO or invoice covers all of the work or one part; other kinds are always all. */
+      part: z.enum(['all', 'hardware', 'installation']).default('all'),
       money: money.optional(),
       sourceRef: z.string().trim().min(1).max(500).optional(),
     })
@@ -45,6 +47,8 @@ export const proposeRecord = defineCommand({
         ctx.addIssue({ code: 'custom', path: ['reference'], message: 'required' });
       if (!(need.status as readonly string[]).includes(i.status))
         ctx.addIssue({ code: 'custom', path: ['status'], message: `one of ${need.status.join(', ')}` });
+      if (i.part !== 'all' && i.kind !== 'client_po' && i.kind !== 'client_invoice')
+        ctx.addIssue({ code: 'custom', path: ['part'], message: 'only a PO or invoice has a part' });
       if (need.money === 'never' && i.money)
         ctx.addIssue({ code: 'custom', path: ['money'], message: 'not for DPIA' });
       if (need.money === 'required' && !i.money)
@@ -79,6 +83,7 @@ export const proposeRecord = defineCommand({
       clientId: project.clientId,
       siteId: project.id,
       kind: i.kind,
+      part: i.part,
       reference: NEEDS[i.kind].reference ? (i.reference ?? null) : null,
       status: i.status,
       recordDate: i.recordDate,
