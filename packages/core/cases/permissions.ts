@@ -25,5 +25,20 @@ export const casesPermissions = {
       "Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA).",
     roles: ['director', 'pm', 'rnd'],
   }),
+  setCaseStatus: permission('cases.caseStatus.set', {
+    description:
+      'Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  closeCase: permission('cases.case.close', {
+    description:
+      'Close a resolved case with root cause, category and fix type, and the linked change if any (E6 AC5).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  setWorkItemStatus: permission('cases.workItemStatus.set', {
+    description:
+      'Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

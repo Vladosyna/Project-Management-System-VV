@@ -6,3 +6,6 @@ export { caseDetail } from './queries/case-detail.ts';
 export { caseNumber } from './repository.ts';
 export { addWorkItem } from './commands/add-work-item.ts';
 export { setWorkItemEta } from './commands/set-work-item-eta.ts';
+export { setCaseStatus } from './commands/set-case-status.ts';
+export { closeCase } from './commands/close-case.ts';
+export { setWorkItemStatus } from './commands/set-work-item-status.ts';

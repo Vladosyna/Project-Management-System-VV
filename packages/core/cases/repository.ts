@@ -109,3 +109,10 @@ export async function setEta(tx: Tx, id: string, history: typeof workItemEta.$in
   await tx.insert(workItemEta).values(history);
 }
 export const workItemNumber = (team: string, n: number) => `${team}-${String(n).padStart(4, '0')}`;
+
+export async function updateCase(tx: Tx, id: string, change: Partial<typeof supportCase.$inferInsert>) {
+  await tx.update(supportCase).set(change).where(eq(supportCase.id, id));
+}
+export async function updateWorkItem(tx: Tx, id: string, change: Partial<typeof workItem.$inferInsert>) {
+  await tx.update(workItem).set(change).where(eq(workItem.id, id));
+}
