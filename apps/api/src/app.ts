@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import { inviteUser, me, setupAgentResource } from '@ocs/core/identity';
+import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
   authoriseConditionalStart,
   decideDispute,
@@ -472,6 +473,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json({ clientId: created.client_id, clientSecret: created.client_secret ?? null }, 201);
   });
 
+  // E9 AC1: admins link staff to their DingTalk account for work notices (staff only; never clients or partners).
+  api.get('/dingtalk-links', async (c) => c.json(await rt.kernel.read(dingtalkLinks, c.get('actor'), {})));
+  api.post('/dingtalk-links', async (c) =>
+    c.json(await rt.kernel.execute(linkDingtalk, c.get('actor'), await c.req.json(), 'web')),
+  );
   // D-32: gate templates by scope (base, client, client + country); a director or above changes them.
   api.get('/gate-templates', async (c) => c.json(await rt.kernel.read(gateTemplates, c.get('actor'), {})));
   api.post('/gate-templates', async (c) =>
