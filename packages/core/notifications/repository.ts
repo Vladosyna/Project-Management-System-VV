@@ -107,11 +107,7 @@ export async function dueOnWithLinks(tx: Tx, day: string) {
     .innerJoin(staffDingtalk, and(eq(staffDingtalk.userId, action.ownerId), isNull(staffDingtalk.unlinkedAt)))
     .leftJoin(site, eq(site.id, action.siteId))
     .where(
-      and(
-        eq(action.due, day),
-        inArray(action.status, ['open', 'in_progress']),
-        isNull(action.archivedAt),
-      ),
+      and(eq(action.due, day), inArray(action.status, ['open', 'in_progress']), isNull(action.archivedAt)),
     )
     .orderBy(asc(staffDingtalk.dingtalkUserId), asc(action.createdAt));
 }
