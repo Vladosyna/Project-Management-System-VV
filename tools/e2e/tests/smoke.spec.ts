@@ -980,31 +980,22 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await expect(director.getByRole('heading', { level: 1, name: '各国 DPIA / LPA' })).toBeVisible();
 });
 
-test('a PM opens a case, comments as a team, opens it to the client and publishes the reply (E6, D-53)', async ({
+test('a PM opens a case on the form, comments as a team, opens it to the client and publishes the reply (E6, D-53)', async ({
   page,
   browser,
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
-  const me = (await (await pm.request.get('/api/me')).json()) as { id: string };
-  const clients = (await (await pm.request.get('/api/clients')).json()) as {
-    id: string;
-    shortCode: string;
-  }[];
-  const clientId = clients.find((c) => c.shortCode === 'CLIENTA')?.id ?? '';
-  const opened = await pm.request.post('/api/cases', {
-    data: {
-      clientId,
-      type: 'bug',
-      priority: 'P1',
-      ownerId: me.id,
-      title: 'Gate 3 undercounts (e2e)',
-      source: { kind: 'manual' },
-    },
-  });
-  expect(opened.status()).toBe(201);
-  const { number } = (await opened.json()) as { number: string };
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
+  const form = pm.getByRole('region', { name: 'Open a case' });
+  await form.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await form.getByLabel('Accountable owner').selectOption({ label: 'Person 19' });
+  await form.getByLabel('Internal title').fill('Gate 3 undercounts (e2e)');
+  await form.getByLabel('Device serial numbers (one per line)').fill('SN0000001');
+  await form.getByRole('button', { name: 'Open case' }).click();
+  await expect(form.getByText('Saved.')).toBeVisible();
+  const row = pm.getByRole('row', { name: /Gate 3 undercounts \(e2e\)/ });
+  const number = (await row.getByRole('button').textContent()) ?? '';
   await pm.getByRole('button', { name: number }).click();
   const card = pm.getByRole('region', { name: `${number} · Gate 3 undercounts (e2e)` });
   await card.getByLabel('Write as team').selectOption('algorithms');
