@@ -26,6 +26,9 @@ export function CommercialPage() {
       <PageHeader eyebrow={`/ ${t('commercial.title')}`} title={t('commercial.title')} />
       <Card>
         <p>{t('commercial.overview.intro')}</p>
+        <p>
+          <Link to="/country-compliance">{t('commercial.overview.countryCompliance')}</Link>
+        </p>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('commercial.noAccess')}</p> : null}
         {rows === 'failed' ? <FormMessage tone="error">{t('commercial.overview.failed')}</FormMessage> : null}

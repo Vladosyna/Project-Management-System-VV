@@ -26,7 +26,10 @@ import {
 } from '@ocs/core/lifecycle';
 import {
   archiveRecord,
+  confirmCountry,
   confirmRecord,
+  countryCompliance,
+  proposeCountry,
   linkSites,
   unlinkSite,
   portfolio as commercialPortfolio,
@@ -44,7 +47,7 @@ import {
   setJobStatus,
   siteJobs,
 } from '@ocs/core/installers';
-import { clientList, setDeviceAlerts, siteList } from '@ocs/core/org';
+import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/core/org';
 import {
   addComment,
   commentToAction,
@@ -246,6 +249,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(confirmRecord, c.get('actor'), { recordId: c.req.param('recordId') }, 'web'),
     ),
   );
+  // P4 (D-45 (3)(4)): a client's DPIA / LPA per country, and whether it agrees them per store or per country.
+  api.get('/clients/:clientId/country-compliance', async (c) =>
+    c.json(await rt.kernel.read(countryCompliance, c.get('actor'), { clientId: c.req.param('clientId') })),
+  );
+  api.post('/clients/:clientId/country-compliance', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(proposeCountry, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/country-compliance/:recordId/confirm', async (c) =>
+    c.json(
+      await rt.kernel.execute(confirmCountry, c.get('actor'), { recordId: c.req.param('recordId') }, 'web'),
+    ),
+  );
+  api.post('/clients/:clientId/compliance-scope', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(setComplianceScope, c.get('actor'), input, 'web'));
+  });
   // P3 (D-44 (3)): link further stores to a batch PO or invoice; take one off with a reason.
   api.post('/commercial/:recordId/sites', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };

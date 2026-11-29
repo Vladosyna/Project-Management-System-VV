@@ -27,6 +27,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
+import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
 // gen:screen-imports
 
@@ -65,6 +66,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/commercial': CommercialPage,
   '/projects': ProjectsPage,
   '/weekly-report': WeeklyReportPage,
+  '/country-compliance': CountryCompliancePage,
   '/quotation-settings': QuotationSettingsPage,
   // gen:screens
 };

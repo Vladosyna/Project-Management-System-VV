@@ -316,6 +316,35 @@ export async function loadCommercialPortfolio(): Promise<CommercialPortfolioRow[
   return (await res.json()) as CommercialPortfolioRow[];
 }
 
+/** P4 (D-45 (3)): a client's DPIA / LPA per country and whether it agrees them per store or per country. */
+export interface CountryCompliance {
+  readonly scope: 'site' | 'country';
+  readonly records: readonly {
+    readonly id: string;
+    readonly countryCode: string;
+    readonly kind: 'dpia' | 'lpa';
+    readonly status: 'pending' | 'approved' | 'rejected';
+    readonly reference: string | null;
+    readonly recordDate: string;
+    readonly confirmed: boolean;
+  }[];
+}
+/** Undefined when the role may not see it (403). */
+export async function loadCountryCompliance(clientId: string): Promise<CountryCompliance | undefined> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/country-compliance`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET country compliance → ${String(res.status)}`);
+  return (await res.json()) as CountryCompliance;
+}
+export const proposeCountryRecord = (clientId: string, input: Record<string, unknown>) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/country-compliance`, input);
+export const confirmCountryRecord = (recordId: string) =>
+  send('POST', `/api/country-compliance/${encodeURIComponent(recordId)}/confirm`, {});
+export const setComplianceScope = (clientId: string, scope: string) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/compliance-scope`, { scope });
+
 /** P1 (D-43): a store's proposal — the active version and the earlier ones. */
 interface ProposalVersion {
   readonly version: number;
