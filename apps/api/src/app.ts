@@ -56,6 +56,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import { receiveFile } from './files.ts';
+import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
@@ -71,6 +72,8 @@ export interface AppOptions {
   readonly introspection?: IntrospectionClient;
   /** D-46: EU object storage for attached files; without it, uploads answer 503. */
   readonly fileStore?: ObjectStore;
+  /** E14: DHL Push webhook; without a token every call is refused (401). */
+  readonly dhlHook?: DhlHookOptions;
 }
 
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
@@ -103,6 +106,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     resourceMetadataUrl,
   });
   app.on(['GET', 'POST', 'DELETE'], '/mcp', (c) => mcp(c.req.raw));
+
+  // E14 AC2: DHL Push webhook — no session, authenticated by the hook token only. Never logs the body.
+  const dhl = options.dhlHook ?? { token: '', header: 'X-Ocs-Hook-Token' };
+  app.post('/api/hooks/dhl', async (c) => {
+    const body = await c.req.json<unknown>().catch(() => null);
+    const r = await receiveDhlPush(rt.kernel, dhl, c.req.header(dhl.header), body);
+    if (r.status !== 401)
+      console.log(JSON.stringify({ hook: 'dhl', status: r.status, applied: r.applied, ignored: r.ignored }));
+    return c.json(
+      r.status === 200 ? { ok: true } : { error: r.status === 401 ? 'unauthorized' : 'upstream' },
+      r.status,
+    );
+  });
 
   // D-33: REST + OpenAPI from the same registry, for AI platforms without MCP. The catalogue is public; every
   // call needs the person's OAuth token and runs through the kernel as them (source 'api', via 'api').
