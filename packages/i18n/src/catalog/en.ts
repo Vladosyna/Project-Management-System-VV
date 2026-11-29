@@ -695,5 +695,19 @@ export const en = {
   'weeklyReport.change.archived': 'Archived',
   'weeklyReport.cases': 'Cases',
   'weeklyReport.casesLater': 'Cases are not in OCS yet; they join this report once they are.',
+  'admin.dingtalk.title': 'DingTalk work notices',
+  'admin.dingtalk.intro':
+    'Link each staff member to their DingTalk user id so new actions, alerts and due dates reach them in DingTalk. Staff only.',
+  'admin.dingtalk.col.person': 'Person',
+  'admin.dingtalk.col.id': 'DingTalk user id',
+  'admin.dingtalk.col.since': 'Linked on',
+  'admin.dingtalk.col.action': 'Action',
+  'admin.dingtalk.idFor': 'DingTalk user id of {name}',
+  'admin.dingtalk.save': 'Save',
+  'admin.dingtalk.unlink': 'Unlink',
+  'admin.dingtalk.outcome.ok': 'Saved.',
+  'admin.dingtalk.outcome.conflict': 'This DingTalk account is already linked to another person.',
+  'admin.dingtalk.outcome.invalid': 'Not accepted: check the DingTalk user id (letters, digits, - and _).',
+  'admin.dingtalk.outcome.failed': 'Something went wrong. Try again.',
   // gen:screen-titles — `pnpm gen:screen` adds screen titles above this line.
 } as const;
