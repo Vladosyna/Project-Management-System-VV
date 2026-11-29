@@ -1,73 +1,107 @@
-// work.feed.list — E5 AC4: one feed per project — actions, comments and visit records, newest first, each
-// with its source. RLS limits the rows; the feed only merges what the actor may already read.
+// work.feed.list — E5 AC4 (SOP-DEL-03): one feed per project/site, newest first, source on every item; one read,
+// a union of the tables. Deny by default (CLAUDE.md §3 rule 8): RLS limits the rows; external actors get
+// client-visible items only and no person's name, so no partner's real name can reach a client (rule 5).
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { projectFeedRows } from '../repository.ts';
+import { CLIENT_FEED_PARTS, INTERNAL_FEED_PARTS, feedRows, type FeedPart } from '../repository.ts';
+
+/** Each kind and the object type it links to. Extension point: cases (E6) add kinds here and a FeedPart. */
+const LINK = {
+  action_created: 'action',
+  action_done: 'action',
+  alert_raised: 'action',
+  alert_cleared: 'action',
+  comment: 'comment',
+  visit: 'visit',
+  step: 'site_step',
+  file_confirmed: 'stored_file',
+  file_filed: 'stored_file',
+  commercial: 'commercial_record',
+  installer_job: 'installer_job',
+} as const;
+export type FeedKind = keyof typeof LINK;
+
+export const FEED_SOURCES = [
+  'manual',
+  'mail',
+  'dingtalk',
+  'meeting',
+  'visit',
+  'alert',
+  'comment',
+  'system',
+] as const;
+export type FeedSource = (typeof FEED_SOURCES)[number];
 
 export interface FeedItem {
-  readonly kind: 'action' | 'comment' | 'visit';
+  readonly kind: FeedKind;
   readonly id: string;
-  /** When it entered OCS (ISO 8601); the feed is ordered by it, newest first. */
   readonly at: string;
-  readonly by: string;
+  /** Who did it. Null name for external viewers: a client sees no person's name (partners stay anonymous). */
+  readonly actor: { readonly id: string | null; readonly name: string | null };
   readonly text: string;
-  /** Where it came from (E5 AC4): visit, meeting, mail, DingTalk… with a reference when there is one. */
-  readonly source: { readonly kind: string; readonly ref: string | null };
+  readonly source: { readonly kind: FeedSource; readonly ref: string | null };
   readonly visibility: 'internal' | 'client';
-  /** Kind-specific facts the screen shows next to the text. */
+  readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
 }
+
+export interface FeedPage {
+  readonly items: FeedItem[];
+  readonly nextCursor: string | null;
+}
+
+const encode = (at: string, key: string) => Buffer.from(`${at}|${key}`).toString('base64url');
+const decode = (c: string) => {
+  const [at = '', key = ''] = Buffer.from(c, 'base64url').toString().split('|');
+  return { at, key };
+};
+const cursorSchema = z
+  .string()
+  .max(200)
+  .transform(decode)
+  .pipe(z.object({ at: z.iso.datetime(), key: z.string().min(3) }));
+
+const source = (kind: string): FeedSource =>
+  (FEED_SOURCES as readonly string[]).includes(kind) ? (kind as FeedSource) : 'system';
 
 export const projectFeed = defineQuery({
   name: 'work.feed.list',
   permission: workPermissions.projectFeed,
   input: z.object({
     siteId: z.uuid(),
-    /** Paging: items strictly older than this; omit for the newest page. */
-    before: z.iso.datetime({ offset: true }).optional(),
+    /** Paging: the `nextCursor` of the previous page; omit for the newest page. */
+    cursor: cursorSchema.optional(),
     limit: z.int().min(1).max(100).default(50),
   }),
-  handle: async (ctx, i): Promise<FeedItem[]> => {
-    const before = i.before ? new Date(i.before) : new Date(ctx.now.getTime() + 1);
-    const { actions, comments, visits } = await projectFeedRows(ctx.tx, i.siteId, before, i.limit);
-    const items: FeedItem[] = [
-      ...actions.map((a) => ({
-        kind: 'action' as const,
-        id: a.id,
-        at: a.createdAt.toISOString(),
-        by: a.createdBy,
-        text: a.title,
-        source: { kind: a.sourceKind, ref: a.sourceRef },
-        visibility: a.visibility,
-        detail: { status: a.status, due: a.due, ownerId: a.ownerId, ownerName: a.ownerName },
-      })),
-      ...comments.map((c) => ({
-        kind: 'comment' as const,
-        id: c.id,
-        at: c.createdAt.toISOString(),
-        by: c.authorId,
-        text: c.body,
-        source: { kind: c.sourceKind, ref: c.sourceRef },
-        visibility: c.visibility,
-        detail: { mentions: c.mentions.length },
-      })),
-      ...visits.map((v) => ({
-        kind: 'visit' as const,
-        id: v.id,
-        at: v.recordedAt.toISOString(),
-        by: v.recordedBy,
-        text: v.summary,
-        source: { kind: 'visit', ref: v.minutesRef },
-        visibility: v.visibility,
-        detail: {
-          type: v.type,
-          visitDate: v.visitDate,
-          coverage: `${String(v.coverageDone)} of ${String(v.coverageTotal)}`,
-          escalate: v.escalate,
-        },
-      })),
-    ];
-    return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, i.limit);
+  handle: async (ctx, i): Promise<FeedPage> => {
+    const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
+    const parts: FeedPart[] = internal
+      ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS]
+      : [...CLIENT_FEED_PARTS];
+    const rows = await feedRows(ctx.tx, {
+      siteId: i.siteId,
+      parts,
+      clientOnly: !internal,
+      after: i.cursor,
+      limit: i.limit + 1,
+    });
+    const items = rows.slice(0, i.limit).map((r): FeedItem => ({
+      kind: r.kind as FeedKind,
+      id: r.id,
+      at: r.at,
+      actor: internal ? { id: r.actor_id, name: r.actor_name } : { id: null, name: null },
+      text: r.text,
+      source: { kind: source(r.src), ref: r.ref },
+      visibility: r.visibility,
+      link: { type: LINK[r.kind as FeedKind], id: r.id },
+      detail: internal ? r.detail : { ...r.detail, ownerName: null },
+    }));
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > i.limit && last ? encode(last.at, `${last.kind}:${last.id}`) : null,
+    };
   },
 });

@@ -1,6 +1,7 @@
 // Readiness alerts job (R9, R32, R31): what it asks core to do (the query has its own integration test).
 import { describe, expect, it } from 'vitest';
 import {
+  cardRequestRef,
   readinessD20Ref,
   readinessEvidenceRef,
   readinessRef,
@@ -89,6 +90,8 @@ describe('readiness alerts job (R9)', () => {
       readinessD20Ref('s2'),
       readinessEvidenceRef('s1'),
       readinessEvidenceRef('s2'),
+      cardRequestRef('s1'),
+      cardRequestRef('s2'),
     ]);
   });
 
@@ -128,6 +131,31 @@ describe('readiness alerts job (R9)', () => {
       .flatMap((c) => (c.input as { refs: string[] }).refs);
     expect(refs).toContain(readinessEvidenceRef('s2'));
     expect(refs).not.toContain(readinessEvidenceRef('s1'));
+  });
+
+  it('raises R7 (level P1) when the card is overdue after the request; withdraws it on the others', async () => {
+    const base = { r9: false, r32: false, r31: [], plannedInstallationDate: null };
+    const sites = [
+      { ...base, siteId: 's1', projectId: 'CLIENTA-GB-LON-001', r7: true },
+      { ...base, siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r7: false },
+    ];
+    const k = recordingKernel(sites);
+    await runReadinessAlertsJob(k.kernel);
+    const raise = k.calls.find((c) => c.name === 'work.alert.raise')?.input as { alerts: unknown[] };
+    expect(raise.alerts).toEqual([
+      {
+        siteId: 's1',
+        ref: cardRequestRef('s1'),
+        level: 'P1',
+        title:
+          'CLIENTA-GB-LON-001: Site Information Card not complete 10 days after the request — chase the market (R7)',
+      },
+    ]);
+    const refs = k.calls
+      .filter((c) => c.name === 'work.alert.resolve')
+      .flatMap((c) => (c.input as { refs: string[] }).refs);
+    expect(refs).toContain(cardRequestRef('s2'));
+    expect(refs).not.toContain(cardRequestRef('s1'));
   });
 
   it('asks nothing when there are no projects', async () => {

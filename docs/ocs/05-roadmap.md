@@ -128,6 +128,12 @@ Data enters through AI agents (commands via MCP/REST, D-33) as proposals; the PM
 ## Pilot (7–22 Dec)
 Go/no-go 7 Dec: pilot data confirmed by PMs; three pilot users working daily; restore from backup tested; no P0 defects. Review 22 Dec: ≥ 80% of updates on pilot projects made in OCS; Monday pack from OCS matches Excel; top-10 feedback fixed or planned.
 
+### PC Partner cabinet (Vlad, 29 Nov — later than V1)
+- AC1 A partner (installer company) signs in to its own cabinet: only its own jobs, stores, dates and the SOW it was sent; never another partner's or the client's commercial data.
+- AC2 The partner names the crew for a visit (people, phones, vehicle registration); OCS staff confirm; then the client's market sees the crew (D-50), the company stays anonymous.
+- AC3 Partner read rules in PostgreSQL RLS for the feed and jobs (its own client-visible items only); user ↔ partner link.
+- AC4 The partner uploads visit evidence (photos, acceptance form) through the files flow (D-46).
+
 ## January 2027 (behind feature flags)
 Interactive DingTalk cards (accept / ask / reassign / ETA) · central AI agent, proposals only · device-platform read sync + registry reconciliation report · DingTalk Drive index (links, no extraction) · capability matrix (manual content; first content: device × firmware × feature answers already given, D-34 C9) · MCP read-only for 3 users · onboarding all active projects · go-live 20 Jan.
 

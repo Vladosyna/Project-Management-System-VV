@@ -55,6 +55,10 @@ describe('work.alert.resolve', () => {
     expect(await Promise.all(status('R15:b'))).toEqual([0, 1, 0]);
     expect(await Promise.all(status('R15:c'))).toEqual([1, 0, 0]);
     expect(await countRows(w.testDb.url, `outbox WHERE event_type = 'work.action.cancelled'`)).toBe(1);
+    // E5 AC4: the time of withdrawal is kept, so the feed can place "alert cleared" (0036).
+    expect(
+      await countRows(w.testDb.url, `action WHERE source_ref = 'R15:a' AND cancelled_at IS NOT NULL`),
+    ).toBe(1);
   });
 
   it('resolving again changes nothing (idempotent)', async () => {

@@ -26,6 +26,7 @@ import { IntakeRegisterPage } from './pages/intake-register.tsx';
 import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
+import { WeeklyReportPage } from './pages/weekly-report.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -33,6 +34,8 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.home', href: '/' },
   { label: 'nav.portfolio', href: '/portfolio' },
   { label: 'nav.projects', href: '/projects' },
+  // E11 AC1 (D-44): the Friday report per client.
+  { label: 'nav.weeklyReport', href: '/weekly-report' },
   { label: 'nav.sites', href: '/sites' },
   // E2 AC6 (Vlad, 21 Nov): the Intake Register gets its own entry.
   { label: 'nav.intakeRegister', href: '/intake-register' },
@@ -58,6 +61,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/agents': AgentsPage,
   '/commercial': CommercialPage,
   '/projects': ProjectsPage,
+  '/weekly-report': WeeklyReportPage,
   // gen:screens
 };
 

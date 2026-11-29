@@ -5,7 +5,6 @@ import {
   asc,
   authUser,
   comment,
-  desc,
   eq,
   inArray,
   isNull,
@@ -103,27 +102,92 @@ export async function insertActions(tx: Tx, rows: (typeof action.$inferInsert)[]
   if (rows.length > 0) await tx.insert(action).values(rows);
 }
 
-/** The newest `limit` of each kind on a project, before `before` (paging) — merged by the feed query. */
-export async function projectFeedRows(tx: Tx, siteId: string, before: Date, limit: number) {
-  const actions = await tx
-    .select()
-    .from(action)
-    .where(and(eq(action.siteId, siteId), isNull(action.archivedAt), sql`${action.createdAt} < ${before}`))
-    .orderBy(desc(action.createdAt))
-    .limit(limit);
-  const comments = await tx
-    .select()
-    .from(comment)
-    .where(and(eq(comment.siteId, siteId), isNull(comment.archivedAt), sql`${comment.createdAt} < ${before}`))
-    .orderBy(desc(comment.createdAt))
-    .limit(limit);
-  const visits = await tx
-    .select()
-    .from(visit)
-    .where(and(eq(visit.siteId, siteId), isNull(visit.archivedAt), sql`${visit.recordedAt} < ${before}`))
-    .orderBy(desc(visit.recordedAt))
-    .limit(limit);
-  return { actions, comments, visits };
+/** One feed source: a SELECT of (kind, id, at, actor_id, text, src, ref, visibility, detail) for one site. */
+export type FeedPart = (siteId: string) => ReturnType<typeof sql>;
+
+/** Sources a client may see when marked client-visible (RLS filters the rows again). */
+export const CLIENT_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT CASE WHEN source_kind = 'alert' THEN 'alert_raised' ELSE 'action_created' END, id,
+    created_at, created_by, title, source_kind, source_ref, visibility,
+    jsonb_build_object('status', status, 'due', due, 'ownerName', owner_name)
+    FROM action WHERE site_id = ${s} AND archived_at IS NULL`,
+  (s) => sql`SELECT 'action_done', id, done_at, NULL::uuid, title, source_kind, source_ref, visibility,
+    jsonb_build_object('due', due, 'ownerName', owner_name)
+    FROM action WHERE site_id = ${s} AND archived_at IS NULL AND status = 'done' AND done_at IS NOT NULL`,
+  // Vlad 29 Nov (0036): a withdrawn alert shows as cleared, at the time it was cancelled.
+  (s) => sql`SELECT 'alert_cleared', id, cancelled_at, NULL::uuid, title, source_kind, source_ref, visibility,
+    jsonb_build_object('ownerName', owner_name)
+    FROM action WHERE site_id = ${s} AND archived_at IS NULL AND source_kind = 'alert'
+      AND status = 'cancelled' AND cancelled_at IS NOT NULL`,
+  (s) => sql`SELECT 'comment', id, created_at, author_id, body, source_kind, source_ref, visibility,
+    jsonb_build_object('mentions', cardinality(mentions))
+    FROM comment WHERE site_id = ${s} AND archived_at IS NULL`,
+  (s) => sql`SELECT 'visit', id, recorded_at, recorded_by, summary, 'visit', minutes_ref, visibility,
+    jsonb_build_object('type', type, 'visitDate', visit_date, 'escalate', escalate,
+      'coverage', coverage_done || ' of ' || coverage_total)
+    FROM visit WHERE site_id = ${s} AND archived_at IS NULL`,
+  (s) => sql`SELECT 'step', id, created_at, actor_id, step, 'system', NULL, visibility,
+    jsonb_build_object('doneOn', done_on)
+    FROM site_step WHERE site_id = ${s} AND archived_at IS NULL`,
+];
+
+/** Internal-only sources (no client-visible rows; installer jobs never carry the partner's name). */
+export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT 'file_confirmed', id, confirmed_at, confirmed_by, original_name,
+    CASE uploaded_via WHEN 'mail' THEN 'mail' WHEN 'dingtalk_audit' THEN 'dingtalk' ELSE 'system' END,
+    source_ref, 'internal', jsonb_build_object('sopFolder', sop_folder)
+    FROM stored_file WHERE site_id = ${s} AND archived_at IS NULL AND confirmed_at IS NOT NULL`,
+  (s) => sql`SELECT 'file_filed', f.id, u.uploaded_at, u.requested_by, f.original_name, 'dingtalk',
+    u.folder_path, 'internal', jsonb_build_object('sopFolder', f.sop_folder)
+    FROM dingtalk_upload u JOIN stored_file f ON f.id = u.file_id
+    WHERE f.site_id = ${s} AND f.archived_at IS NULL AND u.status = 'uploaded'`,
+  (
+    s,
+  ) => sql`SELECT 'commercial', id, created_at, proposed_by, coalesce(reference, kind), 'system', source_ref,
+    'internal', jsonb_build_object('type', kind, 'status', status, 'recordDate', record_date)
+    FROM commercial_record WHERE archived_at IS NULL AND (site_id = ${s} OR id IN (
+      SELECT record_id FROM commercial_record_site_link WHERE site_id = ${s} AND archived_at IS NULL))`,
+  (s) => sql`SELECT 'installer_job', id, created_at, created_by, scope, 'system', NULL, 'internal',
+    jsonb_build_object('status', status, 'sensorCount', sensor_count, 'scheduledOn', scheduled_on)
+    FROM installer_job WHERE site_id = ${s} AND archived_at IS NULL`,
+];
+
+export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
+  Record<'actor_id' | 'actor_name' | 'ref', string | null> & {
+    visibility: 'internal' | 'client';
+    detail: Record<string, string | number | boolean | null>;
+  };
+
+/**
+ * One site's feed, newest first: the union of `parts` strictly older than the cursor (at, kind:id), at most
+ * `limit` rows. `clientOnly` keeps client-visible rows only — RLS already does; this is the second wall.
+ */
+export async function feedRows(
+  tx: Tx,
+  q: {
+    siteId: string;
+    parts: readonly FeedPart[];
+    clientOnly: boolean;
+    after: { at: string; key: string } | undefined;
+    limit: number;
+  },
+): Promise<FeedRow[]> {
+  const union = sql.join(
+    q.parts.map((p) => p(q.siteId)),
+    sql` UNION ALL `,
+  );
+  const cursor = q.after
+    ? sql`AND (p.at, p.kind || ':' || p.id) < (${q.after.at}::timestamptz, ${q.after.key})`
+    : sql``;
+  const res = await tx.execute(sql`
+    SELECT p.kind, p.id, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, p.actor_id,
+      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail
+    FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
+    LEFT JOIN auth."user" u ON u.id = p.actor_id
+    WHERE (${!q.clientOnly} OR p.visibility = 'client') ${cursor}
+    ORDER BY p.at DESC, p.kind || ':' || p.id DESC
+    LIMIT ${q.limit}`);
+  return res.rows as unknown as FeedRow[];
 }
 
 /** Active staff accounts by name — who may be @mentioned or own an action (E5 AC2). */
@@ -166,7 +230,8 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
 export async function cancelOpenAlertActions(
   tx: Tx,
   refs: string[],
-  superseded?: { prefix: string; keep: string | null },
+  superseded: { prefix: string; keep: string | null } | undefined,
+  at: Date,
 ) {
   if (refs.length === 0 && !superseded) return [];
   const byRef = refs.length > 0 ? inArray(action.sourceRef, refs) : undefined;
@@ -178,7 +243,7 @@ export async function cancelOpenAlertActions(
     : undefined;
   return tx
     .update(action)
-    .set({ status: 'cancelled' })
+    .set({ status: 'cancelled', cancelledAt: at })
     .where(
       and(
         eq(action.sourceKind, 'alert'),
