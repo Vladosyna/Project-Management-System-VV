@@ -15,6 +15,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const actorKinds = ['staff', 'client', 'partner', 'system'] as const;
 export type ActorKind = (typeof actorKinds)[number];
@@ -1002,4 +1003,93 @@ export const deviceMovement = pgTable('device_movement', {
   recordedBy: uuid('recorded_by').notNull(),
   recordedVia: text('recorded_via', { enum: ['scan', 'web', 'import', 'ai'] }).notNull(),
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** E6 (0037): a case CS-nnnn — the client's problem, one thread to the fix (domain/case-rules.md, D-03, D-52). */
+// prettier-ignore
+export const CASE_TYPES = ['bug', 'data', 'feature', 'configuration', 'hardware', 'network', 'infrastructure', 'question', 'security'] as const;
+// prettier-ignore
+export const CASE_STATUSES = ['new', 'triaged', 'in_progress', 'waiting', 'fix_ready', 'verifying', 'resolved', 'closed'] as const;
+export const supportCase = pgTable('support_case', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  number: integer('number')
+    .notNull()
+    .default(sql`nextval('support_case_no')`),
+  siteId: uuid('site_id'),
+  type: text('type', { enum: CASE_TYPES }).notNull(),
+  priority: text('priority', { enum: ['P0', 'P1', 'P2'] }).notNull(),
+  ownerId: uuid('owner_id').notNull(),
+  status: text('status', { enum: CASE_STATUSES }).notNull().default('new'),
+  waitingOn: text('waiting_on', { enum: ['client', 'partner', 'other_team'] }),
+  title: text('title').notNull(),
+  clientTitle: text('client_title'),
+  description: text('description'),
+  firmwareVersion: text('firmware_version'),
+  algorithmVersion: text('algorithm_version'),
+  windowFrom: timestamp('window_from', { withTimezone: true }),
+  windowTo: timestamp('window_to', { withTimezone: true }),
+  evidence: text('evidence'),
+  committedClientDate: date('committed_client_date', { mode: 'string' }),
+  visibility: text('visibility', { enum: ['internal', 'client'] })
+    .notNull()
+    .default('internal'),
+  rootCause: text('root_cause'),
+  category: text('category'),
+  fixType: text('fix_type', { enum: ['release', 'configuration', 'on_site', 'client_side', 'no_change'] }),
+  linkedChange: text('linked_change'),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  externalRef: text('external_ref'),
+  sourceKind: text('source_kind', {
+    enum: ['manual', 'mail', 'dingtalk', 'portal', 'ticket_sync'],
+  }).notNull(),
+  sourceRef: text('source_ref'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** E6 (0037): a device a case is about, by SN. */
+export const caseDevice = pgTable('case_device', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  caseId: uuid('case_id').notNull(),
+  sn: text('sn').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** E6 AC2 (0037): a team's task under a case; internal only. */
+export const WORK_ITEM_TEAMS = ['ALG', 'PLT', 'FW', 'DEL', 'TST'] as const;
+// prettier-ignore
+export const WORK_ITEM_STATUSES = ['open', 'accepted', 'in_progress', 'in_review', 'done', 'needs_info', 'rejected'] as const;
+export const workItem = pgTable('work_item', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  caseId: uuid('case_id').notNull(),
+  team: text('team', { enum: WORK_ITEM_TEAMS }).notNull(),
+  number: integer('number')
+    .notNull()
+    .default(sql`nextval('work_item_no')`),
+  title: text('title').notNull(),
+  ownerId: uuid('owner_id'),
+  status: text('status', { enum: WORK_ITEM_STATUSES }).notNull().default('open'),
+  blocking: boolean('blocking').notNull().default(true),
+  eta: date('eta', { mode: 'string' }),
+  rejectReason: text('reject_reason'),
+  externalRef: text('external_ref'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** E6 AC2 (0037): every ETA a work item had, with who and why. */
+export const workItemEta = pgTable('work_item_eta', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  workItemId: uuid('work_item_id').notNull(),
+  eta: date('eta', { mode: 'string' }).notNull(),
+  reason: text('reason'),
+  setBy: uuid('set_by').notNull(),
+  setAt: timestamp('set_at', { withTimezone: true }).notNull().defaultNow(),
 });
