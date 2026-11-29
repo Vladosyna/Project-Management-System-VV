@@ -21,6 +21,7 @@ import {
   recordStep,
   saveGateTemplate,
   siteLifecycle,
+  weeklyReport,
 } from '@ocs/core/lifecycle';
 import {
   archiveRecord,
@@ -28,6 +29,7 @@ import {
   portfolio as commercialPortfolio,
   proposeRecord,
   siteCommercial,
+  weeklyChanges,
 } from '@ocs/core/commercial';
 import {
   confirmQuote,
@@ -54,6 +56,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import { receiveFile } from './files.ts';
+import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
@@ -69,6 +72,8 @@ export interface AppOptions {
   readonly introspection?: IntrospectionClient;
   /** D-46: EU object storage for attached files; without it, uploads answer 503. */
   readonly fileStore?: ObjectStore;
+  /** E14: DHL Push webhook; without a token every call is refused (401). */
+  readonly dhlHook?: DhlHookOptions;
 }
 
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
@@ -101,6 +106,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     resourceMetadataUrl,
   });
   app.on(['GET', 'POST', 'DELETE'], '/mcp', (c) => mcp(c.req.raw));
+
+  // E14 AC2: DHL Push webhook — no session, authenticated by the hook token only. Never logs the body.
+  const dhl = options.dhlHook ?? { token: '', header: 'X-Ocs-Hook-Token' };
+  app.post('/api/hooks/dhl', async (c) => {
+    const body = await c.req.json<unknown>().catch(() => null);
+    const r = await receiveDhlPush(rt.kernel, dhl, c.req.header(dhl.header), body);
+    if (r.status !== 401)
+      console.log(JSON.stringify({ hook: 'dhl', status: r.status, applied: r.applied, ignored: r.ignored }));
+    return c.json(
+      r.status === 200 ? { ok: true } : { error: r.status === 401 ? 'unauthorized' : 'upstream' },
+      r.status,
+    );
+  });
 
   // D-33: REST + OpenAPI from the same registry, for AI platforms without MCP. The catalogue is public; every
   // call needs the person's OAuth token and runs through the kernel as them (source 'api', via 'api').
@@ -169,13 +187,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json(await rt.kernel.read(openActions, c.get('actor'), { ...(siteId ? { siteId } : {}), mine }));
   });
 
-  // E5 AC4: a project's feed — actions, comments, visit records with their sources (?before= to page).
+  // E5 AC4: a project's feed, newest first, source on every item (?cursor= the previous page's nextCursor).
   api.get('/sites/:siteId/feed', async (c) => {
-    const before = c.req.query('before');
+    const cursor = c.req.query('cursor');
     return c.json(
       await rt.kernel.read(projectFeed, c.get('actor'), {
         siteId: c.req.param('siteId'),
-        ...(before ? { before } : {}),
+        ...(cursor ? { cursor } : {}),
       }),
     );
   });
@@ -348,6 +366,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(requestUpload, c.get('actor'), { fileId: c.req.param('fileId') }, 'web'),
       202,
     ),
+  );
+  // E11 AC1: the Friday report per client — project part and commercial part (each with its own permission).
+  const week = (c: { req: { query: (k: string) => string | undefined } }) => ({
+    clientId: c.req.query('clientId'),
+    weekStart: c.req.query('weekStart'),
+  });
+  api.get('/weekly-report', async (c) => c.json(await rt.kernel.read(weeklyReport, c.get('actor'), week(c))));
+  api.get('/weekly-report/commercial', async (c) =>
+    c.json(await rt.kernel.read(weeklyChanges, c.get('actor'), week(c))),
   );
   api.post('/sites/:siteId/steps', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();

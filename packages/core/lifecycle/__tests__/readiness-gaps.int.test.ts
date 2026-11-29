@@ -109,6 +109,43 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
     });
   });
 
+  it('R7: flags the card 10 calendar days after card_requested, not at day 9, never without the request or once complete', async () => {
+    const place = {
+      clientId: ids.client ?? '',
+      countryCode: 'GB',
+      cityCode: 'LON',
+      cityName: 'London',
+      standard: 'S',
+    };
+    const cases: [string, [string, string][]][] = [
+      ['day10', [['card_requested', '2026-11-27']]],
+      ['day9', [['card_requested', '2026-11-28']]],
+      [
+        'complete',
+        [
+          ['card_requested', '2026-11-01'],
+          ['card_received', '2026-11-02'],
+          ['card_complete', '2026-11-20'],
+        ],
+      ],
+    ];
+    const r7: Record<string, boolean | undefined> = {};
+    for (const [name, steps] of cases) {
+      const { id } = await t.kernel.execute(createSite, pm, { ...place, name: `r7-${name}` }, 'test');
+      ids[name] = id;
+      for (const [step, on] of steps)
+        await runAsOwner(
+          testDb.url,
+          `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, $4, $5, $6)`,
+          [randomUUID(), ids.client, id, step, on, pm.id],
+        );
+    }
+    const rows = await t.kernel.read(readinessGaps, system, {});
+    for (const n of ['day10', 'day9', 'complete', 'unplanned'])
+      r7[n] = rows.find((r) => r.siteId === ids[n])?.r7;
+    expect(r7).toEqual({ day10: true, day9: false, complete: false, unplanned: false });
+  });
+
   describe('R31 readiness evidence', () => {
     const field: Record<string, string> = {};
     let clientId = '';

@@ -6,8 +6,9 @@ import { loadLifecycle, writeLifecycle, type SiteLifecycle as Lifecycle } from '
 
 export const STEP_LABELS: Record<
   string,
-  `lifecycle.step.${'card_received' | 'card_complete' | 'readiness_confirmed' | 'go_no_go' | 'installed' | 'accepted'}`
+  `lifecycle.step.${'card_requested' | 'card_received' | 'card_complete' | 'readiness_confirmed' | 'go_no_go' | 'installed' | 'accepted'}`
 > = {
+  card_requested: 'lifecycle.step.card_requested',
   card_received: 'lifecycle.step.card_received',
   card_complete: 'lifecycle.step.card_complete',
   readiness_confirmed: 'lifecycle.step.readiness_confirmed',

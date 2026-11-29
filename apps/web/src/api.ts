@@ -89,25 +89,39 @@ export async function loadSiteActions(siteId: string): Promise<OpenAction[]> {
   return getJson<OpenAction[]>(`/api/actions?siteId=${encodeURIComponent(siteId)}`);
 }
 
+type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'comment' | 'visit';
+type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
+export type FeedKind = FeedKindA | FeedKindB;
+
 export interface FeedItem {
-  readonly kind: 'action' | 'comment' | 'visit';
+  readonly kind: FeedKind;
   readonly id: string;
   readonly at: string;
+  readonly actor: { readonly id: string | null; readonly name: string | null };
   readonly text: string;
   readonly source: { readonly kind: string; readonly ref: string | null };
+  readonly visibility: 'internal' | 'client';
+  readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
+}
+
+export interface FeedPage {
+  readonly items: FeedItem[];
+  readonly nextCursor: string | null;
+}
+
+export async function loadFeed(siteId: string, cursor?: string): Promise<FeedPage> {
+  const q = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return getJson<FeedPage>(`/api/sites/${encodeURIComponent(siteId)}/feed${q}`);
 }
 
 /** One project: its row, its client and its feed (newest first). */
 export async function loadSite(
   siteId: string,
 ): Promise<{ site: SiteSummary; client: ClientSummary | undefined; feed: FeedItem[] } | undefined> {
-  const [{ clients, sites }, feed] = await Promise.all([
-    loadPortfolio(),
-    getJson<FeedItem[]>(`/api/sites/${encodeURIComponent(siteId)}/feed`),
-  ]);
+  const [{ clients, sites }, feed] = await Promise.all([loadPortfolio(), loadFeed(siteId)]);
   const site = sites.find((s) => s.id === siteId);
-  return site ? { site, client: clients.find((c) => c.id === site.clientId), feed } : undefined;
+  return site ? { site, client: clients.find((c) => c.id === site.clientId), feed: feed.items } : undefined;
 }
 
 export interface StaffMember {
@@ -659,3 +673,36 @@ export const confirmFile = (fileId: string) =>
 /** D-46 (2): "Put in folder" — the worker uploads it to its DingTalk project folder. */
 export const putInFolder = (fileId: string) =>
   send('POST', `/api/files/${encodeURIComponent(fileId)}/upload`, {});
+/** E11 AC1: one client's week (Monday date) — projects with steps recorded and planned dates set or moved. */
+export interface WeeklyProject {
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly name: string;
+  readonly steps: readonly { step: string; doneOn: string; recordedOn: string }[];
+  readonly dates: readonly { from: string | null; to: string | null; changedOn: string }[];
+}
+export interface WeeklyCommercialChange {
+  readonly change: 'added' | 'confirmed' | 'archived';
+  readonly on: string;
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly kind: string;
+  readonly part: string;
+  readonly reference: string | null;
+  readonly status: string;
+  readonly eur: string | null;
+  readonly confirmed: boolean;
+}
+
+/** Undefined when the role may not see that part (403). */
+async function weekly<T>(path: string, clientId: string, weekStart: string): Promise<T | undefined> {
+  const query = new URLSearchParams({ clientId, weekStart });
+  const res = await fetch(`/api/${path}?${query.toString()}`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET ${path} → ${String(res.status)}`);
+  return (await res.json()) as T;
+}
+export const loadWeeklyProjects = (clientId: string, weekStart: string) =>
+  weekly<{ weekEnd: string; projects: WeeklyProject[] }>('weekly-report', clientId, weekStart);
+export const loadWeeklyCommercial = (clientId: string, weekStart: string) =>
+  weekly<{ changes: WeeklyCommercialChange[] }>('weekly-report/commercial', clientId, weekStart);

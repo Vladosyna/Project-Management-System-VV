@@ -2,7 +2,7 @@
 // a minutes link). Internal links — the id of the comment or visit an action came from — are not shown.
 import type { useI18n } from '@ocs/ui';
 
-const SOURCES = ['manual', 'mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment'] as const;
+const SOURCES = ['manual', 'mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment', 'system'] as const;
 type SourceKind = (typeof SOURCES)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
