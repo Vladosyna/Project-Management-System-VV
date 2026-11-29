@@ -15,6 +15,9 @@ git('config', 'user.name', 't');
 writeFileSync(path.join(repo, 'README.md'), 'x');
 git('add', '.');
 git('commit', '-qm', 'init');
+// Agent worktrees: one on an arch/ branch, one on a feat/ branch (judged by their own branch, not the main one).
+git('worktree', 'add', '-q', '-b', 'arch/w', '.claude/worktrees/wa');
+git('worktree', 'add', '-q', '-b', 'feat/w', '.claude/worktrees/wf');
 
 function run(hook, payload, branch) {
   git('checkout', '-q', '-B', branch);
@@ -44,6 +47,23 @@ const cases = [
   ['protect-paths.mjs', f('packages/core/calendar/index.ts'), 'feat/x', 0, 'business module on feat ok'],
   ['protect-paths.mjs', f('docs/ocs/contributing.md'), 'feat/x', 0, 'other docs on feat ok'],
   ['protect-paths.mjs', f('.claude/settings.json'), 'feat/x', 2, '.claude blocked'],
+  ['protect-paths.mjs', f('.claude/worktrees/wf/apps/web/a.ts'), 'feat/x', 0, 'worktree normal file ok'],
+  [
+    'protect-paths.mjs',
+    f('.claude/worktrees/wf/packages/db/a.ts'),
+    'arch/x',
+    2,
+    'worktree on feat: db blocked',
+  ],
+  ['protect-paths.mjs', f('.claude/worktrees/wa/packages/db/a.ts'), 'feat/x', 0, 'worktree on arch: db ok'],
+  [
+    'protect-paths.mjs',
+    f('.claude/worktrees/wf/.claude/x.json'),
+    'arch/x',
+    2,
+    'worktree .claude still blocked',
+  ],
+  ['protect-paths.mjs', f('.claude/worktrees/wf'), 'feat/x', 2, 'worktrees dir itself blocked'],
   ['protect-paths.mjs', f('CLAUDE.md'), 'main', 2, 'CLAUDE.md on main blocked'],
   ['protect-paths.mjs', { tool_input: { file_path: '/etc/passwd' } }, 'feat/x', 2, 'outside repo blocked'],
   [

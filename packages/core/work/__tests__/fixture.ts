@@ -9,6 +9,7 @@ export interface WorkWorld {
   readonly testDb: TestDatabase;
   readonly t: TestKernel;
   readonly siteId: string;
+  readonly clientId: string;
   /** Registers an account for this actor (mentions only notify real, active staff accounts). */
   account(actor: Actor, archived?: boolean): Promise<Actor>;
   close(): Promise<void>;
@@ -31,6 +32,7 @@ export async function openWorkWorld(options: { clock?: () => Date } = {}): Promi
     testDb,
     t,
     siteId,
+    clientId: owner.id,
     account: async (actor, archived = false) => {
       await runAsOwner(
         testDb.url,

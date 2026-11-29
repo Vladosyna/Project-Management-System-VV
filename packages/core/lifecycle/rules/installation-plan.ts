@@ -13,7 +13,7 @@ export function checkInstallationPlan(input: { reached: readonly string[] }): vo
   }
 }
 
-/** A base step needs the one before it; "accepted" needs its evidence named by the site's standard. */
+/** A base step needs the required one before it (optional steps are never needed); "accepted" needs its evidence named by the site's standard. */
 export function checkStep(input: {
   step: string;
   reached: readonly string[];
@@ -21,8 +21,11 @@ export function checkStep(input: {
   evidence: string | null;
 }): void {
   if (!isBaseStep(input.step)) return;
-  const i = rule.baseSteps.indexOf(input.step);
-  const before = i > 0 ? rule.baseSteps[i - 1] : undefined;
+  const optional: readonly string[] = rule.optionalSteps;
+  const before = rule.baseSteps
+    .slice(0, rule.baseSteps.indexOf(input.step))
+    .filter((s) => !optional.includes(s))
+    .at(-1);
   if (before !== undefined && !input.reached.includes(before)) {
     throw new RuleViolation('E3 AC1', `"${input.step}" needs "${before}" first`);
   }

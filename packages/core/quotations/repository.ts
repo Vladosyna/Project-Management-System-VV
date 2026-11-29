@@ -157,3 +157,27 @@ export async function activeSettingsOf(tx: Tx, clientId: string) {
     .orderBy(sensorPrice.model, sensorPrice.currency);
   return { configs, prices };
 }
+/** P1 (D-43): the store's active proposal, locked until the transaction ends. */
+export async function lockActiveProposal(tx: Tx, siteId: string) {
+  return (
+    await tx
+      .select()
+      .from(siteProposal)
+      .where(and(eq(siteProposal.siteId, siteId), isNull(siteProposal.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function archiveProposal(tx: Tx, id: string, at: Date) {
+  await tx.update(siteProposal).set({ archivedAt: at }).where(eq(siteProposal.id, id));
+}
+export async function insertProposal(tx: Tx, row: typeof siteProposal.$inferInsert) {
+  await tx.insert(siteProposal).values(row);
+}
+/** P1 (D-43): every version of the store's proposal, newest first. */
+export async function proposalVersions(tx: Tx, siteId: string) {
+  return tx
+    .select()
+    .from(siteProposal)
+    .where(eq(siteProposal.siteId, siteId))
+    .orderBy(sql`${siteProposal.version} DESC`);
+}

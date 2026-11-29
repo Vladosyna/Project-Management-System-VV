@@ -6,6 +6,8 @@
 // confirmed, the date is removed or moves beyond D−20, or the project is installed. Not a block on booking.
 // R31 (P0, D-34 C3): a D−2 readiness checklist item without photo or written evidence 2 working days before the
 // planned installation; withdrawn once every item has evidence, the date moves out or the project is installed.
+// R7 (P1, SOP-DEL-04; Vlad 29 Nov): Site Information Card not complete 10 calendar days after card_requested; withdrawn
+// once card_complete is recorded. Projects without card_requested never trigger.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -13,6 +15,7 @@ import { raiseAlert, resolveAlert } from '@ocs/core/work';
 export const readinessRef = (siteId: string) => `R9:${siteId}`;
 export const readinessD20Ref = (siteId: string) => `R32:${siteId}`;
 export const readinessEvidenceRef = (siteId: string) => `R31:${siteId}`;
+export const cardRequestRef = (siteId: string) => `R7:${siteId}`;
 
 export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('readiness-alerts');
@@ -21,6 +24,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const clear: string[] = [];
   const clearD20: string[] = [];
   const clearEvidence: string[] = [];
+  const clearCard: string[] = [];
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -48,6 +52,14 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
         title: `${s.projectId}: installation ${String(s.plannedInstallationDate)}, readiness items without photo or written evidence: ${missing.join(', ')} — get the evidence from the market (R31)`,
       });
     else clearEvidence.push(readinessEvidenceRef(s.siteId));
+    if (s.r7)
+      raise.push({
+        siteId: s.siteId,
+        ref: cardRequestRef(s.siteId),
+        level: 'P1',
+        title: `${s.projectId}: Site Information Card not complete 10 days after the request — chase the market (R7)`,
+      });
+    else clearCard.push(cardRequestRef(s.siteId));
   }
   const raised =
     raise.length > 0 ? await kernel.execute(raiseAlert, actor, { alerts: raise }, 'system') : null;
@@ -58,6 +70,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const withdrawn =
     (await resolve(clear, 'Readiness confirmed or not due')) +
     (await resolve(clearD20, 'Readiness confirmed, date removed or not yet D−20')) +
-    (await resolve(clearEvidence, 'Readiness evidence complete, date removed or not yet D−2'));
+    (await resolve(clearEvidence, 'Readiness evidence complete, date removed or not yet D−2')) +
+    (await resolve(clearCard, 'Site Information Card complete or not yet due'));
   return { raised: raised?.created.length ?? 0, withdrawn };
 }

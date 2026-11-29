@@ -8,3 +8,5 @@ export { markSent } from './commands/mark-sent.ts';
 /** R12 (installers): the sensors of each store's active proposal. */
 export { designSensors } from './queries/design-sensors.ts';
 export { quotationSettings } from './queries/quotation-settings.ts';
+export { saveProposal } from './commands/save-proposal.ts';
+export { siteProposal } from './queries/site-proposal.ts';

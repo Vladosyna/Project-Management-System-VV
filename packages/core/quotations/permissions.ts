@@ -24,8 +24,18 @@ export const quotationsPermissions = {
   }),
   quotationSettings: permission('quotations.settings.read', {
     description:
-      "A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices.",
-    roles: ['director', 'sponsor', 'pm', 'sales'],
+      "A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices. Finance reads them to check invoices (D-51).",
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
+  }),
+  saveProposal: permission('quotations.proposal.save', {
+    description:
+      "Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version.",
+    roles: ['director', 'pm', 'sales'],
+  }),
+  siteProposal: permission('quotations.proposal.read', {
+    description:
+      "A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions.",
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

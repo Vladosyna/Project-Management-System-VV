@@ -313,6 +313,8 @@ export const action = pgTable('action', {
     .notNull()
     .default('open'),
   doneAt: timestamp('done_at', { withTimezone: true }),
+  /** 0036: when a withdrawn alert action was cancelled (E5 AC4 feed); NULL for older rows. */
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   sourceKind: text('source_kind', {
     enum: ['manual', 'mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment'],
   }).notNull(),

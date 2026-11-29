@@ -10,4 +10,9 @@ export { gateTemplates } from './queries/gate-templates.ts';
 export { readinessGaps } from './queries/readiness-gaps.ts';
 export { programmeTracker } from './queries/programme-tracker.ts';
 export { weeklyReport } from './queries/weekly-report.ts';
-export { programmeTrackerCsv, type CommercialStatus } from './queries/programme-tracker-csv.ts';
+export {
+  programmeTrackerCsv,
+  programmeTrackerTable,
+  type CommercialStatus,
+  type ProgrammeTrackerTable,
+} from './queries/programme-tracker-csv.ts';
