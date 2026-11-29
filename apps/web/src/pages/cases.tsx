@@ -24,6 +24,7 @@ import {
   type CaseDetail,
   type CaseRow,
 } from '../api.ts';
+import { OpenCase } from './open-case.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const TEAMS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as const;
@@ -32,6 +33,7 @@ export function CasesPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState<CaseRow[] | 'forbidden' | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [opened, setOpened] = useState(0);
   useEffect(() => {
     loadCases().then(
       (r) => {
@@ -41,7 +43,7 @@ export function CasesPage() {
         setRows('forbidden');
       },
     );
-  }, [chosen]);
+  }, [chosen, opened]);
   return (
     <>
       <PageHeader eyebrow={`/ ${t('cases.title')}`} title={t('cases.title')} />
@@ -83,6 +85,13 @@ export function CasesPage() {
             </tbody>
           </table>
         ) : null}
+      </Card>
+      <Card title={t('cases.open.heading')} titleId="open-case">
+        <OpenCase
+          onOpened={() => {
+            setOpened((n) => n + 1);
+          }}
+        />
       </Card>
       {chosen ? <CaseCard caseId={chosen} key={chosen} /> : null}
     </>

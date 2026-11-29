@@ -854,3 +854,4 @@ export const openCaseToClient = (id: string, clientTitle: string) =>
   send('POST', `/api/cases/${encodeURIComponent(id)}/visibility`, { visibility: 'client', clientTitle });
 export const publishCaseComment = (commentId: string) =>
   send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
+export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);
