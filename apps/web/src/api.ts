@@ -89,17 +89,9 @@ export async function loadSiteActions(siteId: string): Promise<OpenAction[]> {
   return getJson<OpenAction[]>(`/api/actions?siteId=${encodeURIComponent(siteId)}`);
 }
 
-export type FeedKind =
-  | 'action_created'
-  | 'action_done'
-  | 'alert_raised'
-  | 'comment'
-  | 'visit'
-  | 'step'
-  | 'file_confirmed'
-  | 'file_filed'
-  | 'commercial'
-  | 'installer_job';
+type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'comment' | 'visit';
+type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
+export type FeedKind = FeedKindA | FeedKindB;
 
 export interface FeedItem {
   readonly kind: FeedKind;

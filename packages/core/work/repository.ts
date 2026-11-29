@@ -147,19 +147,11 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
     FROM installer_job WHERE site_id = ${s} AND archived_at IS NULL`,
 ];
 
-export interface FeedRow {
-  kind: string;
-  id: string;
-  at: string;
-  actor_id: string | null;
-  actor_name: string | null;
-  actor_kind: string | null;
-  text: string;
-  src: string;
-  ref: string | null;
-  visibility: 'internal' | 'client';
-  detail: Record<string, string | number | boolean | null>;
-}
+export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
+  Record<'actor_id' | 'actor_name' | 'ref', string | null> & {
+    visibility: 'internal' | 'client';
+    detail: Record<string, string | number | boolean | null>;
+  };
 
 /**
  * One site's feed, newest first: the union of `parts` strictly older than the cursor (at, kind:id), at most
@@ -184,7 +176,7 @@ export async function feedRows(
     : sql``;
   const res = await tx.execute(sql`
     SELECT p.kind, p.id, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, p.actor_id,
-      u.name AS actor_name, u.kind AS actor_kind, p.text, p.src, p.ref, p.visibility, p.detail
+      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail
     FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
     LEFT JOIN auth."user" u ON u.id = p.actor_id
     WHERE (${!q.clientOnly} OR p.visibility = 'client') ${cursor}
