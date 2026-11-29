@@ -1,25 +1,25 @@
-// work.feed.list — E5 AC4 (SOP-DEL-03): one feed per project/site, newest first, with the source on every item:
-// actions created and done, alerts raised, comments, visits, lifecycle steps, and — for staff only — files
-// confirmed or filed in DingTalk, commercial records and installer jobs. One read, a union of the tables.
-// Deny by default (CLAUDE.md §3 rule 8): RLS limits the rows; external actors get client-visible items only, and
-// never a person's name — so no partner's real name can reach a client (rule 5).
+// work.feed.list — E5 AC4 (SOP-DEL-03): one feed per project/site, newest first, source on every item; one read,
+// a union of the tables. Deny by default (CLAUDE.md §3 rule 8): RLS limits the rows; external actors get
+// client-visible items only and no person's name, so no partner's real name can reach a client (rule 5).
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
 import { CLIENT_FEED_PARTS, INTERNAL_FEED_PARTS, feedRows, type FeedPart } from '../repository.ts';
 
-/** Kinds today. Extension point: cases (E6) add their kinds and a FeedPart here — no case code yet. */
-export type FeedKind =
-  | 'action_created'
-  | 'action_done'
-  | 'alert_raised'
-  | 'comment'
-  | 'visit'
-  | 'step'
-  | 'file_confirmed'
-  | 'file_filed'
-  | 'commercial'
-  | 'installer_job';
+/** Each kind and the object type it links to. Extension point: cases (E6) add kinds here and a FeedPart. */
+const LINK = {
+  action_created: 'action',
+  action_done: 'action',
+  alert_raised: 'action',
+  comment: 'comment',
+  visit: 'visit',
+  step: 'site_step',
+  file_confirmed: 'stored_file',
+  file_filed: 'stored_file',
+  commercial: 'commercial_record',
+  installer_job: 'installer_job',
+} as const;
+export type FeedKind = keyof typeof LINK;
 
 /** E5 AC4 sources; `manual` (typed into OCS) is shown as `system`. */
 export const FEED_SOURCES = ['mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment', 'system'] as const;
@@ -45,19 +45,6 @@ export interface FeedPage {
   /** Pass back as `cursor` for the next (older) page; null on the last page. */
   readonly nextCursor: string | null;
 }
-
-const LINK: Record<FeedKind, string> = {
-  action_created: 'action',
-  action_done: 'action',
-  alert_raised: 'action',
-  comment: 'comment',
-  visit: 'visit',
-  step: 'site_step',
-  file_confirmed: 'stored_file',
-  file_filed: 'stored_file',
-  commercial: 'commercial_record',
-  installer_job: 'installer_job',
-};
 
 const encode = (at: string, key: string) => Buffer.from(`${at}|${key}`).toString('base64url');
 const cursorSchema = z
