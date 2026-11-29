@@ -118,6 +118,7 @@ Repeating the same key returns the same ticket (`200`). The same `ocsCaseId` twi
 
 `POST /tickets/{ticketId}/comments` (`Idempotency-Key`) `{ "ocsCommentId", "author": "<staff e-mail>", "body", "createdAt" }` → `201 { "commentId" }`.
 `GET /tickets/{ticketId}/comments?since=<ISO>` → `{ "items": [{ "commentId", "author", "body", "createdAt" }] }`.
+**Client conversation (D-53).** Every comment carries `audience`: `internal` (default) or `client_published`. A comment from the ticket system always arrives as `internal`; the OCS delivery owner may publish it to the client, which OCS reports back with `PATCH /tickets/{ticketId}/comments/{commentId}` `{ "audience": "client_published", "publishedAt" }` so R&D sees what the client was shown. A client's own comment goes to the ticket system only when a delivery person marks it "share with R&D", without the client contact's name (P5); `author` is then `client`.
 Optional, if available: `GET /tickets/{ticketId}/tasks` → R&D sub-tasks (id, team, assignee, status, ETA), shown read-only in OCS.
 
 ### 5.7 Attachments

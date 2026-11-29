@@ -62,6 +62,7 @@ Dates from D-17. Each epic lists acceptance criteria (AC). An epic is done when 
 - AC2 Work item: one team, one owner, ETA with mandatory reason on change, history kept; case ETA = latest blocking work item ETA.
 - AC3 Timeline merges messages, comments, ETA changes, status changes, system events; filters all / mail / internal / client-visible.
 - AC4 Client projection shows only client-visible items, team names instead of R&D names, committed date instead of internal ETA.
+- AC8 Client Cases screen as a two-way thread (D-53): client comments; delivery replies; R&D replies internal until the delivery owner publishes them under the team name; no notifications sent to the client.
 - AC5 Close requires root cause, category and fix type.
 - AC6 Triage: new case needs required fields (client, site, device SN, firmware/algorithm version, time window, evidence) before it can be assigned to R&D.
 - AC7 Two-way sync with the platform ticket system (D-52, contract `integrations/platform-tickets-api.md`): backfill of existing tickets, live both ways, field ownership, conflicts on the timeline.
@@ -86,7 +87,7 @@ Dates from D-17. Each epic lists acceptance criteria (AC). An epic is done when 
 - AC2 Credentials in sources are detected and dropped (D-20).
 
 ### E11 Reports
-- AC1 **Friday weekly report per client** first (management rule, 5 Nov): what changed this week in the client's cases, projects and commercial data (D-44); then the Monday pack, both from OCS data (D-34 C5).
+- AC1 **Friday report = the client's project overview** (D-54, replaces the 'what changed in cases' form of D-44 (5)): per country, or per client company for a wider right — upcoming installations, blocking items, gates to pass, missing or late information, open tickets; then the Monday pack, both from OCS data (D-34 C5).
 - AC2 Intake Register monthly report.
 - AC3 Programme tracker export (stores, dates, status, gates) replacing the hand-kept PMI tracker.
 
