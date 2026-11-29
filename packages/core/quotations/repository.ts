@@ -173,8 +173,13 @@ export async function archiveProposal(tx: Tx, id: string, at: Date) {
 /** False when another active version was saved at the same moment (unique index site_proposal_active). */
 export async function insertProposal(tx: Tx, row: typeof siteProposal.$inferInsert) {
   return (
-    (await tx.insert(siteProposal).values(row).onConflictDoNothing().returning({ id: siteProposal.id }))
-      .length > 0
+    (
+      await tx
+        .insert(siteProposal)
+        .values(row)
+        .onConflictDoNothing({ target: siteProposal.siteId, where: isNull(siteProposal.archivedAt) })
+        .returning({ id: siteProposal.id })
+    ).length > 0
   );
 }
 /** P1 (D-43): every version of the store's proposal, newest first. */

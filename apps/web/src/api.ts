@@ -762,5 +762,7 @@ export async function loadQuotationSettings(
   if (!res.ok) throw new Error(`GET quotation settings → ${String(res.status)}`);
   return (await res.json()) as { configs: QuotationConfig[]; prices: ModelPrice[] };
 }
+export const saveModelPrice = (clientId: string, body: Record<string, unknown>) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/prices`, body);
 export const saveQuotationConfig = (clientId: string, body: Record<string, unknown>) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, body);
