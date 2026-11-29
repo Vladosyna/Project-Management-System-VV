@@ -27,6 +27,7 @@ export function SiteLifecycle(props: { siteId: string }) {
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
   const [date, setDate] = useState('');
+  const [agreedOn, setAgreedOn] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
     loadLifecycle(props.siteId).then(
@@ -82,13 +83,29 @@ export function SiteLifecycle(props: { siteId: string }) {
             {` · ${t('lifecycle.notAgreed')} `}
             <Button
               variant="secondary"
-              onClick={() => void send(() => writeLifecycle('POST', props.siteId, 'installation/agree', {}))}
+              onClick={() =>
+                void send(() =>
+                  writeLifecycle('POST', props.siteId, 'installation/agree', agreedOn ? { agreedOn } : {}),
+                )
+              }
             >
               {t('lifecycle.agree')}
             </Button>
           </>
         ) : null}
       </p>
+      {data.plannedInstallationDate && !data.installationAgreedOn ? (
+        <TextField
+          id="lifecycle-agreed-on"
+          type="date"
+          label={t('lifecycle.agreedOnField')}
+          hint={t('lifecycle.agreedOnHint')}
+          value={agreedOn}
+          onChange={(e) => {
+            setAgreedOn(e.currentTarget.value);
+          }}
+        />
+      ) : null}
       <table className="ocs-table">
         <thead>
           <tr>
