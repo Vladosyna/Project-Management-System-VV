@@ -31,7 +31,8 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 | **Admin** | Gate templates; AI connections (section 6) |
 | **Commercial** | Commercial status of all projects; click a Project ID for details (section 3, Commercial) |
 | **Quotation settings** | Directors and the sponsor (finance may correct an error, D-51): pick the **Client**; **Settings per country** lists the active settings (currency, hourly rate, tax, number prefix). **Save settings for a country**: **Country**, **Currency**, **Hourly rate (net)**, **Tax** (reverse charge, or DDP with local VAT and its **VAT %**), seller, buyer and bank details, **Terms (one per line)**, **Number prefix** → **Save settings** (replaces the country's active settings; the old ones are kept). **Model prices**: **Model**, **Unit price (net)**, **Price currency** → **Save price** (a new price for the same model and currency replaces the old one, which is kept). These feed the client quotation draft (D-40) |
-| Projects, Platform & algorithms, Cases, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
+| **Cases** | Every case, open ones first: **Case** number, **Client**, **Title**, **Priority**, **Status**, **Visible to**. Click a case number to open it: priority, status and ETA (latest ETA of its open blocking work items); the **Thread** with every comment, its team and whether it is **internal** or **shown to the client**. **Write as team** + **Comment** → **Add comment** (always internal first). **Client-facing title** → **Open to the client**; then **Publish to the client** shows a comment to the client under its team name, never a person's name. OCS sends nothing to the client (D-53) |
+| Projects, Platform & algorithms, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
 
 ## 3. A project (site) page
 
