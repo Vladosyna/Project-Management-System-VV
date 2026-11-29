@@ -12,6 +12,7 @@ import {
   site,
   supportCase,
   workItem,
+  workItemEta,
   type Tx,
 } from '@ocs/db';
 
@@ -74,3 +75,37 @@ export async function workItemsOf(tx: Tx, caseId: string) {
     .where(and(eq(workItem.caseId, caseId), isNull(workItem.archivedAt)))
     .orderBy(asc(workItem.number));
 }
+
+/** The case, locked while a work item is added (triage facts are read from it). */
+export async function lockCase(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(supportCase)
+      .where(and(eq(supportCase.id, id), isNull(supportCase.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function lockWorkItem(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(workItem)
+      .where(and(eq(workItem.id, id), isNull(workItem.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function insertWorkItem(
+  tx: Tx,
+  row: Omit<typeof workItem.$inferInsert, 'number'>,
+  eta: typeof workItemEta.$inferInsert | null,
+) {
+  const [made] = await tx.insert(workItem).values(row).returning({ number: workItem.number });
+  if (eta) await tx.insert(workItemEta).values(eta);
+  return made?.number ?? 0;
+}
+export async function setEta(tx: Tx, id: string, history: typeof workItemEta.$inferInsert) {
+  await tx.update(workItem).set({ eta: history.eta }).where(eq(workItem.id, id));
+  await tx.insert(workItemEta).values(history);
+}
+export const workItemNumber = (team: string, n: number) => `${team}-${String(n).padStart(4, '0')}`;

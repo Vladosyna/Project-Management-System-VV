@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
-import { caseById, caseNumber, devicesOf, workItemsOf } from '../repository.ts';
+import { caseById, caseNumber, devicesOf, workItemNumber, workItemsOf } from '../repository.ts';
 
 const CLOSED_ITEM = new Set(['done', 'rejected']);
 
@@ -25,7 +25,7 @@ export const caseDetail = defineQuery({
       devices: (await devicesOf(ctx.tx, c.id)).map((d) => d.sn),
       workItems: items.map((w) => ({
         id: w.id,
-        number: `${w.team}-${String(w.number).padStart(4, '0')}`,
+        number: workItemNumber(w.team, w.number),
         team: w.team,
         title: w.title,
         ownerId: w.ownerId,

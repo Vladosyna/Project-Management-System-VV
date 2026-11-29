@@ -15,5 +15,15 @@ export const casesPermissions = {
       'The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2).',
     roles: [...STAFF],
   }),
+  addWorkItem: permission('cases.workItem.add', {
+    description:
+      'Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  setWorkItemEta: permission('cases.workItemEta.set', {
+    description:
+      "Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA).",
+    roles: ['director', 'pm', 'rnd'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
