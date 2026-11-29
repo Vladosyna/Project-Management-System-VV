@@ -10,6 +10,7 @@ import {
   quoteApproval,
   site,
   sql,
+  supplierInvoice,
   type Tx,
 } from '@ocs/db';
 
@@ -194,4 +195,33 @@ export async function jobsToCompare(tx: Tx) {
     .innerJoin(site, eq(site.id, installerJob.siteId))
     .where(and(isNull(installerJob.archivedAt), isNull(site.archivedAt)))
     .orderBy(asc(site.projectId), asc(installerJob.createdAt));
+}
+
+/** E12 AC7: false when this installer already has an active invoice with this number (supplier_invoice_reference). */
+export async function insertSupplierInvoice(tx: Tx, row: typeof supplierInvoice.$inferInsert) {
+  const done = await tx
+    .insert(supplierInvoice)
+    .values(row)
+    .onConflictDoNothing({
+      target: [supplierInvoice.partnerId, supplierInvoice.reference],
+      where: isNull(supplierInvoice.archivedAt),
+    })
+    .returning({ id: supplierInvoice.id });
+  return done.length > 0;
+}
+export async function lockActiveSupplierInvoice(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(supplierInvoice)
+      .where(and(eq(supplierInvoice.id, id), isNull(supplierInvoice.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function updateSupplierInvoice(
+  tx: Tx,
+  id: string,
+  set: Partial<typeof supplierInvoice.$inferInsert>,
+): Promise<void> {
+  await tx.update(supplierInvoice).set(set).where(eq(supplierInvoice.id, id));
 }
