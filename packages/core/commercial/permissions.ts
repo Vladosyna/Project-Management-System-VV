@@ -5,7 +5,7 @@ import { permission } from '../kernel/index.ts';
 export const commercialPermissions = {
   proposeRecord: permission('commercial.record.propose', {
     description:
-      'Record a client PO, DPIA status, client invoice or price-list price on a site; amounts in the original currency and EUR. From an AI agent it stays a proposal until a PM confirms it.',
+      'Record a client PO, DPIA status, client invoice or price-list price on a site; amounts in the original currency and EUR; a PO or invoice may cover one part of the work (hardware or installation, D-45). From an AI agent it stays a proposal until a PM confirms it.',
     roles: ['director', 'pm', 'finance', 'sponsor'],
   }),
   confirmRecord: permission('commercial.record.confirm', {
@@ -45,6 +45,16 @@ export const commercialPermissions = {
     description:
       "Friday weekly report per client (E11 AC1, D-44): the client's commercial records (PO, invoice, DPIA, price list) added, confirmed or archived in one week",
     roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
+  }),
+  linkSites: permission('commercial.record.linkSites', {
+    description:
+      'Link further stores to a client PO or client invoice that covers a batch (D-44, D-45): stores of the same client and country. A person only; a linked store counts the record for R5, R13 and R14.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  unlinkSite: permission('commercial.record.unlinkSite', {
+    description:
+      'Take a store off a batch PO or invoice, with a reason; the link is archived, never deleted.',
+    roles: ['director', 'pm', 'finance'],
   }),
   countryCompliance: permission('commercial.countryCompliance.read', {
     description:

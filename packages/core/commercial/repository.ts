@@ -6,6 +6,7 @@ import {
   commercialRecordSite,
   countryCompliance,
   eq,
+  inArray,
   installerJob,
   isNull,
   priceProposal,
@@ -219,6 +220,39 @@ export async function recordsChangedBetween(tx: Tx, clientId: string, from: Date
     );
 }
 
+/** P3 (D-44): active stores with their client and country. */
+export async function storesOf(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({ id: site.id, clientId: site.clientId, countryCode: site.countryCode })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
+}
+/** P3: the stores a record is linked to now. */
+export async function activeLinksOf(tx: Tx, recordId: string) {
+  return tx
+    .select({ siteId: commercialRecordSite.siteId })
+    .from(commercialRecordSite)
+    .where(and(eq(commercialRecordSite.recordId, recordId), isNull(commercialRecordSite.archivedAt)));
+}
+export async function insertLinks(tx: Tx, rows: (typeof commercialRecordSite.$inferInsert)[]) {
+  await tx.insert(commercialRecordSite).values(rows);
+}
+/** P3: archive one active link; how many were archived (0 or 1). */
+export async function archiveLink(tx: Tx, recordId: string, siteId: string, at: Date) {
+  const done = await tx
+    .update(commercialRecordSite)
+    .set({ archivedAt: at })
+    .where(
+      and(
+        eq(commercialRecordSite.recordId, recordId),
+        eq(commercialRecordSite.siteId, siteId),
+        isNull(commercialRecordSite.archivedAt),
+      ),
+    )
+    .returning({ siteId: commercialRecordSite.siteId });
+  return done.length;
+}
 /** P4 (D-45 (3)): a client's DPIA/LPA scope and its active country records, by country and kind. */
 export async function countryRecordsOf(tx: Tx, clientId: string) {
   const owner = (
