@@ -673,3 +673,36 @@ export const confirmFile = (fileId: string) =>
 /** D-46 (2): "Put in folder" — the worker uploads it to its DingTalk project folder. */
 export const putInFolder = (fileId: string) =>
   send('POST', `/api/files/${encodeURIComponent(fileId)}/upload`, {});
+/** E11 AC1: one client's week (Monday date) — projects with steps recorded and planned dates set or moved. */
+export interface WeeklyProject {
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly name: string;
+  readonly steps: readonly { step: string; doneOn: string; recordedOn: string }[];
+  readonly dates: readonly { from: string | null; to: string | null; changedOn: string }[];
+}
+export interface WeeklyCommercialChange {
+  readonly change: 'added' | 'confirmed' | 'archived';
+  readonly on: string;
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly kind: string;
+  readonly part: string;
+  readonly reference: string | null;
+  readonly status: string;
+  readonly eur: string | null;
+  readonly confirmed: boolean;
+}
+
+/** Undefined when the role may not see that part (403). */
+async function weekly<T>(path: string, clientId: string, weekStart: string): Promise<T | undefined> {
+  const query = new URLSearchParams({ clientId, weekStart });
+  const res = await fetch(`/api/${path}?${query.toString()}`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET ${path} → ${String(res.status)}`);
+  return (await res.json()) as T;
+}
+export const loadWeeklyProjects = (clientId: string, weekStart: string) =>
+  weekly<{ weekEnd: string; projects: WeeklyProject[] }>('weekly-report', clientId, weekStart);
+export const loadWeeklyCommercial = (clientId: string, weekStart: string) =>
+  weekly<{ changes: WeeklyCommercialChange[] }>('weekly-report/commercial', clientId, weekStart);

@@ -451,3 +451,20 @@ a:hover {
   border-bottom-color: currentColor;
   font-weight: 600;
 }
+
+/* Print (E11 AC1: the Friday report is printed or saved as PDF): the page content only — no menu, top bar or
+   controls; a card is not split across pages. */
+@media print {
+  .ocs-nav,
+  .ocs-topbar,
+  .ocs-no-print {
+    display: none;
+  }
+  .ocs-shell,
+  .ocs-main {
+    display: block;
+  }
+  .ocs-card {
+    break-inside: avoid;
+  }
+}

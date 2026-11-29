@@ -605,6 +605,40 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   await pm.screenshot({ path: 'test-results/projects-zh.png', fullPage: true });
 });
 
+test('Weekly report: what changed this week for one client — projects and commercial records (E11 AC1)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.weekly.e2e@example.com', 'Person 14', ['pm']);
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: 'Weekly report' })).toBeVisible();
+  await pm.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
+  const projects = pm.getByRole('region', { name: 'Projects' });
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
+  await expect(projects.getByText(/^Step: Card complete/)).toBeVisible();
+  await expect(projects.getByText(/^Installation date set: 2026-12-15/)).toBeVisible();
+  const commercial = pm.getByRole('region', { name: 'Commercial' });
+  await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
+  await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
+  await expect(pm.getByText('Cases are not in OCS yet; they join this report once they are.')).toBeVisible();
+  await expect(
+    pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
+  ).toBeVisible();
+  await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeVisible();
+  await pm.screenshot({ path: 'test-results/weekly-report-en.png', fullPage: true });
+  // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
+  await pm.emulateMedia({ media: 'print' });
+  await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(pm.getByLabel('Client')).toBeHidden();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
+  await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
+  await pm.emulateMedia({ media: 'screen' });
+  await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: '周报' })).toBeVisible();
+});
+
 test('an AI client signs in as the person with OAuth: login with TOTP, consent, code, token (D-33)', async ({
   browser,
 }) => {
@@ -737,6 +771,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/agents', heading: 'AI agents' },
   { path: '/commercial', heading: 'Commercial' },
   { path: '/projects', heading: 'Projects' },
+  { path: '/weekly-report', heading: 'Weekly report' },
   // gen:screens
 ];
 
