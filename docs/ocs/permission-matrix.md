@@ -85,9 +85,11 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `quotations.proposal.save` | Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `quotations.quotation.draft` | Draft a client quotation for a batch of stores: sensors (model price × count) and installation (hours × rate) as separate lines; hours by the time standard (partial N + 2, full 2N + 2 per store), an override needs a reason; tax by the country's settings. A draft only; a person sends it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `quotations.quotation.markSent` | Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `shipments.alerts.read` | For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `shipments.shipment.confirm` | Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.confirmArrival` | Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
