@@ -9,6 +9,7 @@ import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
+import { dueDigestJob } from './jobs/due-digest.ts';
 import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 
@@ -61,6 +62,23 @@ const noticeJobs = dingtalk
           const run = await runtime.dispatchOutbox('notices', handlers);
           console.log(JSON.stringify({ job: 'work-notices', ...run }));
         },
+      },
+      {
+        // E9 AC1 (ETA due): hourly; acts once a day in OCS_DT_DIGEST_UTC_HOUR (default 0 = 08:00 Beijing).
+        name: 'due-digest',
+        everyMinutes: 60,
+        run: (() => {
+          const digest = dueDigestJob(
+            runtime.kernel,
+            dingtalk,
+            env('OCS_PUBLIC_URL'),
+            Number(env('OCS_DT_DIGEST_UTC_HOUR') || '0'),
+          );
+          return async () => {
+            const run = await digest();
+            if (run.day) console.log(JSON.stringify({ job: 'due-digest', ...run }));
+          };
+        })(),
       },
     ]
   : [];
