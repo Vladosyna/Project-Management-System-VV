@@ -17,8 +17,8 @@ const admin = aStaffActor({ roles: ['admin'] });
 let testDb: TestDatabase;
 let t: TestKernel;
 let clientId: string;
-const run = async (cmd: unknown, input: Record<string, unknown>) =>
-  (await t.kernel.execute(cmd as never, pm, input as never, 'test')) as { id: string };
+const run = async (cmd: unknown, input: Record<string, unknown>): Promise<{ id: string }> =>
+  t.kernel.execute<never, { id: string }>(cmd as never, pm, input, 'test');
 const open = async () =>
   (
     await run(cases.openCase, {
@@ -65,7 +65,7 @@ afterAll(async () => {
 describe('cases states — case-rules States, E6 AC5', () => {
   it('every command and query is named after its permission key, and someone holds it', () => {
     for (const [, def] of Object.entries(cases).filter(
-      ([, v]) => typeof v === 'object' && v && 'permission' in v,
+      ([, v]) => typeof v === 'object' && 'permission' in v,
     )) {
       const d = def as { name: string; permission: Parameters<typeof grantOf>[0] };
       expect(d.name).toBe(d.permission);
@@ -100,9 +100,7 @@ describe('cases states — case-rules States, E6 AC5', () => {
   it('closes only when resolved and every work item is finished; rejecting needs a reason', async () => {
     const c = await open();
     await expect(run(cases.closeCase, { caseId: c, ...close })).rejects.toBeInstanceOf(RuleViolation);
-    const { id } = (await run(cases.addWorkItem, { caseId: c, team: 'DEL', title: 'Ask for a photo' })) as {
-      id: string;
-    };
+    const { id } = await run(cases.addWorkItem, { caseId: c, team: 'DEL', title: 'Ask for a photo' });
     for (const s of ['triaged', 'in_progress', 'fix_ready', 'verifying', 'resolved']) await step(c, s);
     await expect(run(cases.closeCase, { caseId: c, ...close })).rejects.toThrow(/1 work item/);
     await expect(run(cases.setWorkItemStatus, { workItemId: id, status: 'done' })).rejects.toBeInstanceOf(
