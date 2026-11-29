@@ -60,5 +60,15 @@ export const casesPermissions = {
       'Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53).',
     roles: ['director', 'pm'],
   }),
+  clientCaseComment: permission('cases.clientComment.add', {
+    description:
+      'A client user adds a comment to its own client-visible, open case; it is shown to the client and to staff at once (D-53). OCS sends nothing to anyone outside OCS.',
+    roles: ['client'],
+  }),
+  clientCases: permission('cases.clientCases.read', {
+    description:
+      "The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names.",
+    roles: ['client'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
