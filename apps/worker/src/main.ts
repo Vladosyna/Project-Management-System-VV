@@ -8,6 +8,8 @@ import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
+import { workNoticeHandlers } from './jobs/work-notices.ts';
+import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 
 const required = [
@@ -37,6 +39,31 @@ const platform = createDevicePlatform({
   password: env('OCS_PLATFORM_PASSWORD'),
   appkey: env('OCS_PLATFORM_APPKEY'),
 });
+
+// E9: DingTalk work notices, only when the organisation app's credentials are in the secret store (Q5). Without them
+// the worker runs as before and events stay pending in the outbox until a notices worker takes them.
+const dingtalk = ['OCS_DT_APP_KEY', 'OCS_DT_APP_SECRET', 'OCS_DT_AGENT_ID'].every((n) => env(n) !== '')
+  ? createDingtalkNotices({
+      appKey: env('OCS_DT_APP_KEY'),
+      appSecret: env('OCS_DT_APP_SECRET'),
+      agentId: env('OCS_DT_AGENT_ID'),
+      ocsOrigin: env('OCS_PUBLIC_URL'),
+    })
+  : null;
+const noticeJobs = dingtalk
+  ? [
+      {
+        // E9 AC1: every minute, so a new action or alert reaches its owner in DingTalk within a minute or two.
+        name: 'work-notices',
+        everyMinutes: 1,
+        run: async () => {
+          const handlers = workNoticeHandlers(runtime.kernel, dingtalk, env('OCS_PUBLIC_URL'));
+          const run = await runtime.dispatchOutbox('notices', handlers);
+          console.log(JSON.stringify({ job: 'work-notices', ...run }));
+        },
+      },
+    ]
+  : [];
 
 // A role that may create and own the pgboss schema; defaults to the main URL.
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [
@@ -93,6 +120,7 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
       console.log(JSON.stringify({ job: 'shipment-alerts', ...run }));
     },
   },
+  ...noticeJobs,
 ]);
 const stop = () => {
   void queue

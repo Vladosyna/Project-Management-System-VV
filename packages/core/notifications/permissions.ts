@@ -12,5 +12,10 @@ export const notificationsPermissions = {
     description: 'Every active staff member and their DingTalk link, for the admin screen (E9 AC1).',
     roles: ['admin', 'director'],
   }),
+  noticeFor: permission('notifications.noticeFor.read', {
+    description:
+      "The DingTalk work notice for a new action or alert (E9 AC1): the owner's DingTalk id, text and link. The notice worker only.",
+    roles: ['system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
