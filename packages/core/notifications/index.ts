@@ -3,3 +3,4 @@
 export { notificationsPermissions } from './permissions.ts';
 export { linkDingtalk } from './commands/link-dingtalk.ts';
 export { dingtalkLinks } from './queries/dingtalk-links.ts';
+export { noticeFor } from './queries/notice-for.ts';
