@@ -26,7 +26,7 @@ export const resolveAlert = defineCommand({
   }),
   describe: (i) => `Withdraw ${String(i.refs.length)} cleared alerts: ${i.reason}`,
   handle: async (ctx, i) => {
-    const withdrawn = await cancelOpenAlertActions(ctx.tx, [...new Set(i.refs)], i.superseded);
+    const withdrawn = await cancelOpenAlertActions(ctx.tx, [...new Set(i.refs)], i.superseded, ctx.now);
     for (const a of withdrawn) {
       ctx.emit('work.action.cancelled', { actionId: a.id, siteId: a.siteId, reason: i.reason }, a.clientId);
     }
