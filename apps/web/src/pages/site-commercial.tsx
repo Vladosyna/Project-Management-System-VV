@@ -28,7 +28,7 @@ const STATUSES: Record<Kind, readonly Status[]> = {
 };
 const PARTS = ['all', 'hardware', 'installation'] as const;
 const BATCH: readonly Kind[] = ['client_po', 'client_invoice'];
-type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
+type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'reason';
 
 export function SiteCommercial(props: { siteId: string }) {
   const { t } = useI18n();
@@ -46,6 +46,8 @@ export function SiteCommercial(props: { siteId: string }) {
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [linkRecord, setLinkRecord] = useState('');
   const [linkSite, setLinkSite] = useState('');
+  /** Take-off reason per record and store, typed by the PM (Vlad on #216). */
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   useEffect(() => {
     loadPortfolio().then(
       (p) => {
@@ -152,16 +154,28 @@ export function SiteCommercial(props: { siteId: string }) {
                 </td>
                 <td>
                   {r.linkedFrom
-                    ? t('commercial.coveredFrom', { project: r.linkedFrom.projectId })
+                    ? t('commercial.coveredFrom', {
+                        project: `${r.linkedFrom.projectId} · ${r.linkedFrom.name}`,
+                      })
                     : r.linkedSites.map((l) => (
                         <span key={l.siteId}>
-                          {l.projectId}{' '}
+                          {`${l.projectId} · ${l.name}`}{' '}
+                          <TextField
+                            id={`unlink-${r.id}-${l.siteId}`}
+                            label={t('commercial.unlinkReason', { project: l.projectId })}
+                            value={reasons[`${r.id}/${l.siteId}`] ?? ''}
+                            onChange={(e) => {
+                              setReasons({ ...reasons, [`${r.id}/${l.siteId}`]: e.currentTarget.value });
+                            }}
+                          />
                           <Button
                             variant="secondary"
                             aria-label={`${t('commercial.unlink')}: ${l.projectId}`}
-                            onClick={() =>
-                              void run(() => unlinkStore(r.id, l.siteId, t('commercial.unlinkReason')))
-                            }
+                            onClick={() => {
+                              const why = (reasons[`${r.id}/${l.siteId}`] ?? '').trim();
+                              if (why) void run(() => unlinkStore(r.id, l.siteId, why));
+                              else setOutcome('reason');
+                            }}
                           >
                             {t('commercial.unlink')}
                           </Button>{' '}
@@ -306,7 +320,7 @@ export function SiteCommercial(props: { siteId: string }) {
             value={linkSite}
             options={[
               { value: '', label: t('commercial.pick') },
-              ...batchable.map((x) => ({ value: x.id, label: x.projectId })),
+              ...batchable.map((x) => ({ value: x.id, label: `${x.projectId} · ${x.name}` })),
             ]}
             onChange={(e) => {
               setLinkSite(e.currentTarget.value);

@@ -61,7 +61,12 @@ export async function activeRecordsOfSite(tx: Tx, siteId: string): Promise<Comme
 export async function linkedStoresOf(tx: Tx, recordIds: readonly string[]) {
   if (recordIds.length === 0) return [];
   return tx
-    .select({ recordId: commercialRecordSite.recordId, siteId: site.id, projectId: site.projectId })
+    .select({
+      recordId: commercialRecordSite.recordId,
+      siteId: site.id,
+      projectId: site.projectId,
+      name: site.name,
+    })
     .from(commercialRecordSite)
     .innerJoin(site, eq(site.id, commercialRecordSite.siteId))
     .where(
@@ -72,7 +77,7 @@ export async function linkedStoresOf(tx: Tx, recordIds: readonly string[]) {
 /** P3: active records entered on another store and linked to this one, with that store's Project ID. */
 export async function recordsLinkedTo(tx: Tx, siteId: string) {
   return tx
-    .select({ record: commercialRecord, fromProjectId: site.projectId })
+    .select({ record: commercialRecord, fromProjectId: site.projectId, fromName: site.name })
     .from(commercialRecordSite)
     .innerJoin(commercialRecord, eq(commercialRecord.id, commercialRecordSite.recordId))
     .innerJoin(site, eq(site.id, commercialRecord.siteId))

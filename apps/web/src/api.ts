@@ -259,6 +259,11 @@ async function send(method: string, path: string, body: unknown): Promise<WriteO
   return 'ok';
 }
 
+export interface LinkedStore {
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly name: string;
+}
 export interface CommercialRecord {
   readonly id: string;
   readonly kind: 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
@@ -271,8 +276,8 @@ export interface CommercialRecord {
   /** D-45: the part of the work a PO or invoice covers. */
   readonly part: 'all' | 'hardware' | 'installation';
   /** P3: further stores a batch PO or invoice covers; and, for a record entered on another store, that store. */
-  readonly linkedSites: readonly { siteId: string; projectId: string }[];
-  readonly linkedFrom: { siteId: string; projectId: string } | null;
+  readonly linkedSites: readonly LinkedStore[];
+  readonly linkedFrom: LinkedStore | null;
 }
 export const linkStores = (recordId: string, siteIds: string[]) =>
   send('POST', `/api/commercial/${encodeURIComponent(recordId)}/sites`, { siteIds });

@@ -85,9 +85,11 @@ describe('commercial.record.linkSites / unlinkSite — P3 (D-44, D-45)', () => {
     expect(batch?.linkedFrom).toBeNull();
     expect(batch?.linkedSites.map((l) => l.siteId).sort()).toEqual([ids.es2, ids.es3].sort());
     expect(batch?.linkedSites.every((l) => /^CLIENTA-ES-MAD-\d{3}$/.test(l.projectId))).toBe(true);
+    expect(batch?.linkedSites.map((l) => l.name).sort()).toEqual(['es2', 'es3']);
     const other = await t.kernel.read(siteCommercial, pm, { siteId: ids.es2 ?? '' });
     expect(other.map((r) => r.id)).toEqual([po]);
     expect(other[0]?.linkedFrom?.siteId).toBe(ids.es1);
+    expect(other[0]?.linkedFrom?.name).toBe('es1');
     expect(other[0]?.linkedSites).toEqual([]);
   });
 

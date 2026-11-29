@@ -546,7 +546,11 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
   await pm.getByRole('button', { name: 'Save record' }).click();
   await expect(pm.getByRole('row', { name: /^Client PO \(hardware\) PO-BATCH-E2E Received/ })).toBeVisible();
   await pm.getByLabel('PO or invoice').selectOption({ label: 'Client PO PO-BATCH-E2E' });
-  await pm.getByLabel('Store (same client and country)').selectOption({ label: 'CLIENTA-ES-MAD-002' });
+  const store = pm.getByLabel('Store (same client and country)');
+  const option = await store
+    .getByRole('option', { name: /^CLIENTA-ES-MAD-002 · Site \d{3}$/ })
+    .getAttribute('value');
+  await store.selectOption(option ?? '');
   await pm.getByRole('button', { name: 'Add store' }).click();
   const batch = pm.getByRole('row', { name: /PO-BATCH-E2E/ });
   await expect(batch).toContainText('CLIENTA-ES-MAD-002');
@@ -556,6 +560,10 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
     'Covers this store; entered on CLIENTA-ES-MAD-001',
   );
   await commercialOf('CLIENTA-ES-MAD-001');
+  // The PM types why; an empty reason is refused.
+  await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
+  await expect(pm.getByText('Type why the store is taken off.')).toBeVisible();
+  await pm.getByLabel('Why take CLIENTA-ES-MAD-002 off (e.g. on hold)').fill('Store on hold');
   await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
   await expect(pm.getByRole('row', { name: /PO-BATCH-E2E/ })).not.toContainText('CLIENTA-ES-MAD-002');
 });

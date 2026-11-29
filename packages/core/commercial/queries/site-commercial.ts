@@ -6,6 +6,11 @@ import { defineQuery } from '../../kernel/index.ts';
 import { commercialPermissions } from '../permissions.ts';
 import { activeRecordsOfSite, linkedStoresOf, recordsLinkedTo, type CommercialRow } from '../repository.ts';
 
+interface Store {
+  siteId: string;
+  projectId: string;
+  name: string;
+}
 const view = (r: CommercialRow) => ({
   id: r.id,
   kind: r.kind,
@@ -45,15 +50,15 @@ export const siteCommercial = defineQuery({
     return [
       ...own.map((r) => ({
         ...view(r),
-        linkedFrom: null as { siteId: string; projectId: string } | null,
+        linkedFrom: null as Store | null,
         linkedSites: links
           .filter((l) => l.recordId === r.id)
-          .map(({ siteId, projectId }) => ({ siteId, projectId })),
+          .map(({ siteId, projectId, name }) => ({ siteId, projectId, name })),
       })),
-      ...fromOthers.map(({ record, fromProjectId }) => ({
+      ...fromOthers.map(({ record, fromProjectId, fromName }) => ({
         ...view(record),
-        linkedFrom: { siteId: record.siteId, projectId: fromProjectId },
-        linkedSites: [] as { siteId: string; projectId: string }[],
+        linkedFrom: { siteId: record.siteId, projectId: fromProjectId, name: fromName },
+        linkedSites: [] as Store[],
       })),
     ];
   },
