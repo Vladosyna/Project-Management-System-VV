@@ -1,15 +1,19 @@
 // forms.template.create — MI-1 (D-37): a director or the sponsor creates a Market Input template version with its fields
 // (rows, D-37 §1). Field keys are unique; an enum needs options; a conditional field names an earlier field and the value
 // that switches it on; a name and version exist once. A person only. Anonymised data only.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   Conflict,
   Forbidden,
+  NotFound,
   openTestKernel,
+  RuleViolation,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
+import { createClient, createProgramme } from '../../org/index.ts';
 import { createTemplate } from '../commands/create-template.ts';
 
 const director = aStaffActor({ roles: ['director'] });
@@ -73,6 +77,11 @@ describe('forms.template.create — MI-1', () => {
       [field('a', { type: 'enum' })],
       [field('a', { requirement: 'conditional', condition: { field: 'nope', equals: 'yes' } })],
       [field('a', { requirement: 'conditional' })],
+      // The condition must be an answer of the field it names (yes / no / tbc here).
+      [
+        field('poe', { type: 'yes_no_tbc' }),
+        field('b', { requirement: 'conditional', condition: { field: 'poe', equals: 'Yes' } }),
+      ],
     ])
       await expect(create({ name: 'Bad', fields: bad })).rejects.toBeInstanceOf(ValidationFailed);
   });
@@ -87,5 +96,40 @@ describe('forms.template.create — MI-1', () => {
     await expect(create({ version: 3 }, { ...director, via: 'mcp:test-agent' })).rejects.toBeInstanceOf(
       Forbidden,
     );
+  });
+
+  it("a client's template needs an existing client and, if given, one of that client's programmes (D-32)", async () => {
+    t.grant(director, createClient.permission, createProgramme.permission);
+    const a = await t.kernel.execute(
+      createClient,
+      director,
+      { shortCode: 'CLIENTA', name: 'Client A' },
+      'test',
+    );
+    const b = await t.kernel.execute(
+      createClient,
+      director,
+      { shortCode: 'CLIENTB', name: 'Client B' },
+      'test',
+    );
+    const progB = await t.kernel.execute(
+      createProgramme,
+      director,
+      { clientId: b.id, name: 'Programme B' },
+      'test',
+    );
+    const progA = await t.kernel.execute(
+      createProgramme,
+      director,
+      { clientId: a.id, name: 'Programme A' },
+      'test',
+    );
+    await expect(create({ name: 'Scoped', clientId: randomUUID() })).rejects.toBeInstanceOf(NotFound);
+    await expect(create({ name: 'Scoped', clientId: a.id, programmeId: progB.id })).rejects.toBeInstanceOf(
+      RuleViolation,
+    );
+    await expect(create({ name: 'Scoped', clientId: a.id, programmeId: progA.id })).resolves.toMatchObject({
+      id: expect.any(String) as string,
+    });
   });
 });

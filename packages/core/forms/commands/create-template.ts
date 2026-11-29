@@ -3,9 +3,9 @@
 // to a programme or a country. A new version never rewrites answers already given (answers point at field rows).
 // A person only: configuration is never an AI proposal.
 import { z } from 'zod';
-import { Conflict, defineCommand, Forbidden } from '../../kernel/index.ts';
+import { Conflict, defineCommand, Forbidden, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { formsPermissions } from '../permissions.ts';
-import { insertTemplate, templateNamed } from '../repository.ts';
+import { insertTemplate, scopeOf, templateNamed } from '../repository.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const field = z.object({
@@ -70,6 +70,10 @@ export const createTemplate = defineCommand({
           });
         if (f.condition && !seen.has(f.condition.field))
           ctx.addIssue({ code: 'custom', path: at('condition'), message: 'must name an earlier field' });
+        const target = f.condition && i.fields.find((g) => g.key === f.condition?.field);
+        const allowed = target?.type === 'yes_no_tbc' ? ['yes', 'no', 'tbc'] : target?.options;
+        if (f.condition && allowed && !allowed.includes(f.condition.equals))
+          ctx.addIssue({ code: 'custom', path: at('condition'), message: 'not an answer of that field' });
         seen.add(f.key);
       });
     }),
@@ -77,6 +81,13 @@ export const createTemplate = defineCommand({
     `Create form template ${i.name} v${String(i.version)} with ${String(i.fields.length)} fields`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined) throw new Forbidden('forms.template.create (a person, not an AI agent)');
+    if (i.clientId) {
+      // D-32 scope (review of #198): the client exists; a programme must be one of that client's.
+      const scope = await scopeOf(ctx.tx, i.clientId, i.programmeId);
+      if (!scope.client) throw new NotFound('client', i.clientId);
+      if (!scope.programmeOfClient)
+        throw new RuleViolation('D-32 scope', 'the programme is not one of this client');
+    }
     if (await templateNamed(ctx.tx, i.name, i.version))
       throw new Conflict(`${i.name} v${String(i.version)} exists`);
     const row = {
