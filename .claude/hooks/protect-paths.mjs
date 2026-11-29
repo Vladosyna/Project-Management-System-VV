@@ -5,6 +5,7 @@ import {
   currentBranch,
   isArchBranch,
   relPath,
+  worktreeOf,
   isOutside,
   isTempPath,
   isProtected,
@@ -26,11 +27,12 @@ if (isOutside(rel)) {
   );
 }
 
-if (isProtected(rel)) {
-  const branch = currentBranch(dir);
+const own = worktreeOf(dir, rel);
+if (isProtected(own.rel)) {
+  const branch = currentBranch(own.root);
   if (!isArchBranch(branch)) {
     block(
-      `"${rel}" is a protected zone (CLAUDE.md §6). Current branch "${branch || 'unknown'}" is not an arch/ branch. ` +
+      `"${own.rel}" is a protected zone (CLAUDE.md §6). Current branch "${branch || 'unknown'}" is not an arch/ branch. ` +
         `Stop. Explain to the person why this file needs to change; protected changes go through an arch/ branch and architect review.`,
     );
   }
