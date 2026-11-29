@@ -21,6 +21,9 @@ describe('E3 AC1/AC4 steps', () => {
   const all = ['card_received', 'card_complete', 'readiness_confirmed', 'go_no_go', 'installed'];
   it.each([
     ['first step', 'card_received', [], 'S', null, true],
+    ['card requested first (new project)', 'card_requested', [], 'S', null, true],
+    ['card received after the request', 'card_received', ['card_requested'], 'S', null, true],
+    ['request does not replace card received', 'card_complete', ['card_requested'], 'S', null, false],
     ['skips card complete', 'readiness_confirmed', ['card_received'], 'S', null, false],
     ['a gate is free-standing', 'g2', [], 'L', null, true],
     ['accepted with the form (S)', 'accepted', all, 'S', '02/Installation Acceptance Form.pdf', true],

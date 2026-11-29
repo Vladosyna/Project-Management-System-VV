@@ -143,6 +143,7 @@ export const zh = {
   'lifecycle.gate.passed': '已通过',
   'lifecycle.gate.current': '进行中',
   'lifecycle.gate.not_started': '未开始',
+  'lifecycle.step.card_requested': '已索取信息卡',
   'lifecycle.step.card_received': '已收到信息卡',
   'lifecycle.step.card_complete': '信息卡已完整',
   'lifecycle.step.readiness_confirmed': '已确认就绪',
