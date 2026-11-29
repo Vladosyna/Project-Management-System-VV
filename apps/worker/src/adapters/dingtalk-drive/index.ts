@@ -1,7 +1,9 @@
-// DingTalk Drive adapter (D-46): port, path placement, fake. The real client follows with the app credentials (Q5).
+// DingTalk Drive adapter (D-46): port, path placement, fake. Real client: client.ts (enterprise storage OpenAPI v1.0).
 export { DriveError } from './port.ts';
 export type { DingtalkDrive, DriveEntry, DriveUpload } from './port.ts';
 export { ensureFolders, placeFile } from './place.ts';
 export { fakeDingtalkDrive } from './fake.ts';
+export { createDingtalkDrive } from './client.ts';
+export type { DriveConfig } from './client.ts';
 export { walkFiles } from './walk.ts';
 export type { WalkedFile } from './walk.ts';

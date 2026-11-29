@@ -2,6 +2,7 @@
 // its installation is within the readiness window (template days, else the default) and readiness is not confirmed.
 // Installed projects and projects without a planned date are never flagged; archived projects are not listed.
 // R32 (D-47): readiness not confirmed 20 working days before the planned installation (exactly D−20 → flagged).
+// R31 (D-34 C3): D−2 checklist items of the store's Market Input request without photo or written evidence.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
@@ -29,6 +30,7 @@ beforeAll(async () => {
   t.grant(pm, createClient.permission, createSite.permission);
   t.grant(system, readinessGaps.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
+  ids.client = a.id;
   // Anonymised client template with a D−2 readiness check.
   await runAsOwner(
     testDb.url,
@@ -104,6 +106,85 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
       confirmed: false,
       installed: false,
       unplanned: false,
+    });
+  });
+
+  describe('R31 readiness evidence', () => {
+    const field: Record<string, string> = {};
+    let clientId = '';
+    let ladderAnswer = '';
+    let d2Request = '';
+    const sql = (q: string, p: unknown[]) => runAsOwner(testDb.url, q, p);
+    const r31Of = async (name: string) =>
+      (await t.kernel.read(readinessGaps, system, {})).find((r) => r.siteId === ids[name])?.r31;
+
+    beforeAll(async () => {
+      clientId = ids.client ?? '';
+      const template = randomUUID();
+      await sql(
+        `INSERT INTO form_template (id, client_id, name, version, created_by) VALUES ($1, $2, 'Market Input', 1, $3)`,
+        [template, clientId, pm.id],
+      );
+      const fields: [string, string, string][] = [
+        ['cables', 'checklist_item', 'd_minus_2'],
+        ['ladder', 'checklist_item', 'd_minus_2'],
+        ['parked', 'checklist_item', 'd_minus_2'],
+        ['permits', 'checklist_item', 'd_minus_20'],
+      ];
+      for (const [i, [key, type, due]] of fields.entries()) {
+        field[key] = randomUUID();
+        await sql(
+          `INSERT INTO form_field (id, template_id, key, section, sort_order, label_en, label_zh, type, requirement,
+             answered_by, due_offset) VALUES ($1, $2, $3, 'C', $4, $3, $3, $5, 'required', 'market', $6)`,
+          [field[key], template, key, i, type, due],
+        );
+      }
+      for (const name of ['atD2', 'atD3']) {
+        const request = randomUUID();
+        await sql(
+          `INSERT INTO form_request (id, client_id, site_id, template_id, created_by) VALUES ($1, $2, $3, $4, $5)`,
+          [request, clientId, ids[name], template, pm.id],
+        );
+        if (name !== 'atD2') continue;
+        d2Request = request;
+        const cables = randomUUID();
+        ladderAnswer = randomUUID();
+        await sql(
+          `INSERT INTO form_answer (id, client_id, request_id, field_id, value, answered_by, answered_via)
+           VALUES ($1, $3, $4, $5, '{"answer":"yes"}', $7, 'staff'), ($2, $3, $4, $6, '{"answer":"yes"}', $7, 'staff')`,
+          [cables, ladderAnswer, clientId, request, field.cables, field.ladder, pm.id],
+        );
+        await sql(
+          `INSERT INTO stored_file (id, client_id, owner_type, owner_id, sop_folder, object_key, sha256, size_bytes,
+             mime_type, original_name, uploaded_by, uploaded_via)
+           VALUES ($1, $2, 'form_answer', $3, '05', $4, $5, 10, 'image/jpeg', 'cables.jpg', $6, 'web')`,
+          [randomUUID(), clientId, cables, `test/${randomUUID()}`, 'a'.repeat(64), pm.id],
+        );
+        await sql(
+          `INSERT INTO form_field_override (id, client_id, country_code, site_id, field_id, action, reason, created_by)
+           VALUES ($1, $2, 'GB', $3, $4, 'disable', 'Not needed in this store', $5)`,
+          [randomUUID(), clientId, ids[name], field.parked, pm.id],
+        );
+      }
+    });
+
+    it('hit at D−2: names the items without evidence (unanswered or "yes" only); skips D−20 and disabled items', async () => {
+      expect(await r31Of('atD2')).toEqual(['ladder']);
+    });
+
+    it('no hit at D−3, or without a request', async () => {
+      expect(await r31Of('atD3')).toEqual([]);
+      expect(await r31Of('atD20')).toEqual([]);
+    });
+
+    it('clears once the item carries written evidence (a newer answer supersedes the old one)', async () => {
+      await sql(`UPDATE form_answer SET superseded_at = now() WHERE id = $1`, [ladderAnswer]);
+      await sql(
+        `INSERT INTO form_answer (id, client_id, request_id, field_id, value, answered_by, answered_via)
+         VALUES ($1, $2, $3, $4, '{"answer":"yes","evidence":"Ladder on site, confirmed by the store"}', $5, 'staff')`,
+        [randomUUID(), clientId, d2Request, field.ladder, pm.id],
+      );
+      expect(await r31Of('atD2')).toEqual([]);
     });
   });
 

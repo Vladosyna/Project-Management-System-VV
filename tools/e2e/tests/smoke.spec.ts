@@ -586,6 +586,16 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(csv.split('\r\n')[0]).toContain('"Project ID","Site","Country"');
   expect(csv).toContain('"CLIENTA-ES-MAD-001"');
   expect(csv).not.toContain('CLIENTC-');
+  // The full tracker comes from the API with the configured columns (key dates, gates), same filters.
+  const [full] = await Promise.all([
+    pm.waitForEvent('download'),
+    pm.getByRole('link', { name: 'Download full tracker (CSV)' }).click(),
+  ]);
+  expect(full.suggestedFilename()).toMatch(/^programme-tracker-ES-\d{4}-\d{2}-\d{2}\.csv$/);
+  const fullCsv = await readFile(await full.path(), 'utf8');
+  expect(fullCsv.split('\r\n')[0]).toContain('"cardReceived","readinessConfirmed","plannedInstallation"');
+  expect(fullCsv).toContain('"CLIENTA-ES-MAD-001"');
+  expect(fullCsv).not.toContain('CLIENTC-');
   // Each Project ID opens that project's Lifecycle tab.
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Lifecycle' })).toBeVisible();

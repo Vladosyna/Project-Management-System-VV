@@ -1,6 +1,6 @@
 // DingTalk Drive adapter (D-46, 07-integrations.md "Drive"): the few operations the upload worker needs. The real
-// client (organisation app, AppKey/AppSecret from the secret store, Drive write permission — Q5) implements this
-// port once the credentials exist; until then the fake stands in (ocs-integration §1). Nothing here logs tokens or
+// client (client.ts: organisation app, Client ID/Secret from the secret store, service-account operator) and the
+// fake (ocs-integration §1) both implement this port. Nothing here logs tokens or
 // file contents.
 export interface DriveEntry {
   readonly id: string;
