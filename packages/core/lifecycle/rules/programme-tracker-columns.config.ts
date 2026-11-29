@@ -4,7 +4,8 @@
 // read it. A PM adjusts the export by editing this list (a reviewed change); the exporter reads only this config.
 export const programmeTrackerColumns = {
   cite: 'E11 AC3, D-34 C5; SOP-DEL-04 §1 (base steps)',
-  /** One column per entry; `step` columns carry the date the step was recorded (blank until then). */
+  /** One column per entry; `step` columns carry the date the step was recorded (blank until then); `step` and
+   * `date` columns are written as real dates in the XLSX export. */
   columns: [
     { key: 'projectId', from: 'projectId' },
     { key: 'site', from: 'name' },
@@ -14,7 +15,7 @@ export const programmeTrackerColumns = {
     { key: 'stage', from: 'stage' },
     { key: 'cardReceived', step: 'card_received' },
     { key: 'readinessConfirmed', step: 'readiness_confirmed' },
-    { key: 'plannedInstallation', from: 'plannedInstallationDate' },
+    { key: 'plannedInstallation', from: 'plannedInstallationDate', date: true },
     { key: 'installed', step: 'installed' },
     { key: 'accepted', step: 'accepted' },
     { key: 'readinessAtRisk', from: 'readinessAtRisk' },

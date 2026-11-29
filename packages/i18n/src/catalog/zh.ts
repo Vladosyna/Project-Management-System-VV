@@ -375,6 +375,7 @@ export const zh = {
   'projects.notStarted': '未开始',
   'projects.export': '导出 CSV',
   'projects.exportFull': '下载完整跟踪表 (CSV)',
+  'projects.exportFullXlsx': '下载 (XLSX)',
   'projects.col.daysTo': '距安装工作日',
   'projects.col.readiness': '就绪状态',
   'commercial.overview.eur': '{eur} 欧元',

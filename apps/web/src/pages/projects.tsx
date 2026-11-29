@@ -154,16 +154,19 @@ export function ProjectsPage() {
                   {t('projects.export')}
                 </Button>
                 {/* E11 AC3: the full tracker from the API — key dates, gates and commercial status (config). */}
-                <a
-                  className="ocs-button ocs-button--secondary"
-                  href={`/api/programme-tracker/export.csv?${new URLSearchParams({
-                    ...(clientId ? { clientId } : {}),
-                    ...(country ? { countryCode: country } : {}),
-                  }).toString()}`}
-                  download
-                >
-                  {t('projects.exportFull')}
-                </a>
+                {(['csv', 'xlsx'] as const).map((ext) => (
+                  <a
+                    key={ext}
+                    className="ocs-button ocs-button--secondary"
+                    href={`/api/programme-tracker/export.${ext}?${new URLSearchParams({
+                      ...(clientId ? { clientId } : {}),
+                      ...(country ? { countryCode: country } : {}),
+                    }).toString()}`}
+                    download
+                  >
+                    {t(ext === 'csv' ? 'projects.exportFull' : 'projects.exportFullXlsx')}
+                  </a>
+                ))}
               </div>
             )}
           </>

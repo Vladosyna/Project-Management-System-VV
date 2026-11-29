@@ -380,6 +380,7 @@ export const en = {
   'projects.notStarted': 'Not started',
   'projects.export': 'Export CSV',
   'projects.exportFull': 'Download full tracker (CSV)',
+  'projects.exportFullXlsx': 'Download (XLSX)',
   'projects.col.daysTo': 'Working days to installation',
   'projects.col.readiness': 'Readiness',
   'commercial.overview.eur': '{eur} EUR',
