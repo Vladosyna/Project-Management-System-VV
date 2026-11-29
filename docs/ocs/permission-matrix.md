@@ -73,6 +73,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
 | `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
 | `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
+| `notifications.dueToday.read` | Open actions due on a day, grouped by staff owner with a DingTalk link (E9 AC1, ETA due). The notice worker only. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `notifications.noticeFor.read` | The DingTalk work notice for a new action or alert (E9 AC1): the owner's DingTalk id, text and link. The notice worker only. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `org.client.create` | Create a client (top of the SOP-DEL-02 hierarchy) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
 | `org.client.list` | See the clients the signed-in person may see: short code and name (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |

@@ -93,3 +93,21 @@ export async function actionNoticeOf(tx: Tx, actionId: string) {
       .where(and(eq(action.id, actionId), isNull(action.archivedAt)))
   )[0];
 }
+
+/** E9 AC1: open actions due on this day whose owner is staff with a live DingTalk link, oldest first per owner. */
+export async function dueOnWithLinks(tx: Tx, day: string) {
+  return tx
+    .select({
+      dingtalkUserId: staffDingtalk.dingtalkUserId,
+      actionId: action.id,
+      title: action.title,
+      projectId: site.projectId,
+    })
+    .from(action)
+    .innerJoin(staffDingtalk, and(eq(staffDingtalk.userId, action.ownerId), isNull(staffDingtalk.unlinkedAt)))
+    .leftJoin(site, eq(site.id, action.siteId))
+    .where(
+      and(eq(action.due, day), inArray(action.status, ['open', 'in_progress']), isNull(action.archivedAt)),
+    )
+    .orderBy(asc(staffDingtalk.dingtalkUserId), asc(action.createdAt));
+}
