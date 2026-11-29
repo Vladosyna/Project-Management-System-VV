@@ -660,6 +660,8 @@ export const en = {
   'weeklyReport.week': 'Week',
   'weeklyReport.pickClient': 'Choose a client.',
   'weeklyReport.print': 'Print / save as PDF',
+  'weeklyReport.part.hardware': 'hardware',
+  'weeklyReport.part.installation': 'installation',
   'weeklyReport.summary': '{client} · week {start} – {end}',
   'weeklyReport.failed': 'Could not load the report. Try again.',
   'weeklyReport.noAccess': 'Your role may not see this report.',

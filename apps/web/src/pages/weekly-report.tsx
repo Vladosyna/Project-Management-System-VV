@@ -16,6 +16,7 @@ import { STEP_LABELS } from './site-lifecycle.tsx';
 
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
 type Kind = 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
+type Part = 'hardware' | 'installation';
 interface Week {
   projects: WeeklyProject[] | undefined;
   commercial: WeeklyCommercialChange[] | undefined;
@@ -107,6 +108,7 @@ export function WeeklyReportPage() {
               setWeekStart(e.currentTarget.value);
             }}
           />
+          {clientId && data === null ? <p>{t('common.loading')}</p> : null}
           {data === 'failed' ? <FormMessage tone="error">{t('weeklyReport.failed')}</FormMessage> : null}
           {week ? (
             <Button
@@ -205,7 +207,7 @@ export function WeeklyReportPage() {
                         <td>{c.projectId}</td>
                         <td>
                           {t(`commercial.kind.${c.kind as Kind}`)}
-                          {c.part === 'all' ? '' : ` (${c.part})`}
+                          {c.part === 'all' ? '' : ` (${t(`weeklyReport.part.${c.part as Part}`)})`}
                           {c.reference ? ` ${c.reference}` : ''}
                         </td>
                         <td>{t(`commercial.status.${c.status as Status}`)}</td>

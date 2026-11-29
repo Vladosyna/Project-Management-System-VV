@@ -652,6 +652,8 @@ export const zh = {
   'weeklyReport.week': '周',
   'weeklyReport.pickClient': '请选择客户。',
   'weeklyReport.print': '打印 / 另存为 PDF',
+  'weeklyReport.part.hardware': '硬件',
+  'weeklyReport.part.installation': '安装',
   'weeklyReport.summary': '{client} · {start} 至 {end} 当周',
   'weeklyReport.failed': '无法加载报告，请重试。',
   'weeklyReport.noAccess': '你的角色无权查看此报告。',
