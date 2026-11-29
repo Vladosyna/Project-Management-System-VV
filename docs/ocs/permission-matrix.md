@@ -7,6 +7,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `commercial.country.confirm` | Confirm a country DPIA or LPA an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
 | `commercial.country.propose` | Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |
+| `commercial.countryCompliance.read` | A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal). | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
 | `commercial.gaps.read` | For the hourly alert run: every active site with its commercial gaps — installed without a confirmed PO (R14) or without an approved DPIA (R24), without an owner (R26), accepted 5 working days ago without a confirmed client invoice (R5), an approved installer cost above the client price (R27), and more than one open client PO (R13). A batch PO or invoice counts for every store linked to it (D-45). |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `commercial.portfolio.read` | Commercial status of every site the actor may see: client PO, DPIA, invoices, price list in EUR, and AI proposals waiting for confirmation. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
 | `commercial.record.archive` | Archive a wrong or replaced commercial record of a site, with a reason; never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
@@ -82,8 +83,15 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `quotations.config.save` | Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `quotations.price.save` | Set a sensor model's unit price for a client in one currency; replaces the active price. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `quotations.proposal.read` | A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
+| `quotations.proposal.save` | Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `quotations.quotation.draft` | Draft a client quotation for a batch of stores: sensors (model price × count) and installation (hours × rate) as separate lines; hours by the time standard (partial N + 2, full 2N + 2 per store), an override needs a reason; tax by the country's settings. A draft only; a person sends it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `quotations.quotation.markSent` | Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `shipments.alerts.read` | For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve. |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `shipments.shipment.confirm` | Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.confirmArrival` | Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
@@ -91,6 +99,6 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.alert.resolve` | Withdraw the open actions of alerts that cleared, e.g. a device back online (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.comment.add` | Comment on a project, @mentioning staff (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |
 | `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `work.feed.list` | See a project's feed: actions, comments and visits with their sources (E5 AC4) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
 | `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |

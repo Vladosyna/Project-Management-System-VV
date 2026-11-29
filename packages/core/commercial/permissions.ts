@@ -56,5 +56,10 @@ export const commercialPermissions = {
       'Take a store off a batch PO or invoice, with a reason; the link is archived, never deleted.',
     roles: ['director', 'pm', 'finance'],
   }),
+  countryCompliance: permission('commercial.countryCompliance.read', {
+    description:
+      "A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal).",
+    roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

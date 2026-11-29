@@ -4,6 +4,7 @@ import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from './app.ts';
 import { localObjectStore } from './object-store.ts';
 import { s3ObjectStore } from './s3-object-store.ts';
+import { createDhlPush } from '../../worker/src/index.ts';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -46,9 +47,17 @@ const fileStore = bucket
   : fileDir
     ? localObjectStore(fileDir)
     : undefined;
+// E14: DHL Push webhook. Token and API key from the secret store; without the token the hook refuses every call.
+const dhlApiKey = process.env.OCS_DHL_API_KEY;
+const dhlHook = {
+  token: process.env.OCS_DHL_HOOK_TOKEN ?? '',
+  header: process.env.OCS_DHL_HOOK_HEADER ?? 'X-Ocs-Hook-Token',
+  ...(dhlApiKey ? { push: createDhlPush({ apiKey: dhlApiKey }) } : {}),
+};
 const options = {
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
+  dhlHook,
 };
 serve({ fetch: createApp(runtime, options).fetch, port });
 console.log(JSON.stringify({ level: 'info', msg: 'api listening', port }));

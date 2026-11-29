@@ -1,0 +1,229 @@
+// /weekly-report — E11 AC1 (D-44 (5)): the Friday report per client — what changed in one week (Monday to Sunday) in
+// the client's projects (steps recorded, planned installation dates set or moved) and, for roles that see commercial
+// data, its commercial records (added, confirmed, archived). Cases join once they exist. Every string is an i18n key.
+import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { Button, Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import {
+  loadPortfolio,
+  loadWeeklyCommercial,
+  loadWeeklyProjects,
+  type ClientSummary,
+  type WeeklyCommercialChange,
+  type WeeklyProject,
+} from '../api.ts';
+import { STEP_LABELS } from './site-lifecycle.tsx';
+
+type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
+type Kind = 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
+type Part = 'hardware' | 'installation';
+interface Week {
+  projects: WeeklyProject[] | undefined;
+  commercial: WeeklyCommercialChange[] | undefined;
+}
+
+const iso = (d: Date) =>
+  `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** This week's Monday and the 7 before it, newest first (the viewer's calendar). */
+function recentWeeks(today = new Date()): { start: string; end: string }[] {
+  const monday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - ((today.getDay() + 6) % 7),
+  );
+  return Array.from({ length: 8 }, (_, n) => {
+    const start = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7 * n);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { start: iso(start), end: iso(end) };
+  });
+}
+
+export function WeeklyReportPage() {
+  const { t } = useI18n();
+  const [weeks] = useState(() => recentWeeks());
+  const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [clientId, setClientId] = useState('');
+  const [weekStart, setWeekStart] = useState(weeks[0]?.start ?? '');
+  const [data, setData] = useState<Week | 'failed' | null>(null);
+  useEffect(() => {
+    loadPortfolio().then(
+      (p) => {
+        setClients(p.clients);
+      },
+      () => {
+        setData('failed');
+      },
+    );
+  }, []);
+  useEffect(() => {
+    if (!clientId) return;
+    setData(null);
+    Promise.all([loadWeeklyProjects(clientId, weekStart), loadWeeklyCommercial(clientId, weekStart)]).then(
+      ([p, c]) => {
+        setData({ projects: p?.projects, commercial: c?.changes });
+      },
+      () => {
+        setData('failed');
+      },
+    );
+  }, [clientId, weekStart]);
+
+  const week = typeof data === 'object' && data !== null ? data : null;
+  const client = clients.find((c) => c.id === clientId);
+  const weekEnd = weeks.find((w) => w.start === weekStart)?.end ?? '';
+  const stepName = (step: string) => {
+    const key = STEP_LABELS[step];
+    return key ? t(key) : step;
+  };
+  const changeText = (c: WeeklyCommercialChange) =>
+    c.change === 'added' && !c.confirmed
+      ? t('weeklyReport.change.proposed')
+      : t(`weeklyReport.change.${c.change}`);
+
+  return (
+    <>
+      <PageHeader eyebrow={`/ ${t('weeklyReport.title')}`} title={t('weeklyReport.title')} />
+      {/* Printed or saved as PDF on Fridays: the pickers stay on screen, the summary line goes on paper. */}
+      <div className="ocs-no-print">
+        <Card>
+          <p>{t('weeklyReport.intro')}</p>
+          <SelectField
+            id="weekly-client"
+            label={t('weeklyReport.client')}
+            value={clientId}
+            options={[
+              { value: '', label: t('weeklyReport.pickClient') },
+              ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+            ]}
+            onChange={(e) => {
+              setClientId(e.currentTarget.value);
+            }}
+          />
+          <SelectField
+            id="weekly-week"
+            label={t('weeklyReport.week')}
+            value={weekStart}
+            options={weeks.map((w) => ({ value: w.start, label: `${w.start} – ${w.end}` }))}
+            onChange={(e) => {
+              setWeekStart(e.currentTarget.value);
+            }}
+          />
+          {clientId && data === null ? <p>{t('common.loading')}</p> : null}
+          {data === 'failed' ? <FormMessage tone="error">{t('weeklyReport.failed')}</FormMessage> : null}
+          {week ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                window.print();
+              }}
+            >
+              {t('weeklyReport.print')}
+            </Button>
+          ) : null}
+        </Card>
+      </div>
+      {week && client ? (
+        <p>
+          {t('weeklyReport.summary', {
+            client: `${client.shortCode} — ${client.name}`,
+            start: weekStart,
+            end: weekEnd,
+          })}
+        </p>
+      ) : null}
+      {week ? (
+        <>
+          <Card title={t('weeklyReport.projects')} titleId="weekly-projects">
+            {week.projects === undefined ? <p>{t('weeklyReport.noAccess')}</p> : null}
+            {week.projects?.length === 0 ? <p>{t('weeklyReport.noProjects')}</p> : null}
+            {week.projects && week.projects.length > 0 ? (
+              <table className="ocs-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('portfolio.col.projectId')}</th>
+                    <th scope="col">{t('portfolio.col.site')}</th>
+                    <th scope="col">{t('weeklyReport.col.changes')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {week.projects.map((p) => (
+                    <tr key={p.siteId}>
+                      <td>
+                        <Link to="/sites/$siteId/$tab" params={{ siteId: p.siteId, tab: 'lifecycle' }}>
+                          {p.projectId}
+                        </Link>
+                      </td>
+                      <td>{p.name}</td>
+                      <td>
+                        <ul className="ocs-board__list">
+                          {p.steps.map((s) => (
+                            <li key={`s-${s.step}`}>
+                              {t('weeklyReport.step', {
+                                step: stepName(s.step),
+                                done: s.doneOn,
+                                on: s.recordedOn,
+                              })}
+                            </li>
+                          ))}
+                          {p.dates.map((d) => (
+                            <li key={`d-${d.changedOn}-${String(d.to)}`}>
+                              {d.from === null
+                                ? t('weeklyReport.dateSet', { to: d.to ?? '—', on: d.changedOn })
+                                : t('weeklyReport.dateMoved', {
+                                    from: d.from,
+                                    to: d.to ?? '—',
+                                    on: d.changedOn,
+                                  })}
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+          </Card>
+          {week.commercial ? (
+            <Card title={t('weeklyReport.commercial')} titleId="weekly-commercial">
+              {week.commercial.length === 0 ? <p>{t('weeklyReport.noCommercial')}</p> : null}
+              {week.commercial.length > 0 ? (
+                <table className="ocs-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('weeklyReport.col.date')}</th>
+                      <th scope="col">{t('weeklyReport.col.change')}</th>
+                      <th scope="col">{t('portfolio.col.projectId')}</th>
+                      <th scope="col">{t('weeklyReport.col.record')}</th>
+                      <th scope="col">{t('weeklyReport.col.status')}</th>
+                      <th scope="col">{t('weeklyReport.col.eur')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {week.commercial.map((c) => (
+                      <tr key={`${c.change}-${c.on}-${c.projectId}-${String(c.reference)}`}>
+                        <td>{c.on}</td>
+                        <td>{changeText(c)}</td>
+                        <td>{c.projectId}</td>
+                        <td>
+                          {t(`commercial.kind.${c.kind as Kind}`)}
+                          {c.part === 'all' ? '' : ` (${t(`weeklyReport.part.${c.part as Part}`)})`}
+                          {c.reference ? ` ${c.reference}` : ''}
+                        </td>
+                        <td>{t(`commercial.status.${c.status as Status}`)}</td>
+                        <td>{c.eur ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+            </Card>
+          ) : null}
+          <Card title={t('weeklyReport.cases')} titleId="weekly-cases">
+            <p>{t('weeklyReport.casesLater')}</p>
+          </Card>
+        </>
+      ) : null}
+    </>
+  );
+}

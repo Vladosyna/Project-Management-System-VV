@@ -106,6 +106,8 @@ describe('commercial.record.linkSites / unlinkSite — P3 (D-44, D-45)', () => {
 
   it('takes a store off with a reason; the link is archived; a second time is not found', async () => {
     const off = { recordId: po, siteId: ids.es3, reason: 'Store moved to its own PO' };
+    // A person only, as linking (review of #196): an AI agent is refused and nothing changes.
+    await expect(t.kernel.execute(unlinkSite, agent, off, 'test')).rejects.toBeInstanceOf(Forbidden);
     await t.kernel.execute(unlinkSite, pm, off, 'test');
     expect(await links(po)).toBe(1);
     expect(await countRows(testDb.url, 'commercial_record_site_link WHERE record_id = $1', [po])).toBe(2);

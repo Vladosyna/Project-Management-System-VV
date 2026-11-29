@@ -26,13 +26,14 @@ export const linkSites = defineCommand({
     const wanted = [...new Set(i.siteIds)];
     const stores = await storesOf(ctx.tx, [record.siteId, ...wanted]);
     const home = stores.find((s) => s.id === record.siteId);
+    if (!home) throw new NotFound('site', record.siteId);
     const linked = new Set((await activeLinksOf(ctx.tx, record.id)).map((l) => l.siteId));
     for (const id of wanted) {
       const s = stores.find((x) => x.id === id);
       if (!s) throw new NotFound('site', id);
       if (id === record.siteId)
         throw new RuleViolation(batchRecordsRule.cite, 'the record is entered on this store');
-      if (s.clientId !== record.clientId || s.countryCode !== home?.countryCode)
+      if (s.clientId !== record.clientId || s.countryCode !== home.countryCode)
         throw new RuleViolation(batchRecordsRule.cite, 'a batch covers stores of one client in one country');
       if (linked.has(id)) throw new Conflict(`store ${id} is already linked`);
     }

@@ -253,3 +253,18 @@ export async function archiveLink(tx: Tx, recordId: string, siteId: string, at: 
     .returning({ siteId: commercialRecordSite.siteId });
   return done.length;
 }
+/** P4 (D-45 (3)): a client's DPIA/LPA scope and its active country records, by country and kind. */
+export async function countryRecordsOf(tx: Tx, clientId: string) {
+  const owner = (
+    await tx
+      .select({ scope: client.complianceScope })
+      .from(client)
+      .where(and(eq(client.id, clientId), isNull(client.archivedAt)))
+  )[0];
+  const records = await tx
+    .select()
+    .from(countryCompliance)
+    .where(and(eq(countryCompliance.clientId, clientId), isNull(countryCompliance.archivedAt)))
+    .orderBy(asc(countryCompliance.countryCode), asc(countryCompliance.kind));
+  return { scope: owner?.scope ?? null, records };
+}

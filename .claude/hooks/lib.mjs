@@ -70,6 +70,19 @@ export function relPath(dir, file) {
   return path.relative(dir, abs).split(path.sep).join('/');
 }
 
+const WORKTREES = '.claude/worktrees/';
+/**
+ * Agent worktrees live in `.claude/worktrees/<name>/`. A file there is judged as that worktree's own file: its path
+ * relative to the worktree root, and the branch checked out in the worktree — not the main checkout's. Without this,
+ * every file of a worktree looked like `.claude/**` and the main checkout's branch decided.
+ */
+export function worktreeOf(dir, rel) {
+  if (!rel.startsWith(WORKTREES)) return { root: dir, rel };
+  const [name, ...rest] = rel.slice(WORKTREES.length).split('/');
+  if (!name || rest.length === 0) return { root: dir, rel };
+  return { root: path.join(dir, WORKTREES, name), rel: rest.join('/') };
+}
+
 export function isOutside(rel) {
   return rel.startsWith('../') || rel === '..' || path.isAbsolute(rel);
 }
