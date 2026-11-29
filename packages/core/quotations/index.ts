@@ -7,3 +7,4 @@ export { draftQuotation } from './commands/draft-quotation.ts';
 export { markSent } from './commands/mark-sent.ts';
 /** R12 (installers): the sensors of each store's active proposal. */
 export { designSensors } from './queries/design-sensors.ts';
+export { quotationSettings } from './queries/quotation-settings.ts';

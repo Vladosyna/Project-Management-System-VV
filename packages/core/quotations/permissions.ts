@@ -22,5 +22,10 @@ export const quotationsPermissions = {
       'Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it.',
     roles: ['director', 'pm', 'sales'],
   }),
+  quotationSettings: permission('quotations.settings.read', {
+    description:
+      "A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices.",
+    roles: ['director', 'sponsor', 'pm', 'sales'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
