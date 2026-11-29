@@ -2,7 +2,7 @@
 // the proposal reference. The first save is version 1; a revision becomes the next version and archives the previous
 // one (never deleted). The quotation draft reads the active version.
 import { z } from 'zod';
-import { defineCommand, NotFound } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
 import { archiveProposal, insertProposal, lockActiveProposal, sitesOf } from '../repository.ts';
 
@@ -32,7 +32,8 @@ export const saveProposal = defineCommand({
       createdBy: ctx.actor.id,
       createdAt: ctx.now,
     };
-    await insertProposal(ctx.tx, row);
+    if (!(await insertProposal(ctx.tx, row)))
+      throw new Conflict('someone else saved a proposal for this store; reload');
     ctx.emit('quotations.proposal.saved', { siteId: store.id, version: row.version }, store.clientId);
     return {
       result: { id: row.id, version: row.version },

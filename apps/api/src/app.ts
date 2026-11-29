@@ -31,7 +31,7 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
-import { quotationSettings, saveConfig } from '@ocs/core/quotations';
+import { quotationSettings, saveConfig, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
   confirmQuote,
   createJob,
@@ -224,6 +224,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/commercial', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(proposeRecord, c.get('actor'), input, 'web'), 201);
+  });
+  // P1 (D-43): a store's proposal — devices and reference; saving again makes the next version.
+  api.get('/sites/:siteId/proposal', async (c) =>
+    c.json(await rt.kernel.read(siteProposal, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/proposal', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveProposal, c.get('actor'), input, 'web'), 201);
   });
   api.post('/commercial/:recordId/confirm', async (c) =>
     c.json(

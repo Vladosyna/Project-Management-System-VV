@@ -170,8 +170,12 @@ export async function lockActiveProposal(tx: Tx, siteId: string) {
 export async function archiveProposal(tx: Tx, id: string, at: Date) {
   await tx.update(siteProposal).set({ archivedAt: at }).where(eq(siteProposal.id, id));
 }
+/** False when another active version was saved at the same moment (unique index site_proposal_active). */
 export async function insertProposal(tx: Tx, row: typeof siteProposal.$inferInsert) {
-  await tx.insert(siteProposal).values(row);
+  return (
+    (await tx.insert(siteProposal).values(row).onConflictDoNothing().returning({ id: siteProposal.id }))
+      .length > 0
+  );
 }
 /** P1 (D-43): every version of the store's proposal, newest first. */
 export async function proposalVersions(tx: Tx, siteId: string) {
