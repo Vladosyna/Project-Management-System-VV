@@ -1,5 +1,6 @@
 // forms.request.open — MI-1 (D-37): a PM or director opens a store's Market Input request on a template version that
-// applies to the store's client (a base template, or one of that client); one active request per store and template.
+// applies to the store's client (a base template, or one of that client); one active request per store and template
+// name, whatever the version (review of #210).
 // It starts as not started. Anonymised data only.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -96,6 +97,17 @@ describe('forms.request.open — MI-1', () => {
       ),
     ).toBe(1);
     await expect(open({ siteId: siteA, templateId: base })).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it('one active Market Input request per store, whatever the version: v2 while v1 is open is a Conflict', async () => {
+    const v2 = await t.kernel.execute(
+      createTemplate,
+      director,
+      { name: 'Market Input', version: 2, fields: [field] },
+      'test',
+    );
+    await expect(open({ siteId: siteA, templateId: v2.id })).rejects.toBeInstanceOf(Conflict);
+    expect(await countRows(testDb.url, 'form_request WHERE site_id = $1', [siteA])).toBe(1);
   });
 
   it("refuses another client's template, an unknown store or template, and a role without the permission", async () => {

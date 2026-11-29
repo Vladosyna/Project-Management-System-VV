@@ -10,7 +10,7 @@ export const formsPermissions = {
   }),
   openRequest: permission('forms.request.open', {
     description:
-      "Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and template.",
+      "Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and form, whatever the version.",
     roles: ['director', 'pm'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.

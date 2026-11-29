@@ -69,21 +69,27 @@ export async function activeStore(tx: Tx, id: string) {
       .where(and(eq(site.id, id), isNull(site.archivedAt)))
   )[0];
 }
-export async function activeRequest(tx: Tx, siteId: string, templateId: string) {
+/** One active request per store and template name, whatever the version (review of #210): R31 reads all of them. */
+export async function activeRequest(tx: Tx, siteId: string, templateName: string) {
   return (
     await tx
       .select({ id: formRequest.id })
       .from(formRequest)
+      .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
       .where(
         and(
           eq(formRequest.siteId, siteId),
-          eq(formRequest.templateId, templateId),
+          eq(formTemplate.name, templateName),
           isNull(formRequest.archivedAt),
         ),
       )
-      .for('update')
+      .for('update', { of: formRequest })
   )[0];
 }
+/** False when the same store and template got an active request at the same moment (index form_request_active). */
 export async function insertRequest(tx: Tx, row: typeof formRequest.$inferInsert) {
-  await tx.insert(formRequest).values(row);
+  return (
+    (await tx.insert(formRequest).values(row).onConflictDoNothing().returning({ id: formRequest.id }))
+      .length > 0
+  );
 }
