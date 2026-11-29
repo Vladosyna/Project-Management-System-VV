@@ -44,8 +44,8 @@ Added in `apps/worker/adapters/<system>/` as soon as the system offers an open A
 | Carriers (DHL, UPS…) | Shipment status, ETA, customs holds | Agent extraction from carrier mails/tracking pages |
 | Installer portals | Quotes, schedules, invoices | Agent extraction from installer mails, PDF/XLSX, WhatsApp |
 
-## Old ticket system — one-time import (Jan)
-Export open tickets (Q10) → AI pre-match to cases → human review → import as cases/work items with source → old system read-only.
+## Platform ticket system — two-way sync (D-52)
+The platform team's ticket system stays in use; cases and tickets sync both ways through a dedicated API (contract: `integrations/platform-tickets-api.md`). Adapter `apps/worker/src/adapters/platform-tickets` (fake first): backfill of existing tickets, webhook + 5-min change-feed poll inbound → case commands; OCS-owned field changes outbound via the outbox. Field ownership, excluded data and status mapping per the contract. Replaces the one-time import of D-03.
 
 ## Excel trackers and KB — imports (V1)
 Idempotent importers with dry-run diff and PM confirmation; credentials detected and dropped (D-20); sources recorded on every imported record. The knowledge base and Vlad's DingTalk-Archive (chats, minutes, mail, team-files snapshot) are the seed sources; they are personal-account based — production ingestion must use the organisation app, not personal tokens.
