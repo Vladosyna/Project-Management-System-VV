@@ -55,8 +55,8 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
   await page.getByRole('button', { name: '切换为英文' }).click();
 
-  await page.getByRole('link', { name: 'Cases' }).click();
-  await expect(page.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Knowledge' }).click();
+  await expect(page.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('This screen arrives with its epic')).toBeVisible();
 });
 
@@ -936,6 +936,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/weekly-report', heading: 'Weekly report' },
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Quotation settings' },
+  { path: '/cases', heading: 'Cases' },
   // gen:screens
 ];
 
@@ -977,6 +978,49 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await expect(scope).toHaveValue('site');
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(director.getByRole('heading', { level: 1, name: '各国 DPIA / LPA' })).toBeVisible();
+});
+
+test('a PM opens a case, comments as a team, opens it to the client and publishes the reply (E6, D-53)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
+  const me = (await (await pm.request.get('/api/me')).json()) as { id: string };
+  const clients = (await (await pm.request.get('/api/clients')).json()) as {
+    id: string;
+    shortCode: string;
+  }[];
+  const clientId = clients.find((c) => c.shortCode === 'CLIENTA')?.id ?? '';
+  const opened = await pm.request.post('/api/cases', {
+    data: {
+      clientId,
+      type: 'bug',
+      priority: 'P1',
+      ownerId: me.id,
+      title: 'Gate 3 undercounts (e2e)',
+      source: { kind: 'manual' },
+    },
+  });
+  expect(opened.status()).toBe(201);
+  const { number } = (await opened.json()) as { number: string };
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
+  await pm.getByRole('button', { name: number }).click();
+  const card = pm.getByRole('region', { name: `${number} · Gate 3 undercounts (e2e)` });
+  await card.getByLabel('Write as team').selectOption('algorithms');
+  await card.getByLabel('Comment').fill('Fix planned for next week.');
+  await card.getByRole('button', { name: 'Add comment' }).click();
+  const thread = card.getByRole('list', { name: 'Thread' });
+  await expect(thread.getByText('Fix planned for next week.')).toBeVisible();
+  await expect(thread.getByRole('button', { name: 'Publish to the client' })).toBeHidden();
+  await card.getByLabel('Client-facing title').fill('Visitor counts lower than expected');
+  await card.getByRole('button', { name: 'Open to the client' }).click();
+  await expect(card.getByText('Shown to the client as: Visitor counts lower than expected')).toBeVisible();
+  await thread.getByRole('button', { name: 'Publish to the client' }).click();
+  await expect(thread.getByText('shown to the client')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
