@@ -29,18 +29,7 @@ export const workPermissions = {
   }),
   projectFeed: permission('work.feed.list', {
     description: "A project's feed, source on every item (E5 AC4); clients: own client-visible items only",
-    roles: [
-      'director',
-      'pm',
-      'sales',
-      'rnd',
-      'finance',
-      'management',
-      'sponsor',
-      'admin',
-      'client',
-      'partner',
-    ],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
   }),
   staffList: permission('work.staff.list', {
     description: 'See active staff to @mention or assign (E5 AC2)',
