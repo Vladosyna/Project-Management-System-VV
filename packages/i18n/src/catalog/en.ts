@@ -144,6 +144,8 @@ export const en = {
   'lifecycle.agreedOn': 'agreed with the market on {on}',
   'lifecycle.notAgreed': 'not agreed with the market yet',
   'lifecycle.agree': 'Date agreed with the market',
+  'lifecycle.agreedOnField': 'Agreed on (optional)',
+  'lifecycle.agreedOnHint': 'The day the market agreed the date, e.g. by e-mail last week. Empty = today.',
   'lifecycle.gate.passed': 'Passed',
   'lifecycle.gate.current': 'Current',
   'lifecycle.gate.not_started': 'Not started',

@@ -237,8 +237,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
   // R8 (D-44 (4)): the PM records that the date is agreed with the market.
   await expect(pm.getByText(/not agreed with the market yet/)).toBeVisible();
+  // The market agreed it earlier (e.g. by e-mail): the PM gives that day (Vlad, review of PR 225).
+  await pm.getByLabel('Agreed on (optional)').fill('2026-11-20');
   await pm.getByRole('button', { name: 'Date agreed with the market' }).click();
-  await expect(pm.getByText(/agreed with the market on \d{4}-\d{2}-\d{2}/)).toBeVisible();
+  await expect(pm.getByText(/agreed with the market on 2026-11-20/)).toBeVisible();
   // The overview's Stage tile shows the last step and links to the Lifecycle tab.
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
   const stage = pm.getByRole('link', { name: /^Stage Card complete/ });

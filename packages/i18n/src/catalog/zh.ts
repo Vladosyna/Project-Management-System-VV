@@ -143,6 +143,8 @@ export const zh = {
   'lifecycle.agreedOn': '已于 {on} 与市场确认',
   'lifecycle.notAgreed': '尚未与市场确认',
   'lifecycle.agree': '日期已与市场确认',
+  'lifecycle.agreedOnField': '确认日期（可选）',
+  'lifecycle.agreedOnHint': '市场确认该日期的那天，例如上周通过邮件确认。不填则为今天。',
   'lifecycle.gate.passed': '已通过',
   'lifecycle.gate.current': '进行中',
   'lifecycle.gate.not_started': '未开始',

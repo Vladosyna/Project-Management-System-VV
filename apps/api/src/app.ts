@@ -453,11 +453,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
 
   // R8 (D-44 (4)): the planned date is agreed with the market.
-  api.post('/sites/:siteId/installation/agree', async (c) =>
-    c.json(
-      await rt.kernel.execute(agreeInstallation, c.get('actor'), { siteId: c.req.param('siteId') }, 'web'),
-    ),
-  );
+  api.post('/sites/:siteId/installation/agree', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(agreeInstallation, c.get('actor'), input, 'web'));
+  });
 
   // E2 (SOP-DEL-01): Handover Card, intake review, Conditional Start, Intake Register.
   api.get('/sites/:siteId/handover-card', async (c) =>
