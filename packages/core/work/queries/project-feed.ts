@@ -21,7 +21,6 @@ const LINK = {
 } as const;
 export type FeedKind = keyof typeof LINK;
 
-/** E5 AC4 sources; `manual` (typed into OCS) is shown as `system`. */
 export const FEED_SOURCES = ['mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment', 'system'] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
 

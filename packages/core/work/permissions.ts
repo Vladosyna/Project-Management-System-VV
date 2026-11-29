@@ -28,8 +28,7 @@ export const workPermissions = {
     roles: ['director', 'pm', 'rnd'],
   }),
   projectFeed: permission('work.feed.list', {
-    description:
-      "See a project's feed with the source on every item (E5 AC4); clients only client-visible items of their own client (RLS)",
+    description: "A project's feed, source on every item (E5 AC4); clients: own client-visible items only",
     roles: [
       'director',
       'pm',

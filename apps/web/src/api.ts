@@ -110,7 +110,6 @@ export interface FeedPage {
   readonly nextCursor: string | null;
 }
 
-/** One page of a project's feed, newest first; `cursor` is the previous page's nextCursor. */
 export async function loadFeed(siteId: string, cursor?: string): Promise<FeedPage> {
   const q = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
   return getJson<FeedPage>(`/api/sites/${encodeURIComponent(siteId)}/feed${q}`);
