@@ -144,6 +144,7 @@ export const en = {
   'lifecycle.gate.passed': 'Passed',
   'lifecycle.gate.current': 'Current',
   'lifecycle.gate.not_started': 'Not started',
+  'lifecycle.step.card_requested': 'Card requested',
   'lifecycle.step.card_received': 'Card received',
   'lifecycle.step.card_complete': 'Card complete',
   'lifecycle.step.readiness_confirmed': 'Readiness confirmed',

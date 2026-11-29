@@ -12,7 +12,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R4 | Site late against plan | Actual completion > planned | P2 | V1.1 |
 | R5 | Invoice-ready, no invoice | No invoice 5 working days after acceptance gate | P1 | V1 |
 | R6 | Duplicate SN | Block at save: same SN (any case) in two active records. Not the MAC: it can change on restart (D-29) | P0 | V1 |
-| R7 | Site Information Card missing | Incomplete 10 calendar days after request (SOP-DEL-04) | P1 | V1 |
+| R7 | Site Information Card missing | Incomplete 10 calendar days after request — step `card_requested`, cleared by `card_complete` (SOP-DEL-04; Vlad 29 Nov) | P1 | V1 |
 | R8 | Installation date not agreed | 20 days before the planned installation, no date agreed with the market (template-configurable; D-44) | P1 | V1 |
 | R9 | Readiness / go-no-go not passed | ≤ configured working days to installation (PMI template: D−2), readiness not confirmed | P0 | V1 |
 | R10 | Calibration without written DPIA | Calibration requested, DPIA evidence missing | P0 | V1.1 |
