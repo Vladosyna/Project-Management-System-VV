@@ -27,6 +27,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
+import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -43,6 +44,8 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.actions', href: '/actions' },
   { label: 'nav.cases', href: '/cases' },
   { label: 'nav.commercial', href: '/commercial' },
+  // E15 AC1 (D-40): a director's quotation settings per client × country and model prices.
+  { label: 'nav.quotationSettings', href: '/quotation-settings' },
   { label: 'nav.clientPortal', href: '/client-portal' },
   { label: 'nav.partnerApp', href: '/partner-app' },
   { label: 'nav.knowledge', href: '/knowledge' },
@@ -62,6 +65,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/commercial': CommercialPage,
   '/projects': ProjectsPage,
   '/weekly-report': WeeklyReportPage,
+  '/quotation-settings': QuotationSettingsPage,
   // gen:screens
 };
 
