@@ -30,6 +30,7 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 | **AI agents** | AI assistants you connected to OCS (section 7) |
 | **Admin** | Gate templates; AI connections (section 6) |
 | **Commercial** | Commercial status of all projects; click a Project ID for details (section 3, Commercial) |
+| **DPIA / LPA by country** | Pick the **Client**. **This client agrees DPIA and LPA**: *per store* (on each store's Commercial tab) or *per country* (one record covers every store of the client there); only a director changes it. **Country records** lists the active DPIA and LPA per country; an AI assistant's entry shows **AI proposal — confirm** until a person confirms it. **Record a country DPIA or LPA**: **Country**, **Record**, **Status**, **Reference**, **Date** → **Save record** (replaces that country's active record; the old one is kept) (D-45) |
 | Projects, Platform & algorithms, Cases, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
 
 ## 3. A project (site) page

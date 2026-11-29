@@ -27,6 +27,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
+import { CountryCompliancePage } from './pages/country-compliance.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -43,6 +44,8 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.actions', href: '/actions' },
   { label: 'nav.cases', href: '/cases' },
   { label: 'nav.commercial', href: '/commercial' },
+  // P4 (D-45 (3)): DPIA / LPA per client × country.
+  { label: 'nav.countryCompliance', href: '/country-compliance' },
   { label: 'nav.clientPortal', href: '/client-portal' },
   { label: 'nav.partnerApp', href: '/partner-app' },
   { label: 'nav.knowledge', href: '/knowledge' },
@@ -62,6 +65,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/commercial': CommercialPage,
   '/projects': ProjectsPage,
   '/weekly-report': WeeklyReportPage,
+  '/country-compliance': CountryCompliancePage,
   // gen:screens
 };
 

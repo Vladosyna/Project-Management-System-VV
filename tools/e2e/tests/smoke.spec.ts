@@ -783,8 +783,42 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/commercial', heading: 'Commercial' },
   { path: '/projects', heading: 'Projects' },
   { path: '/weekly-report', heading: 'Weekly report' },
+  { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   // gen:screens
 ];
+
+test('DPIA / LPA by country: a director sets a client to per country and records a country DPIA (P4, D-45)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.dpia.e2e@example.com', 'Person 18', ['director']);
+  await director
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'DPIA / LPA by country' })
+    .click();
+  await expect(director.getByRole('heading', { level: 1, name: 'DPIA / LPA by country' })).toBeVisible();
+  await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  const scope = director.getByLabel('This client agrees DPIA and LPA');
+  await expect(scope).toHaveValue('site');
+  await scope.selectOption('country');
+  await expect(director.getByText('Saved.')).toBeVisible();
+  await expect(director.getByText('No country DPIA or LPA recorded yet.')).toBeVisible();
+  await director.getByLabel('Country', { exact: true }).fill('ES');
+  await director.getByLabel('Status', { exact: true }).selectOption('approved');
+  await director.getByLabel('Reference', { exact: true }).fill('DPIA-ES-E2E');
+  await director.getByLabel('Date', { exact: true }).fill('2026-11-20');
+  await director.getByRole('button', { name: 'Save record' }).click();
+  await expect(
+    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E 2026-11-20 Yes$/ }),
+  ).toBeVisible();
+  await director.screenshot({ path: 'test-results/country-compliance-en.png', fullPage: true });
+  // Back to per store, as the other tests expect.
+  await scope.selectOption('site');
+  await expect(scope).toHaveValue('site');
+  await director.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(director.getByRole('heading', { level: 1, name: '各国 DPIA / LPA' })).toBeVisible();
+});
 
 test('every built screen opens and shows its title', async ({ page }) => {
   test.skip(SCREENS.length === 0, 'no screens built yet');
