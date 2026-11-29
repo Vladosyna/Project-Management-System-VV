@@ -42,5 +42,10 @@ export const lifecyclePermissions = {
       "Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved",
     roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
   }),
+  agreeInstallation: permission('lifecycle.installation.agree', {
+    description:
+      'Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
