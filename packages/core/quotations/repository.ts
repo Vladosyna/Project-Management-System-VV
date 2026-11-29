@@ -143,6 +143,20 @@ export async function markQuotationSent(tx: Tx, id: string, by: string, at: Date
     .where(eq(clientQuotation.id, id));
 }
 
+/** E15 AC1: a client's active settings per country and active model prices (the settings screen, the draft). */
+export async function activeSettingsOf(tx: Tx, clientId: string) {
+  const configs = await tx
+    .select()
+    .from(clientQuoteConfig)
+    .where(and(eq(clientQuoteConfig.clientId, clientId), isNull(clientQuoteConfig.archivedAt)))
+    .orderBy(clientQuoteConfig.countryCode);
+  const prices = await tx
+    .select()
+    .from(sensorPrice)
+    .where(and(eq(sensorPrice.clientId, clientId), isNull(sensorPrice.archivedAt)))
+    .orderBy(sensorPrice.model, sensorPrice.currency);
+  return { configs, prices };
+}
 /** P1 (D-43): the store's active proposal, locked until the transaction ends. */
 export async function lockActiveProposal(tx: Tx, siteId: string) {
   return (
