@@ -5,12 +5,13 @@ import { permission } from '../kernel/index.ts';
 export const quotationsPermissions = {
   saveConfig: permission('quotations.config.save', {
     description:
-      "Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings.",
-    roles: ['director', 'sponsor'],
+      "Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. Finance may save a corrected version (D-51).",
+    roles: ['director', 'sponsor', 'finance'],
   }),
   savePrice: permission('quotations.price.save', {
-    description: "Set a sensor model's unit price for a client in one currency; replaces the active price.",
-    roles: ['director', 'sponsor'],
+    description:
+      "Set a sensor model's unit price for a client in one currency; replaces the active price. Finance may save a corrected price (D-51).",
+    roles: ['director', 'sponsor', 'finance'],
   }),
   draftQuotation: permission('quotations.quotation.draft', {
     description:

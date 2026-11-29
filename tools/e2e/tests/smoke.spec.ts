@@ -675,6 +675,36 @@ test('an admin links a staff member to DingTalk for work notices, then unlinks (
   await page.getByRole('button', { name: '切换为英文' }).click();
 });
 
+test('Quotation settings: a director sets a client’s settings for a country (E15 AC1, D-40)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.quote.e2e@example.com', 'Person 15', ['director']);
+  await director
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Quotation settings' })
+    .click();
+  await expect(director.getByRole('heading', { level: 1, name: 'Quotation settings' })).toBeVisible();
+  await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await expect(director.getByText('No settings yet.')).toBeVisible();
+  // Settings for Spain: names only (no account numbers in tests).
+  await director.getByLabel('Country', { exact: true }).fill('ES');
+  await director.getByLabel('Currency', { exact: true }).fill('EUR');
+  await director.getByLabel('Hourly rate (net)', { exact: true }).fill('120.00');
+  await director.getByLabel('Tax', { exact: true }).selectOption('reverse_charge');
+  await director.getByLabel('Seller — name', { exact: true }).fill('Vionvision Entity A');
+  await director.getByLabel('Buyer — name', { exact: true }).fill('Client A');
+  await director.getByLabel('Bank — beneficiary', { exact: true }).fill('Vionvision Entity A');
+  await director.getByLabel('Terms (one per line)', { exact: true }).fill('Prices are net.\nDelivery DDP.');
+  await director.getByLabel('Number prefix', { exact: true }).fill('QA');
+  await director.getByRole('button', { name: 'Save settings' }).click();
+  await expect(director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA/ })).toBeVisible();
+  await director.screenshot({ path: 'test-results/quotation-settings-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(director.getByRole('heading', { level: 1, name: '报价设置' })).toBeVisible();
+});
+
 test('an AI client signs in as the person with OAuth: login with TOTP, consent, code, token (D-33)', async ({
   browser,
 }) => {
@@ -808,6 +838,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/commercial', heading: 'Commercial' },
   { path: '/projects', heading: 'Projects' },
   { path: '/weekly-report', heading: 'Weekly report' },
+  { path: '/quotation-settings', heading: 'Quotation settings' },
   // gen:screens
 ];
 

@@ -32,6 +32,7 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
+import { quotationSettings, saveConfig } from '@ocs/core/quotations';
 import {
   confirmQuote,
   createJob,
@@ -176,6 +177,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // E1: what the actor may see of clients and sites (RLS limits the rows).
   api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
+  // E15 AC1 (D-40, D-51): a client's quotation settings per country; directors, the sponsor and finance save them.
+  api.get('/clients/:clientId/quotation-settings', async (c) =>
+    c.json(await rt.kernel.read(quotationSettings, c.get('actor'), { clientId: c.req.param('clientId') })),
+  );
+  api.post('/clients/:clientId/quotation-settings', async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    const input = { ...body, clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(saveConfig, c.get('actor'), input, 'web'), 201);
+  });
   api.get('/sites', async (c) => {
     const clientId = c.req.query('clientId');
     return c.json(await rt.kernel.read(siteList, c.get('actor'), clientId ? { clientId } : {}));

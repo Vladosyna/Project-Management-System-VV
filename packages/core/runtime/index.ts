@@ -1,6 +1,13 @@
 // runtime — the composition root: database pools, kernel, permission checker, auth (protected).
 // Apps (api, worker, mcp) start OCS only through createRuntime.
-import { createAuthPool, createDatabase, migrateUp } from '@ocs/db';
+import {
+  createAuthPool,
+  createDatabase,
+  dispatchOutbox as dispatch,
+  migrateUp,
+  type DispatchResult,
+  type OutboxHandler,
+} from '@ocs/db';
 
 /** Scheduled jobs for the worker (P-05, pg-boss). */
 export { startScheduledJobs } from '@ocs/db';
@@ -11,7 +18,7 @@ export type { DispatchResult, OutboxEvent, OutboxHandler } from '@ocs/db';
 /** D-33: every command and query, for the MCP server and the OpenAPI document. */
 export { offeredOperations, operations, operationsFor } from './registry.ts';
 export type { Operation, OperationInfo } from './registry.ts';
-import { createKernel, type Kernel } from '../kernel/index.ts';
+import { createKernel, systemActor, type Kernel } from '../kernel/index.ts';
 import { createRoleChecker } from '../permissions/index.ts';
 import { createAuth, createIdentityService, type Auth, type IdentityService } from '../identity/index.ts';
 
@@ -27,6 +34,12 @@ export interface Runtime {
   readonly auth: Auth;
   readonly identity: IdentityService;
   readonly baseURL: string;
+  /** Integrations consume command events: runs the handlers once per pending event, as the system actor. */
+  dispatchOutbox(
+    via: string,
+    handlers: Readonly<Record<string, OutboxHandler>>,
+    options?: { batch?: number; maxAttempts?: number },
+  ): Promise<DispatchResult>;
   close(): Promise<void>;
 }
 
@@ -44,6 +57,15 @@ export function createRuntime(config: RuntimeConfig): Runtime {
     auth,
     identity: createIdentityService({ kernel, auth, db: database.db }),
     baseURL: config.auth.baseURL,
+    dispatchOutbox: (via, handlers, options = {}) => {
+      const system = systemActor(via);
+      return dispatch(
+        database.db,
+        { id: system.id, kind: 'system', clientIds: [], roles: [...system.roles] },
+        handlers,
+        { ...options, ...(config.clock ? { now: config.clock } : {}) },
+      );
+    },
     close: async () => {
       await database.close();
       await authPool.end();
