@@ -18,6 +18,7 @@ import * as quotations from '../quotations/index.ts';
 import * as files from '../files/index.ts';
 import * as forms from '../forms/index.ts';
 import * as shipments from '../shipments/index.ts';
+import * as notifications from '../notifications/index.ts';
 // gen:registry-imports — `pnpm gen:module` adds a module's import above this line.
 
 /** Every module's public API (02-architecture §2); `pnpm gen:module` adds a line here too (registry test). */
@@ -35,6 +36,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   files,
   forms,
   shipments,
+  notifications,
   // gen:registry-modules — `pnpm gen:module` adds the module above this line.
 };
 

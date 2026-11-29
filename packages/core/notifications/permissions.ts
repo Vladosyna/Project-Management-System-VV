@@ -1,0 +1,16 @@
+// notifications permissions — one entry per command and query, with the roles that hold it.
+// `pnpm gen:matrix` renders them into docs/ocs/permission-matrix.md.
+import { permission } from '../kernel/index.ts';
+
+export const notificationsPermissions = {
+  linkDingtalk: permission('notifications.dingtalk.link', {
+    description:
+      'Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted.',
+    roles: ['admin', 'director'],
+  }),
+  dingtalkLinks: permission('notifications.dingtalkLinks.read', {
+    description: 'Every active staff member and their DingTalk link, for the admin screen (E9 AC1).',
+    roles: ['admin', 'director'],
+  }),
+  // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
+};
