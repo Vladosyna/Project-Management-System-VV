@@ -623,7 +623,18 @@ test('Weekly report: what changed this week for one client — projects and comm
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
   await expect(pm.getByText('Cases are not in OCS yet; they join this report once they are.')).toBeVisible();
+  await expect(
+    pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
+  ).toBeVisible();
+  await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-en.png', fullPage: true });
+  // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
+  await pm.emulateMedia({ media: 'print' });
+  await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(pm.getByLabel('Client')).toBeHidden();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
+  await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
+  await pm.emulateMedia({ media: 'screen' });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '周报' })).toBeVisible();
 });

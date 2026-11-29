@@ -3,7 +3,7 @@
 // data, its commercial records (added, confirmed, archived). Cases join once they exist. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import { Button, Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
 import {
   loadPortfolio,
   loadWeeklyCommercial,
@@ -68,6 +68,8 @@ export function WeeklyReportPage() {
   }, [clientId, weekStart]);
 
   const week = typeof data === 'object' && data !== null ? data : null;
+  const client = clients.find((c) => c.id === clientId);
+  const weekEnd = weeks.find((w) => w.start === weekStart)?.end ?? '';
   const stepName = (step: string) => {
     const key = STEP_LABELS[step];
     return key ? t(key) : step;
@@ -80,31 +82,53 @@ export function WeeklyReportPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('weeklyReport.title')}`} title={t('weeklyReport.title')} />
-      <Card>
-        <p>{t('weeklyReport.intro')}</p>
-        <SelectField
-          id="weekly-client"
-          label={t('weeklyReport.client')}
-          value={clientId}
-          options={[
-            { value: '', label: t('weeklyReport.pickClient') },
-            ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-          ]}
-          onChange={(e) => {
-            setClientId(e.currentTarget.value);
-          }}
-        />
-        <SelectField
-          id="weekly-week"
-          label={t('weeklyReport.week')}
-          value={weekStart}
-          options={weeks.map((w) => ({ value: w.start, label: `${w.start} – ${w.end}` }))}
-          onChange={(e) => {
-            setWeekStart(e.currentTarget.value);
-          }}
-        />
-        {data === 'failed' ? <FormMessage tone="error">{t('weeklyReport.failed')}</FormMessage> : null}
-      </Card>
+      {/* Printed or saved as PDF on Fridays: the pickers stay on screen, the summary line goes on paper. */}
+      <div className="ocs-no-print">
+        <Card>
+          <p>{t('weeklyReport.intro')}</p>
+          <SelectField
+            id="weekly-client"
+            label={t('weeklyReport.client')}
+            value={clientId}
+            options={[
+              { value: '', label: t('weeklyReport.pickClient') },
+              ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+            ]}
+            onChange={(e) => {
+              setClientId(e.currentTarget.value);
+            }}
+          />
+          <SelectField
+            id="weekly-week"
+            label={t('weeklyReport.week')}
+            value={weekStart}
+            options={weeks.map((w) => ({ value: w.start, label: `${w.start} – ${w.end}` }))}
+            onChange={(e) => {
+              setWeekStart(e.currentTarget.value);
+            }}
+          />
+          {data === 'failed' ? <FormMessage tone="error">{t('weeklyReport.failed')}</FormMessage> : null}
+          {week ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                window.print();
+              }}
+            >
+              {t('weeklyReport.print')}
+            </Button>
+          ) : null}
+        </Card>
+      </div>
+      {week && client ? (
+        <p>
+          {t('weeklyReport.summary', {
+            client: `${client.shortCode} — ${client.name}`,
+            start: weekStart,
+            end: weekEnd,
+          })}
+        </p>
+      ) : null}
       {week ? (
         <>
           <Card title={t('weeklyReport.projects')} titleId="weekly-projects">

@@ -659,6 +659,8 @@ export const en = {
   'weeklyReport.client': 'Client',
   'weeklyReport.week': 'Week',
   'weeklyReport.pickClient': 'Choose a client.',
+  'weeklyReport.print': 'Print / save as PDF',
+  'weeklyReport.summary': '{client} · week {start} – {end}',
   'weeklyReport.failed': 'Could not load the report. Try again.',
   'weeklyReport.noAccess': 'Your role may not see this report.',
   'weeklyReport.projects': 'Projects',
