@@ -570,6 +570,7 @@ export const zh = {
   'site.kind.action_created': '新建行动项',
   'site.kind.action_done': '行动项完成',
   'site.kind.alert_raised': '触发预警',
+  'site.kind.alert_cleared': '预警解除',
   'site.kind.comment': '评论',
   'site.kind.visit': '现场拜访',
   'site.kind.step': '生命周期步骤',

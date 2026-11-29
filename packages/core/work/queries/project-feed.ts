@@ -11,6 +11,7 @@ const LINK = {
   action_created: 'action',
   action_done: 'action',
   alert_raised: 'action',
+  alert_cleared: 'action',
   comment: 'comment',
   visit: 'visit',
   step: 'site_step',

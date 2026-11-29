@@ -576,6 +576,7 @@ export const en = {
   'site.kind.action_created': 'Action created',
   'site.kind.action_done': 'Action done',
   'site.kind.alert_raised': 'Alert raised',
+  'site.kind.alert_cleared': 'Alert cleared',
   'site.kind.comment': 'Comment',
   'site.kind.visit': 'Site visit',
   'site.kind.step': 'Lifecycle step',

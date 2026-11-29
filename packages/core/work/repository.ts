@@ -114,6 +114,11 @@ export const CLIENT_FEED_PARTS: readonly FeedPart[] = [
   (s) => sql`SELECT 'action_done', id, done_at, NULL::uuid, title, source_kind, source_ref, visibility,
     jsonb_build_object('due', due, 'ownerName', owner_name)
     FROM action WHERE site_id = ${s} AND archived_at IS NULL AND status = 'done' AND done_at IS NOT NULL`,
+  // Vlad 29 Nov (0036): a withdrawn alert shows as cleared, at the time it was cancelled.
+  (s) => sql`SELECT 'alert_cleared', id, cancelled_at, NULL::uuid, title, source_kind, source_ref, visibility,
+    jsonb_build_object('ownerName', owner_name)
+    FROM action WHERE site_id = ${s} AND archived_at IS NULL AND source_kind = 'alert'
+      AND status = 'cancelled' AND cancelled_at IS NOT NULL`,
   (s) => sql`SELECT 'comment', id, created_at, author_id, body, source_kind, source_ref, visibility,
     jsonb_build_object('mentions', cardinality(mentions))
     FROM comment WHERE site_id = ${s} AND archived_at IS NULL`,
