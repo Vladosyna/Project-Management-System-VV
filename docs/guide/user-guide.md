@@ -64,6 +64,8 @@ Everything that happened, newest first, each with its source. **Comment** → **
 ### Commercial (D-34 N2)
 Client PO, DPIA, client invoice and price-list price of the project (staff only). **Add a record**: pick the **Record**, its **Status**, **Number** (PO and invoice), **Date**; for an amount give **Amount** in the original currency, **Currency (ISO code)** and, for any currency except EUR, **Rate: EUR per 1 unit** → **Save record**. OCS keeps both the original amount and the EUR value with the rate and date. What you enter is confirmed by you at once; what an AI assistant enters shows **Proposed by AI — confirm** until a person clicks **Confirm** (an assistant can never confirm). **Archive** removes a wrong record from the list; it is kept in the history.
 
+**Proposal** (D-43), below the records: the store's planned devices and the proposal reference, e.g. *Version 2 · PRO-1 · saved 2026-11-29 · 8 sensors (CBox not counted)*. **Record the proposal** (or **Revise the proposal**, which starts from the active version): **Proposal reference**, then per line a **Model** and its **Count**; **Add a device line** for more → **Save proposal**. Each save is the next version; **Earlier versions** stay listed. The client quotation draft uses the active version.
+
 The left-menu **Commercial** page shows every project at once: client POs (count and EUR), invoiced, paid, DPIA, price-list price and AI proposals waiting. Click a **Project ID** to open that project's Commercial tab.
 
 ### Installers (D-34 N1)

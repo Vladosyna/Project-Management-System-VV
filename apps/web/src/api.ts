@@ -299,6 +299,30 @@ export async function loadCommercialPortfolio(): Promise<CommercialPortfolioRow[
   return (await res.json()) as CommercialPortfolioRow[];
 }
 
+/** P1 (D-43): a store's proposal — the active version and the earlier ones. */
+interface ProposalVersion {
+  readonly version: number;
+  readonly proposalRef: string;
+  readonly items: readonly { model: string; count: number }[];
+  readonly sensors: number;
+  readonly savedOn: string;
+}
+export interface SiteProposal {
+  readonly active: ProposalVersion | null;
+  readonly earlier: readonly ProposalVersion[];
+}
+/** Undefined when the role may not see it (403). */
+export async function loadProposal(siteId: string): Promise<SiteProposal | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/proposal`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET proposal → ${String(res.status)}`);
+  return (await res.json()) as SiteProposal;
+}
+export const saveProposal = (siteId: string, input: Record<string, unknown>) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/proposal`, input);
+
 export function addCommercial(siteId: string, input: Record<string, unknown>): Promise<WriteOutcome> {
   return send('POST', `/api/sites/${encodeURIComponent(siteId)}/commercial`, input);
 }
