@@ -45,8 +45,6 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.actions', href: '/actions' },
   { label: 'nav.cases', href: '/cases' },
   { label: 'nav.commercial', href: '/commercial' },
-  // P4 (D-45 (3)): DPIA / LPA per client × country.
-  { label: 'nav.countryCompliance', href: '/country-compliance' },
   // E15 AC1 (D-40): a director's quotation settings per client × country and model prices.
   { label: 'nav.quotationSettings', href: '/quotation-settings' },
   { label: 'nav.clientPortal', href: '/client-portal' },

@@ -714,7 +714,6 @@ export const en = {
   'weeklyReport.cases': 'Cases',
   'weeklyReport.casesLater': 'Cases are not in OCS yet; they join this report once they are.',
   'countryCompliance.title': 'DPIA / LPA by country',
-  'nav.countryCompliance': 'DPIA / LPA by country',
   'countryCompliance.intro':
     'Some clients agree DPIA and LPA once per country: one country record then covers every store of the client there. Others agree them per store, on each store’s Commercial tab.',
   'countryCompliance.client': 'Client',
@@ -740,6 +739,11 @@ export const en = {
   'countryCompliance.yes': 'Yes',
   'countryCompliance.aiProposal': 'AI proposal — confirm',
   'countryCompliance.confirm': 'Confirm',
+  'countryCompliance.change': 'Change',
+  'countryCompliance.cancel': 'Cancel',
+  'countryCompliance.confirmScope':
+    'Every store of {client} will agree DPIA and LPA {scope} (R40). Continue?',
+  'commercial.overview.countryCompliance': 'DPIA / LPA by country →',
   'countryCompliance.add': 'Record a country DPIA or LPA',
   'countryCompliance.save': 'Save record',
   'countryCompliance.outcome.ok': 'Saved.',

@@ -884,16 +884,20 @@ test('DPIA / LPA by country: a director sets a client to per country and records
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.dpia.e2e@example.com', 'Person 18', ['director']);
-  await director
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'DPIA / LPA by country' })
-    .click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Commercial' }).click();
+  await director.getByRole('link', { name: 'DPIA / LPA by country →' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'DPIA / LPA by country' })).toBeVisible();
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   const scope = director.getByLabel('This client agrees DPIA and LPA');
   await expect(scope).toHaveValue('site');
   await scope.selectOption('country');
+  await director.getByRole('button', { name: 'Change' }).click();
+  await expect(
+    director.getByText('Every store of Client A will agree DPIA and LPA per country (R40). Continue?'),
+  ).toBeVisible();
+  await director.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(director.getByText('Saved.')).toBeVisible();
+  await expect(scope).toHaveValue('country');
   await expect(director.getByText('No country DPIA or LPA recorded yet.')).toBeVisible();
   await director.getByLabel('Country', { exact: true }).fill('ES');
   await director.getByLabel('Status', { exact: true }).selectOption('approved');
@@ -906,6 +910,9 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await director.screenshot({ path: 'test-results/country-compliance-en.png', fullPage: true });
   // Back to per store, as the other tests expect.
   await scope.selectOption('site');
+  await director.getByRole('button', { name: 'Change' }).click();
+  await director.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(director.getByRole('button', { name: 'Change' })).toBeHidden();
   await expect(scope).toHaveValue('site');
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(director.getByRole('heading', { level: 1, name: '各国 DPIA / LPA' })).toBeVisible();

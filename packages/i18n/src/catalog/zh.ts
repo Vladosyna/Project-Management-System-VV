@@ -705,7 +705,6 @@ export const zh = {
   'weeklyReport.cases': '案例',
   'weeklyReport.casesLater': '案例尚未进入 OCS，上线后会加入本报告。',
   'countryCompliance.title': '各国 DPIA / LPA',
-  'nav.countryCompliance': '各国 DPIA / LPA',
   'countryCompliance.intro':
     '有些客户按国家签一次 DPIA 和 LPA：一条国家记录覆盖该客户在这个国家的所有门店。其他客户按门店签，记在各门店的商务页。',
   'countryCompliance.client': '客户',
@@ -731,6 +730,10 @@ export const zh = {
   'countryCompliance.yes': '是',
   'countryCompliance.aiProposal': 'AI 提议 — 确认',
   'countryCompliance.confirm': '确认',
+  'countryCompliance.change': '更改',
+  'countryCompliance.cancel': '取消',
+  'countryCompliance.confirmScope': '{client} 的所有门店将{scope}签 DPIA 和 LPA（R40）。继续？',
+  'commercial.overview.countryCompliance': '各国 DPIA / LPA →',
   'countryCompliance.add': '记录国家 DPIA 或 LPA',
   'countryCompliance.save': '保存记录',
   'countryCompliance.outcome.ok': '已保存。',

@@ -26,6 +26,9 @@ export function CountryCompliancePage() {
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
+  // A scope change is picked, then Change, then confirmed (Vlad on #217): it moves every store of the client.
+  const [scope, setScope] = useState('');
+  const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     loadPortfolio().then(
       (p) => {
@@ -41,6 +44,8 @@ export function CountryCompliancePage() {
     loadCountryCompliance(clientId).then(
       (c) => {
         setData(c ?? 'forbidden');
+        setScope(c?.scope ?? '');
+        setConfirming(false);
       },
       () => {
         setData('failed');
@@ -61,6 +66,24 @@ export function CountryCompliancePage() {
   const field = (key: keyof typeof EMPTY) => (e: { currentTarget: { value: string } }) => {
     setForm({ ...form, [key]: e.currentTarget.value });
   };
+  const input = (key: 'country' | 'reference' | 'date', more: { maxLength?: number; type?: string } = {}) => (
+    <TextField
+      id={`cc-${key}`}
+      label={t(`countryCompliance.${key}`)}
+      value={form[key]}
+      onChange={field(key)}
+      {...more}
+    />
+  );
+  const pick = (key: 'kind' | 'status', values: readonly string[]) => (
+    <SelectField
+      id={`cc-${key}`}
+      label={t(`countryCompliance.${key}`)}
+      value={form[key]}
+      options={values.map((v) => ({ value: v, label: t(`countryCompliance.${key}.${v}` as never) }))}
+      onChange={field(key)}
+    />
+  );
   const save = () =>
     run(() =>
       proposeCountryRecord(clientId, {
@@ -71,6 +94,7 @@ export function CountryCompliancePage() {
         ...(form.reference.trim() ? { reference: form.reference.trim() } : {}),
       }),
     );
+  const client = clients.find((c) => c.id === clientId)?.name ?? '';
   const info = typeof data === 'object' && data !== null ? data : null;
 
   return (
@@ -96,16 +120,45 @@ export function CountryCompliancePage() {
           <SelectField
             id="cc-scope"
             label={t('countryCompliance.scope')}
-            value={info.scope}
+            value={scope}
             options={(['site', 'country'] as const).map((s) => ({
               value: s,
               label: t(`countryCompliance.scope.${s}`),
             }))}
             onChange={(e) => {
-              const scope = e.currentTarget.value;
-              void run(() => setComplianceScope(clientId, scope));
+              setScope(e.currentTarget.value);
+              setConfirming(false);
             }}
           />
+        ) : null}
+        {info && scope !== info.scope && !confirming ? (
+          <Button
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
+            {t('countryCompliance.change')}
+          </Button>
+        ) : null}
+        {info && confirming ? (
+          <p role="alert">
+            {t('countryCompliance.confirmScope', {
+              client,
+              scope: t(`countryCompliance.scope.${scope as 'site'}`),
+            })}{' '}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setScope(info.scope);
+                setConfirming(false);
+              }}
+            >
+              {t('countryCompliance.cancel')}
+            </Button>{' '}
+            <Button onClick={() => void run(() => setComplianceScope(clientId, scope))}>
+              {t('countryCompliance.confirm')}
+            </Button>
+          </p>
         ) : null}
         {outcome ? (
           <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
@@ -156,43 +209,11 @@ export function CountryCompliancePage() {
           ) : null}
           <Form onSubmit={save}>
             <h3>{t('countryCompliance.add')}</h3>
-            <TextField
-              id="cc-country"
-              label={t('countryCompliance.country')}
-              maxLength={2}
-              value={form.country}
-              onChange={field('country')}
-            />
-            <SelectField
-              id="cc-kind"
-              label={t('countryCompliance.kind')}
-              value={form.kind}
-              options={(['dpia', 'lpa'] as const).map((k) => ({
-                value: k,
-                label: t(`countryCompliance.kind.${k}`),
-              }))}
-              onChange={field('kind')}
-            />
-            <SelectField
-              id="cc-status"
-              label={t('countryCompliance.status')}
-              value={form.status}
-              options={STATUSES.map((s) => ({ value: s, label: t(`countryCompliance.status.${s}`) }))}
-              onChange={field('status')}
-            />
-            <TextField
-              id="cc-reference"
-              label={t('countryCompliance.reference')}
-              value={form.reference}
-              onChange={field('reference')}
-            />
-            <TextField
-              id="cc-date"
-              type="date"
-              label={t('countryCompliance.date')}
-              value={form.date}
-              onChange={field('date')}
-            />
+            {input('country', { maxLength: 2 })}
+            {pick('kind', ['dpia', 'lpa'])}
+            {pick('status', STATUSES)}
+            {input('reference')}
+            {input('date', { type: 'date' })}
             <div>
               <Button type="submit">{t('countryCompliance.save')}</Button>
             </div>
