@@ -8,5 +8,10 @@ export const formsPermissions = {
       "Create a Market Input form template (D-37, MI-1): name, version, scope (base, or a client's, optionally a programme or country, as gate templates D-32) and its fields (section, labels EN/中文, type, required/optional/conditional, who answers, options, guidance, due offset). A new version never rewrites answers already given.",
     roles: ['director', 'sponsor'],
   }),
+  openRequest: permission('forms.request.open', {
+    description:
+      "Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and template.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

@@ -1,5 +1,16 @@
 // forms repository — the only place in this module that touches tables.
-import { and, client, eq, formField, formTemplate, isNull, programme, type Tx } from '@ocs/db';
+import {
+  and,
+  client,
+  eq,
+  formField,
+  formRequest,
+  formTemplate,
+  isNull,
+  programme,
+  site,
+  type Tx,
+} from '@ocs/db';
 
 export async function templateNamed(tx: Tx, name: string, version: number) {
   return (
@@ -36,4 +47,43 @@ export async function scopeOf(tx: Tx, clientId: string, programmeId: string | un
       )
   )[0];
   return { client: true, programmeOfClient: Boolean(prog) };
+}
+export async function activeTemplate(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(formTemplate)
+      .where(and(eq(formTemplate.id, id), isNull(formTemplate.archivedAt)))
+  )[0];
+}
+export async function activeStore(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({
+        id: site.id,
+        clientId: site.clientId,
+        programmeId: site.programmeId,
+        countryCode: site.countryCode,
+      })
+      .from(site)
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+  )[0];
+}
+export async function activeRequest(tx: Tx, siteId: string, templateId: string) {
+  return (
+    await tx
+      .select({ id: formRequest.id })
+      .from(formRequest)
+      .where(
+        and(
+          eq(formRequest.siteId, siteId),
+          eq(formRequest.templateId, templateId),
+          isNull(formRequest.archivedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function insertRequest(tx: Tx, row: typeof formRequest.$inferInsert) {
+  await tx.insert(formRequest).values(row);
 }
