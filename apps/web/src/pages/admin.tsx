@@ -4,6 +4,7 @@
 // other roles. Every string is an i18n key (ocs-ui-screen).
 import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
+import { DingtalkLinks } from './dingtalk-links.tsx';
 import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   archiveGateTemplateOf,
@@ -288,6 +289,7 @@ export function AdminPage() {
           </>
         ) : null}
       </Card>
+      <DingtalkLinks />
       <AgentResourceSetup />
     </>
   );
