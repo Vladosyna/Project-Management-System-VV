@@ -29,6 +29,9 @@ export function workNoticeHandlers(
       const head = n.kind === 'alert' ? 'OCS alert / 预警' : 'New action / 新行动项';
       const where = n.projectId ? `${n.projectId} · ` : '';
       const path = n.siteId ? `/sites/${encodeURIComponent(n.siteId)}/actions` : '/actions';
+      // Not an HTTP response: a DingTalk work-notice payload to a staff id, checked by the adapter (staff ids, OCS
+      // origin only, no e-mail addresses) — the express XSS rule matches the method name `send` only.
+      // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss
       await notices.send({
         staffUserIds: [n.dingtalkUserId],
         title: head,
