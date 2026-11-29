@@ -1,0 +1,6 @@
+// cases — Cases CS-nnnn and team work items: one thread per client problem to the fix (E6, D-52)
+// Public API: other modules and apps may import only what this file exports (02-architecture §2).
+export { casesPermissions } from './permissions.ts';
+export { openCase } from './commands/open-case.ts';
+export { caseDetail } from './queries/case-detail.ts';
+export { caseNumber } from './repository.ts';
