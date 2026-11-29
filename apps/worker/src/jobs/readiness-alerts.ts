@@ -4,12 +4,15 @@
 // readiness is confirmed, the date moves out of the window or the project is installed.
 // R32 (P1, D-47): readiness not confirmed 20 working days before the planned installation; withdrawn once readiness is
 // confirmed, the date is removed or moves beyond D−20, or the project is installed. Not a block on booking.
+// R31 (P0, D-34 C3): a D−2 readiness checklist item without photo or written evidence 2 working days before the
+// planned installation; withdrawn once every item has evidence, the date moves out or the project is installed.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
 
 export const readinessRef = (siteId: string) => `R9:${siteId}`;
 export const readinessD20Ref = (siteId: string) => `R32:${siteId}`;
+export const readinessEvidenceRef = (siteId: string) => `R31:${siteId}`;
 
 export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('readiness-alerts');
@@ -17,6 +20,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1' }[] = [];
   const clear: string[] = [];
   const clearD20: string[] = [];
+  const clearEvidence: string[] = [];
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -35,6 +39,15 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
         title: `${s.projectId}: installation ${String(s.plannedInstallationDate)} is 20 working days away or less and readiness is not confirmed — get the market to confirm it (R32)`,
       });
     else clearD20.push(readinessD20Ref(s.siteId));
+    const missing = s.r31;
+    if (missing.length > 0)
+      raise.push({
+        siteId: s.siteId,
+        ref: readinessEvidenceRef(s.siteId),
+        level: 'P0',
+        title: `${s.projectId}: installation ${String(s.plannedInstallationDate)}, readiness items without photo or written evidence: ${missing.join(', ')} — get the evidence from the market (R31)`,
+      });
+    else clearEvidence.push(readinessEvidenceRef(s.siteId));
   }
   const raised =
     raise.length > 0 ? await kernel.execute(raiseAlert, actor, { alerts: raise }, 'system') : null;
@@ -44,6 +57,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
       : 0;
   const withdrawn =
     (await resolve(clear, 'Readiness confirmed or not due')) +
-    (await resolve(clearD20, 'Readiness confirmed, date removed or not yet D−20'));
+    (await resolve(clearD20, 'Readiness confirmed, date removed or not yet D−20')) +
+    (await resolve(clearEvidence, 'Readiness evidence complete, date removed or not yet D−2'));
   return { raised: raised?.created.length ?? 0, withdrawn };
 }

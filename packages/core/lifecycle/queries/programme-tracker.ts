@@ -27,22 +27,27 @@ export const programmeTracker = defineQuery({
       sites.map((s) => s.id),
     );
     const templates = await activeTemplates(ctx.tx);
-    return sites.map((s) => ({
-      siteId: s.id,
-      projectId: s.projectId,
-      name: s.name,
-      clientId: s.clientId,
-      programmeId: s.programmeId,
-      countryCode: s.countryCode,
-      cityName: s.cityName,
-      standard: s.standard,
-      ...lifecycleView({
-        steps: steps.filter((st) => st.siteId === s.id),
-        gates: pickTemplate(templates, s)?.gates ?? [],
-        plannedInstallationDate: s.plannedInstallationDate,
+    return sites.map((s) => {
+      const mine = steps.filter((st) => st.siteId === s.id);
+      return {
+        siteId: s.id,
+        projectId: s.projectId,
+        name: s.name,
+        clientId: s.clientId,
+        programmeId: s.programmeId,
         countryCode: s.countryCode,
-        now: ctx.now,
-      }),
-    }));
+        cityName: s.cityName,
+        standard: s.standard,
+        /** The date each base step was recorded (SOP-DEL-04 §1), for the key-date columns. */
+        stepDates: Object.fromEntries(mine.map((st) => [st.step, st.doneOn])),
+        ...lifecycleView({
+          steps: mine,
+          gates: pickTemplate(templates, s)?.gates ?? [],
+          plannedInstallationDate: s.plannedInstallationDate,
+          countryCode: s.countryCode,
+          now: ctx.now,
+        }),
+      };
+    });
   },
 });

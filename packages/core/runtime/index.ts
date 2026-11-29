@@ -5,6 +5,9 @@ import { createAuthPool, createDatabase, migrateUp } from '@ocs/db';
 /** Scheduled jobs for the worker (P-05, pg-boss). */
 export { startScheduledJobs } from '@ocs/db';
 export type { JobScheduler, ScheduledJob } from '@ocs/db';
+/** Integrations consume command events from the outbox (02-architecture). */
+export { dispatchOutbox } from '@ocs/db';
+export type { DispatchResult, OutboxEvent, OutboxHandler } from '@ocs/db';
 /** D-33: every command and query, for the MCP server and the OpenAPI document. */
 export { offeredOperations, operations, operationsFor } from './registry.ts';
 export type { Operation, OperationInfo } from './registry.ts';

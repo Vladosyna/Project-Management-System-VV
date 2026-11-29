@@ -13,6 +13,7 @@ import {
 import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createProgramme, createSite } from '../../org/index.ts';
 import { programmeTracker } from '../queries/programme-tracker.ts';
+import { programmeTrackerCsv } from '../queries/programme-tracker-csv.ts';
 import { siteLifecycle } from '../queries/site-lifecycle.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -109,6 +110,7 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
       plannedInstallationDate: '2026-12-09',
       workingDaysToInstallation: 2,
       readinessAtRisk: true,
+      stepDates: { card_received: '2026-11-20', card_complete: '2026-11-25', g1: '2026-11-26' },
       gates: [
         { key: 'g1', name: 'Gate 1', status: 'passed', doneOn: '2026-11-26' },
         { key: 'g2', name: 'Gate 2', status: 'current', doneOn: null },
@@ -140,5 +142,27 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
 
   it('refuses an actor without the permission', async () => {
     await expect(t.kernel.read(programmeTracker, other, {})).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('exports one CSV line per project with the configured columns, gates and key dates', async () => {
+    const rows = await read({ programmeId: programme });
+    const [head, line] = programmeTrackerCsv(rows).slice(1).split('\r\n');
+    expect(head).toBe(
+      '"projectId","site","country","city","standard","stage","cardReceived","readinessConfirmed",' +
+        '"plannedInstallation","installed","accepted","readinessAtRisk","Gate 1","Gate 2","Gate 3"',
+    );
+    expect(line).toMatch(
+      /^"CLIENTA-GB-LON-\d{3}","Store 001","GB","London","S","card_complete","2026-11-20","","2026-12-09","","","yes","passed 2026-11-26","current","not_started"$/,
+    );
+  });
+
+  it('adds the commercial columns only when given, and never lets a cell run as a formula', async () => {
+    const [row] = await read({ programmeId: programme });
+    if (!row) throw new Error('no row');
+    const money = new Map([[row.siteId, { poCount: 1, poEur: '100.00', dpia: null }]]);
+    const [head, line] = programmeTrackerCsv([{ ...row, name: '=HYPERLINK("x")' }], money).split('\r\n');
+    expect(head).toMatch(/"poCount","poEur","dpia"$/);
+    expect(line).toContain(`"'=HYPERLINK(""x"")"`);
+    expect(line).toMatch(/"1","100.00",""$/);
   });
 });

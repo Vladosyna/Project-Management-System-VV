@@ -3,7 +3,12 @@ import {
   and,
   asc,
   auditEvent,
+  desc,
   eq,
+  formAnswer,
+  formField,
+  formFieldOverride,
+  formRequest,
   gateTemplate,
   inArray,
   isNull,
@@ -11,6 +16,7 @@ import {
   site,
   siteStep,
   sql,
+  storedFile,
   type Tx,
 } from '@ocs/db';
 
@@ -260,4 +266,78 @@ export async function plannedDateChanges(tx: Tx, clientId: string, from: Date, t
       ),
     )
     .orderBy(asc(auditEvent.at));
+}
+
+/**
+ * R31 (D-34 C3): the D−2 readiness checklist items of the projects' active Market Input requests, each with its
+ * current answer and whether an active file is attached to it. Fields switched off by an override (the store's own,
+ * else the client × country batch; newest wins) are left out. Read in two queries whatever the number of projects.
+ */
+export async function readinessItemsOf(
+  tx: Tx,
+  siteIds: readonly string[],
+  item: { readonly type: 'checklist_item'; readonly dueOffset: 'd_minus_2' },
+) {
+  if (siteIds.length === 0) return [];
+  const rows = await tx
+    .select({
+      siteId: formRequest.siteId,
+      clientId: formRequest.clientId,
+      fieldId: formField.id,
+      key: formField.key,
+      value: formAnswer.value,
+      hasFile: sql<boolean>`exists (select 1 from ${storedFile} where ${storedFile.ownerType} = 'form_answer'
+        and ${storedFile.ownerId} = ${formAnswer.id} and ${storedFile.archivedAt} is null)`,
+    })
+    .from(formRequest)
+    .innerJoin(formField, eq(formField.templateId, formRequest.templateId))
+    .leftJoin(
+      formAnswer,
+      and(
+        eq(formAnswer.requestId, formRequest.id),
+        eq(formAnswer.fieldId, formField.id),
+        isNull(formAnswer.supersededAt),
+      ),
+    )
+    .where(
+      and(
+        inArray(formRequest.siteId, [...siteIds]),
+        isNull(formRequest.archivedAt),
+        isNull(formField.archivedAt),
+        eq(formField.type, item.type),
+        eq(formField.dueOffset, item.dueOffset),
+      ),
+    )
+    .orderBy(formRequest.siteId, formField.sortOrder);
+  if (rows.length === 0) return [];
+  const overrides = await tx
+    .select({
+      siteId: formFieldOverride.siteId,
+      clientId: formFieldOverride.clientId,
+      countryCode: formFieldOverride.countryCode,
+      fieldId: formFieldOverride.fieldId,
+      action: formFieldOverride.action,
+    })
+    .from(formFieldOverride)
+    .where(
+      and(
+        inArray(formFieldOverride.fieldId, [...new Set(rows.map((r) => r.fieldId))]),
+        isNull(formFieldOverride.archivedAt),
+      ),
+    )
+    .orderBy(desc(formFieldOverride.createdAt));
+  const countries = new Map(
+    (
+      await tx
+        .select({ id: site.id, countryCode: site.countryCode })
+        .from(site)
+        .where(inArray(site.id, [...siteIds]))
+    ).map((s) => [s.id, s.countryCode]),
+  );
+  return rows.filter((r) => {
+    const mine = overrides.filter((o) => o.fieldId === r.fieldId && o.clientId === r.clientId);
+    const own = mine.find((o) => o.siteId === r.siteId);
+    const batch = mine.find((o) => o.siteId === null && o.countryCode === countries.get(r.siteId));
+    return (own ?? batch)?.action !== 'disable';
+  });
 }

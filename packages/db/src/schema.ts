@@ -910,6 +910,16 @@ export const staffLeaver = pgTable('staff_leaver', {
   withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
 });
 
+/** E9 AC1 (0035): a staff member's DingTalk identity for work notices; one live link per DingTalk account. */
+export const staffDingtalk = pgTable('staff_dingtalk', {
+  userId: uuid('user_id').primaryKey(),
+  dingtalkUserId: text('dingtalk_user_id').notNull(),
+  unionId: text('union_id'),
+  linkedBy: uuid('linked_by').notNull(),
+  linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+  unlinkedAt: timestamp('unlinked_at', { withTimezone: true }),
+});
+
 export const SHIPMENT_STATUSES = [
   'planned',
   'in_transit',
