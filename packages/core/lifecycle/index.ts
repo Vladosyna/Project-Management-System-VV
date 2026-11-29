@@ -16,3 +16,4 @@ export {
   type CommercialStatus,
   type ProgrammeTrackerTable,
 } from './queries/programme-tracker-csv.ts';
+export { agreeInstallation } from './commands/agree-installation.ts';
