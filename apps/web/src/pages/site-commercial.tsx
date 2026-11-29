@@ -1,14 +1,20 @@
 // Commercial tab of a project (E13, D-34 N2): client PO, DPIA, client invoice and price-list price, each amount in its
 // own currency and in EUR with the rate used (Vlad 23 Nov). An AI agent's entry shows as "Proposed" until a person
 // confirms it; a person's entry is confirmed at once. Wrong records are archived with a reason. Staff only.
+// P3 (D-44, D-45): a PO or invoice says which part of the work it covers and may cover further stores of the same
+// client and country (a batch); a store it covers shows it too, with the store it was entered on.
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   addCommercial,
   archiveCommercial,
   confirmCommercial,
+  linkStores,
   loadCommercial,
+  loadPortfolio,
+  unlinkStore,
   type CommercialRecord,
+  type SiteSummary,
 } from '../api.ts';
 
 const KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
@@ -20,6 +26,8 @@ const STATUSES: Record<Kind, readonly Status[]> = {
   client_invoice: ['issued', 'paid'],
   price_list: ['received'],
 };
+const PARTS = ['all', 'hardware', 'installation'] as const;
+const BATCH: readonly Kind[] = ['client_po', 'client_invoice'];
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
 export function SiteCommercial(props: { siteId: string }) {
@@ -34,6 +42,20 @@ export function SiteCommercial(props: { siteId: string }) {
   const [currency, setCurrency] = useState('EUR');
   const [rate, setRate] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [part, setPart] = useState<(typeof PARTS)[number]>('all');
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [linkRecord, setLinkRecord] = useState('');
+  const [linkSite, setLinkSite] = useState('');
+  useEffect(() => {
+    loadPortfolio().then(
+      (p) => {
+        setSites(p.sites);
+      },
+      () => {
+        setSites([]);
+      },
+    );
+  }, []);
 
   useEffect(() => {
     loadCommercial(props.siteId).then(
@@ -73,6 +95,7 @@ export function SiteCommercial(props: { siteId: string }) {
         kind,
         status,
         recordDate: date,
+        ...(BATCH.includes(kind) ? { part } : {}),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
         ...money,
       }),
@@ -81,6 +104,12 @@ export function SiteCommercial(props: { siteId: string }) {
 
   if (rows === null) return <p>{t('common.loading')}</p>;
   if (rows === 'forbidden') return <p>{t('commercial.noAccess')}</p>;
+  // Stores a batch may cover: the same client and country as this store, not this store.
+  const here = sites.find((x) => x.id === props.siteId);
+  const batchable = sites.filter(
+    (x) => here && x.id !== here.id && x.clientId === here.clientId && x.countryCode === here.countryCode,
+  );
+  const batches = rows.filter((r) => r.linkedFrom === null && BATCH.includes(r.kind));
   return (
     <>
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
@@ -94,13 +123,17 @@ export function SiteCommercial(props: { siteId: string }) {
               <th scope="col">{t('commercial.col.date')}</th>
               <th scope="col">{t('commercial.col.amount')}</th>
               <th scope="col">{t('commercial.col.eur')}</th>
+              <th scope="col">{t('commercial.col.stores')}</th>
               <th scope="col">{t('commercial.col.do')}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td>{t(`commercial.kind.${r.kind}`)}</td>
+                <td>
+                  {t(`commercial.kind.${r.kind}`)}
+                  {r.part === 'all' ? '' : ` (${t(`commercial.part.${r.part}`)})`}
+                </td>
                 <td>{r.reference ?? ''}</td>
                 <td>
                   {t(`commercial.status.${r.status as Status}`)}
@@ -118,7 +151,25 @@ export function SiteCommercial(props: { siteId: string }) {
                     : ''}
                 </td>
                 <td>
-                  {r.confirmed ? null : (
+                  {r.linkedFrom
+                    ? t('commercial.coveredFrom', { project: r.linkedFrom.projectId })
+                    : r.linkedSites.map((l) => (
+                        <span key={l.siteId}>
+                          {l.projectId}{' '}
+                          <Button
+                            variant="secondary"
+                            aria-label={`${t('commercial.unlink')}: ${l.projectId}`}
+                            onClick={() =>
+                              void run(() => unlinkStore(r.id, l.siteId, t('commercial.unlinkReason')))
+                            }
+                          >
+                            {t('commercial.unlink')}
+                          </Button>{' '}
+                        </span>
+                      ))}
+                </td>
+                <td>
+                  {r.linkedFrom ? null : r.confirmed ? null : (
                     <Button
                       variant="secondary"
                       aria-label={`${t('commercial.confirm')}: ${r.reference ?? r.kind}`}
@@ -127,13 +178,15 @@ export function SiteCommercial(props: { siteId: string }) {
                       {t('commercial.confirm')}
                     </Button>
                   )}{' '}
-                  <Button
-                    variant="secondary"
-                    aria-label={`${t('commercial.archive')}: ${r.reference ?? r.kind}`}
-                    onClick={() => void run(() => archiveCommercial(r.id, t('commercial.archiveReason')))}
-                  >
-                    {t('commercial.archive')}
-                  </Button>
+                  {r.linkedFrom ? null : (
+                    <Button
+                      variant="secondary"
+                      aria-label={`${t('commercial.archive')}: ${r.reference ?? r.kind}`}
+                      onClick={() => void run(() => archiveCommercial(r.id, t('commercial.archiveReason')))}
+                    >
+                      {t('commercial.archive')}
+                    </Button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -162,6 +215,17 @@ export function SiteCommercial(props: { siteId: string }) {
             setStatus(e.currentTarget.value as Status);
           }}
         />
+        {BATCH.includes(kind) ? (
+          <SelectField
+            id="commercial-part"
+            label={t('commercial.part')}
+            value={part}
+            options={PARTS.map((p) => ({ value: p, label: t(`commercial.part.${p}`) }))}
+            onChange={(e) => {
+              setPart(e.currentTarget.value as (typeof PARTS)[number]);
+            }}
+          />
+        ) : null}
         {kind === 'client_po' || kind === 'client_invoice' ? (
           <TextField
             id="commercial-reference"
@@ -218,6 +282,41 @@ export function SiteCommercial(props: { siteId: string }) {
           <Button type="submit">{t('commercial.save')}</Button>
         </div>
       </Form>
+      {batches.length > 0 && batchable.length > 0 ? (
+        <Form onSubmit={() => run(() => linkStores(linkRecord, [linkSite]))}>
+          <h3>{t('commercial.linkTitle')}</h3>
+          <SelectField
+            id="commercial-link-record"
+            label={t('commercial.linkRecord')}
+            value={linkRecord}
+            options={[
+              { value: '', label: t('commercial.pick') },
+              ...batches.map((r) => ({
+                value: r.id,
+                label: `${t(`commercial.kind.${r.kind}`)} ${r.reference ?? ''}`,
+              })),
+            ]}
+            onChange={(e) => {
+              setLinkRecord(e.currentTarget.value);
+            }}
+          />
+          <SelectField
+            id="commercial-link-store"
+            label={t('commercial.linkStore')}
+            value={linkSite}
+            options={[
+              { value: '', label: t('commercial.pick') },
+              ...batchable.map((x) => ({ value: x.id, label: x.projectId })),
+            ]}
+            onChange={(e) => {
+              setLinkSite(e.currentTarget.value);
+            }}
+          />
+          <div>
+            <Button type="submit">{t('commercial.link')}</Button>
+          </div>
+        </Form>
+      ) : null}
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
           {t(`commercial.outcome.${outcome}`)}

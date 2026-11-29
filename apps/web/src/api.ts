@@ -46,6 +46,7 @@ export interface SiteSummary {
   readonly clientId: string;
   readonly projectId: string;
   readonly name: string;
+  readonly countryCode: string;
   readonly cityName: string;
   readonly standard: 'L' | 'S';
   /** Staff only (E4): the mall on the device platform and the offline alerts checkbox. */
@@ -267,7 +268,18 @@ export interface CommercialRecord {
   readonly money: { amount: string; currency: string; eur: string; fxRate: string; fxDate: string } | null;
   readonly proposedVia: 'web' | 'ai';
   readonly confirmed: boolean;
+  /** D-45: the part of the work a PO or invoice covers. */
+  readonly part: 'all' | 'hardware' | 'installation';
+  /** P3: further stores a batch PO or invoice covers; and, for a record entered on another store, that store. */
+  readonly linkedSites: readonly { siteId: string; projectId: string }[];
+  readonly linkedFrom: { siteId: string; projectId: string } | null;
 }
+export const linkStores = (recordId: string, siteIds: string[]) =>
+  send('POST', `/api/commercial/${encodeURIComponent(recordId)}/sites`, { siteIds });
+export const unlinkStore = (recordId: string, siteId: string, reason: string) =>
+  send('POST', `/api/commercial/${encodeURIComponent(recordId)}/sites/${encodeURIComponent(siteId)}/unlink`, {
+    reason,
+  });
 
 /** E13: a site's commercial records; undefined when the role may not see them. */
 export async function loadCommercial(siteId: string): Promise<CommercialRecord[] | undefined> {

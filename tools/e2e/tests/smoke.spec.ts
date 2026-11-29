@@ -525,6 +525,41 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(row).toBeHidden();
 });
 
+test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.batch.e2e@example.com', 'Person 17', ['pm']);
+  const commercialOf = async (projectId: string) => {
+    await pm.getByRole('link', { name: 'Sites' }).click();
+    await pm.getByRole('link', { name: projectId }).click();
+    await pm
+      .getByRole('navigation', { name: 'Project sections' })
+      .getByRole('link', { name: 'Commercial' })
+      .click();
+  };
+  await commercialOf('CLIENTA-ES-MAD-001');
+  await pm.getByLabel('Part of the work').selectOption('hardware');
+  await pm.getByLabel('Number').fill('PO-BATCH-E2E');
+  await pm.getByLabel('Date').fill('2026-11-25');
+  await pm.getByRole('button', { name: 'Save record' }).click();
+  await expect(pm.getByRole('row', { name: /^Client PO \(hardware\) PO-BATCH-E2E Received/ })).toBeVisible();
+  await pm.getByLabel('PO or invoice').selectOption({ label: 'Client PO PO-BATCH-E2E' });
+  await pm.getByLabel('Store (same client and country)').selectOption({ label: 'CLIENTA-ES-MAD-002' });
+  await pm.getByRole('button', { name: 'Add store' }).click();
+  const batch = pm.getByRole('row', { name: /PO-BATCH-E2E/ });
+  await expect(batch).toContainText('CLIENTA-ES-MAD-002');
+  await pm.screenshot({ path: 'test-results/commercial-batch-en.png', fullPage: true });
+  await commercialOf('CLIENTA-ES-MAD-002');
+  await expect(pm.getByRole('row', { name: /PO-BATCH-E2E/ })).toContainText(
+    'Covers this store; entered on CLIENTA-ES-MAD-001',
+  );
+  await commercialOf('CLIENTA-ES-MAD-001');
+  await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
+  await expect(pm.getByRole('row', { name: /PO-BATCH-E2E/ })).not.toContainText('CLIENTA-ES-MAD-002');
+});
+
 test('a PM attaches a file on the Files tab and puts it in the DingTalk folder (D-46)', async ({
   page,
   browser,
