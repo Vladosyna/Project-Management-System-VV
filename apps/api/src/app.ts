@@ -34,7 +34,7 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
-import { quotationSettings, saveConfig, saveProposal, siteProposal } from '@ocs/core/quotations';
+import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
   confirmQuote,
   createJob,
@@ -187,6 +187,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const body = await c.req.json<Record<string, unknown>>();
     const input = { ...body, clientId: c.req.param('clientId') };
     return c.json(await rt.kernel.execute(saveConfig, c.get('actor'), input, 'web'), 201);
+  });
+  // D-40: a sensor model's unit price for the client in one currency (replaces the active price).
+  api.post('/clients/:clientId/prices', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(savePrice, c.get('actor'), input, 'web'), 201);
   });
   api.get('/sites', async (c) => {
     const clientId = c.req.query('clientId');

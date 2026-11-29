@@ -778,6 +778,18 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await director.getByLabel('Number prefix', { exact: true }).fill('QA');
   await director.getByRole('button', { name: 'Save settings' }).click();
   await expect(director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA/ })).toBeVisible();
+  // A model price, then a corrected one: the new price replaces it.
+  const prices = director.getByRole('region', { name: 'Model prices' });
+  await expect(prices.getByText('No prices yet.')).toBeVisible();
+  await prices.getByLabel('Model').fill('G6');
+  await prices.getByLabel('Unit price (net)').fill('310.00');
+  await prices.getByLabel('Price currency').fill('EUR');
+  await prices.getByRole('button', { name: 'Save price' }).click();
+  await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeVisible();
+  await prices.getByLabel('Unit price (net)').fill('305.00');
+  await prices.getByRole('button', { name: 'Save price' }).click();
+  await expect(prices.getByRole('row', { name: /^G6 305\.00 EUR/ })).toBeVisible();
+  await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeHidden();
   await director.screenshot({ path: 'test-results/quotation-settings-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(director.getByRole('heading', { level: 1, name: '报价设置' })).toBeVisible();

@@ -1,5 +1,5 @@
 // /quotation-settings — E15 AC1 (D-40, D-51): a client's quotation settings per country. Directors and the sponsor set
-// them, finance may correct them; saving again archives the active row. Model prices follow. Strings are i18n keys.
+// them, finance may correct them; saving again archives the active row. Model prices per currency below. Strings are i18n keys.
 import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import {
   Button,
@@ -15,6 +15,7 @@ import {
 import {
   loadPortfolio,
   loadQuotationSettings,
+  saveModelPrice,
   saveQuotationConfig,
   type ClientSummary,
   type ModelPrice,
@@ -79,6 +80,7 @@ export function QuotationSettingsPage() {
   });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
+  const [price, setPrice] = useState({ model: '', unitPrice: '', currency: '' });
   useEffect(() => {
     loadPortfolio().then(
       (p) => {
@@ -145,6 +147,24 @@ export function QuotationSettingsPage() {
         numberPrefix: form.prefix.trim().toUpperCase(),
       }),
     );
+  const savePrice = () =>
+    run(() =>
+      saveModelPrice(clientId, {
+        model: price.model.trim(),
+        unitPrice: price.unitPrice.trim(),
+        currency: price.currency.trim().toUpperCase(),
+      }),
+    );
+  const priceField = (key: keyof typeof price, id: string, label: 'model' | 'price' | 'priceCurrency') => (
+    <TextField
+      id={`qs-${id}`}
+      label={t(`quoteSettings.${label}`)}
+      value={price[key]}
+      onChange={(e) => {
+        setPrice({ ...price, [key]: e.currentTarget.value });
+      }}
+    />
+  );
 
   return (
     <>
@@ -235,6 +255,37 @@ export function QuotationSettingsPage() {
               />
               {input('prefix', { maxLength: 20 })}
               <Button type="submit">{t('quoteSettings.save')}</Button>
+            </Form>
+          </Card>
+          <Card title={t('quoteSettings.prices')} titleId="qs-prices">
+            {settings.prices.length === 0 ? <p>{t('quoteSettings.noPrices')}</p> : null}
+            {settings.prices.length > 0 ? (
+              <table className="ocs-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('quoteSettings.model')}</th>
+                    <th scope="col">{t('quoteSettings.price')}</th>
+                    <th scope="col">{t('quoteSettings.currency')}</th>
+                    <th scope="col">{t('quoteSettings.col.saved')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {settings.prices.map((p) => (
+                    <tr key={`${p.model}-${p.currency}`}>
+                      <td>{p.model}</td>
+                      <td>{p.unitPrice}</td>
+                      <td>{p.currency}</td>
+                      <td>{p.savedOn}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+            <Form onSubmit={savePrice}>
+              {priceField('model', 'model', 'model')}
+              {priceField('unitPrice', 'price', 'price')}
+              {priceField('currency', 'price-currency', 'priceCurrency')}
+              <Button type="submit">{t('quoteSettings.savePrice')}</Button>
             </Form>
           </Card>
         </>

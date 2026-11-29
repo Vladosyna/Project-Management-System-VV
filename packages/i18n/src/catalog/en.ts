@@ -773,6 +773,12 @@ export const en = {
   'quoteSettings.terms': 'Terms (one per line)',
   'quoteSettings.prefix': 'Number prefix',
   'quoteSettings.save': 'Save settings',
+  'quoteSettings.prices': 'Model prices',
+  'quoteSettings.noPrices': 'No prices yet.',
+  'quoteSettings.model': 'Model',
+  'quoteSettings.price': 'Unit price (net)',
+  'quoteSettings.priceCurrency': 'Price currency',
+  'quoteSettings.savePrice': 'Save price',
   'quoteSettings.outcome.ok': 'Saved.',
   'quoteSettings.outcome.forbidden': 'Your role may not change quotation settings.',
   'quoteSettings.outcome.invalid':

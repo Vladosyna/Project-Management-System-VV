@@ -764,6 +764,12 @@ export const zh = {
   'quoteSettings.terms': '条款（每行一条）',
   'quoteSettings.prefix': '编号前缀',
   'quoteSettings.save': '保存设置',
+  'quoteSettings.prices': '型号价格',
+  'quoteSettings.noPrices': '暂无价格。',
+  'quoteSettings.model': '型号',
+  'quoteSettings.price': '单价（净价）',
+  'quoteSettings.priceCurrency': '价格币种',
+  'quoteSettings.savePrice': '保存价格',
   'quoteSettings.outcome.ok': '已保存。',
   'quoteSettings.outcome.forbidden': '你的角色无权修改报价设置。',
   'quoteSettings.outcome.invalid':
