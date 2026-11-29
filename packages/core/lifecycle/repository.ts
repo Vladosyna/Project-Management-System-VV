@@ -31,6 +31,7 @@ export async function lockActiveSite(tx: Tx, id: string) {
         standard: site.standard,
         countryCode: site.countryCode,
         plannedInstallationDate: site.plannedInstallationDate,
+        installationAgreedOn: site.installationAgreedOn,
         gateTemplateId: site.gateTemplateId,
       })
       .from(site)
@@ -48,6 +49,7 @@ export async function findActiveSite(tx: Tx, id: string) {
         programmeId: site.programmeId,
         countryCode: site.countryCode,
         plannedInstallationDate: site.plannedInstallationDate,
+        installationAgreedOn: site.installationAgreedOn,
         gateTemplateId: site.gateTemplateId,
       })
       .from(site)
@@ -74,6 +76,7 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
       cityName: site.cityName,
       standard: site.standard,
       plannedInstallationDate: site.plannedInstallationDate,
+      installationAgreedOn: site.installationAgreedOn,
       gateTemplateId: site.gateTemplateId,
     })
     .from(site)
@@ -117,8 +120,21 @@ export async function insertStep(tx: Tx, row: typeof siteStep.$inferInsert): Pro
   await tx.insert(siteStep).values(row);
 }
 
-export async function setPlannedInstallation(tx: Tx, id: string, date: string): Promise<void> {
-  await tx.update(site).set({ plannedInstallationDate: date }).where(eq(site.id, id));
+/** A new date clears the R8 agreement with the market (D-44 (4)); the same date keeps it. */
+export async function setPlannedInstallation(
+  tx: Tx,
+  id: string,
+  date: string,
+  changed: boolean,
+): Promise<void> {
+  await tx
+    .update(site)
+    .set({ plannedInstallationDate: date, ...(changed ? { installationAgreedOn: null } : {}) })
+    .where(eq(site.id, id));
+}
+/** R8: the planned date is agreed with the market on this date. */
+export async function setInstallationAgreed(tx: Tx, id: string, on: string): Promise<void> {
+  await tx.update(site).set({ installationAgreedOn: on }).where(eq(site.id, id));
 }
 
 export async function findTemplate(tx: Tx, id: string) {

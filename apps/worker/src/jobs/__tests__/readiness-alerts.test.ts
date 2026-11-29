@@ -1,6 +1,7 @@
-// Readiness alerts job (R9, R32, R31): what it asks core to do (the query has its own integration test).
+// Readiness alerts job (R9, R32, R31, R8): what it asks core to do (the query has its own integration test).
 import { describe, expect, it } from 'vitest';
 import {
+  agreedDateRef,
   cardRequestRef,
   readinessD20Ref,
   readinessEvidenceRef,
@@ -92,6 +93,8 @@ describe('readiness alerts job (R9)', () => {
       readinessEvidenceRef('s2'),
       cardRequestRef('s1'),
       cardRequestRef('s2'),
+      agreedDateRef('s1'),
+      agreedDateRef('s2'),
     ]);
   });
 
@@ -162,5 +165,35 @@ describe('readiness alerts job (R9)', () => {
     const k = recordingKernel([]);
     expect(await runReadinessAlertsJob(k.kernel)).toEqual({ raised: 0, withdrawn: 0 });
     expect(k.calls).toEqual([]);
+  });
+
+  it('raises R8 (level P1) at D−20 while the date is not agreed with the market (D-44 (4)); withdraws it on the others', async () => {
+    const sites = [
+      {
+        siteId: 's1',
+        projectId: 'CLIENTA-GB-LON-001',
+        r8: true,
+        r31: [],
+        plannedInstallationDate: '2027-01-05',
+      },
+      { siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r8: false, r31: [], plannedInstallationDate: null },
+    ];
+    const k = recordingKernel(sites);
+    await runReadinessAlertsJob(k.kernel);
+    const raise = k.calls.find((c) => c.name === 'work.alert.raise')?.input as { alerts: unknown[] };
+    expect(raise.alerts).toEqual([
+      {
+        siteId: 's1',
+        ref: agreedDateRef('s1'),
+        level: 'P1',
+        title:
+          'CLIENTA-GB-LON-001: installation 2027-01-05 is 20 working days away or less and the date is not agreed with the market — agree it and record it on the Lifecycle tab (R8)',
+      },
+    ]);
+    const refs = k.calls
+      .filter((c) => c.name === 'work.alert.resolve')
+      .flatMap((c) => (c.input as { refs: string[] }).refs);
+    expect(refs).toContain(agreedDateRef('s2'));
+    expect(refs).not.toContain(agreedDateRef('s1'));
   });
 });

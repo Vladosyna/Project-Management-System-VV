@@ -1,4 +1,5 @@
 // lifecycle.installation.plan — SOP-DEL-04 §1: the planned installation date, only once the site card is complete.
+// A new date clears the agreement with the market (R8, D-44 (4)); it has to be agreed again.
 import { z } from 'zod';
 import { defineCommand, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
@@ -14,7 +15,8 @@ export const planInstallation = defineCommand({
     const project = await lockActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
     checkInstallationPlan({ reached: (await activeSteps(ctx.tx, project.id)).map((s) => s.step) });
-    await setPlannedInstallation(ctx.tx, project.id, i.date);
+    const changed = project.plannedInstallationDate !== i.date;
+    await setPlannedInstallation(ctx.tx, project.id, i.date, changed);
     ctx.emit('lifecycle.installation.planned', { siteId: project.id, date: i.date }, project.clientId);
     return {
       result: { date: i.date },
@@ -22,8 +24,14 @@ export const planInstallation = defineCommand({
         objectType: 'site',
         objectId: project.id,
         clientId: project.clientId,
-        before: { plannedInstallationDate: project.plannedInstallationDate },
-        after: { plannedInstallationDate: i.date },
+        before: {
+          plannedInstallationDate: project.plannedInstallationDate,
+          installationAgreedOn: project.installationAgreedOn,
+        },
+        after: {
+          plannedInstallationDate: i.date,
+          installationAgreedOn: changed ? null : project.installationAgreedOn,
+        },
       },
     };
   },

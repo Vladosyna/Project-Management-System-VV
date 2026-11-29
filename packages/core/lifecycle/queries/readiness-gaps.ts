@@ -5,6 +5,7 @@
 // Read in three queries whatever the number of projects (review of #121), the same way as the programme tracker.
 // R32 (D-47): r32 set when the planned installation is 20 working days away or closer and readiness is not confirmed.
 // R31 (D-34 C3): r31 lists the D−2 readiness checklist items without photo or written evidence at D−2 or closer.
+// R8 (D-44 (4)): r8 set when the planned installation is 20 working days away or closer and the date is not agreed.
 // R7 (SOP-DEL-04; Vlad 29 Nov): r7 set when card_requested is 10 calendar days old or more and the card is not complete.
 // The system actor only.
 import { z } from 'zod';
@@ -17,6 +18,7 @@ import {
   pickTemplate,
   readinessItemsOf,
 } from '../repository.ts';
+import { dateNotAgreedAtD20 } from '../rules/agreed-date.ts';
 import { cardMissingAfterRequest } from '../rules/card-request.ts';
 import { readinessRule } from '../rules/readiness.config.ts';
 import { readinessMissingAtD20 } from '../rules/readiness-d20.ts';
@@ -55,6 +57,11 @@ export const readinessGaps = defineQuery({
         r9: view.readinessAtRisk && !mine.some((st) => st.step === readinessRule.alertEndsAt),
         r32: readinessMissingAtD20({
           workingDaysToInstallation: view.workingDaysToInstallation,
+          reached: mine.map((st) => st.step),
+        }),
+        r8: dateNotAgreedAtD20({
+          workingDaysToInstallation: view.workingDaysToInstallation,
+          agreedOn: s.installationAgreedOn,
           reached: mine.map((st) => st.step),
         }),
         r7: cardMissingAfterRequest({ steps: mine, now: ctx.now }),
