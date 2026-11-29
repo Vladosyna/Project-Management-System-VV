@@ -525,6 +525,41 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(row).toBeHidden();
 });
 
+test('a PM records a store proposal and revises it; the earlier version stays listed (P1, D-43)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.proposal.e2e@example.com', 'Person 16', ['pm']);
+  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pm
+    .getByRole('navigation', { name: 'Project sections' })
+    .getByRole('link', { name: 'Commercial' })
+    .click();
+  const block = pm.getByRole('region', { name: 'Proposal' });
+  await expect(block.getByText('No proposal recorded yet.')).toBeVisible();
+  await block.getByLabel('Proposal reference').fill('PRO-E2E-1');
+  await block.getByLabel('Model 1').fill('G6');
+  await block.getByLabel('Count 1').fill('6');
+  await block.getByRole('button', { name: 'Add a device line' }).click();
+  await block.getByLabel('Model 2').fill('CBox');
+  await block.getByLabel('Count 2').fill('1');
+  await block.getByRole('button', { name: 'Save proposal' }).click();
+  await expect(
+    block.getByText(/^Version 1 · PRO-E2E-1 · saved .* · 6 sensors \(CBox not counted\)$/),
+  ).toBeVisible();
+  // A revision starts from the active version.
+  await expect(block.getByLabel('Count 1')).toHaveValue('6');
+  await block.getByLabel('Count 1').fill('8');
+  await block.getByRole('button', { name: 'Save proposal' }).click();
+  await expect(block.getByText(/^Version 2 · PRO-E2E-1 · saved .* · 8 sensors/)).toBeVisible();
+  await expect(block.getByText(/^Version 1 · PRO-E2E-1 · .*: G6 × 6, CBox × 1$/)).toBeVisible();
+  await pm.screenshot({ path: 'test-results/proposal-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(pm.getByRole('region', { name: '设计方案' })).toBeVisible();
+});
+
 test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({
   page,
   browser,
@@ -691,6 +726,31 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.emulateMedia({ media: 'screen' });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '周报' })).toBeVisible();
+});
+
+test('an admin links a staff member to DingTalk for work notices, then unlinks (E9 AC1)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  const card = page.getByRole('region', { name: 'DingTalk work notices' });
+  await card.getByLabel('DingTalk user id of Person 01').fill('staff01');
+  await card
+    .getByRole('row', { name: /Person 01/ })
+    .getByRole('button', { name: 'Save' })
+    .click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await expect(
+    card.getByRole('row', { name: /Person 01/ }).getByRole('button', { name: 'Unlink' }),
+  ).toBeVisible();
+  await card
+    .getByRole('row', { name: /Person 01/ })
+    .getByRole('button', { name: 'Unlink' })
+    .click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('region', { name: '钉钉工作通知' })).toBeVisible();
+  await page.getByRole('button', { name: '切换为英文' }).click();
 });
 
 test('Quotation settings: a director sets a client’s settings for a country (E15 AC1, D-40)', async ({

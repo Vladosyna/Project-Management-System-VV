@@ -31,6 +31,7 @@ import { SiteLifecycle } from './site-lifecycle.tsx';
 import { SiteNetwork } from './site-network.tsx';
 import { SiteActions } from './site-actions.tsx';
 import { SiteCommercial } from './site-commercial.tsx';
+import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
@@ -141,6 +142,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         {tab === 'commercial' ? (
           <Card title={t('site.tab.commercial')} titleId="site-commercial">
             <SiteCommercial siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'commercial' ? (
+          <Card title={t('proposal.title')} titleId="site-proposal">
+            <SiteProposalBlock siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'installers' ? (
