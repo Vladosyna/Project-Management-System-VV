@@ -2,3 +2,4 @@
 // Public API: other modules and apps may import only what this file exports (02-architecture §2).
 export { formsPermissions } from './permissions.ts';
 export { createTemplate } from './commands/create-template.ts';
+export { openRequest } from './commands/open-request.ts';

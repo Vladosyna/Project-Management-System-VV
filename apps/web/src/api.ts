@@ -718,3 +718,37 @@ export const loadWeeklyProjects = (clientId: string, weekStart: string) =>
   weekly<{ weekEnd: string; projects: WeeklyProject[] }>('weekly-report', clientId, weekStart);
 export const loadWeeklyCommercial = (clientId: string, weekStart: string) =>
   weekly<{ changes: WeeklyCommercialChange[] }>('weekly-report/commercial', clientId, weekStart);
+
+/** E15 AC1 (D-40): a client's active quotation settings per country and model prices. */
+export interface QuotationConfig {
+  readonly countryCode: string;
+  readonly currency: string;
+  readonly hourlyRate: string;
+  readonly taxMode: 'reverse_charge' | 'ddp_local_vat';
+  readonly vatRate: string | null;
+  readonly seller: Record<string, string>;
+  readonly buyer: Record<string, string>;
+  readonly bank: Record<string, string>;
+  readonly terms: string[];
+  readonly numberPrefix: string;
+  readonly savedOn: string;
+}
+export interface ModelPrice {
+  readonly model: string;
+  readonly unitPrice: string;
+  readonly currency: string;
+  readonly savedOn: string;
+}
+/** Undefined when the role may not see them (403). */
+export async function loadQuotationSettings(
+  clientId: string,
+): Promise<{ configs: QuotationConfig[]; prices: ModelPrice[] } | undefined> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET quotation settings → ${String(res.status)}`);
+  return (await res.json()) as { configs: QuotationConfig[]; prices: ModelPrice[] };
+}
+export const saveQuotationConfig = (clientId: string, body: Record<string, unknown>) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, body);
