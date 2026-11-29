@@ -3,13 +3,19 @@
 import { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { Actor } from '@ocs/contracts';
-import { aClientActor, aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
+import {
+  aClientActor,
+  aStaffActor,
+  createTestDatabase,
+  readXlsxParts,
+  type TestDatabase,
+} from '@ocs/testing';
 import { portfolio } from '@ocs/core/commercial';
 import { openTestKernel, type TestKernel } from '@ocs/core/kernel';
 import { programmeTracker } from '@ocs/core/lifecycle';
 import { createClient, createSite } from '@ocs/core/org';
 import { errorResponse } from '../errors.ts';
-import { programmeTrackerFile } from '../reports.ts';
+import { programmeTrackerFile, XLSX_TYPE } from '../reports.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const director = aStaffActor({ roles: ['director'] });
@@ -25,6 +31,20 @@ const download = async (actor: Actor) => {
     return c.body(file.body, 200, { 'Content-Disposition': `attachment; filename="${file.filename}"` });
   });
   return app.request('/programme-tracker/export.csv');
+};
+
+const downloadXlsx = async (actor: Actor) => {
+  const app = new Hono();
+  app.onError((err, c) => errorResponse(err, c));
+  app.get('/programme-tracker/export.xlsx', async (c) => {
+    const file = await programmeTrackerFile(t, actor, {}, '2026-11-28', 'xlsx');
+    return c.body(file.body, 200, { 'Content-Type': XLSX_TYPE });
+  });
+  const res = await app.request('/programme-tracker/export.xlsx');
+  const strings = res.ok
+    ? (readXlsxParts(new Uint8Array(await res.arrayBuffer())).get('xl/sharedStrings.xml') ?? '')
+    : '';
+  return { res, strings };
 };
 
 beforeAll(async () => {
@@ -74,5 +94,27 @@ describe('GET /programme-tracker/export.csv (E11 AC3)', () => {
   it('adds the commercial columns for a role that may read them', async () => {
     const [head] = (await (await download(director)).text()).split('\r\n');
     expect(head).toMatch(/"poCount","poEur","dpia"$/);
+  });
+});
+
+describe('GET /programme-tracker/export.xlsx (E11 AC3)', () => {
+  it('refuses an external user with 403', async () => {
+    expect((await downloadXlsx(client)).res.status).toBe(403);
+  });
+
+  it('gives staff the XLSX, without commercial columns for a role that may not read them', async () => {
+    const { res, strings } = await downloadXlsx(pm);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(strings).toContain('<t>projectId</t>');
+    expect(strings).toContain('<t>Store 001</t>');
+    expect(strings).not.toContain('poCount');
+  });
+
+  it('adds the commercial columns for a role that may read them', async () => {
+    const { strings } = await downloadXlsx(director);
+    for (const k of ['poCount', 'poEur', 'dpia']) expect(strings).toContain(`<t>${k}</t>`);
   });
 });

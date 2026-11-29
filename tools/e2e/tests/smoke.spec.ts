@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
+import { readXlsxParts } from '@ocs/testing';
 
 const PASSWORD = 'correct horse battery staple';
 let totp: TOTP;
@@ -596,6 +597,16 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(fullCsv.split('\r\n')[0]).toContain('"cardReceived","readinessConfirmed","plannedInstallation"');
   expect(fullCsv).toContain('"CLIENTA-ES-MAD-001"');
   expect(fullCsv).not.toContain('CLIENTC-');
+  // The same full tracker as XLSX (same columns and filters).
+  const [xlsx] = await Promise.all([
+    pm.waitForEvent('download'),
+    pm.getByRole('link', { name: 'Download (XLSX)' }).click(),
+  ]);
+  expect(xlsx.suggestedFilename()).toMatch(/^programme-tracker-ES-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const strings = readXlsxParts(await readFile(await xlsx.path())).get('xl/sharedStrings.xml') ?? '';
+  expect(strings).toContain('<t>cardReceived</t>');
+  expect(strings).toContain('<t>CLIENTA-ES-MAD-001</t>');
+  expect(strings).not.toContain('CLIENTC-');
   // Each Project ID opens that project's Lifecycle tab.
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Lifecycle' })).toBeVisible();

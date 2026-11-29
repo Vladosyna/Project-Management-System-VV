@@ -18,11 +18,19 @@ const cell = (v: string) =>
 const text = (v: string | number | boolean | null | undefined): string =>
   v === null || v === undefined || v === false ? '' : v === true ? 'yes' : String(v);
 
-export function programmeTrackerCsv(
+/** E11 AC3: the export as a table of text cells — shared by the CSV and the XLSX file, so both carry the same columns. */
+export interface ProgrammeTrackerTable {
+  readonly head: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  /** Indexes of the columns that hold a YYYY-MM-DD date (blank when not yet recorded). */
+  readonly dateColumns: ReadonlySet<number>;
+}
+
+export function programmeTrackerTable(
   rows: readonly ProgrammeTrackerRow[],
   /** Per site id; omit when the actor may not read commercial data — the commercial columns are left out. */
   commercial?: ReadonlyMap<string, CommercialStatus>,
-): string {
+): ProgrammeTrackerTable {
   const gates = new Map<string, string>();
   for (const r of rows) for (const g of r.gates) if (!gates.has(g.key)) gates.set(g.key, g.name);
   const head = [
@@ -38,5 +46,17 @@ export function programmeTrackerCsv(
     }),
     ...(commercial ? config.commercial.map((k) => text(commercial.get(r.siteId)?.[k])) : []),
   ]);
+  const dateColumns = new Set<number>();
+  config.columns.forEach((c, i) => {
+    if ('step' in c || 'date' in c) dateColumns.add(i);
+  });
+  return { head, rows: lines, dateColumns };
+}
+
+export function programmeTrackerCsv(
+  rows: readonly ProgrammeTrackerRow[],
+  commercial?: ReadonlyMap<string, CommercialStatus>,
+): string {
+  const { head, rows: lines } = programmeTrackerTable(rows, commercial);
   return `${BOM}${[head, ...lines].map((l) => l.map(cell).join(',')).join('\r\n')}\r\n`;
 }

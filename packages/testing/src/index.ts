@@ -21,5 +21,6 @@ export {
   personLabel,
   siteLabel,
 } from './factories.ts';
+export { readXlsxParts } from './xlsx.ts';
 export { buildSeedWorld } from './seed/world.ts';
 export type { SeedAction, SeedCase, SeedClient, SeedDevice, SeedSite, SeedWorld } from './seed/world.ts';

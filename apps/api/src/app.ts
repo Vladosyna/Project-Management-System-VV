@@ -54,7 +54,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import { receiveFile } from './files.ts';
-import { programmeTrackerFile } from './reports.ts';
+import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
@@ -313,6 +313,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     );
     return c.body(file.body, 200, {
       'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${file.filename}"`,
+    });
+  });
+  api.get('/programme-tracker/export.xlsx', async (c) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const filter = trackerFilter((k) => c.req.query(k));
+    const file = await programmeTrackerFile(rt, c.get('actor'), filter, today, 'xlsx');
+    return c.body(file.body, 200, {
+      'Content-Type': XLSX_TYPE,
       'Content-Disposition': `attachment; filename="${file.filename}"`,
     });
   });
