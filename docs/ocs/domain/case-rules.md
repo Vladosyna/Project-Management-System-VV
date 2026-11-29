@@ -27,5 +27,5 @@ Work item: Open → Accepted → In progress → In review / test → Done; side
 | Visibility | Internal by default; delivery owner opens items one by one. Client sees client-facing title, simple status (Received / Investigating / Fix in progress / Waiting on you / Resolved), committed date, client-visible updates, shared files — never internal comments, internal ETA, R&D names, partner names |
 | Client update rhythm | P0 daily, P1 twice a week, P2 weekly |
 | Closing | Root cause, category, fix type (release / configuration / on site / client side / no change); linked change; updates the capability matrix |
-| Old tickets | Imported once with AI pre-matching, then read-only; retired after go-live |
+| Platform tickets | Two-way sync with the platform ticket system (D-52): existing tickets become cases, OCS cases become tickets, field ownership per `integrations/platform-tickets-api.md` |
 | Metrics | Time to first response, time to ETA, on-time rate, ETA slips, reopen rate, complete-information rate, contradictions — weekly per team |

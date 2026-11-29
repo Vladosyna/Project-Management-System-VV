@@ -64,6 +64,7 @@ Dates from D-17. Each epic lists acceptance criteria (AC). An epic is done when 
 - AC4 Client projection shows only client-visible items, team names instead of R&D names, committed date instead of internal ETA.
 - AC5 Close requires root cause, category and fix type.
 - AC6 Triage: new case needs required fields (client, site, device SN, firmware/algorithm version, time window, evidence) before it can be assigned to R&D.
+- AC7 Two-way sync with the platform ticket system (D-52, contract `integrations/platform-tickets-api.md`): backfill of existing tickets, live both ways, field ownership, conflicts on the timeline.
 
 ### E7 Mail intake (Aliyun case mailbox)
 - AC1 Poll case mailbox (IMAP); idempotent by Message-ID.
