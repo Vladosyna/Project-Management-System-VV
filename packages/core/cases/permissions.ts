@@ -40,5 +40,25 @@ export const casesPermissions = {
       'Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason.',
     roles: ['director', 'pm', 'rnd'],
   }),
+  addCaseComment: permission('cases.caseComment.add', {
+    description:
+      'Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  publishCaseComment: permission('cases.caseComment.publish', {
+    description:
+      "Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility).",
+    roles: ['director', 'pm'],
+  }),
+  caseThread: permission('cases.caseThread.read', {
+    description:
+      'The full internal thread of a case: every comment with author, team, audience and who published it (D-53).',
+    roles: [...STAFF],
+  }),
+  setCaseVisibility: permission('cases.caseVisibility.set', {
+    description:
+      'Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53).',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

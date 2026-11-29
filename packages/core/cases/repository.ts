@@ -5,9 +5,11 @@ import {
   asc,
   authUser,
   CASE_TYPES,
+  caseComment,
   caseDevice,
   client,
   eq,
+  inArray,
   isNull,
   site,
   supportCase,
@@ -115,4 +117,33 @@ export async function updateCase(tx: Tx, id: string, change: Partial<typeof supp
 }
 export async function updateWorkItem(tx: Tx, id: string, change: Partial<typeof workItem.$inferInsert>) {
   await tx.update(workItem).set(change).where(eq(workItem.id, id));
+}
+
+export const TEAM_LABELS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as const;
+export async function insertComment(tx: Tx, row: typeof caseComment.$inferInsert) {
+  await tx.insert(caseComment).values(row);
+}
+export async function lockComment(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(caseComment)
+      .where(and(eq(caseComment.id, id), isNull(caseComment.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function publishComment(tx: Tx, id: string, by: string, at: Date) {
+  await tx
+    .update(caseComment)
+    .set({ audience: 'client', publishedBy: by, publishedAt: at })
+    .where(eq(caseComment.id, id));
+}
+/** The thread, oldest first. RLS limits a client to `client` comments of its own client-visible cases. */
+export async function threadOf(tx: Tx, caseIds: readonly string[]) {
+  if (caseIds.length === 0) return [];
+  return tx
+    .select()
+    .from(caseComment)
+    .where(and(inArray(caseComment.caseId, [...caseIds]), isNull(caseComment.archivedAt)))
+    .orderBy(asc(caseComment.createdAt));
 }

@@ -9,3 +9,7 @@ export { setWorkItemEta } from './commands/set-work-item-eta.ts';
 export { setCaseStatus } from './commands/set-case-status.ts';
 export { closeCase } from './commands/close-case.ts';
 export { setWorkItemStatus } from './commands/set-work-item-status.ts';
+export { addCaseComment } from './commands/add-case-comment.ts';
+export { publishCaseComment } from './commands/publish-case-comment.ts';
+export { caseThread } from './queries/case-thread.ts';
+export { setCaseVisibility } from './commands/set-case-visibility.ts';
