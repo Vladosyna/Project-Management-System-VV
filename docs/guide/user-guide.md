@@ -31,6 +31,7 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 | **Admin** | Gate templates; AI connections (section 6) |
 | **Commercial** | Commercial status of all projects; click a Project ID for details (section 3, Commercial) |
 | **DPIA / LPA by country** | Pick the **Client**. **This client agrees DPIA and LPA**: *per store* (on each store's Commercial tab) or *per country* (one record covers every store of the client there); only a director changes it. **Country records** lists the active DPIA and LPA per country; an AI assistant's entry shows **AI proposal — confirm** until a person confirms it. **Record a country DPIA or LPA**: **Country**, **Record**, **Status**, **Reference**, **Date** → **Save record** (replaces that country's active record; the old one is kept) (D-45) |
+| **Quotation settings** | Directors and the sponsor (finance may correct an error, D-51): pick the **Client**; **Settings per country** lists the active settings (currency, hourly rate, tax, number prefix). **Save settings for a country**: **Country**, **Currency**, **Hourly rate (net)**, **Tax** (reverse charge, or DDP with local VAT and its **VAT %**), seller, buyer and bank details, **Terms (one per line)**, **Number prefix** → **Save settings** (replaces the country's active settings; the old ones are kept). These feed the client quotation draft (D-40) |
 | Projects, Platform & algorithms, Cases, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
 
 ## 3. A project (site) page
@@ -64,6 +65,8 @@ Everything that happened, newest first, each with its source. **Comment** → **
 
 ### Commercial (D-34 N2)
 Client PO, DPIA, client invoice and price-list price of the project (staff only). **Add a record**: pick the **Record**, its **Status**, **Number** (PO and invoice), **Date**; for an amount give **Amount** in the original currency, **Currency (ISO code)** and, for any currency except EUR, **Rate: EUR per 1 unit** → **Save record**. OCS keeps both the original amount and the EUR value with the rate and date. What you enter is confirmed by you at once; what an AI assistant enters shows **Proposed by AI — confirm** until a person clicks **Confirm** (an assistant can never confirm). **Archive** removes a wrong record from the list; it is kept in the history.
+
+**Proposal** (D-43), below the records: the store's planned devices and the proposal reference, e.g. *Version 2 · PRO-1 · saved 2026-11-29 · 8 sensors (CBox not counted)*. **Record the proposal** (or **Revise the proposal**, which starts from the active version): **Proposal reference**, then per line a **Model** and its **Count**; **Add a device line** for more → **Save proposal**. Each save is the next version; **Earlier versions** stay listed. The client quotation draft uses the active version.
 
 The left-menu **Commercial** page shows every project at once: client POs (count and EUR), invoiced, paid, DPIA, price-list price and AI proposals waiting. Click a **Project ID** to open that project's Commercial tab.
 

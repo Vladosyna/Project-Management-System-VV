@@ -328,6 +328,30 @@ export const confirmCountryRecord = (recordId: string) =>
 export const setComplianceScope = (clientId: string, scope: string) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/compliance-scope`, { scope });
 
+/** P1 (D-43): a store's proposal — the active version and the earlier ones. */
+interface ProposalVersion {
+  readonly version: number;
+  readonly proposalRef: string;
+  readonly items: readonly { model: string; count: number }[];
+  readonly sensors: number;
+  readonly savedOn: string;
+}
+export interface SiteProposal {
+  readonly active: ProposalVersion | null;
+  readonly earlier: readonly ProposalVersion[];
+}
+/** Undefined when the role may not see it (403). */
+export async function loadProposal(siteId: string): Promise<SiteProposal | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/proposal`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET proposal → ${String(res.status)}`);
+  return (await res.json()) as SiteProposal;
+}
+export const saveProposal = (siteId: string, input: Record<string, unknown>) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/proposal`, input);
+
 export function addCommercial(siteId: string, input: Record<string, unknown>): Promise<WriteOutcome> {
   return send('POST', `/api/sites/${encodeURIComponent(siteId)}/commercial`, input);
 }
@@ -735,3 +759,37 @@ export const loadWeeklyProjects = (clientId: string, weekStart: string) =>
   weekly<{ weekEnd: string; projects: WeeklyProject[] }>('weekly-report', clientId, weekStart);
 export const loadWeeklyCommercial = (clientId: string, weekStart: string) =>
   weekly<{ changes: WeeklyCommercialChange[] }>('weekly-report/commercial', clientId, weekStart);
+
+/** E15 AC1 (D-40): a client's active quotation settings per country and model prices. */
+export interface QuotationConfig {
+  readonly countryCode: string;
+  readonly currency: string;
+  readonly hourlyRate: string;
+  readonly taxMode: 'reverse_charge' | 'ddp_local_vat';
+  readonly vatRate: string | null;
+  readonly seller: Record<string, string>;
+  readonly buyer: Record<string, string>;
+  readonly bank: Record<string, string>;
+  readonly terms: string[];
+  readonly numberPrefix: string;
+  readonly savedOn: string;
+}
+export interface ModelPrice {
+  readonly model: string;
+  readonly unitPrice: string;
+  readonly currency: string;
+  readonly savedOn: string;
+}
+/** Undefined when the role may not see them (403). */
+export async function loadQuotationSettings(
+  clientId: string,
+): Promise<{ configs: QuotationConfig[]; prices: ModelPrice[] } | undefined> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET quotation settings → ${String(res.status)}`);
+  return (await res.json()) as { configs: QuotationConfig[]; prices: ModelPrice[] };
+}
+export const saveQuotationConfig = (clientId: string, body: Record<string, unknown>) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, body);

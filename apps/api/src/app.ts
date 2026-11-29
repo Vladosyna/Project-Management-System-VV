@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import { inviteUser, me, setupAgentResource } from '@ocs/core/identity';
+import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
   authoriseConditionalStart,
   decideDispute,
@@ -34,6 +35,7 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
+import { quotationSettings, saveConfig, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
   confirmQuote,
   createJob,
@@ -178,6 +180,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // E1: what the actor may see of clients and sites (RLS limits the rows).
   api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
+  // E15 AC1 (D-40, D-51): a client's quotation settings per country; directors, the sponsor and finance save them.
+  api.get('/clients/:clientId/quotation-settings', async (c) =>
+    c.json(await rt.kernel.read(quotationSettings, c.get('actor'), { clientId: c.req.param('clientId') })),
+  );
+  api.post('/clients/:clientId/quotation-settings', async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    const input = { ...body, clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(saveConfig, c.get('actor'), input, 'web'), 201);
+  });
   api.get('/sites', async (c) => {
     const clientId = c.req.query('clientId');
     return c.json(await rt.kernel.read(siteList, c.get('actor'), clientId ? { clientId } : {}));
@@ -217,6 +228,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/commercial', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(proposeRecord, c.get('actor'), input, 'web'), 201);
+  });
+  // P1 (D-43): a store's proposal — devices and reference; saving again makes the next version.
+  api.get('/sites/:siteId/proposal', async (c) =>
+    c.json(await rt.kernel.read(siteProposal, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/proposal', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveProposal, c.get('actor'), input, 'web'), 201);
   });
   api.post('/commercial/:recordId/confirm', async (c) =>
     c.json(
@@ -492,6 +511,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json({ clientId: created.client_id, clientSecret: created.client_secret ?? null }, 201);
   });
 
+  // E9 AC1: admins link staff to their DingTalk account for work notices (staff only; never clients or partners).
+  api.get('/dingtalk-links', async (c) => c.json(await rt.kernel.read(dingtalkLinks, c.get('actor'), {})));
+  api.post('/dingtalk-links', async (c) =>
+    c.json(await rt.kernel.execute(linkDingtalk, c.get('actor'), await c.req.json(), 'web')),
+  );
   // D-32: gate templates by scope (base, client, client + country); a director or above changes them.
   api.get('/gate-templates', async (c) => c.json(await rt.kernel.read(gateTemplates, c.get('actor'), {})));
   api.post('/gate-templates', async (c) =>
