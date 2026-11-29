@@ -685,6 +685,31 @@ test('Weekly report: what changed this week for one client — projects and comm
   await expect(pm.getByRole('heading', { level: 1, name: '周报' })).toBeVisible();
 });
 
+test('an admin links a staff member to DingTalk for work notices, then unlinks (E9 AC1)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  const card = page.getByRole('region', { name: 'DingTalk work notices' });
+  await card.getByLabel('DingTalk user id of Person 01').fill('staff01');
+  await card
+    .getByRole('row', { name: /Person 01/ })
+    .getByRole('button', { name: 'Save' })
+    .click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await expect(
+    card.getByRole('row', { name: /Person 01/ }).getByRole('button', { name: 'Unlink' }),
+  ).toBeVisible();
+  await card
+    .getByRole('row', { name: /Person 01/ })
+    .getByRole('button', { name: 'Unlink' })
+    .click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('region', { name: '钉钉工作通知' })).toBeVisible();
+  await page.getByRole('button', { name: '切换为英文' }).click();
+});
+
 test('Quotation settings: a director sets a client’s settings for a country (E15 AC1, D-40)', async ({
   page,
   browser,
