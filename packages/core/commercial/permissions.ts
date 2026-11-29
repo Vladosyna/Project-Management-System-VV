@@ -46,5 +46,10 @@ export const commercialPermissions = {
       "Friday weekly report per client (E11 AC1, D-44): the client's commercial records (PO, invoice, DPIA, price list) added, confirmed or archived in one week",
     roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
   }),
+  countryCompliance: permission('commercial.countryCompliance.read', {
+    description:
+      "A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal).",
+    roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
