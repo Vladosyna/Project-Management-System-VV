@@ -41,7 +41,12 @@ export async function programmeTrackerFile(
 }
 
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** YYYY-MM-DD by character position: no regex over a cell value (semgrep regex_dos). */
+const isIsoDate = (v: string) =>
+  v.length === 10 &&
+  v[4] === '-' &&
+  v[7] === '-' &&
+  [0, 1, 2, 3, 5, 6, 8, 9].every((i) => v.charCodeAt(i) >= 48 && v.charCodeAt(i) <= 57);
 
 /** E11 AC3: one sheet, bold frozen header row, one column per table column (gates included), dates as dates. */
 export async function programmeTrackerXlsx(table: ProgrammeTrackerTable): Promise<Uint8Array<ArrayBuffer>> {
@@ -50,7 +55,7 @@ export async function programmeTrackerXlsx(table: ProgrammeTrackerTable): Promis
     r.map((value, i) =>
       value === ''
         ? null
-        : table.dateColumns.has(i) && ISO_DATE.test(value)
+        : table.dateColumns.has(i) && isIsoDate(value)
           ? { value: new Date(`${value}T00:00:00Z`), type: Date, format: 'yyyy-mm-dd' }
           : { value, type: String, format: '@' },
     ),
