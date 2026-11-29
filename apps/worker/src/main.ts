@@ -8,6 +8,7 @@ import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
+import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 
 const required = [
   'OCS_DATABASE_URL',
@@ -81,6 +82,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runInstallerAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'installer-alerts', ...run }));
+    },
+  },
+  {
+    // R2 and R28 (D-34 N3, E14 AC3): hourly, like the other alert rules (E8 AC1).
+    name: 'shipment-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runShipmentAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'shipment-alerts', ...run }));
     },
   },
 ]);

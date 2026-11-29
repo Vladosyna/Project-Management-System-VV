@@ -1,6 +1,19 @@
 // shipments repository — the only place in this module that touches tables (RLS: staff and system only, 0034).
-import { and, eq, inArray, isNull, shipment, shipmentItem, site, staffLeaver, type Tx } from '@ocs/db';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  shipment,
+  SHIPMENT_STATUSES,
+  shipmentItem,
+  site,
+  staffLeaver,
+  type Tx,
+} from '@ocs/db';
 
+export { SHIPMENT_STATUSES };
 export type ShipmentRow = typeof shipment.$inferSelect;
 
 /** The active sites of the items, with their client. */
@@ -47,4 +60,29 @@ export async function lockShipment(
 
 export async function updateShipment(tx: Tx, id: string, set: Partial<typeof shipment.$inferInsert>) {
   await tx.update(shipment).set(set).where(eq(shipment.id, id));
+}
+
+/** R2/R28: every confirmed active shipment with the active stores it serves (the job raises or withdraws). */
+export async function confirmedShipments(tx: Tx) {
+  return tx
+    .selectDistinct({
+      id: shipment.id,
+      awb: shipment.awb,
+      carrier: shipment.carrier,
+      status: shipment.status,
+      eta: shipment.eta,
+      siteId: site.id,
+      projectId: site.projectId,
+    })
+    .from(shipment)
+    .innerJoin(shipmentItem, eq(shipmentItem.shipmentId, shipment.id))
+    .innerJoin(site, eq(site.id, shipmentItem.siteId))
+    .where(
+      and(
+        isNull(shipment.archivedAt),
+        isNotNull(shipment.confirmedAt),
+        isNull(shipmentItem.archivedAt),
+        isNull(site.archivedAt),
+      ),
+    );
 }
