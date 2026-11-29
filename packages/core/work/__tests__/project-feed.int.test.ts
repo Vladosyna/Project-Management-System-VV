@@ -112,7 +112,7 @@ describe('work.feed.list', () => {
   it('merges every kind newest first, each with its source, actor and link (E5 AC4)', async () => {
     const { items } = await w.t.kernel.read(projectFeed, finance, { siteId: w.siteId });
     expect(items.map((f) => [f.kind, f.text, f.source.kind])).toEqual([
-      ['comment', 'Cabling finished', 'system'],
+      ['comment', 'Cabling finished', 'manual'],
       ['installer_job', 'full', 'system'],
       ['action_done', 'Quote the extra camera', 'comment'],
       ['action_created', 'Quote the extra camera', 'comment'],

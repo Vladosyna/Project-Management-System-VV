@@ -21,7 +21,16 @@ const LINK = {
 } as const;
 export type FeedKind = keyof typeof LINK;
 
-export const FEED_SOURCES = ['mail', 'dingtalk', 'meeting', 'visit', 'alert', 'comment', 'system'] as const;
+export const FEED_SOURCES = [
+  'manual',
+  'mail',
+  'dingtalk',
+  'meeting',
+  'visit',
+  'alert',
+  'comment',
+  'system',
+] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
 
 export interface FeedItem {
