@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { calendarOfCountry, localDateIn } from '../../calendar/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { commercialPermissions } from '../permissions.ts';
-import { commercialGaps, directorIds } from '../repository.ts';
+import { activeLeaverIds, commercialGaps, directorIds } from '../repository.ts';
 import { invoiceOverdue } from '../rules/invoice-ready.ts';
 import { invoiceReadyRule } from '../rules/invoice-ready.config.ts';
 import { negativeMargin } from '../rules/negative-margin.ts';
@@ -25,6 +25,7 @@ export const gaps = defineQuery({
   handle: async (ctx) => {
     const { sites, installed, acceptedOn, records, links, approvedCosts, countryApproved } =
       await commercialGaps(ctx.tx, invoiceReadyRule.afterStep);
+    const leavers = await activeLeaverIds(ctx.tx);
     /**
      * D-45 (1): a client PO or client invoice also covers the stores linked to it (a batch), for R13, R14 and R5. A DPIA
      * is never spread through links: it is per store or, for clients that agree it per country, per country (D-45 (3)).
@@ -56,7 +57,8 @@ export const gaps = defineQuery({
         hasConfirmedPo: has(s.id, 'client_po'),
         countryLpaApproved: inCountry(s, 'lpa'),
       }),
-      r26: s.pmId === null,
+      // R26 (D-34 C8): no PM, or the PM is flagged as leaving.
+      r26: s.pmId === null || leavers.has(s.pmId),
       r5: invoiceOverdue({
         acceptedOn: acceptedOn.get(s.id) ?? null,
         today,
