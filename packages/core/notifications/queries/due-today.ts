@@ -7,7 +7,11 @@ import { dueOnWithLinks } from '../repository.ts';
 
 export interface DueDigest {
   readonly dingtalkUserId: string;
-  readonly items: readonly { readonly actionId: string; readonly title: string; readonly projectId: string | null }[];
+  readonly items: readonly {
+    readonly actionId: string;
+    readonly title: string;
+    readonly projectId: string | null;
+  }[];
 }
 
 export const dueToday = defineQuery({
