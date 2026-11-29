@@ -147,3 +147,12 @@ export async function threadOf(tx: Tx, caseIds: readonly string[]) {
     .where(and(inArray(caseComment.caseId, [...caseIds]), isNull(caseComment.archivedAt)))
     .orderBy(asc(caseComment.createdAt));
 }
+
+/** RLS: a client sees only its own client-visible cases. */
+export async function visibleCases(tx: Tx) {
+  return tx
+    .select()
+    .from(supportCase)
+    .where(and(eq(supportCase.visibility, 'client'), isNull(supportCase.archivedAt)))
+    .orderBy(asc(supportCase.number));
+}

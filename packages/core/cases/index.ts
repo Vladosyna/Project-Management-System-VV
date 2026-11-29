@@ -13,3 +13,5 @@ export { addCaseComment } from './commands/add-case-comment.ts';
 export { publishCaseComment } from './commands/publish-case-comment.ts';
 export { caseThread } from './queries/case-thread.ts';
 export { setCaseVisibility } from './commands/set-case-visibility.ts';
+export { clientCaseComment } from './commands/client-case-comment.ts';
+export { clientCases } from './queries/client-cases.ts';
