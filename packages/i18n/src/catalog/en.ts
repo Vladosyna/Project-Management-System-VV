@@ -893,5 +893,26 @@ export const en = {
   'cases.outcome.invalid':
     'Check the entries (a client-facing title is needed to open the case to the client).',
   'cases.outcome.failed': 'Could not save. Try again.',
+  'clientOverview.title': 'Client overview',
+  'weeklyReport.toOverview': 'Client overview for the Friday report (D-54) →',
+  'clientOverview.intro':
+    "The client's project overview for the Friday report (D-54): one country, or every country of the client. Only what the client may see. Print it or save it as PDF and send it yourself; OCS sends nothing.",
+  'clientOverview.client': 'Client',
+  'clientOverview.pickClient': 'Choose a client.',
+  'clientOverview.country': 'Country (two letters, empty for all)',
+  'clientOverview.noAccess': 'Your role may not see the programme overview.',
+  'clientOverview.print': 'Print / save as PDF',
+  'clientOverview.upcoming': 'Installations in the next {days} days',
+  'clientOverview.upcomingLine': '{store}, {city}: planned {date}',
+  'clientOverview.gates': 'Where each store stands',
+  'clientOverview.gateLine': '{store}: next gate {gate}',
+  'clientOverview.noGate': 'none open',
+  'clientOverview.attention': 'Needs attention',
+  'clientOverview.noDate': 'no installation date yet',
+  'clientOverview.atRisk': 'readiness at risk',
+  'clientOverview.tickets': 'Open tickets',
+  'clientOverview.ticketLine': '{number} · {title} — committed date {date}',
+  'clientOverview.ticketLineNoDate': '{number} · {title} — no committed date yet',
+  'clientOverview.none': 'Nothing to report.',
   // gen:screen-titles — `pnpm gen:screen` adds screen titles above this line.
 } as const;
