@@ -166,7 +166,8 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
 export async function cancelOpenAlertActions(
   tx: Tx,
   refs: string[],
-  superseded?: { prefix: string; keep: string | null },
+  superseded: { prefix: string; keep: string | null } | undefined,
+  at: Date,
 ) {
   if (refs.length === 0 && !superseded) return [];
   const byRef = refs.length > 0 ? inArray(action.sourceRef, refs) : undefined;
@@ -178,7 +179,7 @@ export async function cancelOpenAlertActions(
     : undefined;
   return tx
     .update(action)
-    .set({ status: 'cancelled' })
+    .set({ status: 'cancelled', cancelledAt: at })
     .where(
       and(
         eq(action.sourceKind, 'alert'),
