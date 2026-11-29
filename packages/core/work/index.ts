@@ -11,3 +11,5 @@ export { projectFeed } from './queries/project-feed.ts';
 export { staffList } from './queries/staff-list.ts';
 export { raiseAlert } from './commands/raise-alert.ts';
 export { resolveAlert } from './commands/resolve-alert.ts';
+export { flagLeaver } from './commands/flag-leaver.ts';
+export { transferOwner } from './commands/transfer-owner.ts';
