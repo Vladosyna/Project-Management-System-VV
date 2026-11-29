@@ -1,4 +1,4 @@
-// cases.workItem.setEta — E6 AC2 / case-rules "ETA": a work item's ETA changes only with a reason; every value is kept
+// cases.workItemEta.set — E6 AC2 / case-rules "ETA": a work item's ETA changes only with a reason; every value is kept
 // in the ETA history with who set it and when. Setting the same date again is refused (nothing changes). A done or
 // rejected work item keeps its last ETA.
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { casesPermissions } from '../permissions.ts';
 import { lockWorkItem, setEta } from '../repository.ts';
 
 export const setWorkItemEta = defineCommand({
-  name: 'cases.workItem.setEta',
+  name: 'cases.workItemEta.set',
   permission: casesPermissions.setWorkItemEta,
   input: z.object({
     workItemId: z.uuid(),

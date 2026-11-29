@@ -21,8 +21,9 @@ export const casesPermissions = {
     roles: ['director', 'pm', 'rnd'],
   }),
   setWorkItemEta: permission('cases.workItemEta.set', {
-    description: 'Set work item eta in the cases module',
-    roles: [],
+    description:
+      "Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA).",
+    roles: ['director', 'pm', 'rnd'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
