@@ -7,7 +7,10 @@ import { addComment } from '../commands/add-comment.ts';
 import { completeAction } from '../commands/complete-action.ts';
 import { createAction } from '../commands/create-action.ts';
 import { recordVisit } from '../commands/record-visit.ts';
+import { raiseAlert } from '../commands/raise-alert.ts';
+import { resolveAlert } from '../commands/resolve-alert.ts';
 import { projectFeed } from '../queries/project-feed.ts';
+import { systemActor } from '../../kernel/index.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -155,5 +158,23 @@ describe('work.feed.list', () => {
     const partner = aPartnerActor([w.clientId]);
     w.t.grant(partner, projectFeed.permission);
     expect((await w.t.kernel.read(projectFeed, partner, { siteId: w.siteId })).items).toEqual([]);
+  });
+
+  it('shows a withdrawn alert as cleared at the time it was cancelled (Vlad 29 Nov, 0036)', async () => {
+    const job = systemActor('alerts');
+    w.t.grant(job, raiseAlert.permission, resolveAlert.permission);
+    const ref = 'R99:feed';
+    await w.t.kernel.execute(
+      raiseAlert,
+      job,
+      { alerts: [{ siteId: w.siteId, ref, title: 'Probe alert', level: 'P2', ownerId: pm.id }] },
+      'system',
+    );
+    await w.t.kernel.execute(resolveAlert, job, { refs: [ref], reason: 'Condition cleared' }, 'system');
+    const { items } = await w.t.kernel.read(projectFeed, finance, { siteId: w.siteId });
+    const probe = items.filter((f) => f.text === 'Probe alert');
+    expect(probe.map((f) => f.kind)).toEqual(['alert_cleared', 'alert_raised']);
+    expect(probe[0]?.source.kind).toBe('alert');
+    expect(probe[0]?.link).toEqual({ type: 'action', id: probe[1]?.id });
   });
 });
