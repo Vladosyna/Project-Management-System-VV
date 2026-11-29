@@ -22,5 +22,15 @@ export const quotationsPermissions = {
       'Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it.',
     roles: ['director', 'pm', 'sales'],
   }),
+  saveProposal: permission('quotations.proposal.save', {
+    description:
+      "Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version.",
+    roles: ['director', 'pm', 'sales'],
+  }),
+  siteProposal: permission('quotations.proposal.read', {
+    description:
+      "A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions.",
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
