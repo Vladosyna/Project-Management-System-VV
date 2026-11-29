@@ -260,6 +260,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/clients/:clientId/compliance-scope', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
     return c.json(await rt.kernel.execute(setComplianceScope, c.get('actor'), input, 'web'));
+  });
   // P3 (D-44 (3)): link further stores to a batch PO or invoice; take one off with a reason.
   api.post('/commercial/:recordId/sites', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };
