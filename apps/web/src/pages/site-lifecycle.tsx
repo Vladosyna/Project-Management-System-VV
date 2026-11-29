@@ -73,6 +73,21 @@ export function SiteLifecycle(props: { siteId: string }) {
             <StatusChip tone="escalated" /> {t('lifecycle.readinessAtRisk')}
           </>
         ) : null}
+        {/* R8 (D-44 (4)): the planned date must be agreed with the market by D−20; a new date clears it. */}
+        {data.plannedInstallationDate && data.installationAgreedOn
+          ? ` · ${t('lifecycle.agreedOn', { on: data.installationAgreedOn })}`
+          : null}
+        {data.plannedInstallationDate && !data.installationAgreedOn ? (
+          <>
+            {` · ${t('lifecycle.notAgreed')} `}
+            <Button
+              variant="secondary"
+              onClick={() => void send(() => writeLifecycle('POST', props.siteId, 'installation/agree', {}))}
+            >
+              {t('lifecycle.agree')}
+            </Button>
+          </>
+        ) : null}
       </p>
       <table className="ocs-table">
         <thead>

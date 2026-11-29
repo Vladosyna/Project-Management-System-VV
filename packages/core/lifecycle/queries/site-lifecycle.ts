@@ -30,6 +30,8 @@ export const siteLifecycle = defineQuery({
       template: template ? { id: template.id, name: template.name } : null,
       gates: view.gates,
       plannedInstallationDate: view.plannedInstallationDate,
+      /** R8: when the planned date was agreed with the market; null = not agreed. */
+      installationAgreedOn: project.installationAgreedOn,
       workingDaysToInstallation: view.workingDaysToInstallation,
       readinessAtRisk: view.readinessAtRisk,
     };

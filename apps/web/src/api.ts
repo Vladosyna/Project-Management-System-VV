@@ -507,6 +507,8 @@ export interface SiteLifecycle {
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;
   readonly readinessAtRisk: boolean;
+  /** R8: when the planned date was agreed with the market; null = not agreed. */
+  readonly installationAgreedOn: string | null;
 }
 
 export async function loadLifecycle(siteId: string): Promise<SiteLifecycle | undefined> {
@@ -522,7 +524,7 @@ export async function loadLifecycle(siteId: string): Promise<SiteLifecycle | und
 export async function writeLifecycle(
   method: 'POST' | 'PUT',
   siteId: string,
-  path: 'steps' | 'installation',
+  path: 'steps' | 'installation' | 'installation/agree',
   body: Record<string, string>,
 ): Promise<'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid'> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/${path}`, {
