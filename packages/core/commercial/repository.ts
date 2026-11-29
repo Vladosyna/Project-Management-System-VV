@@ -57,6 +57,40 @@ export async function activeRecordsOfSite(tx: Tx, siteId: string): Promise<Comme
     .orderBy(asc(commercialRecord.kind), asc(commercialRecord.recordDate));
 }
 
+/** P3 (D-44 (3)): the active stores each record is linked to, with their Project IDs. */
+export async function linkedStoresOf(tx: Tx, recordIds: readonly string[]) {
+  if (recordIds.length === 0) return [];
+  return tx
+    .select({
+      recordId: commercialRecordSite.recordId,
+      siteId: site.id,
+      projectId: site.projectId,
+      name: site.name,
+    })
+    .from(commercialRecordSite)
+    .innerJoin(site, eq(site.id, commercialRecordSite.siteId))
+    .where(
+      and(inArray(commercialRecordSite.recordId, [...recordIds]), isNull(commercialRecordSite.archivedAt)),
+    )
+    .orderBy(asc(site.projectId));
+}
+/** P3: active records entered on another store and linked to this one, with that store's Project ID. */
+export async function recordsLinkedTo(tx: Tx, siteId: string) {
+  return tx
+    .select({ record: commercialRecord, fromProjectId: site.projectId, fromName: site.name })
+    .from(commercialRecordSite)
+    .innerJoin(commercialRecord, eq(commercialRecord.id, commercialRecordSite.recordId))
+    .innerJoin(site, eq(site.id, commercialRecord.siteId))
+    .where(
+      and(
+        eq(commercialRecordSite.siteId, siteId),
+        isNull(commercialRecordSite.archivedAt),
+        isNull(commercialRecord.archivedAt),
+      ),
+    )
+    .orderBy(asc(commercialRecord.kind), asc(commercialRecord.recordDate));
+}
+
 /**
  * R5/R13/R14/R24/R26/R27/R40: active sites with their owner and country, whether installation is recorded, when acceptance
  * was recorded, their confirmed records (PO, DPIA, invoice, price list, with the EUR amount), the further stores a

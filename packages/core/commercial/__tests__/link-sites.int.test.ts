@@ -18,6 +18,7 @@ import { archiveRecord } from '../commands/archive-record.ts';
 import { linkSites } from '../commands/link-sites.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
 import { unlinkSite } from '../commands/unlink-site.ts';
+import { siteCommercial } from '../queries/site-commercial.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -43,7 +44,7 @@ beforeAll(async () => {
     proposeRecord.permission,
     archiveRecord.permission,
   );
-  t.grant(pm, linkSites.permission, unlinkSite.permission);
+  t.grant(pm, linkSites.permission, unlinkSite.permission, siteCommercial.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const b = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTB', name: 'Client B' }, 'test');
   const es = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
@@ -75,6 +76,21 @@ describe('commercial.record.linkSites / unlinkSite — P3 (D-44, D-45)', () => {
   it('links further stores of the same client and country to a batch PO', async () => {
     expect(await link(po, [ids.es2 ?? '', ids.es3 ?? ''])).toEqual({ linked: 2 });
     expect(await links(po)).toBe(2);
+  });
+
+  it('the Commercial tab shows the part and the linked stores; a linked store shows the batch PO and its store', async () => {
+    const home = await t.kernel.read(siteCommercial, pm, { siteId: ids.es1 ?? '' });
+    const batch = home.find((r) => r.id === po);
+    expect(batch?.part).toBe('all');
+    expect(batch?.linkedFrom).toBeNull();
+    expect(batch?.linkedSites.map((l) => l.siteId).sort()).toEqual([ids.es2, ids.es3].sort());
+    expect(batch?.linkedSites.every((l) => /^CLIENTA-ES-MAD-\d{3}$/.test(l.projectId))).toBe(true);
+    expect(batch?.linkedSites.map((l) => l.name).sort()).toEqual(['es2', 'es3']);
+    const other = await t.kernel.read(siteCommercial, pm, { siteId: ids.es2 ?? '' });
+    expect(other.map((r) => r.id)).toEqual([po]);
+    expect(other[0]?.linkedFrom?.siteId).toBe(ids.es1);
+    expect(other[0]?.linkedFrom?.name).toBe('es1');
+    expect(other[0]?.linkedSites).toEqual([]);
   });
 
   it('refuses a store already linked, the record’s own store, another country or client, and a DPIA', async () => {

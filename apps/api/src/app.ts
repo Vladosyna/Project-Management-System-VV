@@ -27,6 +27,8 @@ import {
 import {
   archiveRecord,
   confirmRecord,
+  linkSites,
+  unlinkSite,
   portfolio as commercialPortfolio,
   proposeRecord,
   siteCommercial,
@@ -239,6 +241,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(confirmRecord, c.get('actor'), { recordId: c.req.param('recordId') }, 'web'),
     ),
   );
+  // P3 (D-44 (3)): link further stores to a batch PO or invoice; take one off with a reason.
+  api.post('/commercial/:recordId/sites', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };
+    return c.json(await rt.kernel.execute(linkSites, c.get('actor'), input, 'web'));
+  });
+  api.post('/commercial/:recordId/sites/:siteId/unlink', async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    const input = { ...body, recordId: c.req.param('recordId'), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(unlinkSite, c.get('actor'), input, 'web'));
+  });
   api.post('/commercial/:recordId/archive', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };
     return c.json(await rt.kernel.execute(archiveRecord, c.get('actor'), input, 'web'));
