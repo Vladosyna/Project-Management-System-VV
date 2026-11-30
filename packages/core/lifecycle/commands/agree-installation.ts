@@ -1,6 +1,7 @@
 // lifecycle.installation.agree — R8 (domain/rules.md §8, D-44 (4)): record that the planned installation date is agreed
-// with the market: on the date given (e.g. agreed by e-mail last week; never in the future), else today. Only a planned date can be agreed; a new planned date clears the agreement
-// (lifecycle.installation.plan). Agreeing again keeps the first date of agreement.
+// with the market, on the date given (e.g. agreed by e-mail last week; never in the future), else today. Only a planned
+// date can be agreed; a new planned date clears the agreement (lifecycle.installation.plan). Agreeing again keeps the
+// first date; another date is refused with what to do (review of PR 230).
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
@@ -20,7 +21,13 @@ export const agreeInstallation = defineCommand({
     const today = ctx.now.toISOString().slice(0, 10);
     if (i.agreedOn && i.agreedOn > today)
       throw new RuleViolation(agreedDateRule.cite, 'the date of agreement cannot be in the future');
-    const agreedOn = project.installationAgreedOn ?? i.agreedOn ?? today;
+    const agreed = project.installationAgreedOn;
+    if (agreed && i.agreedOn && i.agreedOn !== agreed)
+      throw new RuleViolation(
+        agreedDateRule.cite,
+        `already agreed on ${agreed}; change the planned date to agree it again`,
+      );
+    const agreedOn = agreed ?? i.agreedOn ?? today;
     await setInstallationAgreed(ctx.tx, project.id, agreedOn);
     ctx.emit('lifecycle.installation.agreed', { siteId: project.id, date, agreedOn }, project.clientId);
     return {
