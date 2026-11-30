@@ -4,6 +4,8 @@ import {
   DEVICE_MOVE_PURPOSES,
   deviceCode,
   deviceMovement,
+  client,
+  desc,
   eq,
   or,
   inArray,
@@ -92,7 +94,6 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
-/** E14: active device codes whose label or SN (upper case) is among these. */
 /** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
 export async function codesMatching(tx: Tx, codes: readonly string[]) {
   return tx
@@ -129,4 +130,21 @@ export async function deviceByCode(tx: Tx, code: string) {
 }
 export async function insertMovement(tx: Tx, row: typeof deviceMovement.$inferInsert): Promise<void> {
   await tx.insert(deviceMovement).values(row);
+}
+/** E14: every active shipment with its client code, newest first; and the stores and devices of the given shipments. */
+export async function allShipments(tx: Tx) {
+  return tx
+    .select({ s: shipment, clientCode: client.shortCode })
+    .from(shipment)
+    .innerJoin(client, eq(client.id, shipment.clientId))
+    .where(isNull(shipment.archivedAt))
+    .orderBy(desc(shipment.createdAt));
+}
+export async function itemsOf(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({ shipmentId: shipmentItem.shipmentId, projectId: site.projectId, sn: shipmentItem.sn })
+    .from(shipmentItem)
+    .innerJoin(site, eq(site.id, shipmentItem.siteId))
+    .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));
 }
