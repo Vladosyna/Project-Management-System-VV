@@ -938,6 +938,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Quotation settings' },
   { path: '/cases', heading: 'Cases' },
   { path: '/blockers', heading: 'Blockers' },
+  { path: '/client-overview', heading: 'Client overview' },
   // gen:screens
 ];
 
@@ -1045,6 +1046,22 @@ test('Blockers: every project blocker in one list, filtered by client (Vlad, 30 
   await page.screenshot({ path: 'test-results/blockers-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '阻碍事项' })).toBeVisible();
+});
+
+test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();
+  await page.getByRole('link', { name: 'Client overview for the Friday report (D-54) →' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Client overview' })).toBeVisible();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  for (const name of ['Where each store stands', 'Needs attention', 'Open tickets'])
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Where each store stands' }).getByText(/CLIENTA-ES-MAD-001/),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/client-overview-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '客户概览' })).toBeVisible();
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
