@@ -2,7 +2,7 @@
 // prices, for the director's settings screen and the PM's draft. Replaced rows are not shown; other clients' rows are
 // left out. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
+import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.ts';
 import { createClient } from '../../org/index.ts';
 import { saveConfig } from '../commands/save-config.ts';
@@ -81,6 +81,17 @@ describe('quotations.settings.read — E15 AC1', () => {
       ['G6', '310.00', 'EUR'],
       ['G6S', '350.00', 'EUR'],
     ]);
+  });
+
+  it('a malformed stored seller, buyer, bank or terms is a clear error, not a silent shape drift (NOTE on PR 195)', async () => {
+    await runAsOwner(
+      testDb.url,
+      `UPDATE client_quote_config SET bank = '{"iban": 5}' WHERE client_id = $1 AND archived_at IS NULL`,
+      [clientB],
+    );
+    await expect(t.kernel.read(quotationSettings, director, { clientId: clientB })).rejects.toThrow(
+      /stored quotation settings for ES are malformed: bank.iban/,
+    );
   });
 
   it('refuses an actor without the permission', async () => {

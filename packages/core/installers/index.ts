@@ -10,3 +10,5 @@ export { setJobStatus } from './commands/set-job-status.ts';
 export { partners } from './queries/partners.ts';
 export { quoteChecks } from './queries/quote-checks.ts';
 export { designChecks } from './queries/design-checks.ts';
+export { recordSupplierInvoice } from './commands/record-supplier-invoice.ts';
+export { confirmSupplierInvoice } from './commands/confirm-supplier-invoice.ts';

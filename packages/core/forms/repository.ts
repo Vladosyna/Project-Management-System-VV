@@ -1,11 +1,14 @@
 // forms repository — the only place in this module that touches tables.
 import {
   and,
+  asc,
   client,
   eq,
+  formAnswer,
   formField,
   formRequest,
   formTemplate,
+  inArray,
   isNull,
   programme,
   site,
@@ -92,4 +95,47 @@ export async function insertRequest(tx: Tx, row: typeof formRequest.$inferInsert
     (await tx.insert(formRequest).values(row).onConflictDoNothing().returning({ id: formRequest.id }))
       .length > 0
   );
+}
+
+/** MI-1b: an active request, locked for the answers being saved. */
+export async function lockRequest(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(formRequest)
+      .where(and(eq(formRequest.id, id), isNull(formRequest.archivedAt)))
+      .for('update')
+  )[0];
+}
+/** The template's fields in order. */
+export async function fieldsOfTemplate(tx: Tx, templateId: string) {
+  return tx
+    .select()
+    .from(formField)
+    .where(eq(formField.templateId, templateId))
+    .orderBy(asc(formField.sortOrder));
+}
+/** The current answer per field of a request (not superseded). */
+export async function currentAnswersOf(tx: Tx, requestId: string) {
+  return tx
+    .select()
+    .from(formAnswer)
+    .where(and(eq(formAnswer.requestId, requestId), isNull(formAnswer.supersededAt)));
+}
+export async function supersedeAnswers(tx: Tx, ids: readonly string[], at: Date): Promise<void> {
+  if (ids.length > 0)
+    await tx
+      .update(formAnswer)
+      .set({ supersededAt: at })
+      .where(inArray(formAnswer.id, [...ids]));
+}
+export async function insertAnswers(tx: Tx, rows: (typeof formAnswer.$inferInsert)[]): Promise<void> {
+  if (rows.length > 0) await tx.insert(formAnswer).values(rows);
+}
+export async function setRequestStatus(
+  tx: Tx,
+  id: string,
+  status: NonNullable<(typeof formRequest.$inferInsert)['status']>,
+): Promise<void> {
+  await tx.update(formRequest).set({ status }).where(eq(formRequest.id, id));
 }

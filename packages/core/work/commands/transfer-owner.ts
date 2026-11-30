@@ -1,7 +1,9 @@
 // work.owner.transfer — D-34 C8: one audited step moves everything a flagged leaver owns to the new owner (the named
-// successor unless another person is given): their open actions (open or in progress) and the active sites where they
-// are the PM. Done and cancelled actions keep their owner (history). Never to someone who is leaving. A person only.
+// successor unless another person is given): their open actions (open or in progress), the active sites where they
+// are the PM, and through the cases module their cases not closed and work items not done or rejected (E13 AC3).
+// Done and cancelled actions keep their owner (history). Never to someone who is leaving. A person only.
 import { z } from 'zod';
+import { moveOpenCaseOwnership } from '../../cases/index.ts';
 import { defineCommand, Forbidden, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
 import { activeStaffAmong, lockActiveLeaver, moveOpenActions, moveSitePm } from '../repository.ts';
@@ -24,14 +26,25 @@ export const transferOwner = defineCommand({
     if (!(await activeStaffAmong(ctx.tx, [to])).has(to)) throw new NotFound('user', to);
     const actions = await moveOpenActions(ctx.tx, i.fromUserId, to);
     const sites = await moveSitePm(ctx.tx, i.fromUserId, to);
-    ctx.emit('work.owner.transferred', { fromUserId: i.fromUserId, toUserId: to, actions, sites }, null);
+    const { cases, workItems } = await moveOpenCaseOwnership(ctx.tx, i.fromUserId, to);
+    ctx.emit(
+      'work.owner.transferred',
+      { fromUserId: i.fromUserId, toUserId: to, actions, sites, cases, workItems },
+      null,
+    );
     return {
-      result: { toUserId: to, actions: actions.length, sites: sites.length },
+      result: {
+        toUserId: to,
+        actions: actions.length,
+        sites: sites.length,
+        cases: cases.length,
+        workItems: workItems.length,
+      },
       audit: {
         objectType: 'staff_leaver',
         objectId: i.fromUserId,
         clientId: null,
-        before: { ownerId: i.fromUserId, actions, sites },
+        before: { ownerId: i.fromUserId, actions, sites, cases, workItems },
         after: { ownerId: to, handoverNote: leaver.handoverNote },
       },
     };

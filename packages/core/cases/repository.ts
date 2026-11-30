@@ -4,6 +4,7 @@ import {
   and,
   asc,
   authUser,
+  CASE_STATUSES,
   CASE_TYPES,
   caseComment,
   caseDevice,
@@ -17,6 +18,7 @@ import {
   workItem,
   workItemEta,
   type Tx,
+  WORK_ITEM_STATUSES,
 } from '@ocs/db';
 
 export { CASE_TYPES };
@@ -166,4 +168,41 @@ export async function allCases(tx: Tx) {
     .innerJoin(client, eq(client.id, supportCase.clientId))
     .where(isNull(supportCase.archivedAt))
     .orderBy(desc(supportCase.number));
+}
+
+/**
+ * D-34 C8 (E13 AC3), for work.owner.transfer only (one transaction, one audit event there): a leaver's cases that are
+ * not closed and their work items that are not done or rejected get the new owner. The lists come from the schema
+ * enums, so a new status is moved too. Archived rows stay. Their ids.
+ */
+export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
+  const cases = await tx
+    .update(supportCase)
+    .set({ ownerId: to })
+    .where(
+      and(
+        eq(supportCase.ownerId, from),
+        inArray(
+          supportCase.status,
+          CASE_STATUSES.filter((st) => st !== 'closed'),
+        ),
+        isNull(supportCase.archivedAt),
+      ),
+    )
+    .returning({ id: supportCase.id });
+  const workItems = await tx
+    .update(workItem)
+    .set({ ownerId: to })
+    .where(
+      and(
+        eq(workItem.ownerId, from),
+        inArray(
+          workItem.status,
+          WORK_ITEM_STATUSES.filter((st) => st !== 'done' && st !== 'rejected'),
+        ),
+        isNull(workItem.archivedAt),
+      ),
+    )
+    .returning({ id: workItem.id });
+  return { cases: cases.map((c) => c.id), workItems: workItems.map((w) => w.id) };
 }

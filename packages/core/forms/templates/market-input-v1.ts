@@ -2,10 +2,22 @@
 // Part A: one store's information, sections A1–A7 as the file's groups 1–7 (group 8, the completion check, is computed
 // by OCS from the required fields). Fields the file lacks are added (D-37 §1 "Field gaps"): contact phones, the store
 // access contact, opening hours and installation hours, mall or landlord rules. No client name: a base template.
-// Parts B (technical readiness) and C (readiness checklist) follow. Created with forms.template.create (person only).
+// Part B (technical readiness) adds only the fields Part A lacks (Vlad on #221: one form per store, each field once);
+// Part C is the readiness checklist B1–B11, due at D−20, D−2 or before calibration (R31 reads the D−2 items).
+// Created with forms.template.create (person only).
 
-type Type = 'text' | 'email' | 'date' | 'date_window' | 'number' | 'enum' | 'yes_no_tbc' | 'attachment_slot';
+type Type =
+  | 'text'
+  | 'email'
+  | 'date'
+  | 'date_window'
+  | 'number'
+  | 'enum'
+  | 'yes_no_tbc'
+  | 'attachment_slot'
+  | 'checklist_item';
 interface More {
+  answeredBy?: 'market' | 'vionvision';
   options?: string[];
   condition?: { field: string; equals: string };
   guidanceEn?: string;
@@ -31,6 +43,17 @@ const field = (
   labelZh: zh,
   ...more,
 });
+const POE_YES = { field: 'poe_available', equals: 'yes' };
+/** Part C: a checklist item, required unless optional, with what the market must show. */
+const check = (
+  key: string,
+  en: string,
+  zh: string,
+  due: NonNullable<More['dueOffset']>,
+  gEn: string,
+  gZh: string,
+  req: 'r' | 'o' = 'r',
+) => field(key, 'C', 'checklist_item', req, en, zh, { dueOffset: due, guidanceEn: gEn, guidanceZh: gZh });
 const ATTACHED = {
   guidanceEn: 'Upload the file, or say when it follows.',
   guidanceZh: '上传文件，或说明何时补交。',
@@ -256,5 +279,146 @@ export const marketInputV1 = {
     ),
     field('owner_contact', 'A7', 'text', 'o', 'Owner / contact for this store', '本门店负责人 / 联系人'),
     field('market_comments', 'A7', 'text', 'o', 'Comments from the market', '市场备注'),
+    // B2 Technical prerequisites (date, static IP, ceiling and access are Part A's)
+    field('poe_available', 'B2', 'yes_no_tbc', 'r', 'PoE available', '是否有 PoE 供电', {
+      guidanceEn: 'Can the existing PoE power all planned Vionvision devices?',
+      guidanceZh: '现有 PoE 能否为所有计划的 Vionvision 设备供电？',
+    }),
+    field('poe_switch_model', 'B2', 'text', 'c', 'PoE switch model', 'PoE 交换机型号', {
+      condition: POE_YES,
+      guidanceEn: 'Manufacturer and model number, where known.',
+      guidanceZh: '如已知，请填写厂商和型号。',
+    }),
+    field('poe_switch_provider', 'B2', 'text', 'c', 'PoE switch provider', 'PoE 交换机供应商', {
+      condition: POE_YES,
+    }),
+    field('power_solution', 'B2', 'enum', 'r', 'Power solution', '供电方案', {
+      options: ['Existing PoE switch', 'New PoE switch', 'PoE injectors', 'To be confirmed'],
+    }),
+    field('bandwidth_mbps', 'B2', 'number', 'r', 'Available bandwidth (Mbps)', '可用带宽（Mbps）', {
+      guidanceEn: 'As confirmed by the local IT.',
+      guidanceZh: '以当地 IT 确认的为准。',
+    }),
+    field(
+      'bandwidth_confirmed',
+      'B2',
+      'yes_no_tbc',
+      'r',
+      'Bandwidth requirement confirmed',
+      '带宽要求已确认',
+      {
+        guidanceEn: 'IT confirms 2 Mbps during configuration and 0.5 Mbps during runtime.',
+        guidanceZh: 'IT 确认配置时 2 Mbps、运行时 0.5 Mbps。',
+      },
+    ),
+    field('free_ports', 'B2', 'number', 'r', 'Free Ethernet ports', '空闲网口数', {
+      guidanceEn: 'After the POS, printer and other existing devices.',
+      guidanceZh: '扣除收银、打印机等现有设备之后。',
+    }),
+    field('required_ports', 'B2', 'number', 'r', 'Required Ethernet ports', '所需网口数'),
+    field('cable_category', 'B2', 'enum', 'r', 'Cable category', '网线类别', {
+      options: ['Cat 5', 'Cat 5e', 'Cat 6', 'Cat 6A', 'Other', 'To be confirmed'],
+    }),
+    field('additional_switch', 'B2', 'yes_no_tbc', 'o', 'Additional switch required', '是否需要额外交换机', {
+      answeredBy: 'vionvision',
+      guidanceEn: 'Vionvision assesses this and requests a switch if needed; the market leaves it blank.',
+      guidanceZh: '由 Vionvision 评估，如需要会申请交换机；市场无需填写。',
+    }),
+    // B3 Comments from Vionvision (attachments and the window are Part A's)
+    field('vionvision_comments', 'B3', 'text', 'o', 'Comments from Vionvision', 'Vionvision 备注', {
+      answeredBy: 'vionvision',
+    }),
+    // C Readiness checklist — at least 20 days before installation
+    check(
+      'c_installation_date',
+      'Installation date',
+      '安装日期',
+      'd_minus_20',
+      'Date and time window agreed with the store, in local time.',
+      '与门店确认的日期和时间段（当地时间）。',
+    ),
+    check(
+      'c_permits',
+      'Permits',
+      '许可',
+      'd_minus_20',
+      'Mall or landlord permits arranged; installer team details shared with the store contact in advance.',
+      '已办好商场或业主许可；已提前把安装团队信息发给门店联系人。',
+    ),
+    // Final check — 2 working days before installation (R31: photo or written evidence)
+    check(
+      'c_store_access',
+      'Store access',
+      '进店安排',
+      'd_minus_2',
+      'Name and phone of the person who opens the store and handles the alarm.',
+      '负责开门和处理警报的人的姓名和电话。',
+    ),
+    check(
+      'c_cables_ready',
+      'Cables ready (option 2)',
+      '网线已就绪（方案 2）',
+      'd_minus_2',
+      'One cable from each sensor point to the switch, labelled at both ends and tested; photos.',
+      '每个传感器点位到交换机各一根网线，两端贴标签并测试；附照片。',
+      'o',
+    ),
+    check(
+      'c_network_switch',
+      'Network switch',
+      '网络交换机',
+      'd_minus_2',
+      'Enough free ports for all sensors, on standard settings without speed limits.',
+      '空闲端口足够所有传感器使用，标准设置，无限速。',
+    ),
+    check(
+      'c_static_ips',
+      'Fixed network addresses',
+      '固定网络地址',
+      'd_minus_2',
+      'One static IP per sensor from the market IT, with the usual settings.',
+      '市场 IT 为每个传感器提供一个固定 IP（常规设置）。',
+    ),
+    check(
+      'c_internet',
+      'Internet access',
+      '互联网连接',
+      'd_minus_2',
+      'The switch is on the internet by cable (no Wi-Fi or mobile data); the Vionvision platform is allowed.',
+      '交换机通过网线连接互联网（不用 Wi-Fi 或移动数据），并允许访问 Vionvision 平台。',
+    ),
+    check(
+      'c_it_contact',
+      'IT contact on the day',
+      '安装当天的 IT 联系人',
+      'd_minus_2',
+      'Someone from IT can be reached during the installation, on site or by phone.',
+      '安装期间可以联系到 IT 人员（现场或电话）。',
+    ),
+    check(
+      'c_equipment',
+      'Equipment in the store',
+      '设备已到店',
+      'd_minus_2',
+      'Photos of the devices when the parcel arrived, and where they are kept.',
+      '包裹到达时的设备照片，以及设备存放位置。',
+    ),
+    check(
+      'c_ladder',
+      'Ladder',
+      '梯子',
+      'd_minus_2',
+      'Ladder or lift on site, as agreed during the installation planning.',
+      '按安装计划约定，现场备有梯子或升降设备。',
+    ),
+    // Before calibration
+    check(
+      'c_dpia',
+      'DPIA',
+      'DPIA',
+      'before_calibration',
+      'DPIA confirmed in writing. Without it, sensors may be installed but not calibrated.',
+      'DPIA 已书面确认。没有确认时可以安装传感器，但不能校准。',
+    ),
   ],
 };

@@ -4,3 +4,4 @@ export { formsPermissions } from './permissions.ts';
 export { createTemplate } from './commands/create-template.ts';
 export { openRequest } from './commands/open-request.ts';
 export { marketInputV1 } from './templates/market-input-v1.ts';
+export { saveAnswers } from './commands/save-answers.ts';

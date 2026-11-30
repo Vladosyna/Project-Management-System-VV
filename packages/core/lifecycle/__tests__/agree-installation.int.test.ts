@@ -112,4 +112,16 @@ describe('lifecycle.installation.agree — R8', () => {
       await countRows(testDb.url, `site WHERE id = $1 AND installation_agreed_on = '2026-11-30'`, [siteId]),
     ).toBe(1);
   });
+
+  it('once agreed, another agreed-on date is refused with what to do; none or the same date keeps the first (Vlad, review of PR 230)', async () => {
+    await expect(
+      t.kernel.execute(agreeInstallation, pm, { siteId, agreedOn: '2026-11-25' }, 'test'),
+    ).rejects.toThrow(/already agreed on 2026-11-30/);
+    expect(await t.kernel.execute(agreeInstallation, pm, { siteId }, 'test')).toMatchObject({
+      agreedOn: '2026-11-30',
+    });
+    expect(
+      await t.kernel.execute(agreeInstallation, pm, { siteId, agreedOn: '2026-11-30' }, 'test'),
+    ).toMatchObject({ agreedOn: '2026-11-30' });
+  });
 });

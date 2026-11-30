@@ -51,7 +51,7 @@ export const workPermissions = {
   }),
   transferOwner: permission('work.owner.transfer', {
     description:
-      'Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions and the active sites where they are the PM, with the handover note.',
+      'Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note.',
     roles: ['director'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
