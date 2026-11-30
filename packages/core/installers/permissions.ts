@@ -47,5 +47,14 @@ export const installersPermissions = {
       'For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12.',
     roles: ['system'],
   }),
+  recordSupplierInvoice: permission('installers.supplierInvoice.record', {
+    description:
+      "Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person.",
+    roles: ['director', 'pm', 'finance'],
+  }),
+  confirmSupplierInvoice: permission('installers.supplierInvoice.confirm', {
+    description: 'Confirm an installer invoice an AI agent proposed (a person only, never an agent).',
+    roles: ['director', 'pm', 'finance'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
