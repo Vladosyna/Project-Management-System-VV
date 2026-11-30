@@ -1,4 +1,4 @@
-// Vionvision Market Input template v1 (MI-1, D-37): the fields of the market input file, Part A (store information),
+// Vionvision Market Input template v1 (MI-1, D-37): the fields of the market input file, Parts A, B and C,
 // with the fields D-37 adds (contact phones, store access contact, opening hours, mall rules). The data goes through
 // forms.template.create unchanged, so every key is unique, every condition names an earlier field and one of its answers.
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -51,5 +51,20 @@ describe('Market Input template v1', () => {
       requirement: 'conditional',
       condition: { field: 'in_mall', equals: 'yes' },
     });
+  });
+
+  it('Part B adds only new technical fields; switch model and provider only when PoE = yes (Vlad on PR 221)', () => {
+    const b = marketInputV1.fields.filter((f) => f.section.startsWith('B'));
+    expect(b.map((f) => f.key)).not.toContain('expected_date');
+    for (const key of ['poe_switch_model', 'poe_switch_provider'])
+      expect(b.find((f) => f.key === key)?.condition).toEqual({ field: 'poe_available', equals: 'yes' });
+    expect(b.find((f) => f.key === 'additional_switch')?.answeredBy).toBe('vionvision');
+  });
+
+  it('Part C is the readiness checklist: 2 items at D−20, 8 at D−2 (R31), DPIA before calibration', () => {
+    const c = marketInputV1.fields.filter((f) => f.type === 'checklist_item');
+    const due = (d: string) => c.filter((f) => f.dueOffset === d).length;
+    expect([c.length, due('d_minus_20'), due('d_minus_2'), due('before_calibration')]).toEqual([11, 2, 8, 1]);
+    expect(c.find((f) => f.key === 'c_cables_ready')?.requirement).toBe('optional');
   });
 });
