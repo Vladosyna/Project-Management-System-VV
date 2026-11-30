@@ -1,7 +1,7 @@
 // shipments.deviceCode.import — E14 (Vlad's item 5 on #161): import device label codes with their serial numbers, from a
 // factory list (CSV) or typed by hand. Labels and SNs are matched without case. A pair already known is unchanged; a label
-// linked to another SN, or an SN linked to another label, is reported and never overwritten (a wrong pair is archived
-// first, later). One audit event for the batch.
+// linked to another SN, an SN linked to another label, or a label equal to another device's SN (and the reverse) is
+// reported and never overwritten (a wrong pair is archived first, later). One audit event for the batch.
 import { z } from 'zod';
 import { defineCommand, Forbidden } from '../../kernel/index.ts';
 import { shipmentsPermissions } from '../permissions.ts';
@@ -26,13 +26,13 @@ export const importDeviceCodes = defineCommand({
     const up = (s: string) => s.toUpperCase();
     const known = await codesMatching(
       ctx.tx,
-      i.codes.map((c) => up(c.labelCode)),
-      i.codes.map((c) => up(c.sn)),
+      i.codes.flatMap((c) => [up(c.labelCode), up(c.sn)]),
     );
     const byLabel = new Map(known.map((k) => [up(k.labelCode), k]));
     const bySn = new Map(known.map((k) => [up(k.sn), k]));
     const conflicts: { labelCode: string; sn: string; reason: string }[] = [];
     const fresh = new Map<string, (typeof i.codes)[number]>();
+    const taken = new Set<string>(); // labels and SNs of this list's new pairs, upper case
     let unchanged = 0;
     for (const c of i.codes) {
       const label = byLabel.get(up(c.labelCode));
@@ -40,9 +40,19 @@ export const importDeviceCodes = defineCommand({
       if (label && up(label.sn) === up(c.sn)) unchanged += 1;
       else if (label) conflicts.push({ ...c, reason: `label linked to ${label.sn}` });
       else if (sn) conflicts.push({ ...c, reason: `SN linked to label ${sn.labelCode}` });
-      else if (!fresh.has(up(c.labelCode)) && ![...fresh.values()].some((f) => up(f.sn) === up(c.sn)))
+      else if (bySn.has(up(c.labelCode)))
+        conflicts.push({
+          ...c,
+          reason: `label is the SN of label ${bySn.get(up(c.labelCode))?.labelCode ?? ''}`,
+        });
+      else if (byLabel.has(up(c.sn)))
+        conflicts.push({ ...c, reason: `SN is the label of ${byLabel.get(up(c.sn))?.sn ?? ''}` });
+      else if (taken.has(up(c.labelCode)) || taken.has(up(c.sn)) || up(c.labelCode) === up(c.sn))
+        conflicts.push({ ...c, reason: 'twice in this list' });
+      else {
         fresh.set(up(c.labelCode), c);
-      else conflicts.push({ ...c, reason: 'twice in this list' });
+        taken.add(up(c.labelCode)).add(up(c.sn));
+      }
     }
     const rows = [...fresh.values()].map((c) => ({
       labelCode: c.labelCode,

@@ -3,7 +3,7 @@
 // a shipment purpose needs the shipment (as the 0034 checks); the store's client is taken from the store. The latest
 // movement says where the device is now. A person only (an AI agent may propose later, D-33).
 import { z } from 'zod';
-import { defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { defineCommand, Forbidden, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { shipmentsPermissions } from '../permissions.ts';
 import {
   activeSites,
@@ -40,6 +40,8 @@ export const recordMovement = defineCommand({
     if (i.shipmentId && !shipped) throw new NotFound('shipment', i.shipmentId);
     const store = i.siteId ? (await activeSites(ctx.tx, [i.siteId]))[0] : undefined;
     if (i.siteId && !store) throw new NotFound('site', i.siteId);
+    if (store && shipped?.clientId && shipped.clientId !== store.clientId)
+      throw new RuleViolation('E14', 'the store and the shipment belong to different clients');
     const row = {
       id: ctx.newId(),
       sn: device.sn,

@@ -9,10 +9,12 @@ import {
   Forbidden,
   NotFound,
   openTestKernel,
+  RuleViolation,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { proposeShipment } from '../commands/propose-shipment.ts';
 import { importDeviceCodes } from '../commands/import-device-codes.ts';
 import { recordMovement } from '../commands/record-movement.ts';
 
@@ -20,6 +22,7 @@ const pm = aStaffActor({ roles: ['pm'] });
 let testDb: TestDatabase;
 let t: TestKernel;
 let siteId: string;
+let clientB: string;
 const importCodes = (codes: { labelCode: string; sn: string; model?: string }[], source = 'factory_list') =>
   t.kernel.execute(importDeviceCodes, pm, { codes, source }, 'test');
 const move = (input: Record<string, unknown>, actor = pm) =>
@@ -34,12 +37,19 @@ beforeAll(async () => {
     createSite.permission,
     importDeviceCodes.permission,
     recordMovement.permission,
+    proposeShipment.permission,
   );
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   ({ id: siteId } = await t.kernel.execute(
     createSite,
     pm,
     { clientId: a.id, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Store', standard: 'S' },
+    'test',
+  ));
+  ({ id: clientB } = await t.kernel.execute(
+    createClient,
+    pm,
+    { shortCode: 'CLIENTB', name: 'Client B' },
     'test',
   ));
 });
@@ -78,6 +88,25 @@ describe('device codes and movements — E14', () => {
     expect(await countRows(testDb.url, 'device_code WHERE archived_at IS NULL')).toBe(3);
   });
 
+  it("a label equal to another device's SN, or an SN equal to another label, is reported (SHOULD 2 on PR 250)", async () => {
+    expect(
+      await importCodes([
+        { labelCode: 'SN-AAA-2', sn: 'SN-NEW-1' },
+        { labelCode: 'VV-0100', sn: 'VV-0001' },
+        { labelCode: 'VV-0101', sn: 'VV-0102' },
+        { labelCode: 'VV-0102', sn: 'SN-NEW-2' },
+      ]),
+    ).toEqual({
+      added: 1,
+      unchanged: 0,
+      conflicts: [
+        { labelCode: 'SN-AAA-2', sn: 'SN-NEW-1', reason: 'label is the SN of label VV-0002' },
+        { labelCode: 'VV-0100', sn: 'VV-0001', reason: 'SN is the label of SN-AAA-1' },
+        { labelCode: 'VV-0102', sn: 'SN-NEW-2', reason: 'twice in this list' },
+      ],
+    });
+  });
+
   it('a scanned label (any case) or the SN records a movement and returns the device', async () => {
     expect(await move({ code: 'vv-0001', purpose: 'warehouse_in', via: 'scan' })).toMatchObject({
       sn: 'SN-AAA-1',
@@ -94,6 +123,37 @@ describe('device codes and movements — E14', () => {
     expect(
       await countRows(testDb.url, `device_movement WHERE scanned_code = 'vv-0001' AND recorded_via = 'scan'`),
     ).toBe(1);
+  });
+
+  it("refuses a store of one client with another client's shipment (SHOULD 1 on PR 250)", async () => {
+    const { id: storeB } = await t.kernel.execute(
+      createSite,
+      pm,
+      {
+        clientId: clientB,
+        countryCode: 'ES',
+        cityCode: 'MAD',
+        cityName: 'Madrid',
+        name: 'Store B',
+        standard: 'S',
+      },
+      'test',
+    );
+    const { id: shipmentB } = await t.kernel.execute(
+      proposeShipment,
+      pm,
+      {
+        carrier: 'DHL',
+        awb: 'AWB-B-1',
+        countryCode: 'ES',
+        consignee: 'Market B',
+        items: [{ siteId: storeB }],
+      },
+      'test',
+    );
+    await expect(
+      move({ code: 'VV-0002', purpose: 'installation', siteId, shipmentId: shipmentB, via: 'web' }),
+    ).rejects.toBeInstanceOf(RuleViolation);
   });
 
   it('refuses an unknown code, an installation without the store, a shipment without the shipment, and an AI agent', async () => {
