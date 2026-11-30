@@ -4,6 +4,7 @@ import {
   and,
   asc,
   authUser,
+  CASE_STATUSES,
   CASE_TYPES,
   caseComment,
   caseDevice,
@@ -17,6 +18,7 @@ import {
   workItem,
   workItemEta,
   type Tx,
+  WORK_ITEM_STATUSES,
 } from '@ocs/db';
 
 export { CASE_TYPES };
@@ -170,7 +172,8 @@ export async function allCases(tx: Tx) {
 
 /**
  * D-34 C8 (E13 AC3), for work.owner.transfer only (one transaction, one audit event there): a leaver's cases that are
- * not closed and their work items that are not done or rejected get the new owner. Archived rows stay. Their ids.
+ * not closed and their work items that are not done or rejected get the new owner. The lists come from the schema
+ * enums, so a new status is moved too. Archived rows stay. Their ids.
  */
 export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
   const cases = await tx
@@ -179,15 +182,10 @@ export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
     .where(
       and(
         eq(supportCase.ownerId, from),
-        inArray(supportCase.status, [
-          'new',
-          'triaged',
-          'in_progress',
-          'waiting',
-          'fix_ready',
-          'verifying',
-          'resolved',
-        ]),
+        inArray(
+          supportCase.status,
+          CASE_STATUSES.filter((st) => st !== 'closed'),
+        ),
         isNull(supportCase.archivedAt),
       ),
     )
@@ -198,7 +196,10 @@ export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
     .where(
       and(
         eq(workItem.ownerId, from),
-        inArray(workItem.status, ['open', 'accepted', 'in_progress', 'in_review', 'needs_info']),
+        inArray(
+          workItem.status,
+          WORK_ITEM_STATUSES.filter((st) => st !== 'done' && st !== 'rejected'),
+        ),
         isNull(workItem.archivedAt),
       ),
     )
