@@ -1015,6 +1015,18 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
 });
 
+test('Home shows my desk: my actions, my projects that need attention, my open cases', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+  for (const name of ['My actions', 'My projects that need attention', 'My open cases'])
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  await expect(page.getByText(/\d+ overdue · \d+ due in the next 7 days/)).toBeVisible();
+  await page.getByRole('link', { name: 'All actions →' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
+  ).toBeVisible();
+});
+
 test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();

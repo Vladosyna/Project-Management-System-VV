@@ -52,6 +52,8 @@ export interface SiteSummary {
   /** Staff only (E4): the mall on the device platform and the offline alerts checkbox. */
   readonly platformRef?: string | null;
   readonly deviceAlertsEnabled?: boolean;
+  /** Staff only: the project's PM. */
+  readonly pmId?: string | null;
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -824,6 +826,7 @@ export interface CaseRow {
   readonly priority: string;
   readonly status: string;
   readonly visibility: 'internal' | 'client';
+  readonly ownerId: string;
   readonly clientTitle: string | null;
   readonly committedClientDate: string | null;
   readonly siteId: string | null;

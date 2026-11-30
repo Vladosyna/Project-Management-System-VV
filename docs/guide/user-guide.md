@@ -20,7 +20,7 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 
 | Menu | What it is |
 |---|---|
-| **Home** | Your start page |
+| **Home** | Your desk: **My actions** (overdue first, then the next 7 days; alerts marked), **My projects that need attention** (projects where you are the PM with no installation date or readiness at risk, with the next gate) and **My open cases** (cases you own). Each links to where the work is done |
 | **Portfolio** | All clients and their projects (Project IDs) you may see |
 | **Projects** | Programme tracker: every project by country with stage, planned installation (working days to go, readiness warning) and gates; client PO and DPIA for roles that see commercial data. Filter by **Client** and **Country** (a list of the countries of that client's projects); click a Project ID to open its Lifecycle. **Export CSV** downloads what is shown, one column per gate (opens in Excel, 中文 included) |
 | **Weekly report** | The Friday report per client: pick the **Client** and the **Week** (Monday to Sunday; this week and the 7 before). **Projects**: the client's projects that changed that week — each step recorded (done on / recorded on) and each installation date set or moved. **Commercial** (roles that see commercial data): client POs, invoices, DPIA and price-list records added, confirmed or archived that week; an AI assistant's entry shows as *Added (AI proposal, not confirmed)*. Weeks are counted in UTC: late on Sunday in Asia, the list may already show the next week. **Print / save as PDF** prints the report without the menu and pickers. Cases join once they are in OCS |
