@@ -1,6 +1,6 @@
 // work.owner.transfer — D-34 C8: one audited step moves everything a flagged leaver owns to the successor: their open
-// actions (open or in progress) and the active sites where they are the PM. Done, cancelled and archived items stay as
-// they were. Only for a flagged leaver, never to a leaver; a person only. Anonymised data only.
+// actions (open or in progress), the active sites where they are the PM, their cases that are not closed and their
+// work items not done or rejected (E13 AC3, review of #226). Done, cancelled, closed and archived items stay as they were. Only for a flagged leaver, never to a leaver; a person only. Anonymised data only.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor, countRows, runAsOwner } from '@ocs/testing';
@@ -24,6 +24,22 @@ const addAction = (owner: string, status: string) =>
     `INSERT INTO action (id, client_id, site_id, title, owner_id, due, status, source_kind, created_by, done_at) VALUES ($1, $2, $3, 'Chase the PO', $4, '2026-12-20', $5, 'manual', $4, CASE WHEN $5 = 'done' THEN now() END)`,
     [randomUUID(), w.clientId, w.siteId, owner, status],
   );
+/** A case (and, with `item`, one work item on it) owned by `owner`; status as given. */
+const addCase = async (owner: string, status: string, item?: string, archived = false) => {
+  const id = randomUUID();
+  await runAsOwner(
+    w.testDb.url,
+    `INSERT INTO support_case (id, client_id, site_id, type, priority, owner_id, status, title, source_kind, created_by, archived_at)
+     VALUES ($1, $2, $3, 'network', 'P1', $4, $5, 'Sensors offline', 'manual', $4, CASE WHEN $6 THEN now() END)`,
+    [id, w.clientId, w.siteId, owner, status, archived],
+  );
+  if (item)
+    await runAsOwner(
+      w.testDb.url,
+      `INSERT INTO work_item (id, client_id, case_id, team, title, owner_id, status, created_by) VALUES ($1, $2, $3, 'FW', 'Check firmware', $4, $5, $4)`,
+      [randomUUID(), w.clientId, id, owner, item],
+    );
+};
 
 beforeAll(async () => {
   w = await openWorkWorld();
@@ -32,6 +48,9 @@ beforeAll(async () => {
   await runAsOwner(w.testDb.url, `UPDATE site SET pm_id = $2 WHERE id = $1`, [w.siteId, leaver.id]);
   for (const status of ['open', 'in_progress', 'done', 'cancelled']) await addAction(leaver.id, status);
   await addAction(stayer.id, 'open');
+  await addCase(leaver.id, 'in_progress', 'open');
+  await addCase(leaver.id, 'resolved', 'done');
+  await addCase(leaver.id, 'new', undefined, true);
   await w.t.kernel.execute(
     flagLeaver,
     director,
@@ -57,7 +76,13 @@ describe('work.owner.transfer — D-34 C8', () => {
       toUserId: successor.id,
       actions: 2,
       sites: 1,
+      cases: 2,
+      workItems: 1,
     });
+    expect(await owned('support_case', 'owner_id', successor.id)).toBe(2);
+    expect(await owned('support_case', 'owner_id', leaver.id, 'AND archived_at IS NOT NULL')).toBe(1);
+    expect(await owned('work_item', 'owner_id', successor.id, `AND status = 'open'`)).toBe(1);
+    expect(await owned('work_item', 'owner_id', leaver.id, `AND status = 'done'`)).toBe(1);
     expect(await owned('action', 'owner_id', successor.id, `AND status IN ('open', 'in_progress')`)).toBe(2);
     expect(await owned('action', 'owner_id', leaver.id, `AND status IN ('done', 'cancelled')`)).toBe(2);
     expect(await owned('action', 'owner_id', stayer.id)).toBe(1);
