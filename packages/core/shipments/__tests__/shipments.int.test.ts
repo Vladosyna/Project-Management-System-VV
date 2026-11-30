@@ -16,6 +16,7 @@ import { createClient, createSite } from '../../org/index.ts';
 import { confirmArrival } from '../commands/confirm-arrival.ts';
 import { confirmShipment } from '../commands/confirm-shipment.ts';
 import { proposeShipment } from '../commands/propose-shipment.ts';
+import { shipmentList } from '../queries/shipment-list.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agentOfPm = { ...pm, via: 'mcp:test-agent' };
@@ -33,7 +34,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeShipment.permission);
-  t.grant(pm, confirmShipment.permission, confirmArrival.permission);
+  t.grant(pm, confirmShipment.permission, confirmArrival.permission, shipmentList.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   ({ id: siteA } = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test'));
@@ -94,5 +95,29 @@ describe('shipments', () => {
     await expect(
       t.kernel.execute(confirmArrival, pm, { shipmentId: id, deliveredOn: '2026-11-27' }, 'test'),
     ).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it('E14: the list shows each shipment with its stores and devices, open ones first', async () => {
+    await propose({
+      awb: 'AWB-LIST-1',
+      declared: value,
+      items: [{ siteId: siteA, sn: 'SN-LIST-1', model: 'G6' }],
+    });
+    const list = await t.kernel.read(shipmentList, pm, {});
+    const row = list.find((r) => r.awb === 'AWB-LIST-1');
+    expect(row).toMatchObject({
+      clientCode: 'CLIENTA',
+      carrier: 'DHL',
+      status: 'planned',
+      confirmed: false,
+      declared: { amount: '1500.00', currency: 'EUR' },
+      devices: 1,
+    });
+    expect(row?.stores).toEqual([expect.stringMatching(/^CLIENTA-GB-LON-\d{3}$/)]);
+    // Open shipments first: an earlier test confirmed one as delivered, so it must come after every open one.
+    const done = (r: { status: string }) => ['delivered', 'returned', 'lost'].includes(r.status);
+    expect(list.some(done)).toBe(true);
+    expect(list.findLastIndex((r) => !done(r))).toBeLessThan(list.findIndex(done));
+    await expect(t.kernel.read(shipmentList, rnd, {})).rejects.toBeInstanceOf(Forbidden);
   });
 });
