@@ -47,6 +47,7 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
+import { createTemplate, marketInputV1 } from '@ocs/core/forms';
 import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
   confirmQuote,
@@ -190,6 +191,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json({ invitationId: result.invitationId, expiresAt: result.expiresAt, link }, 201);
   });
 
+  // MI-1 (Vlad on #221): a director or the sponsor loads the Market Input template v1 (forms.template.create).
+  api.post('/forms/templates/market-input-v1', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), marketInputV1, 'web'), 201),
+  );
   // E1: what the actor may see of clients and sites (RLS limits the rows).
   api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
   // E15 AC1 (D-40, D-51): a client's quotation settings per country; directors, the sponsor and finance save them.

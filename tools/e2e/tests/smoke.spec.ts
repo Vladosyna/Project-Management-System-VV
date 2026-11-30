@@ -290,6 +290,9 @@ test('a director sets the gates of a client and a country; an admin may not see 
   const director = await join(browser, page, 'director.e2e@example.com', 'Person 03', ['director']);
   await director.getByRole('link', { name: 'Admin' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
+  // MI-1: the seed loaded the Market Input template v1, so a second load is refused.
+  await director.getByRole('button', { name: 'Load template v1' }).click();
+  await expect(director.getByText('Template v1 is already loaded.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
   await director.getByLabel('Template name').fill('Standard');
   await director.getByLabel('Gate 1', { exact: true }).fill('Training done');

@@ -14,6 +14,7 @@ import {
   type ClientSummary,
   type GateTemplate,
 } from '../api.ts';
+import { MarketInputTemplateCard } from './admin-market-input.tsx';
 
 interface GateRow {
   key: string;
@@ -289,6 +290,7 @@ export function AdminPage() {
           </>
         ) : null}
       </Card>
+      <MarketInputTemplateCard />
       <DingtalkLinks />
       <AgentResourceSetup />
     </>

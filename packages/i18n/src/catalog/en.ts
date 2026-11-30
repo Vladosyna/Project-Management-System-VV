@@ -914,5 +914,13 @@ export const en = {
   'clientOverview.ticketLine': '{number} · {title} — committed date {date}',
   'clientOverview.ticketLineNoDate': '{number} · {title} — no committed date yet',
   'clientOverview.none': 'Nothing to report.',
+  'admin.marketInput.title': 'Market Input template',
+  'admin.marketInput.intro':
+    'The Vionvision Market Input template v1: the fields the market fills per store (store information, technical readiness, readiness checklist). Load it once; a client’s adapted template gets its own name, e.g. “Vionvision Market Input — Client A — RO — Island”.',
+  'admin.marketInput.load': 'Load template v1',
+  'admin.marketInput.outcome.ok': 'Template v1 is loaded.',
+  'admin.marketInput.outcome.conflict': 'Template v1 is already loaded.',
+  'admin.marketInput.outcome.forbidden': 'Only a director or the sponsor loads templates.',
+  'admin.marketInput.outcome.failed': 'Could not load. Try again.',
   // gen:screen-titles — `pnpm gen:screen` adds screen titles above this line.
 } as const;
