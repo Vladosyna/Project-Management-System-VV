@@ -1,9 +1,13 @@
 // shipments repository — the only place in this module that touches tables (RLS: staff and system only, 0034).
 import {
   and,
+  DEVICE_MOVE_PURPOSES,
+  deviceCode,
+  deviceMovement,
   client,
   desc,
   eq,
+  or,
   inArray,
   isNotNull,
   isNull,
@@ -11,11 +15,12 @@ import {
   SHIPMENT_STATUSES,
   shipmentItem,
   site,
+  sql,
   staffLeaver,
   type Tx,
 } from '@ocs/db';
 
-export { SHIPMENT_STATUSES };
+export { DEVICE_MOVE_PURPOSES, SHIPMENT_STATUSES };
 export type ShipmentRow = typeof shipment.$inferSelect;
 
 /** The active sites of the items, with their client. */
@@ -89,6 +94,43 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
+/** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
+export async function codesMatching(tx: Tx, codes: readonly string[]) {
+  return tx
+    .select({ labelCode: deviceCode.labelCode, sn: deviceCode.sn })
+    .from(deviceCode)
+    .where(
+      and(
+        isNull(deviceCode.archivedAt),
+        or(
+          inArray(sql`upper(${deviceCode.labelCode})`, [...codes]),
+          inArray(sql`upper(${deviceCode.sn})`, [...codes]),
+        ),
+      ),
+    );
+}
+export async function insertDeviceCodes(tx: Tx, rows: (typeof deviceCode.$inferInsert)[]): Promise<void> {
+  if (rows.length > 0) await tx.insert(deviceCode).values(rows);
+}
+/** E14: the device behind a scanned label or a typed SN (upper case), if its code is known; a label match comes first. */
+export async function deviceByCode(tx: Tx, code: string) {
+  return (
+    await tx
+      .select({ sn: deviceCode.sn, model: deviceCode.model })
+      .from(deviceCode)
+      .where(
+        and(
+          isNull(deviceCode.archivedAt),
+          or(sql`upper(${deviceCode.labelCode}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
+        ),
+      )
+      .orderBy(sql`upper(${deviceCode.labelCode}) = ${code} desc`)
+      .limit(1)
+  )[0];
+}
+export async function insertMovement(tx: Tx, row: typeof deviceMovement.$inferInsert): Promise<void> {
+  await tx.insert(deviceMovement).values(row);
+}
 /** E14: every active shipment with its client code, newest first; and the stores and devices of the given shipments. */
 export async function allShipments(tx: Tx) {
   return tx
