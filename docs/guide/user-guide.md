@@ -20,7 +20,7 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 
 | Menu | What it is |
 |---|---|
-| **Home** | Your start page |
+| **Home** | Your desk: **My actions** (overdue first, then the next 7 days; alerts marked), **My projects that need attention** (projects where you are the PM with no installation date or readiness at risk, with the next gate) and **My open cases** (cases you own). Each links to where the work is done |
 | **Portfolio** | All clients and their projects (Project IDs) you may see |
 | **Projects** | Programme tracker: every project by country with stage, planned installation (working days to go, readiness warning) and gates; client PO and DPIA for roles that see commercial data. Filter by **Client** and **Country** (a list of the countries of that client's projects); click a Project ID to open its Lifecycle. **Export CSV** downloads what is shown, one column per gate (opens in Excel, 中文 included) |
 | **Weekly report** | The Friday report per client: pick the **Client** and the **Week** (Monday to Sunday; this week and the 7 before). **Projects**: the client's projects that changed that week — each step recorded (done on / recorded on) and each installation date set or moved. **Commercial** (roles that see commercial data): client POs, invoices, DPIA and price-list records added, confirmed or archived that week; an AI assistant's entry shows as *Added (AI proposal, not confirmed)*. Weeks are counted in UTC: late on Sunday in Asia, the list may already show the next week. **Print / save as PDF** prints the report without the menu and pickers. Cases join once they are in OCS |
@@ -32,8 +32,9 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 | **Commercial** | Commercial status of all projects; click a Project ID for details (section 3, Commercial) |
 | **Quotation settings** | Directors and the sponsor (finance may correct an error, D-51): pick the **Client**; **Settings per country** lists the active settings (currency, hourly rate, tax, number prefix). **Save settings for a country**: **Country**, **Currency**, **Hourly rate (net)**, **Tax** (reverse charge, or DDP with local VAT and its **VAT %**), seller, buyer and bank details, **Terms (one per line)**, **Number prefix** → **Save settings** (replaces the country's active settings; the old ones are kept). **Model prices**: **Model**, **Unit price (net)**, **Price currency** → **Save price** (a new price for the same model and currency replaces the old one, which is kept). These feed the client quotation draft (D-40) |
 | **Cases** | **Open a case**: **Client**, **Store (optional)**, **Type**, **Priority**, **Accountable owner**, **Internal title**, **Device serial numbers (one per line)**, **Source** → **Open case** (starts New and internal). Below, every case, open ones first: **Case** number, **Client**, **Title**, **Priority**, **Status**, **Visible to**. Click a case number to open it: priority, status and ETA (latest ETA of its open blocking work items); the **Thread** with every comment, its team and whether it is **internal** or **shown to the client**. **Write as team** + **Comment** → **Add comment** (always internal first). **Client-facing title** → **Open to the client**; then **Publish to the client** shows a comment to the client under its team name, never a person's name. OCS sends nothing to the client (D-53) |
+| **Blockers** | Everything that blocks projects, worst first: open **Alerts**, **Readiness at risk**, **No installation date**, open P0/P1 **Cases** — each with its owner and date; counts per kind at the top. Filter by **Client** and **Country**. A Project ID opens the project (alerts on its Actions tab, the rest on Lifecycle). For the Monday pack and the weekly call |
 | **Client overview** (from **Weekly report**) | The Friday report as the client's project overview (D-54): pick the **Client** and, if you like, a **Country**. Shows installations in the next 60 days, the next gate of each store, stores that need attention (no date, readiness at risk) and open tickets shown to the client (client title, committed date). Only client-facing content. **Print / save as PDF** and send it yourself; OCS sends nothing |
-| Projects, Platform & algorithms, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
+| Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
 
 ## 3. A project (site) page
 
@@ -147,8 +148,8 @@ A central AI agent that reads the case mailbox and DingTalk messages and **propo
 ### 9.12 Knowledge and capability matrix (menu **Knowledge**) — Planned — not available yet
 What each device/algorithm can do, maintained by hand; links to documents in DingTalk Drive. *Target: January.*
 
-### 9.13 Platform & algorithms (menu **Platform & algorithms**) — Planned — not available yet
-Algorithm and firmware views across projects; calibration queue and accuracy-test register. *Target: January → V1.1.*
+### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
+Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.
 
 ### 9.14 Quotes and margin (menu **Commercial**) — Planned — not available yet
 Quote generator from the point design; later margin per project and the accounting (Kingdee) link. *Target: V1.1 → V2.*

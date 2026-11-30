@@ -34,6 +34,7 @@ import {
   publishCaseComment,
   setCaseVisibility,
 } from '@ocs/core/cases';
+import { confirmArrival, confirmShipment, proposeShipment, shipmentList } from '@ocs/core/shipments';
 import {
   archiveRecord,
   confirmCountry,
@@ -267,6 +268,33 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       ),
     ),
   );
+  // E14 (D-34 N3): shipments — list, propose, confirm (a person), confirm arrival (a person).
+  api.get('/shipments', async (c) => c.json(await rt.kernel.read(shipmentList, c.get('actor'), {})));
+  api.post('/shipments', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        proposeShipment,
+        c.get('actor'),
+        await c.req.json<Record<string, unknown>>(),
+        'web',
+      ),
+      201,
+    ),
+  );
+  api.post('/shipments/:shipmentId/confirm', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        confirmShipment,
+        c.get('actor'),
+        { shipmentId: c.req.param('shipmentId') },
+        'web',
+      ),
+    ),
+  );
+  api.post('/shipments/:shipmentId/arrival', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), shipmentId: c.req.param('shipmentId') };
+    return c.json(await rt.kernel.execute(confirmArrival, c.get('actor'), input, 'web'));
+  });
   api.get('/staff', async (c) => c.json(await rt.kernel.read(staffList, c.get('actor'), {})));
   api.post('/sites/:siteId/comments', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();

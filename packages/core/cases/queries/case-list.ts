@@ -18,6 +18,7 @@ export const caseList = defineQuery({
       priority: c.priority,
       status: c.status,
       visibility: c.visibility,
+      ownerId: c.ownerId,
       clientTitle: c.clientTitle,
       committedClientDate: c.committedClientDate,
       siteId: c.siteId,

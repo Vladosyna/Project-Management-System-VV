@@ -52,6 +52,8 @@ export interface SiteSummary {
   /** Staff only (E4): the mall on the device platform and the offline alerts checkbox. */
   readonly platformRef?: string | null;
   readonly deviceAlertsEnabled?: boolean;
+  /** Staff only: the project's PM. */
+  readonly pmId?: string | null;
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -824,6 +826,7 @@ export interface CaseRow {
   readonly priority: string;
   readonly status: string;
   readonly visibility: 'internal' | 'client';
+  readonly ownerId: string;
   readonly clientTitle: string | null;
   readonly committedClientDate: string | null;
   readonly siteId: string | null;
@@ -868,3 +871,32 @@ export async function loadMarketInputTemplate(): Promise<'ok' | 'forbidden' | 'c
   if (!res.ok) throw new Error(`POST market input template → ${String(res.status)}`);
   return 'ok';
 }
+/** E14: shipments for staff. */
+export interface ShipmentRow {
+  readonly id: string;
+  readonly clientCode: string;
+  readonly countryCode: string;
+  readonly carrier: string;
+  readonly awb: string;
+  readonly status: 'planned' | 'in_transit' | 'customs_hold' | 'delivered' | 'returned' | 'lost';
+  readonly eta: string | null;
+  readonly deliveredOn: string | null;
+  readonly customsIssue: string | null;
+  readonly declared: { readonly amount: string; readonly currency: string } | null;
+  readonly consignee: string;
+  readonly confirmed: boolean;
+  readonly proposedVia: 'web' | 'ai';
+  readonly stores: readonly string[];
+  readonly devices: number;
+}
+export async function loadShipments(): Promise<ShipmentRow[] | undefined> {
+  const res = await fetch('/api/shipments', { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET shipments → ${String(res.status)}`);
+  return (await res.json()) as ShipmentRow[];
+}
+export const proposeShipment = (input: Record<string, unknown>) => send('POST', '/api/shipments', input);
+export const confirmShipment = (id: string) =>
+  send('POST', `/api/shipments/${encodeURIComponent(id)}/confirm`, {});
+export const confirmShipmentArrival = (id: string, deliveredOn: string) =>
+  send('POST', `/api/shipments/${encodeURIComponent(id)}/arrival`, { deliveredOn });

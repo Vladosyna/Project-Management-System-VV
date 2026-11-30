@@ -28,5 +28,10 @@ export const shipmentsPermissions = {
       'For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve.',
     roles: ['system'],
   }),
+  shipmentList: permission('shipments.shipmentList.read', {
+    description:
+      'The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first.',
+    roles: ['director', 'pm', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
