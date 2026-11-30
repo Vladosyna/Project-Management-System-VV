@@ -32,7 +32,7 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 | **Commercial** | Commercial status of all projects; click a Project ID for details (section 3, Commercial) |
 | **Quotation settings** | Directors and the sponsor (finance may correct an error, D-51): pick the **Client**; **Settings per country** lists the active settings (currency, hourly rate, tax, number prefix). **Save settings for a country**: **Country**, **Currency**, **Hourly rate (net)**, **Tax** (reverse charge, or DDP with local VAT and its **VAT %**), seller, buyer and bank details, **Terms (one per line)**, **Number prefix** → **Save settings** (replaces the country's active settings; the old ones are kept). **Model prices**: **Model**, **Unit price (net)**, **Price currency** → **Save price** (a new price for the same model and currency replaces the old one, which is kept). These feed the client quotation draft (D-40) |
 | **Cases** | **Open a case**: **Client**, **Store (optional)**, **Type**, **Priority**, **Accountable owner**, **Internal title**, **Device serial numbers (one per line)**, **Source** → **Open case** (starts New and internal). Below, every case, open ones first: **Case** number, **Client**, **Title**, **Priority**, **Status**, **Visible to**. Click a case number to open it: priority, status and ETA (latest ETA of its open blocking work items); the **Thread** with every comment, its team and whether it is **internal** or **shown to the client**. **Write as team** + **Comment** → **Add comment** (always internal first). **Client-facing title** → **Open to the client**; then **Publish to the client** shows a comment to the client under its team name, never a person's name. OCS sends nothing to the client (D-53) |
-| Projects, Platform & algorithms, Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
+| Client portal, Partner app, Knowledge | Not built yet — they show "This screen arrives with its epic" |
 
 ## 3. A project (site) page
 
@@ -146,8 +146,8 @@ A central AI agent that reads the case mailbox and DingTalk messages and **propo
 ### 9.12 Knowledge and capability matrix (menu **Knowledge**) — Planned — not available yet
 What each device/algorithm can do, maintained by hand; links to documents in DingTalk Drive. *Target: January.*
 
-### 9.13 Platform & algorithms (menu **Platform & algorithms**) — Planned — not available yet
-Algorithm and firmware views across projects; calibration queue and accuracy-test register. *Target: January → V1.1.*
+### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
+Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.
 
 ### 9.14 Quotes and margin (menu **Commercial**) — Planned — not available yet
 Quote generator from the point design; later margin per project and the accounting (Kingdee) link. *Target: V1.1 → V2.*
