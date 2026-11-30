@@ -6,7 +6,7 @@ import { PgBoss } from 'pg-boss';
 export interface ScheduledJob {
   /** Queue name, e.g. "device-platform". */
   readonly name: string;
-  /** How often, in minutes (1–59). */
+  /** How often, in minutes (1–59), or 60 for hourly. */
   readonly everyMinutes: number;
   readonly run: () => Promise<unknown>;
 }
@@ -16,8 +16,9 @@ export interface JobScheduler {
 }
 
 export function cronEvery(minutes: number): string {
+  if (minutes === 60) return '0 * * * *'; // hourly, at minute 0
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 59) {
-    throw new Error('a job interval must be a whole number of minutes from 1 to 59');
+    throw new Error('a job interval must be a whole number of minutes from 1 to 59, or 60 (hourly)');
   }
   return minutes === 1 ? '* * * * *' : `*/${String(minutes)} * * * *`;
 }
