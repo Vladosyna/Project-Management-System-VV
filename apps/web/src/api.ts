@@ -824,10 +824,11 @@ export interface CaseRow {
   readonly priority: string;
   readonly status: string;
   readonly visibility: 'internal' | 'client';
-}
-export interface CaseDetail extends Omit<CaseRow, 'clientCode'> {
   readonly clientTitle: string | null;
   readonly committedClientDate: string | null;
+  readonly siteId: string | null;
+}
+export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'siteId'> {
   readonly eta: string | null;
 }
 export interface CaseComment {

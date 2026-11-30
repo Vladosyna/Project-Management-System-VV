@@ -18,6 +18,9 @@ export const caseList = defineQuery({
       priority: c.priority,
       status: c.status,
       visibility: c.visibility,
+      clientTitle: c.clientTitle,
+      committedClientDate: c.committedClientDate,
+      siteId: c.siteId,
     }));
     return [...rows.filter((r) => r.status !== 'closed'), ...rows.filter((r) => r.status === 'closed')];
   },

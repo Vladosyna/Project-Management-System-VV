@@ -1,0 +1,12 @@
+# Build context for infra/pilot/Dockerfile: no history, no local installs, no secrets, no reference material.
+.git
+.github
+.claude
+.turbo
+**/node_modules
+**/dist
+**/test-results
+.env
+.env.*
+**/.env
+docs/ocs/reference
