@@ -937,6 +937,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Quotation settings' },
   { path: '/cases', heading: 'Cases' },
+  { path: '/blockers', heading: 'Blockers' },
   { path: '/client-overview', heading: 'Client overview' },
   // gen:screens
 ];
@@ -1025,6 +1026,26 @@ test('Home shows my desk: my actions, my projects that need attention, my open c
   await expect(
     page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
   ).toBeVisible();
+});
+
+test('Blockers: every project blocker in one list, filtered by client (Vlad, 30 Nov)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Blockers' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Blockers' })).toBeVisible();
+  await expect(
+    page.getByText(/Alert: \d+ · Readiness at risk: \d+ · No installation date: \d+ · Case: \d+/),
+  ).toBeVisible();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  const list = page.getByRole('region', { name: 'Blockers' });
+  await expect(
+    list.getByRole('row', {
+      name: /CLIENTA-ES-MAD-001 .*No installation date|No installation date .*CLIENTA-ES-MAD-001/,
+    }),
+  ).toBeVisible();
+  await expect(list.getByRole('link', { name: /^CLIENTB-/ })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/blockers-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '阻碍事项' })).toBeVisible();
 });
 
 test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {
