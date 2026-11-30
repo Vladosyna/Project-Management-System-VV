@@ -13,5 +13,10 @@ export const formsPermissions = {
       "Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and form, whatever the version.",
     roles: ['director', 'pm'],
   }),
+  saveAnswers: permission('forms.answer.save', {
+    description:
+      "Save answers on a store's Market Input form (D-37 §1): each changed field's current answer is superseded, then the new one inserted; the old one is kept. A submitted form becomes changed, review needed.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

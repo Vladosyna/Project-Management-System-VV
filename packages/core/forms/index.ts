@@ -3,3 +3,4 @@
 export { formsPermissions } from './permissions.ts';
 export { createTemplate } from './commands/create-template.ts';
 export { openRequest } from './commands/open-request.ts';
+export { saveAnswers } from './commands/save-answers.ts';
