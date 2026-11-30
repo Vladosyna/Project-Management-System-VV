@@ -11,6 +11,7 @@ import {
   createProgramme,
   createSite,
 } from '@ocs/core/org';
+import { createTemplate, marketInputV1 } from '@ocs/core/forms';
 import { createAction } from '@ocs/core/work';
 import { buildSeedWorld } from '@ocs/testing';
 
@@ -39,6 +40,8 @@ export interface SeedSummary {
   readonly sites: number;
   readonly partners: number;
   readonly actions: number;
+  /** MI-1: the Vionvision Market Input template v1 (Vlad on #221: the seed loads it for dev and e2e). */
+  readonly formTemplates: number;
 }
 
 /** Loads the seed into an empty database; refuses when any client exists already. */
@@ -129,11 +132,13 @@ export async function loadSeed(kernel: Kernel, actor: Actor = SEED_ACTOR): Promi
     },
   ];
   for (const a of actions) await kernel.execute(createAction, actor, a, 'system');
+  await kernel.execute(createTemplate, actor, marketInputV1, 'system');
 
   return {
     clients: clientIds.size,
     sites: world.sites.length,
     partners: installers.length,
     actions: actions.length,
+    formTemplates: 1,
   };
 }

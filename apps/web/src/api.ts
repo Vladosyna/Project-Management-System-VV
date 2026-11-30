@@ -860,6 +860,17 @@ export const publishCaseComment = (commentId: string) =>
   send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
 export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);
 
+/** MI-1: load the Market Input template v1; 'conflict' when it is loaded already. */
+export async function loadMarketInputTemplate(): Promise<'ok' | 'forbidden' | 'conflict'> {
+  const res = await fetch('/api/forms/templates/market-input-v1', {
+    method: 'POST',
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (!res.ok) throw new Error(`POST market input template → ${String(res.status)}`);
+  return 'ok';
+}
 /** E14: shipments for staff. */
 export interface ShipmentRow {
   readonly id: string;
