@@ -937,6 +937,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Quotation settings' },
   { path: '/cases', heading: 'Cases' },
+  { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/client-overview', heading: 'Client overview' },
   // gen:screens
@@ -1014,6 +1015,32 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
+});
+
+test('Shipments: a PM records a shipment, confirms it and records its arrival (E14)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.shipments.e2e@example.com', 'Person 20', ['pm']);
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Shipments' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: 'Shipments' })).toBeVisible();
+  const form = pm.getByRole('region', { name: 'New shipment' });
+  await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
+  await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-1');
+  await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
+  await form.getByLabel('Declared value (actual sales price)').fill('900.00');
+  await form.getByLabel('Device serial numbers (one per line)').fill('SN-E2E-SHIP-1');
+  await form.getByRole('button', { name: 'Save shipment' }).click();
+  const row = pm.getByRole('row', { name: /DHL AWB-E2E-1/ });
+  await expect(row).toContainText('Planned');
+  await expect(row).toContainText('1 devices');
+  await row.getByRole('button', { name: 'Confirm' }).click();
+  await row.getByRole('button', { name: 'Arrived today' }).click();
+  await expect(row).toContainText('Delivered');
+  await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
 
 test('Home shows my desk: my actions, my projects that need attention, my open cases', async ({ page }) => {
