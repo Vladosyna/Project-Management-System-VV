@@ -83,6 +83,9 @@ export function WeeklyReportPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('weeklyReport.title')}`} title={t('weeklyReport.title')} />
+      <p>
+        <Link to="/client-overview">{t('weeklyReport.toOverview')}</Link>
+      </p>
       {/* Printed or saved as PDF on Fridays: the pickers stay on screen, the summary line goes on paper. */}
       <div className="ocs-no-print">
         <Card>
