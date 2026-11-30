@@ -28,5 +28,15 @@ export const shipmentsPermissions = {
       'For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve.',
     roles: ['system'],
   }),
+  importDeviceCodes: permission('shipments.deviceCode.import', {
+    description:
+      'Import device label codes with their serial numbers (E14): a factory list or manual entry. A label already linked to another SN is reported, never overwritten.',
+    roles: ['director', 'pm'],
+  }),
+  recordMovement: permission('shipments.device.recordMovement', {
+    description:
+      'Record where a device goes and why (E14): from a scanned label code or the SN — warehouse in, shipment, installer issue, installation, replacement, return.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

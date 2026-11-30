@@ -1,7 +1,11 @@
 // shipments repository — the only place in this module that touches tables (RLS: staff and system only, 0034).
 import {
   and,
+  DEVICE_MOVE_PURPOSES,
+  deviceCode,
+  deviceMovement,
   eq,
+  or,
   inArray,
   isNotNull,
   isNull,
@@ -9,11 +13,12 @@ import {
   SHIPMENT_STATUSES,
   shipmentItem,
   site,
+  sql,
   staffLeaver,
   type Tx,
 } from '@ocs/db';
 
-export { SHIPMENT_STATUSES };
+export { DEVICE_MOVE_PURPOSES, SHIPMENT_STATUSES };
 export type ShipmentRow = typeof shipment.$inferSelect;
 
 /** The active sites of the items, with their client. */
@@ -85,4 +90,40 @@ export async function confirmedShipments(tx: Tx) {
         isNull(site.archivedAt),
       ),
     );
+}
+
+/** E14: active device codes whose label or SN (upper case) is among these. */
+export async function codesMatching(tx: Tx, labels: readonly string[], sns: readonly string[]) {
+  return tx
+    .select({ labelCode: deviceCode.labelCode, sn: deviceCode.sn })
+    .from(deviceCode)
+    .where(
+      and(
+        isNull(deviceCode.archivedAt),
+        or(
+          inArray(sql`upper(${deviceCode.labelCode})`, [...labels]),
+          inArray(sql`upper(${deviceCode.sn})`, [...sns]),
+        ),
+      ),
+    );
+}
+export async function insertDeviceCodes(tx: Tx, rows: (typeof deviceCode.$inferInsert)[]): Promise<void> {
+  if (rows.length > 0) await tx.insert(deviceCode).values(rows);
+}
+/** E14: the device behind a scanned label or a typed SN (upper case), if its code is known. */
+export async function deviceByCode(tx: Tx, code: string) {
+  return (
+    await tx
+      .select({ sn: deviceCode.sn, model: deviceCode.model })
+      .from(deviceCode)
+      .where(
+        and(
+          isNull(deviceCode.archivedAt),
+          or(sql`upper(${deviceCode.labelCode}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
+        ),
+      )
+  )[0];
+}
+export async function insertMovement(tx: Tx, row: typeof deviceMovement.$inferInsert): Promise<void> {
+  await tx.insert(deviceMovement).values(row);
 }
