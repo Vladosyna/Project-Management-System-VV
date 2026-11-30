@@ -31,6 +31,8 @@ afterAll(async () => {
 describe('scheduled jobs (pg-boss, P-05)', () => {
   it('turns the interval into a cron, refusing nonsense', () => {
     expect([cronEvery(15), cronEvery(1)]).toEqual(['*/15 * * * *', '* * * * *']);
+    // Hourly jobs (alerts, digests) run at minute 0; the worker failed to start before this (pilot deploy, 30 Nov).
+    expect(cronEvery(60)).toBe('0 * * * *');
     expect(() => cronEvery(0)).toThrow();
     expect(() => cronEvery(90)).toThrow();
   });
