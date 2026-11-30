@@ -1,0 +1,198 @@
+// /shipments — E14 (D-34 N3): every shipment, open ones first — carrier, AWB, status, ETA, stores, devices, declared
+// value, consignee. A person confirms a proposed shipment (an AI agent cannot) and records the day it arrived (R2 then
+// clears). New shipment: one store, its devices by SN (one per line), carrier, AWB, country, consignee, ETA, declared
+// value. Carrier tracking updates status and ETA on its own (E14 AC2). Internal only. Every string is an i18n key.
+import { useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  Form,
+  FormMessage,
+  PageHeader,
+  SelectField,
+  TextArea,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
+import {
+  confirmShipment,
+  confirmShipmentArrival,
+  loadPortfolio,
+  loadShipments,
+  proposeShipment,
+  type ShipmentRow,
+  type SiteSummary,
+} from '../api.ts';
+
+type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
+const EMPTY = {
+  siteId: '',
+  carrier: 'DHL',
+  awb: '',
+  consignee: '',
+  eta: '',
+  amount: '',
+  currency: 'EUR',
+  sns: '',
+};
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function ShipmentsPage() {
+  const { t } = useI18n();
+  const [rows, setRows] = useState<ShipmentRow[] | 'forbidden' | null>(null);
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [form, setForm] = useState(EMPTY);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    void loadShipments().then((r) => {
+      setRows(r ?? 'forbidden');
+    });
+  }, [reload]);
+  useEffect(() => {
+    void loadPortfolio().then((p) => {
+      setSites(p.sites);
+    });
+  }, []);
+  const run = async (write: () => Promise<Outcome>) => {
+    setOutcome(null);
+    try {
+      const r = await write();
+      setOutcome(r);
+      if (r === 'ok') setReload((n) => n + 1);
+      return r;
+    } catch {
+      setOutcome('failed');
+      return 'failed';
+    }
+  };
+  const set = (key: keyof typeof EMPTY) => (e: { currentTarget: { value: string } }) => {
+    setForm({ ...form, [key]: e.currentTarget.value });
+  };
+  const field = (
+    key: 'carrier' | 'awb' | 'consignee' | 'amount' | 'currency',
+    more: { maxLength?: number } = {},
+  ) => (
+    <TextField
+      id={`sh-${key}`}
+      label={t(`shipments.${key}`)}
+      value={form[key]}
+      onChange={set(key)}
+      {...more}
+    />
+  );
+  const save = async () => {
+    const store = sites.find((s) => s.id === form.siteId);
+    const sns = form.sns
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s !== '');
+    const r = await run(() =>
+      proposeShipment({
+        carrier: form.carrier.trim(),
+        awb: form.awb.trim(),
+        countryCode: store?.countryCode ?? '',
+        consignee: form.consignee.trim(),
+        ...(form.eta ? { eta: form.eta } : {}),
+        ...(form.amount
+          ? { declared: { amount: form.amount.trim(), currency: form.currency.trim().toUpperCase() } }
+          : {}),
+        items: sns.length > 0 ? sns.map((sn) => ({ siteId: form.siteId, sn })) : [{ siteId: form.siteId }],
+      }),
+    );
+    if (r === 'ok') setForm(EMPTY);
+  };
+
+  return (
+    <>
+      <PageHeader eyebrow={`/ ${t('shipments.title')}`} title={t('shipments.title')} />
+      <Card title={t('shipments.list')} titleId="sh-list">
+        {rows === null ? <p>{t('common.loading')}</p> : null}
+        {rows === 'forbidden' ? <p>{t('shipments.noAccess')}</p> : null}
+        {Array.isArray(rows) && rows.length === 0 ? <p>{t('shipments.none')}</p> : null}
+        {Array.isArray(rows) && rows.length > 0 ? (
+          <table className="ocs-table">
+            <thead>
+              <tr>
+                {(['awb', 'status', 'eta', 'stores', 'declared', 'consignee', 'next'] as const).map((c) => (
+                  <th key={c} scope="col">
+                    {t(`shipments.col.${c}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    {r.carrier} {r.awb}
+                  </td>
+                  <td>
+                    {t(`shipments.status.${r.status}`)}
+                    {r.customsIssue ? ` — ${r.customsIssue}` : ''}
+                  </td>
+                  <td>
+                    {r.deliveredOn ? t('shipments.deliveredOn', { date: r.deliveredOn }) : (r.eta ?? '—')}
+                  </td>
+                  <td>
+                    {r.stores.join(', ')}
+                    {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
+                  </td>
+                  <td>{r.declared ? `${r.declared.amount} ${r.declared.currency}` : '—'}</td>
+                  <td>{r.consignee}</td>
+                  <td>
+                    {!r.confirmed ? (
+                      <Button variant="secondary" onClick={() => void run(() => confirmShipment(r.id))}>
+                        {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
+                      </Button>
+                    ) : r.deliveredOn === null ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => void run(() => confirmShipmentArrival(r.id, today()))}
+                      >
+                        {t('shipments.arrivedToday')}
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+        {outcome ? (
+          <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+            {t(`shipments.outcome.${outcome}`)}
+          </FormMessage>
+        ) : null}
+      </Card>
+      <Card title={t('shipments.new')} titleId="sh-new">
+        <Form onSubmit={save}>
+          <SelectField
+            id="sh-site"
+            label={t('shipments.store')}
+            value={form.siteId}
+            options={[
+              { value: '', label: t('shipments.pickStore') },
+              ...sites.map((s) => ({ value: s.id, label: `${s.projectId} · ${s.name}` })),
+            ]}
+            onChange={set('siteId')}
+          />
+          {field('carrier')}
+          {field('awb')}
+          {field('consignee')}
+          <TextField
+            id="sh-eta"
+            type="date"
+            label={t('shipments.eta')}
+            value={form.eta}
+            onChange={set('eta')}
+          />
+          {field('amount')}
+          {field('currency', { maxLength: 3 })}
+          <TextArea id="sh-sns" label={t('shipments.sns')} value={form.sns} onChange={set('sns')} />
+          <Button type="submit">{t('shipments.save')}</Button>
+        </Form>
+      </Card>
+    </>
+  );
+}

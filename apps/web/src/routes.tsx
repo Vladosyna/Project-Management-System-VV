@@ -30,6 +30,7 @@ import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
 import { CasesPage } from './pages/cases.tsx';
+import { ShipmentsPage } from './pages/shipments.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -46,6 +47,8 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.actions', href: '/actions' },
   { label: 'nav.cases', href: '/cases' },
   { label: 'nav.commercial', href: '/commercial' },
+  // E14 (D-34 N3): shipments.
+  { label: 'nav.shipments', href: '/shipments' },
   // E15 AC1 (D-40): a director's quotation settings per client × country and model prices.
   { label: 'nav.quotationSettings', href: '/quotation-settings' },
   { label: 'nav.clientPortal', href: '/client-portal' },
@@ -70,6 +73,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/country-compliance': CountryCompliancePage,
   '/quotation-settings': QuotationSettingsPage,
   '/cases': CasesPage,
+  '/shipments': ShipmentsPage,
   // gen:screens
 };
 
