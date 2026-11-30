@@ -225,3 +225,14 @@ export async function updateSupplierInvoice(
 ): Promise<void> {
   await tx.update(supplierInvoice).set(set).where(eq(supplierInvoice.id, id));
 }
+
+/** E12 AC7: the job's CEO-approved quote — its installer and EUR amount; undefined without an approval. */
+export async function approvedQuoteOf(tx: Tx, jobId: string) {
+  return (
+    await tx
+      .select({ partnerId: priceProposal.partnerId, eurAmount: priceProposal.eurAmount })
+      .from(quoteApproval)
+      .innerJoin(priceProposal, eq(priceProposal.id, quoteApproval.proposalId))
+      .where(and(eq(quoteApproval.jobId, jobId), isNull(quoteApproval.archivedAt)))
+  )[0];
+}

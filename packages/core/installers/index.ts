@@ -12,3 +12,5 @@ export { quoteChecks } from './queries/quote-checks.ts';
 export { designChecks } from './queries/design-checks.ts';
 export { recordSupplierInvoice } from './commands/record-supplier-invoice.ts';
 export { confirmSupplierInvoice } from './commands/confirm-supplier-invoice.ts';
+export { checkSupplierInvoice } from './commands/check-supplier-invoice.ts';
+export { requestSupplierPayment } from './commands/request-supplier-payment.ts';

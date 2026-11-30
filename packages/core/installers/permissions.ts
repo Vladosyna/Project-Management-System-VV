@@ -56,5 +56,15 @@ export const installersPermissions = {
     description: 'Confirm an installer invoice an AI agent proposed (a person only, never an agent).',
     roles: ['director', 'pm', 'finance'],
   }),
+  checkSupplierInvoice: permission('installers.supplierInvoice.check', {
+    description:
+      'Check an installer invoice (E12 AC7, P-05, P-07): checked when it matches the CEO-approved quote of the same installer and the visit is done; or disputed with a note.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  requestSupplierPayment: permission('installers.supplierInvoice.requestPayment', {
+    description:
+      'Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7).',
+    roles: ['director', 'pm', 'finance'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
