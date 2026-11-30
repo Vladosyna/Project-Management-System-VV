@@ -1,6 +1,8 @@
 // shipments repository — the only place in this module that touches tables (RLS: staff and system only, 0034).
 import {
   and,
+  client,
+  desc,
   eq,
   inArray,
   isNotNull,
@@ -85,4 +87,22 @@ export async function confirmedShipments(tx: Tx) {
         isNull(site.archivedAt),
       ),
     );
+}
+
+/** E14: every active shipment with its client code, newest first; and the stores and devices of the given shipments. */
+export async function allShipments(tx: Tx) {
+  return tx
+    .select({ s: shipment, clientCode: client.shortCode })
+    .from(shipment)
+    .innerJoin(client, eq(client.id, shipment.clientId))
+    .where(isNull(shipment.archivedAt))
+    .orderBy(desc(shipment.createdAt));
+}
+export async function itemsOf(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({ shipmentId: shipmentItem.shipmentId, projectId: site.projectId, sn: shipmentItem.sn })
+    .from(shipmentItem)
+    .innerJoin(site, eq(site.id, shipmentItem.siteId))
+    .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));
 }
