@@ -1,0 +1,19 @@
+# OCS pilot: HTTPS with an automatic certificate for OCS_DOMAIN; the web app from /srv/web; the API behind it.
+{$OCS_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	@api path /api/* /mcp /mcp/* /.well-known/*
+	handle @api {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}
