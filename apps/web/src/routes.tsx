@@ -29,6 +29,8 @@ import { ProjectsPage } from './pages/projects.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
+import { CasesPage } from './pages/cases.tsx';
+import { ClientOverviewPage } from './pages/client-overview.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -68,6 +70,8 @@ const SCREENS: Record<string, RouteComponent> = {
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,
   '/quotation-settings': QuotationSettingsPage,
+  '/cases': CasesPage,
+  '/client-overview': ClientOverviewPage,
   // gen:screens
 };
 

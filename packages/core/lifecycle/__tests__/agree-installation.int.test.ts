@@ -99,4 +99,17 @@ describe('lifecycle.installation.agree — R8', () => {
     );
     expect(await audited()).toBe(1);
   });
+
+  it('takes the date the market agreed (e.g. last week) as given, and refuses a date in the future (Vlad, review of PR 225)', async () => {
+    await runAsOwner(testDb.url, `UPDATE site SET installation_agreed_on = NULL WHERE id = $1`, [siteId]);
+    await expect(
+      t.kernel.execute(agreeInstallation, pm, { siteId, agreedOn: '2026-12-08' }, 'test'),
+    ).rejects.toBeInstanceOf(RuleViolation);
+    expect(
+      await t.kernel.execute(agreeInstallation, pm, { siteId, agreedOn: '2026-11-30' }, 'test'),
+    ).toMatchObject({ agreedOn: '2026-11-30' });
+    expect(
+      await countRows(testDb.url, `site WHERE id = $1 AND installation_agreed_on = '2026-11-30'`, [siteId]),
+    ).toBe(1);
+  });
 });

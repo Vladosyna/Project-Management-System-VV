@@ -55,8 +55,8 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
   await page.getByRole('button', { name: '切换为英文' }).click();
 
-  await page.getByRole('link', { name: 'Cases' }).click();
-  await expect(page.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Knowledge' }).click();
+  await expect(page.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('This screen arrives with its epic')).toBeVisible();
 });
 
@@ -237,8 +237,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
   // R8 (D-44 (4)): the PM records that the date is agreed with the market.
   await expect(pm.getByText(/not agreed with the market yet/)).toBeVisible();
+  // The market agreed it earlier (e.g. by e-mail): the PM gives that day (Vlad, review of PR 225).
+  await pm.getByLabel('Agreed on (optional)').fill('2026-11-20');
   await pm.getByRole('button', { name: 'Date agreed with the market' }).click();
-  await expect(pm.getByText(/agreed with the market on \d{4}-\d{2}-\d{2}/)).toBeVisible();
+  await expect(pm.getByText(/agreed with the market on 2026-11-20/)).toBeVisible();
   // The overview's Stage tile shows the last step and links to the Lifecycle tab.
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
   const stage = pm.getByRole('link', { name: /^Stage Card complete/ });
@@ -934,6 +936,8 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/weekly-report', heading: 'Weekly report' },
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Quotation settings' },
+  { path: '/cases', heading: 'Cases' },
+  { path: '/client-overview', heading: 'Client overview' },
   // gen:screens
 ];
 
@@ -975,6 +979,56 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await expect(scope).toHaveValue('site');
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(director.getByRole('heading', { level: 1, name: '各国 DPIA / LPA' })).toBeVisible();
+});
+
+test('a PM opens a case on the form, comments as a team, opens it to the client and publishes the reply (E6, D-53)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
+  const form = pm.getByRole('region', { name: 'Open a case' });
+  await form.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await form.getByLabel('Accountable owner').selectOption({ label: 'Person 19' });
+  await form.getByLabel('Internal title').fill('Gate 3 undercounts (e2e)');
+  await form.getByLabel('Device serial numbers (one per line)').fill('SN0000001');
+  await form.getByRole('button', { name: 'Open case' }).click();
+  await expect(form.getByText('Saved.')).toBeVisible();
+  const row = pm.getByRole('row', { name: /Gate 3 undercounts \(e2e\)/ });
+  const number = (await row.getByRole('button').textContent()) ?? '';
+  await pm.getByRole('button', { name: number }).click();
+  const card = pm.getByRole('region', { name: `${number} · Gate 3 undercounts (e2e)` });
+  await card.getByLabel('Write as team').selectOption('algorithms');
+  await card.getByLabel('Comment').fill('Fix planned for next week.');
+  await card.getByRole('button', { name: 'Add comment' }).click();
+  const thread = card.getByRole('list', { name: 'Thread' });
+  await expect(thread.getByText('Fix planned for next week.')).toBeVisible();
+  await expect(thread.getByRole('button', { name: 'Publish to the client' })).toBeHidden();
+  await card.getByLabel('Client-facing title').fill('Visitor counts lower than expected');
+  await card.getByRole('button', { name: 'Open to the client' }).click();
+  await expect(card.getByText('Shown to the client as: Visitor counts lower than expected')).toBeVisible();
+  await thread.getByRole('button', { name: 'Publish to the client' }).click();
+  await expect(thread.getByText('shown to the client')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
+});
+
+test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();
+  await page.getByRole('link', { name: 'Client overview for the Friday report (D-54) →' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Client overview' })).toBeVisible();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  for (const name of ['Where each store stands', 'Needs attention', 'Open tickets'])
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Where each store stands' }).getByText(/CLIENTA-ES-MAD-001/),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/client-overview-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '客户概览' })).toBeVisible();
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {

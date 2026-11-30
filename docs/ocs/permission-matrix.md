@@ -7,8 +7,15 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `cases.case.close` | Close a resolved case with root cause, category and fix type, and the linked change if any (E6 AC5). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
 | `cases.case.open` | Open a case CS-nnnn for a client problem (E6 AC1): client, store, devices by SN, type, priority, accountable owner (staff), internal and client-facing title, triage facts, source. Starts as New and internal. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
+| `cases.caseComment.add` | Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
+| `cases.caseComment.publish` | Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `cases.caseDetail.read` | The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `cases.caseStatus.set` | Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
+| `cases.caseThread.read` | The full internal thread of a case: every comment with author, team, audience and who published it (D-53). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `cases.caseVisibility.set` | Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `cases.clientCases.read` | The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names. |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `cases.clientComment.add` | A client user adds a comment to its own client-visible, open case; it is shown to the client and to staff at once (D-53). OCS sends nothing to anyone outside OCS. |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `cases.workItem.add` | Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
 | `cases.workItemEta.set` | Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
 | `cases.workItemStatus.set` | Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
@@ -117,5 +124,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.comment.add` | Comment on a project, @mentioning staff (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |
 | `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
+| `work.leaver.flag` | Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted. | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `work.owner.transfer` | Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions and the active sites where they are the PM, with the handover note. | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |

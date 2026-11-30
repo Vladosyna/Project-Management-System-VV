@@ -28,6 +28,29 @@ Two audiences. **Part A** is for any AI agent that works *in* OCS for a person (
 - Put restricted-notes content (verbal commitments, concessions, relationship notes — group F, D-28) into the Handover Card or any open field.
 - Delete anything. Business records are archived, never deleted (rule 10).
 
+### Loading a knowledge base into OCS (E10, D-33, D-34 C7)
+Each person's agent may load that person's knowledge base (KB) into OCS. The import tool (`tools/import`) and the agent follow the same map, so both land data the same way.
+1. **Client and store first.** Find the client with `org_client_list` and its stores with `org_site_list`; match by Project ID, then by store name. Create a store (`org_site_create`) only when the person confirms it is new. If nothing matches, create an action for the PM (`work_action_create`, "match or create the store for …"), never a guess.
+2. **Check for duplicates.** Read before you write: the same PO number, invoice number, AWB or quote reference already in OCS is the same record — do not add it twice.
+3. **Map each KB item to its OCS place:**
+
+| KB item | OCS tool | Note |
+|---|---|---|
+| customer PO, PO from client, customer order | `commercial_record_propose` (client PO) | money: a proposal the PM confirms |
+| client invoice, pro forma | `commercial_record_propose` (client invoice) | money |
+| price list | `commercial_record_propose` (price list) | money |
+| installer / supplier quote | `installers_quote_propose` | money |
+| shipment (carrier, AWB, devices) | `shipments_shipment_propose` | |
+| problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
+| status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
+| something someone must do | `work_action_create` | one owner, one date |
+| no row above fits (install budget, payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
+
+4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md).
+5. **Never load secrets or contact personal data.** Skip passwords, PINs, tokens, keys (SOP-DEL-04 §4, D-20) and the personal phone numbers and e-mails of client contacts. Say what you skipped, not the value.
+6. **Always give the source.** Every item carries where it came from in the KB (file name, section, date), so the PM can check it.
+7. **Report at the end:** how many items loaded per tool, how many skipped and why, and which ones need the PM.
+
 ### Trust levels (08-ai-and-mcp.md)
 Start: anything that changes a status, a date or an owner is a **proposal the person confirms** before you call the write tool. Show what you will write; write after they agree.
 

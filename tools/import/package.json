@@ -1,0 +1,20 @@
+{
+  "name": "@ocs/import",
+  "private": true,
+  "type": "module",
+  "description": "E10 imports \u2014 read a source file, scrub credentials, match it to OCS and print a dry-run report; writes only after a PM confirms (D-34 C7)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --project unit --passWithNoTests",
+    "import:ledger": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "read-excel-file": "9.3.20"
+  },
+  "devDependencies": {
+    "@ocs/testing": "workspace:*"
+  }
+}

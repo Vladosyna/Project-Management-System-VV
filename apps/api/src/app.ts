@@ -26,6 +26,15 @@ import {
   weeklyReport,
 } from '@ocs/core/lifecycle';
 import {
+  addCaseComment,
+  caseDetail,
+  caseList,
+  caseThread,
+  openCase,
+  publishCaseComment,
+  setCaseVisibility,
+} from '@ocs/core/cases';
+import {
   archiveRecord,
   confirmCountry,
   confirmRecord,
@@ -221,6 +230,38 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
 
   // E5 AC2: comment on a project, @mentioning active staff (the list comes from /staff).
+  // E6 / D-53: cases for staff — list, detail, internal thread; open a case, comment, publish, open to the client.
+  api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
+  api.post('/cases', async (c) =>
+    c.json(
+      await rt.kernel.execute(openCase, c.get('actor'), await c.req.json<Record<string, unknown>>(), 'web'),
+      201,
+    ),
+  );
+  api.get('/cases/:caseId', async (c) =>
+    c.json(await rt.kernel.read(caseDetail, c.get('actor'), { caseId: c.req.param('caseId') })),
+  );
+  api.get('/cases/:caseId/thread', async (c) =>
+    c.json(await rt.kernel.read(caseThread, c.get('actor'), { caseId: c.req.param('caseId') })),
+  );
+  api.post('/cases/:caseId/comments', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(addCaseComment, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/cases/:caseId/visibility', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(setCaseVisibility, c.get('actor'), input, 'web'));
+  });
+  api.post('/case-comments/:commentId/publish', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        publishCaseComment,
+        c.get('actor'),
+        { commentId: c.req.param('commentId') },
+        'web',
+      ),
+    ),
+  );
   api.get('/staff', async (c) => c.json(await rt.kernel.read(staffList, c.get('actor'), {})));
   api.post('/sites/:siteId/comments', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
@@ -453,11 +494,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
 
   // R8 (D-44 (4)): the planned date is agreed with the market.
-  api.post('/sites/:siteId/installation/agree', async (c) =>
-    c.json(
-      await rt.kernel.execute(agreeInstallation, c.get('actor'), { siteId: c.req.param('siteId') }, 'web'),
-    ),
-  );
+  api.post('/sites/:siteId/installation/agree', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(agreeInstallation, c.get('actor'), input, 'web'));
+  });
 
   // E2 (SOP-DEL-01): Handover Card, intake review, Conditional Start, Intake Register.
   api.get('/sites/:siteId/handover-card', async (c) =>

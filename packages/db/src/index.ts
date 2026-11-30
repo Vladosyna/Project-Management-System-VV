@@ -53,6 +53,7 @@ export { formRevision } from './schema.ts';
 export {
   CASE_STATUSES,
   CASE_TYPES,
+  caseComment,
   caseDevice,
   supportCase,
   WORK_ITEM_STATUSES,

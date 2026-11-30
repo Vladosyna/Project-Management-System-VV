@@ -44,5 +44,15 @@ export const workPermissions = {
     description: 'Withdraw the open actions of alerts that cleared, e.g. a device back online (system only)',
     roles: ['system'],
   }),
+  flagLeaver: permission('work.leaver.flag', {
+    description:
+      'Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted.',
+    roles: ['director'],
+  }),
+  transferOwner: permission('work.owner.transfer', {
+    description:
+      'Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions and the active sites where they are the PM, with the handover note.',
+    roles: ['director'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

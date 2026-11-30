@@ -1093,3 +1093,22 @@ export const workItemEta = pgTable('work_item_eta', {
   setBy: uuid('set_by').notNull(),
   setAt: timestamp('set_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** D-53 (0038): a comment in a case thread; `client` comments are shown to the client. Archive, never delete. */
+export const caseComment = pgTable('case_comment', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  caseId: uuid('case_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorKind: text('author_kind', { enum: ['staff', 'client', 'ticket_sync'] }).notNull(),
+  teamLabel: text('team_label', { enum: ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] }),
+  body: text('body').notNull(),
+  audience: text('audience', { enum: ['internal', 'client'] })
+    .notNull()
+    .default('internal'),
+  publishedBy: uuid('published_by'),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  externalRef: text('external_ref'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});

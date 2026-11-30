@@ -11,6 +11,7 @@ import {
   or,
   site,
   sql,
+  staffLeaver,
   visit,
   type Tx,
 } from '@ocs/db';
@@ -253,4 +254,42 @@ export async function cancelOpenAlertActions(
       ),
     )
     .returning({ id: action.id, ref: action.sourceRef, siteId: action.siteId, clientId: action.clientId });
+}
+
+/** D-34 C8: the active leaver flag of a person, locked; undefined when not flagged (or withdrawn). */
+export async function lockActiveLeaver(tx: Tx, userId: string) {
+  return (
+    await tx
+      .select()
+      .from(staffLeaver)
+      .where(and(eq(staffLeaver.userId, userId), isNull(staffLeaver.withdrawnAt)))
+      .for('update')
+  )[0];
+}
+export async function insertLeaver(tx: Tx, row: typeof staffLeaver.$inferInsert): Promise<void> {
+  await tx.insert(staffLeaver).values(row);
+}
+/** D-34 C8: the leaver's open actions (open or in progress, not archived) go to the new owner; their ids. */
+export async function moveOpenActions(tx: Tx, from: string, to: string): Promise<string[]> {
+  const moved = await tx
+    .update(action)
+    .set({ ownerId: to })
+    .where(
+      and(
+        eq(action.ownerId, from),
+        inArray(action.status, ['open', 'in_progress']),
+        isNull(action.archivedAt),
+      ),
+    )
+    .returning({ id: action.id });
+  return moved.map((m) => m.id);
+}
+/** D-34 C8: the active sites where the leaver is the PM get the new PM; their ids. */
+export async function moveSitePm(tx: Tx, from: string, to: string): Promise<string[]> {
+  const moved = await tx
+    .update(site)
+    .set({ pmId: to })
+    .where(and(eq(site.pmId, from), isNull(site.archivedAt)))
+    .returning({ id: site.id });
+  return moved.map((m) => m.id);
 }

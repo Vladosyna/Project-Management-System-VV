@@ -40,5 +40,40 @@ export const casesPermissions = {
       'Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason.',
     roles: ['director', 'pm', 'rnd'],
   }),
+  addCaseComment: permission('cases.caseComment.add', {
+    description:
+      'Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  publishCaseComment: permission('cases.caseComment.publish', {
+    description:
+      "Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility).",
+    roles: ['director', 'pm'],
+  }),
+  caseThread: permission('cases.caseThread.read', {
+    description:
+      'The full internal thread of a case: every comment with author, team, audience and who published it (D-53).',
+    roles: [...STAFF],
+  }),
+  setCaseVisibility: permission('cases.caseVisibility.set', {
+    description:
+      'Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53).',
+    roles: ['director', 'pm'],
+  }),
+  clientCaseComment: permission('cases.clientComment.add', {
+    description:
+      'A client user adds a comment to its own client-visible, open case; it is shown to the client and to staff at once (D-53). OCS sends nothing to anyone outside OCS.',
+    roles: ['client'],
+  }),
+  clientCases: permission('cases.clientCases.read', {
+    description:
+      "The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names.",
+    roles: ['client'],
+  }),
+  caseList: permission('cases.caseList.read', {
+    description:
+      'The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6).',
+    roles: [...STAFF],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

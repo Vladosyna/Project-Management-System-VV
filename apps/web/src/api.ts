@@ -814,3 +814,45 @@ export const saveModelPrice = (clientId: string, body: Record<string, unknown>) 
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/prices`, body);
 export const saveQuotationConfig = (clientId: string, body: Record<string, unknown>) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/quotation-settings`, body);
+
+/** E6 / D-53: cases for staff. */
+export interface CaseRow {
+  readonly id: string;
+  readonly number: string;
+  readonly clientCode: string;
+  readonly title: string;
+  readonly priority: string;
+  readonly status: string;
+  readonly visibility: 'internal' | 'client';
+  readonly clientTitle: string | null;
+  readonly committedClientDate: string | null;
+  readonly siteId: string | null;
+}
+export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'siteId'> {
+  readonly eta: string | null;
+}
+export interface CaseComment {
+  readonly id: string;
+  readonly authorKind: 'staff' | 'client' | 'ticket_sync';
+  readonly team: string | null;
+  readonly body: string;
+  readonly audience: 'internal' | 'client';
+  readonly at: string;
+}
+async function getOrForbidden<T>(path: string): Promise<T | undefined> {
+  const res = await fetch(path, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET ${path} → ${String(res.status)}`);
+  return (await res.json()) as T;
+}
+export const loadCases = () => getOrForbidden<CaseRow[]>('/api/cases');
+export const loadCase = (id: string) => getOrForbidden<CaseDetail>(`/api/cases/${encodeURIComponent(id)}`);
+export const loadCaseThread = (id: string) =>
+  getOrForbidden<CaseComment[]>(`/api/cases/${encodeURIComponent(id)}/thread`);
+export const addCaseComment = (id: string, input: { team: string; body: string }) =>
+  send('POST', `/api/cases/${encodeURIComponent(id)}/comments`, input);
+export const openCaseToClient = (id: string, clientTitle: string) =>
+  send('POST', `/api/cases/${encodeURIComponent(id)}/visibility`, { visibility: 'client', clientTitle });
+export const publishCaseComment = (commentId: string) =>
+  send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
+export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);

@@ -10,6 +10,7 @@ import {
   installerJob,
   isNull,
   priceProposal,
+  staffLeaver,
   quoteApproval,
   site,
   siteStep,
@@ -301,4 +302,12 @@ export async function countryRecordsOf(tx: Tx, clientId: string) {
     .where(and(eq(countryCompliance.clientId, clientId), isNull(countryCompliance.archivedAt)))
     .orderBy(asc(countryCompliance.countryCode), asc(countryCompliance.kind));
   return { scope: owner?.scope ?? null, records };
+}
+/** R26 (D-34 C8): people flagged as leaving (not withdrawn); a site whose PM is one has no owner. */
+export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
+  const rows = await tx
+    .select({ id: staffLeaver.userId })
+    .from(staffLeaver)
+    .where(isNull(staffLeaver.withdrawnAt));
+  return new Set(rows.map((r) => r.id));
 }
