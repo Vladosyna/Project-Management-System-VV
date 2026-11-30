@@ -31,6 +31,7 @@ import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
+import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
 // gen:screen-imports
 
@@ -44,8 +45,9 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.sites', href: '/sites' },
   // E2 AC6 (Vlad, 21 Nov): the Intake Register gets its own entry.
   { label: 'nav.intakeRegister', href: '/intake-register' },
-  { label: 'nav.platform', href: '/platform' },
   { label: 'nav.actions', href: '/actions' },
+  // Vlad, 30 Nov: everything that blocks projects, in one list.
+  { label: 'nav.blockers', href: '/blockers' },
   { label: 'nav.cases', href: '/cases' },
   { label: 'nav.commercial', href: '/commercial' },
   // E14 (D-34 N3): shipments.
@@ -75,6 +77,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/quotation-settings': QuotationSettingsPage,
   '/cases': CasesPage,
   '/shipments': ShipmentsPage,
+  '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
   // gen:screens
 };

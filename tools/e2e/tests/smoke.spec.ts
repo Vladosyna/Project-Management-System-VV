@@ -938,6 +938,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Quotation settings' },
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
+  { path: '/blockers', heading: 'Blockers' },
   { path: '/client-overview', heading: 'Client overview' },
   // gen:screens
 ];
@@ -1040,6 +1041,38 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
+});
+
+test('Home shows my desk: my actions, my projects that need attention, my open cases', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+  for (const name of ['My actions', 'My projects that need attention', 'My open cases'])
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  await expect(page.getByText(/\d+ overdue · \d+ due in the next 7 days/)).toBeVisible();
+  await page.getByRole('link', { name: 'All actions →' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
+  ).toBeVisible();
+});
+
+test('Blockers: every project blocker in one list, filtered by client (Vlad, 30 Nov)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Blockers' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Blockers' })).toBeVisible();
+  await expect(
+    page.getByText(/Alert: \d+ · Readiness at risk: \d+ · No installation date: \d+ · Case: \d+/),
+  ).toBeVisible();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  const list = page.getByRole('region', { name: 'Blockers' });
+  await expect(
+    list.getByRole('row', {
+      name: /CLIENTA-ES-MAD-001 .*No installation date|No installation date .*CLIENTA-ES-MAD-001/,
+    }),
+  ).toBeVisible();
+  await expect(list.getByRole('link', { name: /^CLIENTB-/ })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/blockers-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '阻碍事项' })).toBeVisible();
 });
 
 test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {

@@ -21,7 +21,7 @@ export const siteList = defineQuery({
       standard: s.standard,
       // E4, internal: never shown to client users.
       ...(ctx.actor.kind === 'staff'
-        ? { platformRef: s.platformRef, deviceAlertsEnabled: s.deviceAlertsEnabled }
+        ? { platformRef: s.platformRef, deviceAlertsEnabled: s.deviceAlertsEnabled, pmId: s.pmId }
         : {}),
     })),
 });
