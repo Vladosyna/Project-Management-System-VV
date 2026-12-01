@@ -621,6 +621,8 @@ export const zh = {
   'site.kind.device_moved': '设备移动',
   'site.kind.device_linked': '设备已上平台',
   'site.kind.supplier_invoice': '安装商发票',
+  'site.kind.note_added': '新增备注',
+  'site.kind.note_edited': '备注已修改',
   'admin.title': '管理',
   'admin.gates.title': '关口模板',
   'admin.gates.intro':
