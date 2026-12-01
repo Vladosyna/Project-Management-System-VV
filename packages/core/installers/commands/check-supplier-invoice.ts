@@ -1,6 +1,6 @@
 // installers.supplierInvoice.check — E12 AC7 (P-05, P-07): a person checks a confirmed installer invoice.
-// 'checked' needs, for the invoice's job: a CEO-approved quote from the same installer, the invoice not above that quote
-// in EUR, and the visit done. Otherwise it is refused with every reason, so the PM can dispute it. 'disputed' needs a
+// 'checked' needs, for the invoice's job: a CEO-approved quote from the same installer, the invoice in EUR at most the
+// configured tolerance above that quote (+10 %, D-56 (1)), and the visit done. Otherwise it is refused with every reason, so the PM can dispute it. 'disputed' needs a
 // note (what is wrong). A disputed invoice may be checked again once it is sorted out. A person only.
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, RuleViolation } from '../../kernel/index.ts';
@@ -11,6 +11,7 @@ import {
   lockActiveSupplierInvoice,
   updateSupplierInvoice,
 } from '../repository.ts';
+import { invoiceWithinQuote } from '../rules/invoice-tolerance.ts';
 
 const CITE = 'E12 AC7 (P-05, P-07)';
 
@@ -36,14 +37,13 @@ export const checkSupplierInvoice = defineCommand({
     if (i.outcome === 'checked') {
       const job = await activeJob(ctx.tx, inv.jobId);
       const quote = await approvedQuoteOf(ctx.tx, inv.jobId);
+      const amount = quote ? invoiceWithinQuote(inv.eurAmount, quote.eurAmount) : undefined;
       const reasons = [
         ...(quote ? [] : ['the job has no CEO-approved quote']),
         ...(quote && quote.partnerId !== inv.partnerId
           ? ['the approved quote is from another installer']
           : []),
-        ...(quote && Number(inv.eurAmount) > Number(quote.eurAmount)
-          ? [`${inv.eurAmount} EUR is above the approved quote (${quote.eurAmount} EUR)`]
-          : []),
+        ...(amount && !amount.within ? [amount.reason] : []),
         ...(job?.status === 'done' ? [] : ['the visit is not recorded as done']),
       ];
       if (reasons.length > 0) throw new RuleViolation(CITE, reasons.join('; '));

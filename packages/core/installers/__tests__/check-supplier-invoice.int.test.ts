@@ -1,5 +1,5 @@
 // installers.supplierInvoice.check / requestPayment — E12 AC7 (P-05, P-07): an installer invoice is checked against the
-// CEO-approved quote of the same installer (not above it in EUR) and the visit outcome (done); otherwise it is refused
+// CEO-approved quote of the same installer (at most +10 % in EUR, D-56) and the visit outcome (done); otherwise it is refused
 // with the reasons, and a person may dispute it with a note. Only a checked invoice gets a payment request (DingTalk OA
 // reference). A person only; an AI agent's invoice must be confirmed first. Anonymised data only.
 import { randomUUID } from 'node:crypto';
@@ -116,9 +116,11 @@ describe('installers.supplierInvoice.check / requestPayment — E12 AC7', () => 
   });
 
   it('refuses an invoice above the approved quote or from another installer; a person disputes it with a note', async () => {
-    const above = await invoice('INV-12', { amount: '480.01' });
+    const atLimit = await invoice('INV-15', { amount: '528.00' }); // exactly +10 % passes
+    await run(checkSupplierInvoice, { invoiceId: atLimit, outcome: 'checked' });
+    const above = await invoice('INV-12', { amount: '528.05' }); // +10.01 % is refused, with the amounts
     await expect(run(checkSupplierInvoice, { invoiceId: above, outcome: 'checked' })).rejects.toThrow(
-      /above/,
+      'invoiced 528.05 EUR against the approved 480.00 EUR (+10.01 %; at most +10 %)',
     );
     const stranger = await invoice('INV-13', { partnerId: other });
     await expect(
