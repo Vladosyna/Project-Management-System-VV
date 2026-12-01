@@ -60,7 +60,21 @@ export interface FeedItem {
   readonly visibility: 'internal' | 'client';
   readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
+  /** D-57 (3): staff see that a person hid it from the client; always false for a client (it is left out). */
+  readonly hiddenFromClient: boolean;
 }
+
+/** D-57 (3): the kinds a client can see, so a person can hide them; the rest are internal by nature. */
+export const CLIENT_KINDS = [
+  'action_created',
+  'action_done',
+  'alert_raised',
+  'alert_cleared',
+  'comment',
+  'visit',
+  'step',
+  'note_added',
+] as const;
 
 export interface FeedPage {
   readonly items: FeedItem[];
@@ -112,6 +126,7 @@ export const projectFeed = defineQuery({
       visibility: r.visibility,
       link: { type: LINK[r.kind as FeedKind], id: r.id },
       detail: internal ? r.detail : { ...r.detail, ownerName: null },
+      hiddenFromClient: internal && r.hidden,
     }));
     const last = items.at(-1);
     return {

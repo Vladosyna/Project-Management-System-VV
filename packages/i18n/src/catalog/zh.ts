@@ -603,6 +603,10 @@ export const zh = {
   'visit.rejected':
     '记录未被接受：请检查各字段（覆盖范围、行动项负责人和日期、日期不能晚于今天）及您的角色。',
   'visit.failed': '记录保存失败，请重试。',
+  'site.hiddenFromClient': '已对客户隐藏',
+  'site.shownToClient': '对客户可见',
+  'site.showToClient': '对客户显示',
+  'site.hideFromClient': '对客户隐藏',
   'notes.title': '项目备注',
   'notes.new': '新备注',
   'notes.edit': '编辑备注',

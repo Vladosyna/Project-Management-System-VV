@@ -68,5 +68,14 @@ export const workPermissions = {
       "A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history",
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
   }),
+  hideFeedItem: permission('work.feedItem.hide', {
+    description:
+      'Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
+  unhideFeedItem: permission('work.feedItem.unhide', {
+    description: 'Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

@@ -610,6 +610,10 @@ export const en = {
   'visit.rejected':
     'The record was not accepted: check the fields (coverage, owner and date of the action, date not in the future) and your role.',
   'visit.failed': 'The record could not be saved. Try again.',
+  'site.hiddenFromClient': 'Hidden from the client',
+  'site.shownToClient': 'Shown to the client',
+  'site.showToClient': 'Show to the client',
+  'site.hideFromClient': 'Hide from the client',
   'notes.title': 'Project notes',
   'notes.new': 'New note',
   'notes.edit': 'Edit note',
