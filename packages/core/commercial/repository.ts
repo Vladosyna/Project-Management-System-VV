@@ -11,6 +11,7 @@ import {
   isNull,
   priceProposal,
   staffLeaver,
+  supplierInvoice,
   quoteApproval,
   site,
   siteStep,
@@ -93,10 +94,10 @@ export async function recordsLinkedTo(tx: Tx, siteId: string) {
 }
 
 /**
- * R5/R13/R14/R24/R26/R27/R40: active sites with their owner and country, whether installation is recorded, when acceptance
+ * R5/R13/R14/R24/R25/R26/R27/R40: active sites with their owner and country, whether installation is recorded, when acceptance
  * was recorded, their confirmed records (PO, DPIA, invoice, price list, with the EUR amount), the further stores a
  * batch record covers (D-44) and the EUR amount of each CEO-approved installer quote on an active job that is not
- * cancelled.
+ * cancelled; R25: the sites with an active, confirmed installer invoice.
  */
 export async function commercialGaps(tx: Tx, acceptedStep: string) {
   const sites = await tx
@@ -157,6 +158,10 @@ export async function commercialGaps(tx: Tx, acceptedStep: string) {
         sql`${installerJob.status} <> 'cancelled'`,
       ),
     );
+  const invoiced = await tx
+    .select({ siteId: supplierInvoice.siteId })
+    .from(supplierInvoice)
+    .where(and(isNull(supplierInvoice.archivedAt), sql`${supplierInvoice.confirmedAt} IS NOT NULL`));
   /** D-44: further stores a record (a batch PO) covers, besides the store it was entered on. */
   const links = await tx
     .select({ recordId: commercialRecordSite.recordId, siteId: commercialRecordSite.siteId })
@@ -169,6 +174,7 @@ export async function commercialGaps(tx: Tx, acceptedStep: string) {
     records,
     links,
     approvedCosts,
+    invoiced: new Set(invoiced.map((r) => r.siteId)),
     countryApproved: new Set(countryApproved.map((c) => `${c.clientId}:${c.countryCode}:${c.kind}`)),
   };
 }

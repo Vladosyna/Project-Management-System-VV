@@ -22,6 +22,7 @@ describe('commercial alerts job', () => {
         projectId: 'CLIENTA-GB-LON-001',
         r14: true,
         r24: false,
+        r25: false,
         r26: false,
         r5: false,
         r27: false,
@@ -33,6 +34,7 @@ describe('commercial alerts job', () => {
         projectId: 'CLIENTA-GB-LON-002',
         r14: false,
         r24: false,
+        r25: false,
         r26: true,
         r5: false,
         r27: false,
@@ -52,6 +54,7 @@ describe('commercial alerts job', () => {
     const resolve = k.calls.find((c) => c.name === 'work.alert.resolve')?.input as { refs: string[] };
     expect(resolve.refs).toEqual([
       gapRef('R24', 's1'),
+      gapRef('R25', 's1'),
       gapRef('R5', 's1'),
       gapRef('R27', 's1'),
       gapRef('R13', 's1'),
@@ -59,6 +62,7 @@ describe('commercial alerts job', () => {
       gapRef('R26', 's1', 'd1'),
       gapRef('R14', 's2'),
       gapRef('R24', 's2'),
+      gapRef('R25', 's2'),
       gapRef('R5', 's2'),
       gapRef('R27', 's2'),
       gapRef('R13', 's2'),
@@ -73,6 +77,7 @@ describe('commercial alerts job', () => {
         projectId: 'CLIENTA-GB-LON-001',
         r14: false,
         r24: false,
+        r25: false,
         r26: false,
         r5: true,
         r27: false,
@@ -103,6 +108,7 @@ describe('commercial alerts job', () => {
         projectId: 'CLIENTA-GB-LON-001',
         r14: false,
         r24: false,
+        r25: false,
         r26: false,
         r5: false,
         r27: false,
@@ -130,6 +136,7 @@ describe('commercial alerts job', () => {
         projectId: 'CLIENTA-GB-LON-001',
         r14: false,
         r24: false,
+        r25: false,
         r26: false,
         r5: false,
         r27: true,
@@ -147,6 +154,29 @@ describe('commercial alerts job', () => {
         level: 'P0',
         title:
           'CLIENTA-GB-LON-001: approved installer cost is above the client price — review the margin (R27)',
+      },
+    ]);
+  });
+
+  it('raises R25 (P0) for the PM when an installer invoice is recorded without a client PO (§25)', async () => {
+    const site = {
+      siteId: 's1',
+      projectId: 'CLIENTA-GB-LON-001',
+      r14: false,
+      r24: false,
+      r25: true,
+      r26: false,
+    };
+    const k = recordingKernel([{ ...site, r5: false, r27: false, r13: false, r40: false }], []);
+    await runCommercialAlertsJob(k.kernel);
+    const raise = k.calls.find((c) => c.name === 'work.alert.raise')?.input as { alerts: unknown[] };
+    expect(raise.alerts).toEqual([
+      {
+        siteId: 's1',
+        ref: gapRef('R25', 's1'),
+        level: 'P0',
+        title:
+          'CLIENTA-GB-LON-001: installer invoice recorded without a client PO — get the PO before paying (R25)',
       },
     ]);
   });
