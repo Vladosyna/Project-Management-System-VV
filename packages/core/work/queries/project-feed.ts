@@ -10,6 +10,7 @@ import {
   INTERNAL_FEED_PARTS,
   feedRows,
   type FeedPart,
+  type Tx,
 } from '../repository.ts';
 
 /** Each kind and the object type it links to. Extension point: cases (E6) add kinds here and a FeedPart. */
@@ -62,6 +63,8 @@ export interface FeedItem {
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
   /** D-57 (3): staff see that a person hid it from the client; always false for a client (it is left out). */
   readonly hiddenFromClient: boolean;
+  /** The project the item belongs to (the company feed lists several, D-57 (1)). */
+  readonly project: { readonly siteId: string; readonly projectId: string | null };
 }
 
 /** D-57 (3): the kinds a client can see, so a person can hide them; the rest are internal by nature. */
@@ -86,7 +89,7 @@ const decode = (c: string) => {
   const [at = '', key = ''] = Buffer.from(c, 'base64url').toString().split('|');
   return { at, key };
 };
-const cursorSchema = z
+export const cursorSchema = z
   .string()
   .max(200)
   .transform(decode)
@@ -94,6 +97,45 @@ const cursorSchema = z
 
 const source = (kind: string): FeedSource =>
   (FEED_SOURCES as readonly string[]).includes(kind) ? (kind as FeedSource) : 'system';
+
+/** One page of the feed of these sites, as this actor may see it (shared by the project and the company feed). */
+export async function feedPage(
+  ctx: { tx: Tx; actor: { kind: string } },
+  siteIds: readonly string[],
+  cursor: { at: string; key: string } | undefined,
+  limit: number,
+): Promise<FeedPage> {
+  const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
+  const parts: FeedPart[] = internal
+    ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS]
+    : [...CLIENT_FEED_PARTS, ...CLIENT_ONLY_FEED_PARTS];
+  const rows = await feedRows(ctx.tx, {
+    siteIds,
+    parts,
+    clientOnly: !internal,
+    after: cursor,
+    limit: limit + 1,
+  });
+  const items = rows.slice(0, limit).map((r): FeedItem => ({
+    kind: r.kind as FeedKind,
+    id: r.id,
+    at: r.at,
+    actor: internal ? { id: r.actor_id, name: r.actor_name } : { id: null, name: null },
+    text: r.text,
+    source: { kind: source(r.src), ref: r.ref },
+    visibility: r.visibility,
+    link: { type: LINK[r.kind as FeedKind], id: r.id },
+    detail: internal ? r.detail : { ...r.detail, ownerName: null },
+    hiddenFromClient: internal && r.hidden,
+    project: { siteId: r.site_id, projectId: r.project_id },
+  }));
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > limit && last ? encode(last.at, `${last.kind}:${last.id}:${last.project.siteId}`) : null,
+  };
+}
 
 export const projectFeed = defineQuery({
   name: 'work.feed.list',
@@ -104,34 +146,5 @@ export const projectFeed = defineQuery({
     cursor: cursorSchema.optional(),
     limit: z.int().min(1).max(100).default(50),
   }),
-  handle: async (ctx, i): Promise<FeedPage> => {
-    const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
-    const parts: FeedPart[] = internal
-      ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS]
-      : [...CLIENT_FEED_PARTS, ...CLIENT_ONLY_FEED_PARTS];
-    const rows = await feedRows(ctx.tx, {
-      siteId: i.siteId,
-      parts,
-      clientOnly: !internal,
-      after: i.cursor,
-      limit: i.limit + 1,
-    });
-    const items = rows.slice(0, i.limit).map((r): FeedItem => ({
-      kind: r.kind as FeedKind,
-      id: r.id,
-      at: r.at,
-      actor: internal ? { id: r.actor_id, name: r.actor_name } : { id: null, name: null },
-      text: r.text,
-      source: { kind: source(r.src), ref: r.ref },
-      visibility: r.visibility,
-      link: { type: LINK[r.kind as FeedKind], id: r.id },
-      detail: internal ? r.detail : { ...r.detail, ownerName: null },
-      hiddenFromClient: internal && r.hidden,
-    }));
-    const last = items.at(-1);
-    return {
-      items,
-      nextCursor: rows.length > i.limit && last ? encode(last.at, `${last.kind}:${last.id}`) : null,
-    };
-  },
+  handle: (ctx, i): Promise<FeedPage> => feedPage(ctx, [i.siteId], i.cursor, i.limit),
 });

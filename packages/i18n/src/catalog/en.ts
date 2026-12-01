@@ -6,6 +6,7 @@ export const en = {
   'nav.label': 'Main',
   'nav.home': 'Home',
   'nav.portfolio': 'Portfolio',
+  'nav.companyFeed': 'Company feed',
   'nav.projects': 'Projects',
   'nav.sites': 'Sites',
   'nav.intakeRegister': 'Intake Register',
@@ -1026,5 +1027,15 @@ export const en = {
   'admin.marketInput.outcome.conflict': 'Template v1 is already loaded.',
   'admin.marketInput.outcome.forbidden': 'Only a director or the sponsor loads templates.',
   'admin.marketInput.outcome.failed': 'Could not load. Try again.',
+  'companyFeed.intro':
+    'The latest updates of all projects of one company, newest first: actions, alerts, comments, visits, steps, notes, cases, shipments, devices and invoices. Pick a country to narrow it.',
+  'companyFeed.client': 'Company',
+  'companyFeed.pickClient': 'Pick a company',
+  'companyFeed.country': 'Country (two letters, optional)',
+  'companyFeed.latest': 'Latest updates',
+  'companyFeed.empty': 'No updates yet.',
+  'companyFeed.forbidden': 'You may not see the feed of this company.',
+  'companyFeed.project': 'Project',
+  'companyFeed.title': 'Company feed',
   // gen:screen-titles — `pnpm gen:screen` adds screen titles above this line.
 } as const;
