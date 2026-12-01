@@ -912,3 +912,26 @@ export const confirmShipment = (id: string) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/confirm`, {});
 export const confirmShipmentArrival = (id: string, deliveredOn: string) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/arrival`, { deliveredOn });
+
+/** D-57 (2): a project note with its history (staff only; a client gets none). */
+export interface ProjectNote {
+  readonly id: string;
+  readonly body: string;
+  readonly visibility: 'internal' | 'client';
+  readonly updatedAt: string;
+  readonly history: readonly { body: string; visibility: 'internal' | 'client'; at: string }[];
+}
+
+export async function loadNotes(siteId: string): Promise<ProjectNote[] | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/notes`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET notes → ${String(res.status)}`);
+  return (await res.json()) as ProjectNote[];
+}
+/** Adds a note, or edits one when `noteId` is given. */
+export const saveNote = (
+  siteId: string,
+  input: { noteId?: string; body: string; visibility: 'internal' | 'client' },
+) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/notes`, input);
+export const archiveNote = (noteId: string) =>
+  send('POST', `/api/notes/${encodeURIComponent(noteId)}/archive`, {});

@@ -42,6 +42,8 @@ Your name and role are shown bottom left. **中文** (top right) switches the la
 Open **Sites** → click the Project ID (e.g. `CLIENTA-ES-MAD-001`). Tabs across the top:
 
 ### Overview
+**Project notes** (D-57) above the tiles: the current information at hand. **New note** → tick **Shown to the client** if the client may see it → **Save note**. **Edit** changes a note; every save is kept (**History**). **Archive** takes it off the block; its history stays. Each save also shows in the **Timeline**.
+
 Tiles with the key numbers; click a tile to open its tab: **Stage** (last step, next gate, planned installation, readiness warning), **Devices** (count, offline, firmware issues), **Switches with offline devices**, **Open actions**, **Last visit**, **Offline alerts** (on/off, linked to the platform or not).
 
 ### Intake — the Handover Card (SOP-DEL-01)

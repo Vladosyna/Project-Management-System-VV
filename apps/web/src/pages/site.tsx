@@ -35,6 +35,7 @@ import { SiteCommercial } from './site-commercial.tsx';
 import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
+import { SiteNotes } from './site-notes.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
@@ -114,6 +115,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         ))}
       </nav>
       <div className="ocs-stack">
+        {tab === 'overview' ? (
+          <Card title={t('notes.title')} titleId="site-notes">
+            <SiteNotes siteId={props.siteId} onChange={reload} />
+          </Card>
+        ) : null}
         {tab === 'overview' ? <SiteOverview site={site} feed={feed} /> : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
