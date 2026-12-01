@@ -5,10 +5,13 @@ import {
   asc,
   authUser,
   comment,
+  desc,
   eq,
   inArray,
   isNull,
   or,
+  projectNote,
+  projectNoteVersion,
   site,
   sql,
   staffLeaver,
@@ -185,6 +188,17 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
   ) => sql`SELECT 'supplier_invoice', id, created_at, proposed_by, reference, 'system', source_ref, 'internal',
     jsonb_build_object('status', status, 'eurAmount', eur_amount::text)
     FROM supplier_invoice WHERE site_id = ${s} AND archived_at IS NULL`,
+  // D-57 (2): every save of a project note, in time order (staff see the history).
+  (s) => sql`SELECT CASE WHEN v.edited_at = n.created_at THEN 'note_added' ELSE 'note_edited' END, v.id,
+    v.edited_at, v.edited_by, v.body, 'manual', NULL, 'internal',
+    jsonb_build_object('noteId', n.id, 'visibility', v.visibility)
+    FROM project_note_version v JOIN project_note n ON n.id = v.note_id WHERE n.site_id = ${s}`,
+];
+
+/** Client-only sources: what staff see through the history, a client sees as the note's current text (D-57). */
+export const CLIENT_ONLY_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT 'note_added', id, updated_at, NULL::uuid, body, 'manual', NULL, visibility,
+    jsonb_build_object('noteId', id) FROM project_note WHERE site_id = ${s} AND archived_at IS NULL`,
 ];
 
 export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
@@ -326,4 +340,47 @@ export async function moveSitePm(tx: Tx, from: string, to: string): Promise<stri
     .where(and(eq(site.pmId, from), isNull(site.archivedAt)))
     .returning({ id: site.id });
   return moved.map((m) => m.id);
+}
+
+/** D-57 (2): an active note, locked for an edit or archive. */
+export async function lockActiveNote(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(projectNote)
+      .where(and(eq(projectNote.id, id), isNull(projectNote.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function insertNote(tx: Tx, row: typeof projectNote.$inferInsert): Promise<void> {
+  await tx.insert(projectNote).values(row);
+}
+export async function updateNote(
+  tx: Tx,
+  id: string,
+  set: Partial<
+    Pick<typeof projectNote.$inferInsert, 'body' | 'visibility' | 'updatedBy' | 'updatedAt' | 'archivedAt'>
+  >,
+): Promise<void> {
+  await tx.update(projectNote).set(set).where(eq(projectNote.id, id));
+}
+export async function insertNoteVersion(tx: Tx, row: typeof projectNoteVersion.$inferInsert): Promise<void> {
+  await tx.insert(projectNoteVersion).values(row);
+}
+/** D-57 (2): a store's active notes, last updated first (RLS: a client sees only its notes marked for it). */
+export async function notesOf(tx: Tx, siteId: string) {
+  return tx
+    .select()
+    .from(projectNote)
+    .where(and(eq(projectNote.siteId, siteId), isNull(projectNote.archivedAt)))
+    .orderBy(desc(projectNote.updatedAt));
+}
+/** Every save of these notes, newest first (RLS: staff only; a client gets none). */
+export async function versionsOf(tx: Tx, noteIds: readonly string[]) {
+  if (noteIds.length === 0) return [];
+  return tx
+    .select()
+    .from(projectNoteVersion)
+    .where(inArray(projectNoteVersion.noteId, [...noteIds]))
+    .orderBy(desc(projectNoteVersion.editedAt));
 }

@@ -4,7 +4,13 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { CLIENT_FEED_PARTS, INTERNAL_FEED_PARTS, feedRows, type FeedPart } from '../repository.ts';
+import {
+  CLIENT_FEED_PARTS,
+  CLIENT_ONLY_FEED_PARTS,
+  INTERNAL_FEED_PARTS,
+  feedRows,
+  type FeedPart,
+} from '../repository.ts';
 
 /** Each kind and the object type it links to. Extension point: cases (E6) add kinds here and a FeedPart. */
 const LINK = {
@@ -26,6 +32,8 @@ const LINK = {
   device_moved: 'device_movement',
   device_linked: 'device',
   supplier_invoice: 'supplier_invoice',
+  note_added: 'project_note',
+  note_edited: 'project_note',
 } as const;
 export type FeedKind = keyof typeof LINK;
 
@@ -86,7 +94,7 @@ export const projectFeed = defineQuery({
     const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
     const parts: FeedPart[] = internal
       ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS]
-      : [...CLIENT_FEED_PARTS];
+      : [...CLIENT_FEED_PARTS, ...CLIENT_ONLY_FEED_PARTS];
     const rows = await feedRows(ctx.tx, {
       siteId: i.siteId,
       parts,
