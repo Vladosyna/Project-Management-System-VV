@@ -621,6 +621,13 @@ export const en = {
   'site.kind.file_filed': 'File put in folder',
   'site.kind.commercial': 'Commercial record',
   'site.kind.installer_job': 'Installer job',
+  'site.kind.case_opened': 'Case opened',
+  'site.kind.case_closed': 'Case closed',
+  'site.kind.shipment': 'Shipment',
+  'site.kind.shipment_delivered': 'Shipment delivered',
+  'site.kind.device_moved': 'Device moved',
+  'site.kind.device_linked': 'Device on the platform',
+  'site.kind.supplier_invoice': 'Installer invoice',
   'admin.title': 'Admin',
   'admin.gates.title': 'Gate templates',
   'admin.gates.intro':

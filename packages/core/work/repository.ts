@@ -151,6 +151,40 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
   (s) => sql`SELECT 'installer_job', id, created_at, created_by, scope, 'system', NULL, 'internal',
     jsonb_build_object('status', status, 'sensorCount', sensor_count, 'scheduledOn', scheduled_on)
     FROM installer_job WHERE site_id = ${s} AND archived_at IS NULL`,
+  // Vlad 1 Dec: cases, shipments, device movements, devices on the platform and installer invoices (all internal;
+  // a case reaches a client only when a person publishes it, D-53).
+  (
+    s,
+  ) => sql`SELECT 'case_opened', id, created_at, created_by, 'Case ' || number || ': ' || title, source_kind,
+    source_ref, 'internal', jsonb_build_object('priority', priority, 'status', status, 'type', type)
+    FROM support_case WHERE site_id = ${s} AND archived_at IS NULL`,
+  (
+    s,
+  ) => sql`SELECT 'case_closed', id, closed_at, NULL::uuid, 'Case ' || number || ': ' || title, 'system', NULL,
+    'internal', jsonb_build_object('rootCause', root_cause, 'fixType', fix_type)
+    FROM support_case WHERE site_id = ${s} AND archived_at IS NULL AND status = 'closed' AND closed_at IS NOT NULL`,
+  (s) => sql`SELECT 'shipment', sh.id, sh.created_at, sh.proposed_by, sh.carrier || ' ' || sh.awb,
+    CASE sh.status_source WHEN 'mail' THEN 'mail' ELSE 'system' END, sh.source_ref, 'internal',
+    jsonb_build_object('status', sh.status, 'eta', sh.eta, 'devices', count(i.id))
+    FROM shipment sh JOIN shipment_item i ON i.shipment_id = sh.id AND i.archived_at IS NULL
+    WHERE i.site_id = ${s} AND sh.archived_at IS NULL GROUP BY sh.id`,
+  (
+    s,
+  ) => sql`SELECT 'shipment_delivered', sh.id, sh.status_at, NULL::uuid, sh.carrier || ' ' || sh.awb, 'system',
+    NULL, 'internal', jsonb_build_object('deliveredOn', sh.delivered_on)
+    FROM shipment sh WHERE sh.archived_at IS NULL AND sh.status = 'delivered' AND sh.status_at IS NOT NULL
+      AND sh.id IN (SELECT shipment_id FROM shipment_item WHERE site_id = ${s} AND archived_at IS NULL)`,
+  (s) => sql`SELECT 'device_moved', id, recorded_at, recorded_by, sn, 'system', NULL, 'internal',
+    jsonb_build_object('purpose', purpose, 'via', recorded_via)
+    FROM device_movement WHERE site_id = ${s}`,
+  (s) => sql`SELECT 'device_linked', id, registered_at, NULL::uuid, sn, 'system', NULL, 'internal',
+    jsonb_build_object('model', model, 'platformStatus', platform_status)
+    FROM device WHERE site_id = ${s} AND archived_at IS NULL AND registered_at IS NOT NULL`,
+  (
+    s,
+  ) => sql`SELECT 'supplier_invoice', id, created_at, proposed_by, reference, 'system', source_ref, 'internal',
+    jsonb_build_object('status', status, 'eurAmount', eur_amount::text)
+    FROM supplier_invoice WHERE site_id = ${s} AND archived_at IS NULL`,
 ];
 
 export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &

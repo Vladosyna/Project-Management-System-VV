@@ -614,6 +614,13 @@ export const zh = {
   'site.kind.file_filed': '文件已归档',
   'site.kind.commercial': '商务记录',
   'site.kind.installer_job': '安装商任务',
+  'site.kind.case_opened': '工单已创建',
+  'site.kind.case_closed': '工单已关闭',
+  'site.kind.shipment': '发货',
+  'site.kind.shipment_delivered': '货物已送达',
+  'site.kind.device_moved': '设备移动',
+  'site.kind.device_linked': '设备已上平台',
+  'site.kind.supplier_invoice': '安装商发票',
   'admin.title': '管理',
   'admin.gates.title': '关口模板',
   'admin.gates.intro':

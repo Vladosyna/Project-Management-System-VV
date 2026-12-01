@@ -19,6 +19,13 @@ const LINK = {
   file_filed: 'stored_file',
   commercial: 'commercial_record',
   installer_job: 'installer_job',
+  case_opened: 'support_case',
+  case_closed: 'support_case',
+  shipment: 'shipment',
+  shipment_delivered: 'shipment',
+  device_moved: 'device_movement',
+  device_linked: 'device',
+  supplier_invoice: 'supplier_invoice',
 } as const;
 export type FeedKind = keyof typeof LINK;
 
