@@ -10,3 +10,9 @@ minimumReleaseAge: 10080
 # Install scripts run only for packages listed here (pnpm 10 default is none).
 onlyBuiltDependencies:
   - esbuild
+# Critical advisory GHSA-ghv9-86vm-4v8m (cross-spawn <7.1.0, via eslint): Vlad 1 Dec, update at once. The only
+# exception to the 7-day rule; remove it after 6 Dec, when 7.1.2 is older than 7 days.
+minimumReleaseAgeExclude:
+  - cross-spawn
+overrides:
+  cross-spawn: 7.1.2
