@@ -94,7 +94,10 @@ export async function loadSiteActions(siteId: string): Promise<OpenAction[]> {
 
 type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'alert_cleared' | 'comment' | 'visit';
 type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
-export type FeedKind = FeedKindA | FeedKindB;
+// Vlad 1 Dec: cases, shipments, device movements, devices on the platform, installer invoices.
+type FeedKindC = 'case_opened' | 'case_closed' | 'shipment' | 'shipment_delivered';
+type FeedKindD = 'device_moved' | 'device_linked' | 'supplier_invoice';
+export type FeedKind = FeedKindA | FeedKindB | FeedKindC | FeedKindD;
 
 export interface FeedItem {
   readonly kind: FeedKind;
