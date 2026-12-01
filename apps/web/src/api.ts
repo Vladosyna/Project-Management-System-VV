@@ -111,6 +111,19 @@ export interface FeedItem {
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
   /** D-57 (3): a person hid this client-visible item from the client (staff view only). */
   readonly hiddenFromClient: boolean;
+  /** The project the item belongs to; null when the viewer cannot see that store. */
+  readonly project: { readonly siteId: string; readonly projectId: string | null };
+}
+
+/** D-57 (1): the latest updates of all a company's projects, optionally one country. */
+export async function loadCompanyFeed(clientId: string, countryCode?: string): Promise<FeedPage | undefined> {
+  const q = countryCode ? `?country=${encodeURIComponent(countryCode)}` : '';
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/feed${q}`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET company feed → ${String(res.status)}`);
+  return (await res.json()) as FeedPage;
 }
 
 /** D-57 (3): hide a client-visible feed item from the client, or show it again. */

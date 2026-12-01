@@ -9,6 +9,7 @@ export const zh = {
   'nav.label': '主导航',
   'nav.home': '首页',
   'nav.portfolio': '项目总览',
+  'nav.companyFeed': '公司动态',
   'nav.projects': '项目',
   'nav.sites': '门店',
   'nav.intakeRegister': '接收登记册',
@@ -1013,5 +1014,15 @@ export const zh = {
   'admin.marketInput.outcome.conflict': '模板 v1 已经加载过。',
   'admin.marketInput.outcome.forbidden': '只有总监或发起人可以加载模板。',
   'admin.marketInput.outcome.failed': '无法加载，请重试。',
+  'companyFeed.intro':
+    '某一公司所有项目的最新动态，按时间倒序：行动项、预警、评论、拜访、步骤、备注、工单、发货、设备和发票。可选择国家进行筛选。',
+  'companyFeed.client': '公司',
+  'companyFeed.pickClient': '选择公司',
+  'companyFeed.country': '国家（两个字母，可选）',
+  'companyFeed.latest': '最新动态',
+  'companyFeed.empty': '暂无动态。',
+  'companyFeed.forbidden': '您无权查看该公司的动态。',
+  'companyFeed.project': '项目',
+  'companyFeed.title': '公司动态',
   // gen:screen-titles — `pnpm gen:screen` adds screen titles above this line.
 } as const satisfies Catalog;

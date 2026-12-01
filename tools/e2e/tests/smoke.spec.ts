@@ -943,6 +943,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/client-overview', heading: 'Client overview' },
+  { path: '/company-feed', heading: 'Company feed' },
   // gen:screens
 ];
 
@@ -1180,4 +1181,20 @@ test('Timeline: a PM hides a client-visible item from the client and shows it ag
   await page.screenshot({ path: 'test-results/feed-hide-en.png', fullPage: true });
   await item.getByRole('button', { name: 'Show to the client' }).click();
   await expect(item).toContainText('Shown to the client');
+});
+
+test('Company feed: the latest updates of all projects of Client A, each with its project (D-57 (1))', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Company feed' }).click();
+  await page.getByLabel('Company').selectOption({ label: 'CLIENTA — Client A' });
+  const latest = page.getByRole('region', { name: 'Latest updates' });
+  await expect(latest.getByText('Provide the floor plan')).toBeVisible();
+  await expect(latest.getByRole('link', { name: /^CLIENTA-/ }).first()).toBeVisible();
+  await page.getByLabel('Country (two letters, optional)').fill('ZZ');
+  await expect(latest.getByText('No updates yet.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/company-feed-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '公司动态' })).toBeVisible();
 });

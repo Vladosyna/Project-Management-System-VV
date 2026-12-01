@@ -62,6 +62,7 @@ import {
 import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/core/org';
 import {
   addComment,
+  companyFeed,
   hideFeedItem,
   unhideFeedItem,
   archiveNote,
@@ -235,6 +236,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json(
       await rt.kernel.read(projectFeed, c.get('actor'), {
         siteId: c.req.param('siteId'),
+        ...(cursor ? { cursor } : {}),
+      }),
+    );
+  });
+
+  // D-57 (1): a company's feed — the latest updates of all its projects (?country=XX, ?cursor=).
+  api.get('/clients/:clientId/feed', async (c) => {
+    const country = c.req.query('country');
+    const cursor = c.req.query('cursor');
+    return c.json(
+      await rt.kernel.read(companyFeed, c.get('actor'), {
+        clientId: c.req.param('clientId'),
+        ...(country ? { countryCode: country } : {}),
         ...(cursor ? { cursor } : {}),
       }),
     );

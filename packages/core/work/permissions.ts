@@ -77,5 +77,10 @@ export const workPermissions = {
     description: 'Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history.',
     roles: ['director', 'pm', 'sales', 'sponsor'],
   }),
+  companyFeed: permission('work.companyFeed.read', {
+    description:
+      "A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only",
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

@@ -18,3 +18,4 @@ export { archiveNote } from './commands/archive-note.ts';
 export { projectNotes } from './queries/project-notes.ts';
 export { hideFeedItem } from './commands/hide-feed-item.ts';
 export { unhideFeedItem } from './commands/unhide-feed-item.ts';
+export { companyFeed } from './queries/company-feed.ts';

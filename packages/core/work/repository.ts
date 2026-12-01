@@ -207,38 +207,44 @@ export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
     visibility: 'internal' | 'client';
     detail: Record<string, string | number | boolean | null>;
     hidden: boolean;
+    site_id: string;
+    project_id: string | null;
   };
 
 /**
- * One site's feed, newest first: the union of `parts` strictly older than the cursor (at, kind:id), at most
- * `limit` rows. `clientOnly` keeps client-visible rows only — RLS already does; this is the second wall.
+ * The feed of one or more sites (a project, or a company's projects — D-57 (1)), newest first: the union of `parts` per
+ * site, strictly older than the cursor (at, kind:id:site), at most `limit` rows, each with its site and Project ID.
+ * `clientOnly` keeps client-visible rows that no person hid (D-57 (3)) — RLS already limits the rows; this is the second
+ * wall.
  */
 export async function feedRows(
   tx: Tx,
   q: {
-    siteId: string;
+    siteIds: readonly string[];
     parts: readonly FeedPart[];
     clientOnly: boolean;
     after: { at: string; key: string } | undefined;
     limit: number;
   },
 ): Promise<FeedRow[]> {
+  if (q.siteIds.length === 0) return [];
   const union = sql.join(
-    q.parts.map((p) => p(q.siteId)),
+    q.siteIds.flatMap((s) => q.parts.map((p) => sql`SELECT ${s}::uuid, x.* FROM (${p(s)}) AS x`)),
     sql` UNION ALL `,
   );
-  const cursor = q.after
-    ? sql`AND (p.at, p.kind || ':' || p.id) < (${q.after.at}::timestamptz, ${q.after.key})`
-    : sql``;
+  const key = sql`p.kind || ':' || p.id || ':' || p.site_id`;
+  const cursor = q.after ? sql`AND (p.at, ${key}) < (${q.after.at}::timestamptz, ${q.after.key})` : sql``;
   const res = await tx.execute(sql`
     SELECT p.kind, p.id, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, p.actor_id,
-      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail, h.id IS NOT NULL AS hidden
-    FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
+      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail, h.id IS NOT NULL AS hidden,
+      p.site_id, st.project_id
+    FROM (${union}) AS p (site_id, kind, id, at, actor_id, text, src, ref, visibility, detail)
+    LEFT JOIN site st ON st.id = p.site_id
     LEFT JOIN auth."user" u ON u.id = p.actor_id
     -- D-57 (3): an item a person hid from the client.
     LEFT JOIN feed_client_hide h ON h.item_kind = p.kind AND h.item_id = p.id AND h.lifted_at IS NULL
     WHERE (${!q.clientOnly} OR (p.visibility = 'client' AND h.id IS NULL)) ${cursor}
-    ORDER BY p.at DESC, p.kind || ':' || p.id DESC
+    ORDER BY p.at DESC, ${key} DESC
     LIMIT ${q.limit}`);
   return res.rows as unknown as FeedRow[];
 }
@@ -428,3 +434,18 @@ export async function insertHide(tx: Tx, row: typeof feedClientHide.$inferInsert
 export async function liftHide(tx: Tx, id: string, by: string, at: Date): Promise<void> {
   await tx.update(feedClientHide).set({ liftedBy: by, liftedAt: at }).where(eq(feedClientHide.id, id));
 }
+
+/** D-57 (1): a client's active sites (RLS limits them), optionally in one country. */
+export async function sitesOfClient(tx: Tx, clientId: string, countryCode?: string) {
+  return tx
+    .select({ id: site.id })
+    .from(site)
+    .where(
+      and(
+        eq(site.clientId, clientId),
+        isNull(site.archivedAt),
+        countryCode ? eq(site.countryCode, countryCode) : undefined,
+      ),
+    );
+}
+export type { Tx };
