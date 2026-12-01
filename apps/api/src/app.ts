@@ -62,6 +62,9 @@ import {
 import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/core/org';
 import {
   addComment,
+  archiveNote,
+  projectNotes,
+  saveNote,
   commentToAction,
   completeAction,
   createAction,
@@ -301,6 +304,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...body, siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(addComment, c.get('actor'), input, 'web'), 201);
   });
+  // D-57 (2): the notes block of a project — current information, every save kept and shown in the feed.
+  api.get('/sites/:siteId/notes', async (c) =>
+    c.json(await rt.kernel.read(projectNotes, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/notes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveNote, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/notes/:noteId/archive', async (c) =>
+    c.json(await rt.kernel.execute(archiveNote, c.get('actor'), { noteId: c.req.param('noteId') }, 'web')),
+  );
 
   // E13 (D-34 N2): commercial records of a site — PO, DPIA, invoice, price list; original currency + EUR.
   api.get('/commercial', async (c) => c.json(await rt.kernel.read(commercialPortfolio, c.get('actor'), {})));

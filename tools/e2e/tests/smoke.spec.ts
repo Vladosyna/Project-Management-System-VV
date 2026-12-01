@@ -1136,3 +1136,30 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   return page;
 }
+
+test('Project notes: add, mark for the client, edit with history; each save in the timeline (D-57)', async ({
+  page: admin,
+  browser,
+}) => {
+  await signInWithPassword(admin);
+  const page = await join(browser, admin, 'pm.notes.e2e@example.com', 'Person 21', ['pm']);
+  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const notes = page.getByRole('region', { name: 'Project notes' });
+  await notes.getByLabel('New note').fill('Ceiling access only after 20:00');
+  await notes.getByRole('button', { name: 'Save note' }).click();
+  const card = notes.getByRole('listitem').filter({ hasText: 'Ceiling access only after 20:00' });
+  await card.getByRole('button', { name: 'Edit' }).click();
+  await notes.getByLabel('Edit note').fill('Ceiling access after 20:00, keys at security');
+  const editor = notes.getByRole('listitem').filter({ has: page.getByLabel('Edit note') });
+  await editor.getByLabel('Shown to the client').check();
+  await editor.getByRole('button', { name: 'Save note' }).click();
+  const edited = notes.getByRole('listitem').filter({ hasText: 'keys at security' }).first();
+  await expect(edited).toContainText('Shown to the client');
+  await edited.getByText('History (2 saves)').click();
+  await expect(edited).toContainText('Ceiling access only after 20:00');
+  await page.screenshot({ path: 'test-results/project-notes-en.png', fullPage: true });
+  await page.getByRole('link', { name: 'Timeline' }).click();
+  await expect(page.getByText('Note edited')).toBeVisible();
+  await expect(page.getByText('Note added').first()).toBeVisible();
+});
