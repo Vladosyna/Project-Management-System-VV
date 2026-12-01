@@ -1112,3 +1112,44 @@ export const caseComment = pgTable('case_comment', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
+
+/** D-57 (2): project notes — current information on a project; every save is kept in project_note_version. */
+export const projectNote = pgTable('project_note', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  body: text('body').notNull(),
+  visibility: text('visibility', { enum: ['internal', 'client'] })
+    .notNull()
+    .default('internal'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid('updated_by').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-57 (2): every save of a project note, the first included. Append only, staff only. */
+export const projectNoteVersion = pgTable('project_note_version', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  noteId: uuid('note_id').notNull(),
+  body: text('body').notNull(),
+  visibility: text('visibility', { enum: ['internal', 'client'] }).notNull(),
+  editedBy: uuid('edited_by').notNull(),
+  editedAt: timestamp('edited_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** D-57 (3): a feed item a person hid from the client; lifted, never deleted. */
+export const feedClientHide = pgTable('feed_client_hide', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  itemKind: text('item_kind').notNull(),
+  itemId: uuid('item_id').notNull(),
+  reason: text('reason'),
+  hiddenBy: uuid('hidden_by').notNull(),
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }).notNull().defaultNow(),
+  liftedBy: uuid('lifted_by'),
+  liftedAt: timestamp('lifted_at', { withTimezone: true }),
+});
