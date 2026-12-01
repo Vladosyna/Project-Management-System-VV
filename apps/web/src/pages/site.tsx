@@ -15,6 +15,7 @@ import {
 } from '@ocs/ui';
 import {
   addComment,
+  setHiddenFromClient,
   loadSite,
   loadStaff,
   type ClientSummary,
@@ -211,6 +212,19 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
                   <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
                   {item.kind === 'comment' ? (
                     <CommentToAction commentId={item.id} staff={staff} onDone={reload} />
+                  ) : null}
+                  {item.visibility === 'client' ? (
+                    <div className="ocs-board__meta">
+                      {t(item.hiddenFromClient ? 'site.hiddenFromClient' : 'site.shownToClient')}{' '}
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          void setHiddenFromClient(props.siteId, item, !item.hiddenFromClient).then(reload);
+                        }}
+                      >
+                        {t(item.hiddenFromClient ? 'site.showToClient' : 'site.hideFromClient')}
+                      </Button>
+                    </div>
                   ) : null}
                 </li>
               ))}

@@ -62,6 +62,8 @@ import {
 import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/core/org';
 import {
   addComment,
+  hideFeedItem,
+  unhideFeedItem,
   commentToAction,
   completeAction,
   createAction,
@@ -300,6 +302,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const body = await c.req.json<Record<string, unknown>>();
     const input = { ...body, siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(addComment, c.get('actor'), input, 'web'), 201);
+  });
+  // D-57 (3): hide a client-visible feed item from the client, or show it again.
+  api.post('/sites/:siteId/feed/hide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(hideFeedItem, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/sites/:siteId/feed/unhide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(unhideFeedItem, c.get('actor'), input, 'web'));
   });
 
   // E13 (D-34 N2): commercial records of a site — PO, DPIA, invoice, price list; original currency + EUR.

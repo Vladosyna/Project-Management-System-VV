@@ -109,7 +109,16 @@ export interface FeedItem {
   readonly visibility: 'internal' | 'client';
   readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
+  /** D-57 (3): a person hid this client-visible item from the client (staff view only). */
+  readonly hiddenFromClient: boolean;
 }
+
+/** D-57 (3): hide a client-visible feed item from the client, or show it again. */
+export const setHiddenFromClient = (siteId: string, item: FeedItem, hidden: boolean) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/feed/${hidden ? 'hide' : 'unhide'}`, {
+    kind: item.kind,
+    itemId: item.id,
+  });
 
 export interface FeedPage {
   readonly items: FeedItem[];

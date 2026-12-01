@@ -16,3 +16,5 @@ export { transferOwner } from './commands/transfer-owner.ts';
 export { saveNote } from './commands/save-note.ts';
 export { archiveNote } from './commands/archive-note.ts';
 export { projectNotes } from './queries/project-notes.ts';
+export { hideFeedItem } from './commands/hide-feed-item.ts';
+export { unhideFeedItem } from './commands/unhide-feed-item.ts';

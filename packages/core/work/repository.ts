@@ -7,6 +7,7 @@ import {
   comment,
   desc,
   eq,
+  feedClientHide,
   inArray,
   isNull,
   or,
@@ -205,6 +206,7 @@ export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
   Record<'actor_id' | 'actor_name' | 'ref', string | null> & {
     visibility: 'internal' | 'client';
     detail: Record<string, string | number | boolean | null>;
+    hidden: boolean;
   };
 
 /**
@@ -230,10 +232,12 @@ export async function feedRows(
     : sql``;
   const res = await tx.execute(sql`
     SELECT p.kind, p.id, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, p.actor_id,
-      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail
+      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail, h.id IS NOT NULL AS hidden
     FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
     LEFT JOIN auth."user" u ON u.id = p.actor_id
-    WHERE (${!q.clientOnly} OR p.visibility = 'client') ${cursor}
+    -- D-57 (3): an item a person hid from the client.
+    LEFT JOIN feed_client_hide h ON h.item_kind = p.kind AND h.item_id = p.id AND h.lifted_at IS NULL
+    WHERE (${!q.clientOnly} OR (p.visibility = 'client' AND h.id IS NULL)) ${cursor}
     ORDER BY p.at DESC, p.kind || ':' || p.id DESC
     LIMIT ${q.limit}`);
   return res.rows as unknown as FeedRow[];
@@ -383,4 +387,44 @@ export async function versionsOf(tx: Tx, noteIds: readonly string[]) {
     .from(projectNoteVersion)
     .where(inArray(projectNoteVersion.noteId, [...noteIds]))
     .orderBy(desc(projectNoteVersion.editedAt));
+}
+
+/** D-57 (3): whether this item is in the site's feed as the client would see it (client-visible, before any hide). */
+export async function clientFeedItemExists(
+  tx: Tx,
+  siteId: string,
+  parts: readonly FeedPart[],
+  kind: string,
+  id: string,
+): Promise<boolean> {
+  const union = sql.join(
+    parts.map((p) => p(siteId)),
+    sql` UNION ALL `,
+  );
+  const res = await tx.execute(sql`
+    SELECT 1 FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
+    WHERE p.kind = ${kind} AND p.id = ${id} AND p.visibility = 'client' LIMIT 1`);
+  return res.rows.length > 0;
+}
+/** D-57 (3): the active hide of an item, locked for a lift. */
+export async function lockActiveHide(tx: Tx, kind: string, id: string) {
+  return (
+    await tx
+      .select()
+      .from(feedClientHide)
+      .where(
+        and(
+          eq(feedClientHide.itemKind, kind),
+          eq(feedClientHide.itemId, id),
+          isNull(feedClientHide.liftedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function insertHide(tx: Tx, row: typeof feedClientHide.$inferInsert): Promise<void> {
+  await tx.insert(feedClientHide).values(row);
+}
+export async function liftHide(tx: Tx, id: string, by: string, at: Date): Promise<void> {
+  await tx.update(feedClientHide).set({ liftedBy: by, liftedAt: at }).where(eq(feedClientHide.id, id));
 }

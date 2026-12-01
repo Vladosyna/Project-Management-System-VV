@@ -122,6 +122,8 @@ export async function loadSeed(kernel: Kernel, actor: Actor = SEED_ACTOR): Promi
       owner: { name: 'Person A (client IT)' },
       due: '2099-11-09',
       source: { kind: 'mail', ref: 'Message 0001' },
+      // Shown to the client, so the timeline can show "Hide from the client" (D-57 (3)).
+      visibility: 'client',
     },
     {
       siteId: second,

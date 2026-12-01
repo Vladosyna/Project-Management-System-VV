@@ -1136,3 +1136,21 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   return page;
 }
+
+test('Timeline: a PM hides a client-visible item from the client and shows it again (D-57 (3))', async ({
+  page: admin,
+  browser,
+}) => {
+  await signInWithPassword(admin);
+  const page = await join(browser, admin, 'pm.hide.e2e@example.com', 'Person 22', ['pm']);
+  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await page.getByRole('link', { name: 'Timeline' }).click();
+  const item = page.getByRole('listitem').filter({ hasText: 'Provide the floor plan' }).first();
+  await expect(item).toContainText('Shown to the client');
+  await item.getByRole('button', { name: 'Hide from the client' }).click();
+  await expect(item).toContainText('Hidden from the client');
+  await page.screenshot({ path: 'test-results/feed-hide-en.png', fullPage: true });
+  await item.getByRole('button', { name: 'Show to the client' }).click();
+  await expect(item).toContainText('Shown to the client');
+});
