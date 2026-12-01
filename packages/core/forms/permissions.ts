@@ -18,5 +18,10 @@ export const formsPermissions = {
       "Save answers on a store's Market Input form (D-37 §1): each changed field's current answer is superseded, then the new one inserted; the old one is kept. A submitted form becomes changed, review needed.",
     roles: ['director', 'pm'],
   }),
+  requestForm: permission('forms.request.read', {
+    description:
+      "A store's Market Input form for staff (D-37, MI-1): every field with its current answer, whether it applies (a conditional field applies when the earlier field has the named answer), the missing required ones first, and progress as x of y required answered.",
+    roles: ['director', 'pm', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
