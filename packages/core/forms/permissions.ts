@@ -23,5 +23,10 @@ export const formsPermissions = {
       "A store's Market Input form for staff (D-37, MI-1): every field with its current answer, whether it applies (a conditional field applies when the earlier field has the named answer), the missing required ones first, and progress as x of y required answered.",
     roles: ['director', 'pm', 'management', 'sponsor'],
   }),
+  siteForms: permission('forms.siteForms.read', {
+    description:
+      "A store's Market Input forms for staff (D-37, MI-2): its active requests (template, version, status, due date) and the active templates that apply to the store and have no active request yet, so a PM can open one.",
+    roles: ['director', 'pm', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

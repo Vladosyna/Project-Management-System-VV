@@ -48,7 +48,14 @@ import {
   siteCommercial,
   weeklyChanges,
 } from '@ocs/core/commercial';
-import { createTemplate, marketInputV1 } from '@ocs/core/forms';
+import {
+  createTemplate,
+  marketInputV1,
+  openRequest,
+  requestForm,
+  saveAnswers,
+  siteForms,
+} from '@ocs/core/forms';
 import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
   confirmQuote,
@@ -202,6 +209,22 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/forms/templates/market-input-v1', async (c) =>
     c.json(await rt.kernel.execute(createTemplate, c.get('actor'), marketInputV1, 'web'), 201),
   );
+  // MI-2 (D-37): a store's Market Input forms for staff — its requests and the templates it can still open; one
+  // request with its fields, progress, what is missing and what is TBC; saving answers; opening a request.
+  api.get('/sites/:siteId/forms', async (c) =>
+    c.json(await rt.kernel.read(siteForms, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/forms', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(openRequest, c.get('actor'), input, 'web'), 201);
+  });
+  api.get('/forms/requests/:requestId', async (c) =>
+    c.json(await rt.kernel.read(requestForm, c.get('actor'), { requestId: c.req.param('requestId') })),
+  );
+  api.post('/forms/requests/:requestId/answers', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await rt.kernel.execute(saveAnswers, c.get('actor'), input, 'web'));
+  });
   // E1: what the actor may see of clients and sites (RLS limits the rows).
   api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
   // E15 AC1 (D-40, D-51): a client's quotation settings per country; directors, the sponsor and finance save them.
