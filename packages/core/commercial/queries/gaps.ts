@@ -1,9 +1,10 @@
 // commercial.gaps.read — the hourly alert run (domain/rules.md, D-34 N2): every active site with its commercial gaps.
-// R14 installed without a confirmed client PO; R25 a confirmed installer invoice without one; R24 installed without an approved DPIA; R26 no owner (no PM); R5
-// accepted 5 working days ago or more without a confirmed client invoice (project country's calendar); R27 approved
-// installer cost above the client price (EUR); R13 overlapping open client POs (same part of the work, D-45); R40 a
-// confirmed PO without the country's LPA (per-country clients, D-45). R24 accepts the country DPIA for those clients. Only confirmed records count: an
-// AI proposal is not yet a fact. The system actor only.
+// R14 installed without a confirmed client PO; R25 a confirmed installer invoice without one; R24 installed without an
+// approved DPIA; R26 no owner (no PM); R5 accepted 5 working days ago or more without a confirmed client invoice
+// (project country's calendar); R27 approved installer cost above the client price (EUR); R13 overlapping open client
+// POs (same part of the work, D-45); R40 a confirmed PO without the country's LPA (per-country clients, D-45). R24
+// accepts the country DPIA for those clients. Only confirmed records count: an AI proposal is not yet a fact. The
+// system actor only.
 import { z } from 'zod';
 import { calendarOfCountry, localDateIn } from '../../calendar/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
@@ -27,8 +28,9 @@ export const gaps = defineQuery({
       await commercialGaps(ctx.tx, invoiceReadyRule.afterStep);
     const leavers = await activeLeaverIds(ctx.tx);
     /**
-     * D-45 (1): a client PO or client invoice also covers the stores linked to it (a batch), for R13, R14, R25 and R5. A DPIA
-     * is never spread through links: it is per store or, for clients that agree it per country, per country (D-45 (3)).
+     * D-45 (1): a client PO or client invoice also covers the stores linked to it (a batch), for R13, R14, R25 and R5.
+     * A DPIA is never spread through links: it is per store or, for clients that agree it per country, per country
+     * (D-45 (3)).
      * R27 keeps the store's own records: a batch amount is for all its stores, not one.
      */
     const covering = [

@@ -1,9 +1,9 @@
 // Commercial alerts job — domain/rules.md R14 (installed without PO), R24 (installed without DPIA), R26 (site without
 // owner), D-34 N2; R5 (accepted, no client invoice after 5 working days); R27 (approved installer cost above the
-// client price, P-03); R13 (overlapping open client POs); R40 (confirmed PO, no country LPA,
-// D-45); R25 (a confirmed installer invoice on a site without a client PO, E12 AC7). Hourly: raises an internal action per gap
-// (owner: the project's PM; R26: each Delivery Director) and withdraws the action once the gap is closed. Idempotent
-// through the alert ref.
+// client price, P-03); R13 (overlapping open client POs); R40 (confirmed PO, no country LPA, D-45); R25 (a confirmed
+// installer invoice on a site without a client PO, E12 AC7). Hourly: raises an internal action per gap (owner: the
+// project's PM; R26: each Delivery Director) and withdraws the action once the gap is closed. Idempotent through the
+// alert ref.
 import { gaps } from '@ocs/core/commercial';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
