@@ -6,3 +6,4 @@ export { openRequest } from './commands/open-request.ts';
 export { marketInputV1 } from './templates/market-input-v1.ts';
 export { saveAnswers } from './commands/save-answers.ts';
 export { requestForm } from './queries/request-form.ts';
+export { proposeAnswers } from './commands/propose-answers.ts';
