@@ -5,6 +5,7 @@ import {
   client,
   eq,
   formAnswer,
+  formAnswerProposal,
   formField,
   formRequest,
   formTemplate,
@@ -157,4 +158,12 @@ export async function requestWithTemplate(tx: Tx, id: string) {
       .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
       .where(and(eq(formRequest.id, id), isNull(formRequest.archivedAt)))
   )[0];
+}
+
+/** D-56 (2): an AI agent's proposed answers, stored apart from the current answers. */
+export async function insertProposals(
+  tx: Tx,
+  rows: (typeof formAnswerProposal.$inferInsert)[],
+): Promise<void> {
+  if (rows.length > 0) await tx.insert(formAnswerProposal).values(rows);
 }

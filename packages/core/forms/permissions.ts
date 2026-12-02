@@ -23,5 +23,10 @@ export const formsPermissions = {
       "A store's Market Input form for staff (D-37, MI-1): every field with its current answer, whether it applies (a conditional field applies when the earlier field has the named answer), the missing required ones first, and progress as x of y required answered.",
     roles: ['director', 'pm', 'management', 'sponsor'],
   }),
+  proposeAnswers: permission('forms.answer.propose', {
+    description:
+      "An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
