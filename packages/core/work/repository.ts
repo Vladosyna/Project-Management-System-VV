@@ -5,10 +5,14 @@ import {
   asc,
   authUser,
   comment,
+  desc,
   eq,
+  feedClientHide,
   inArray,
   isNull,
   or,
+  projectNote,
+  projectNoteVersion,
   site,
   sql,
   staffLeaver,
@@ -151,42 +155,96 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
   (s) => sql`SELECT 'installer_job', id, created_at, created_by, scope, 'system', NULL, 'internal',
     jsonb_build_object('status', status, 'sensorCount', sensor_count, 'scheduledOn', scheduled_on)
     FROM installer_job WHERE site_id = ${s} AND archived_at IS NULL`,
+  // Vlad 1 Dec: cases, shipments, device movements, devices on the platform and installer invoices (all internal;
+  // a case reaches a client only when a person publishes it, D-53).
+  (
+    s,
+  ) => sql`SELECT 'case_opened', id, created_at, created_by, 'Case ' || number || ': ' || title, source_kind,
+    source_ref, 'internal', jsonb_build_object('priority', priority, 'status', status, 'type', type)
+    FROM support_case WHERE site_id = ${s} AND archived_at IS NULL`,
+  (
+    s,
+  ) => sql`SELECT 'case_closed', id, closed_at, NULL::uuid, 'Case ' || number || ': ' || title, 'system', NULL,
+    'internal', jsonb_build_object('rootCause', root_cause, 'fixType', fix_type)
+    FROM support_case WHERE site_id = ${s} AND archived_at IS NULL AND status = 'closed' AND closed_at IS NOT NULL`,
+  (s) => sql`SELECT 'shipment', sh.id, sh.created_at, sh.proposed_by, sh.carrier || ' ' || sh.awb,
+    CASE sh.status_source WHEN 'mail' THEN 'mail' ELSE 'system' END, sh.source_ref, 'internal',
+    jsonb_build_object('status', sh.status, 'eta', sh.eta, 'devices', count(i.id))
+    FROM shipment sh JOIN shipment_item i ON i.shipment_id = sh.id AND i.archived_at IS NULL
+    WHERE i.site_id = ${s} AND sh.archived_at IS NULL GROUP BY sh.id`,
+  (
+    s,
+  ) => sql`SELECT 'shipment_delivered', sh.id, sh.status_at, NULL::uuid, sh.carrier || ' ' || sh.awb, 'system',
+    NULL, 'internal', jsonb_build_object('deliveredOn', sh.delivered_on)
+    FROM shipment sh WHERE sh.archived_at IS NULL AND sh.status = 'delivered' AND sh.status_at IS NOT NULL
+      AND sh.id IN (SELECT shipment_id FROM shipment_item WHERE site_id = ${s} AND archived_at IS NULL)`,
+  (s) => sql`SELECT 'device_moved', id, recorded_at, recorded_by, sn, 'system', NULL, 'internal',
+    jsonb_build_object('purpose', purpose, 'via', recorded_via)
+    FROM device_movement WHERE site_id = ${s}`,
+  (s) => sql`SELECT 'device_linked', id, registered_at, NULL::uuid, sn, 'system', NULL, 'internal',
+    jsonb_build_object('model', model, 'platformStatus', platform_status)
+    FROM device WHERE site_id = ${s} AND archived_at IS NULL AND registered_at IS NOT NULL`,
+  (
+    s,
+  ) => sql`SELECT 'supplier_invoice', id, created_at, proposed_by, reference, 'system', source_ref, 'internal',
+    jsonb_build_object('status', status, 'eurAmount', eur_amount::text)
+    FROM supplier_invoice WHERE site_id = ${s} AND archived_at IS NULL`,
+  // D-57 (2): every save of a project note, in time order (staff see the history).
+  (s) => sql`SELECT CASE WHEN v.edited_at = n.created_at THEN 'note_added' ELSE 'note_edited' END, v.id,
+    v.edited_at, v.edited_by, v.body, 'manual', NULL, 'internal',
+    jsonb_build_object('noteId', n.id, 'visibility', v.visibility)
+    FROM project_note_version v JOIN project_note n ON n.id = v.note_id WHERE n.site_id = ${s}`,
+];
+
+/** Client-only sources: what staff see through the history, a client sees as the note's current text (D-57). */
+export const CLIENT_ONLY_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT 'note_added', id, updated_at, NULL::uuid, body, 'manual', NULL, visibility,
+    jsonb_build_object('noteId', id) FROM project_note WHERE site_id = ${s} AND archived_at IS NULL`,
 ];
 
 export type FeedRow = Record<'kind' | 'id' | 'at' | 'text' | 'src', string> &
   Record<'actor_id' | 'actor_name' | 'ref', string | null> & {
     visibility: 'internal' | 'client';
     detail: Record<string, string | number | boolean | null>;
+    hidden: boolean;
+    site_id: string;
+    project_id: string | null;
   };
 
 /**
- * One site's feed, newest first: the union of `parts` strictly older than the cursor (at, kind:id), at most
- * `limit` rows. `clientOnly` keeps client-visible rows only — RLS already does; this is the second wall.
+ * The feed of one or more sites (a project, or a company's projects — D-57 (1)), newest first: the union of `parts` per
+ * site, strictly older than the cursor (at, kind:id:site), at most `limit` rows, each with its site and Project ID.
+ * `clientOnly` keeps client-visible rows that no person hid (D-57 (3)) — RLS already limits the rows; this is the second
+ * wall.
  */
 export async function feedRows(
   tx: Tx,
   q: {
-    siteId: string;
+    siteIds: readonly string[];
     parts: readonly FeedPart[];
     clientOnly: boolean;
     after: { at: string; key: string } | undefined;
     limit: number;
   },
 ): Promise<FeedRow[]> {
+  if (q.siteIds.length === 0) return [];
   const union = sql.join(
-    q.parts.map((p) => p(q.siteId)),
+    q.siteIds.flatMap((s) => q.parts.map((p) => sql`SELECT ${s}::uuid, x.* FROM (${p(s)}) AS x`)),
     sql` UNION ALL `,
   );
-  const cursor = q.after
-    ? sql`AND (p.at, p.kind || ':' || p.id) < (${q.after.at}::timestamptz, ${q.after.key})`
-    : sql``;
+  const key = sql`p.kind || ':' || p.id || ':' || p.site_id`;
+  const cursor = q.after ? sql`AND (p.at, ${key}) < (${q.after.at}::timestamptz, ${q.after.key})` : sql``;
   const res = await tx.execute(sql`
     SELECT p.kind, p.id, to_char(p.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at, p.actor_id,
-      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail
-    FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
+      u.name AS actor_name, p.text, p.src, p.ref, p.visibility, p.detail, h.id IS NOT NULL AS hidden,
+      p.site_id, st.project_id
+    FROM (${union}) AS p (site_id, kind, id, at, actor_id, text, src, ref, visibility, detail)
+    LEFT JOIN site st ON st.id = p.site_id
     LEFT JOIN auth."user" u ON u.id = p.actor_id
-    WHERE (${!q.clientOnly} OR p.visibility = 'client') ${cursor}
-    ORDER BY p.at DESC, p.kind || ':' || p.id DESC
+    -- D-57 (3): an item a person hid from the client.
+    LEFT JOIN feed_client_hide h ON h.item_kind = p.kind AND h.item_id = p.id AND h.lifted_at IS NULL
+    WHERE (${!q.clientOnly} OR (p.visibility = 'client' AND h.id IS NULL)) ${cursor}
+    ORDER BY p.at DESC, ${key} DESC
     LIMIT ${q.limit}`);
   return res.rows as unknown as FeedRow[];
 }
@@ -293,3 +351,101 @@ export async function moveSitePm(tx: Tx, from: string, to: string): Promise<stri
     .returning({ id: site.id });
   return moved.map((m) => m.id);
 }
+
+/** D-57 (2): an active note, locked for an edit or archive. */
+export async function lockActiveNote(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(projectNote)
+      .where(and(eq(projectNote.id, id), isNull(projectNote.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function insertNote(tx: Tx, row: typeof projectNote.$inferInsert): Promise<void> {
+  await tx.insert(projectNote).values(row);
+}
+export async function updateNote(
+  tx: Tx,
+  id: string,
+  set: Partial<
+    Pick<typeof projectNote.$inferInsert, 'body' | 'visibility' | 'updatedBy' | 'updatedAt' | 'archivedAt'>
+  >,
+): Promise<void> {
+  await tx.update(projectNote).set(set).where(eq(projectNote.id, id));
+}
+export async function insertNoteVersion(tx: Tx, row: typeof projectNoteVersion.$inferInsert): Promise<void> {
+  await tx.insert(projectNoteVersion).values(row);
+}
+/** D-57 (2): a store's active notes, last updated first (RLS: a client sees only its notes marked for it). */
+export async function notesOf(tx: Tx, siteId: string) {
+  return tx
+    .select()
+    .from(projectNote)
+    .where(and(eq(projectNote.siteId, siteId), isNull(projectNote.archivedAt)))
+    .orderBy(desc(projectNote.updatedAt));
+}
+/** Every save of these notes, newest first (RLS: staff only; a client gets none). */
+export async function versionsOf(tx: Tx, noteIds: readonly string[]) {
+  if (noteIds.length === 0) return [];
+  return tx
+    .select()
+    .from(projectNoteVersion)
+    .where(inArray(projectNoteVersion.noteId, [...noteIds]))
+    .orderBy(desc(projectNoteVersion.editedAt));
+}
+
+/** D-57 (3): whether this item is in the site's feed as the client would see it (client-visible, before any hide). */
+export async function clientFeedItemExists(
+  tx: Tx,
+  siteId: string,
+  parts: readonly FeedPart[],
+  kind: string,
+  id: string,
+): Promise<boolean> {
+  const union = sql.join(
+    parts.map((p) => p(siteId)),
+    sql` UNION ALL `,
+  );
+  const res = await tx.execute(sql`
+    SELECT 1 FROM (${union}) AS p (kind, id, at, actor_id, text, src, ref, visibility, detail)
+    WHERE p.kind = ${kind} AND p.id = ${id} AND p.visibility = 'client' LIMIT 1`);
+  return res.rows.length > 0;
+}
+/** D-57 (3): the active hide of an item, locked for a lift. */
+export async function lockActiveHide(tx: Tx, kind: string, id: string) {
+  return (
+    await tx
+      .select()
+      .from(feedClientHide)
+      .where(
+        and(
+          eq(feedClientHide.itemKind, kind),
+          eq(feedClientHide.itemId, id),
+          isNull(feedClientHide.liftedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function insertHide(tx: Tx, row: typeof feedClientHide.$inferInsert): Promise<void> {
+  await tx.insert(feedClientHide).values(row);
+}
+export async function liftHide(tx: Tx, id: string, by: string, at: Date): Promise<void> {
+  await tx.update(feedClientHide).set({ liftedBy: by, liftedAt: at }).where(eq(feedClientHide.id, id));
+}
+
+/** D-57 (1): a client's active sites (RLS limits them), optionally in one country. */
+export async function sitesOfClient(tx: Tx, clientId: string, countryCode?: string) {
+  return tx
+    .select({ id: site.id })
+    .from(site)
+    .where(
+      and(
+        eq(site.clientId, clientId),
+        isNull(site.archivedAt),
+        countryCode ? eq(site.countryCode, countryCode) : undefined,
+      ),
+    );
+}
+export type { Tx };

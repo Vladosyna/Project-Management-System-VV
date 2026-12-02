@@ -62,6 +62,12 @@ import {
 import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/core/org';
 import {
   addComment,
+  companyFeed,
+  hideFeedItem,
+  unhideFeedItem,
+  archiveNote,
+  projectNotes,
+  saveNote,
   commentToAction,
   completeAction,
   createAction,
@@ -235,6 +241,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     );
   });
 
+  // D-57 (1): a company's feed — the latest updates of all its projects (?country=XX, ?cursor=).
+  api.get('/clients/:clientId/feed', async (c) => {
+    const country = c.req.query('country');
+    const cursor = c.req.query('cursor');
+    return c.json(
+      await rt.kernel.read(companyFeed, c.get('actor'), {
+        clientId: c.req.param('clientId'),
+        ...(country ? { countryCode: country } : {}),
+        ...(cursor ? { cursor } : {}),
+      }),
+    );
+  });
+
   // E5 AC2: comment on a project, @mentioning active staff (the list comes from /staff).
   // E6 / D-53: cases for staff — list, detail, internal thread; open a case, comment, publish, open to the client.
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
@@ -301,6 +320,26 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...body, siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(addComment, c.get('actor'), input, 'web'), 201);
   });
+  // D-57 (3): hide a client-visible feed item from the client, or show it again.
+  api.post('/sites/:siteId/feed/hide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(hideFeedItem, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/sites/:siteId/feed/unhide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(unhideFeedItem, c.get('actor'), input, 'web'));
+  });
+  // D-57 (2): the notes block of a project — current information, every save kept and shown in the feed.
+  api.get('/sites/:siteId/notes', async (c) =>
+    c.json(await rt.kernel.read(projectNotes, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/notes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveNote, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/notes/:noteId/archive', async (c) =>
+    c.json(await rt.kernel.execute(archiveNote, c.get('actor'), { noteId: c.req.param('noteId') }, 'web')),
+  );
 
   // E13 (D-34 N2): commercial records of a site — PO, DPIA, invoice, price list; original currency + EUR.
   api.get('/commercial', async (c) => c.json(await rt.kernel.read(commercialPortfolio, c.get('actor'), {})));

@@ -33,6 +33,7 @@ import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
+import { CompanyFeedPage } from './pages/company-feed.tsx';
 // gen:screen-imports
 
 /** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
@@ -40,6 +41,8 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.home', href: '/' },
   { label: 'nav.portfolio', href: '/portfolio' },
   { label: 'nav.projects', href: '/projects' },
+  // D-57 (1): the latest updates of all a company's projects.
+  { label: 'nav.companyFeed', href: '/company-feed' },
   // E11 AC1 (D-44): the Friday report per client.
   { label: 'nav.weeklyReport', href: '/weekly-report' },
   { label: 'nav.sites', href: '/sites' },
@@ -79,6 +82,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/shipments': ShipmentsPage,
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
+  '/company-feed': CompanyFeedPage,
   // gen:screens
 };
 

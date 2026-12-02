@@ -94,7 +94,10 @@ export async function loadSiteActions(siteId: string): Promise<OpenAction[]> {
 
 type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'alert_cleared' | 'comment' | 'visit';
 type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
-export type FeedKind = FeedKindA | FeedKindB;
+// Vlad 1 Dec: cases, shipments, device movements, devices on the platform, installer invoices.
+type FeedKindC = 'case_opened' | 'case_closed' | 'shipment' | 'shipment_delivered';
+type FeedKindD = 'device_moved' | 'device_linked' | 'supplier_invoice' | 'note_added' | 'note_edited';
+export type FeedKind = FeedKindA | FeedKindB | FeedKindC | FeedKindD;
 
 export interface FeedItem {
   readonly kind: FeedKind;
@@ -106,7 +109,29 @@ export interface FeedItem {
   readonly visibility: 'internal' | 'client';
   readonly link: { readonly type: string; readonly id: string };
   readonly detail: Readonly<Record<string, string | number | boolean | null>>;
+  /** D-57 (3): a person hid this client-visible item from the client (staff view only). */
+  readonly hiddenFromClient: boolean;
+  /** The project the item belongs to; null when the viewer cannot see that store. */
+  readonly project: { readonly siteId: string; readonly projectId: string | null };
 }
+
+/** D-57 (1): the latest updates of all a company's projects, optionally one country. */
+export async function loadCompanyFeed(clientId: string, countryCode?: string): Promise<FeedPage | undefined> {
+  const q = countryCode ? `?country=${encodeURIComponent(countryCode)}` : '';
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/feed${q}`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET company feed → ${String(res.status)}`);
+  return (await res.json()) as FeedPage;
+}
+
+/** D-57 (3): hide a client-visible feed item from the client, or show it again. */
+export const setHiddenFromClient = (siteId: string, item: FeedItem, hidden: boolean) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/feed/${hidden ? 'hide' : 'unhide'}`, {
+    kind: item.kind,
+    itemId: item.id,
+  });
 
 export interface FeedPage {
   readonly items: FeedItem[];
@@ -900,3 +925,26 @@ export const confirmShipment = (id: string) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/confirm`, {});
 export const confirmShipmentArrival = (id: string, deliveredOn: string) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/arrival`, { deliveredOn });
+
+/** D-57 (2): a project note with its history (staff only; a client gets none). */
+export interface ProjectNote {
+  readonly id: string;
+  readonly body: string;
+  readonly visibility: 'internal' | 'client';
+  readonly updatedAt: string;
+  readonly history: readonly { body: string; visibility: 'internal' | 'client'; at: string }[];
+}
+
+export async function loadNotes(siteId: string): Promise<ProjectNote[] | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/notes`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET notes → ${String(res.status)}`);
+  return (await res.json()) as ProjectNote[];
+}
+/** Adds a note, or edits one when `noteId` is given. */
+export const saveNote = (
+  siteId: string,
+  input: { noteId?: string; body: string; visibility: 'internal' | 'client' },
+) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/notes`, input);
+export const archiveNote = (noteId: string) =>
+  send('POST', `/api/notes/${encodeURIComponent(noteId)}/archive`, {});

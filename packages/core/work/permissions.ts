@@ -54,5 +54,33 @@ export const workPermissions = {
       'Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note.',
     roles: ['director'],
   }),
+  saveNote: permission('work.note.save', {
+    description:
+      'Add or edit a project note (D-57 (2)): current information on a project, every save kept and shown in the feed; internal unless marked for the client.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
+  archiveNote: permission('work.note.archive', {
+    description: 'Archive a project note (D-57 (2)); its history stays for staff.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
+  projectNotes: permission('work.projectNotes.read', {
+    description:
+      "A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history",
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
+  }),
+  hideFeedItem: permission('work.feedItem.hide', {
+    description:
+      'Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
+  unhideFeedItem: permission('work.feedItem.unhide', {
+    description: 'Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history.',
+    roles: ['director', 'pm', 'sales', 'sponsor'],
+  }),
+  companyFeed: permission('work.companyFeed.read', {
+    description:
+      "A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only",
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
