@@ -1,6 +1,8 @@
 // forms.request.read — MI-1 (D-37): a store's Market Input form for staff. Every field comes with its current answer
-// and whether it applies: a conditional field applies only while the earlier field has the named answer, and then it
-// is required. The missing required fields come first, and progress is "x of y required" answered. Anonymised data only.
+// and whether it applies: a conditional field applies only while the earlier field has the named answer and applies
+// itself (a chain), and then it is required. The missing required fields come first, and progress is "x of y required"
+// answered. TBC and an attachment "to be provided" count as missing and are listed apart (Vlad, 1 Dec on PR 255).
+// Anonymised data only.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
@@ -55,6 +57,15 @@ beforeAll(async () => {
     f('switch_model', 'text', { requirement: 'conditional', condition: { field: 'poe', equals: 'yes' } }),
     f('notes', 'text', { requirement: 'optional' }),
     f('c_ladder', 'checklist_item', { section: 'C', dueOffset: 'd_minus_2' }),
+    f('floor_plan', 'attachment_slot'),
+    f('extra_switch', 'yes_no_tbc', {
+      requirement: 'conditional',
+      condition: { field: 'poe', equals: 'yes' },
+    }),
+    f('extra_model', 'text', {
+      requirement: 'conditional',
+      condition: { field: 'extra_switch', equals: 'yes' },
+    }),
   ];
   const tpl = await t.kernel.execute(
     createTemplate,
@@ -81,8 +92,9 @@ describe('forms.request.read — MI-1', () => {
     expect(form).toMatchObject({
       status: 'not_started',
       template: { name: 'Market Input', version: 1 },
-      progress: { answered: 0, required: 3 },
-      missing: ['store_id', 'poe', 'c_ladder'],
+      progress: { answered: 0, required: 4, tbc: 0 },
+      missing: ['store_id', 'poe', 'c_ladder', 'floor_plan'],
+      tbc: [],
     });
     expect(form.fields.map((x) => [x.key, x.applies, x.answer])).toEqual([
       ['store_id', true, null],
@@ -90,6 +102,9 @@ describe('forms.request.read — MI-1', () => {
       ['switch_model', false, null],
       ['notes', true, null],
       ['c_ladder', true, null],
+      ['floor_plan', true, null],
+      ['extra_switch', false, null],
+      ['extra_model', false, null],
     ]);
   });
 
@@ -101,8 +116,8 @@ describe('forms.request.read — MI-1', () => {
     const form = await read();
     expect(form).toMatchObject({
       status: 'in_progress',
-      progress: { answered: 2, required: 4 },
-      missing: ['switch_model', 'c_ladder'],
+      progress: { answered: 2, required: 6, tbc: 0 },
+      missing: ['switch_model', 'c_ladder', 'floor_plan', 'extra_switch'],
     });
     expect(form.fields.find((x) => x.key === 'store_id')?.answer).toMatchObject({
       value: 'S-1',
@@ -113,7 +128,34 @@ describe('forms.request.read — MI-1', () => {
   it('PoE changed to no: the switch model no longer applies, even when it was answered', async () => {
     await save([{ field: 'switch_model', value: 'SW-24' }]);
     await save([{ field: 'poe', value: 'no' }]);
-    expect(await read()).toMatchObject({ progress: { answered: 2, required: 3 }, missing: ['c_ladder'] });
+    expect(await read()).toMatchObject({
+      progress: { answered: 2, required: 4 },
+      missing: ['c_ladder', 'floor_plan'],
+    });
+  });
+
+  it('a chain: PoE turns no, so the extra switch and its model stop applying, though answered yes', async () => {
+    await save([{ field: 'poe', value: 'yes' }]);
+    await save([
+      { field: 'extra_switch', value: 'yes' },
+      { field: 'extra_model', value: 'SW-8' },
+    ]);
+    const applies = async () => Object.fromEntries((await read()).fields.map((x) => [x.key, x.applies]));
+    expect(await applies()).toMatchObject({ extra_switch: true, extra_model: true });
+    await save([{ field: 'poe', value: 'no' }]);
+    expect(await applies()).toMatchObject({ extra_switch: false, extra_model: false });
+  });
+
+  it('TBC and an attachment to be provided count as missing and are listed apart', async () => {
+    await save([
+      { field: 'poe', value: 'tbc' },
+      { field: 'floor_plan', value: { status: 'to_be_provided', note: 'After the mall approves' } },
+    ]);
+    expect(await read()).toMatchObject({
+      progress: { answered: 1, required: 4, tbc: 2 },
+      missing: ['poe', 'c_ladder', 'floor_plan'],
+      tbc: ['poe', 'floor_plan'],
+    });
   });
 
   it('an unknown request is not found; an actor without the permission is refused', async () => {
