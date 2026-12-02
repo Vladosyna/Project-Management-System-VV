@@ -873,6 +873,27 @@ export const formRevision = pgTable('form_revision', {
   submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * D-56 (2) (0039): an AI agent's answer on a store's form, a proposal until a person accepts it (it then becomes the
+ * current answer, answer_id) or rejects it with a reason. Kept as history; only the decision is ever updated. Internal.
+ */
+export const formAnswerProposal = pgTable('form_answer_proposal', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  requestId: uuid('request_id').notNull(),
+  fieldId: uuid('field_id').notNull(),
+  value: jsonb('value').notNull(),
+  sourceMessage: text('source_message').notNull(),
+  agent: text('agent').notNull(),
+  proposedBy: uuid('proposed_by').notNull(),
+  proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull().defaultNow(),
+  decision: text('decision', { enum: ['accepted', 'rejected'] }),
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  rejectReason: text('reject_reason'),
+  answerId: uuid('answer_id'),
+});
+
 /** E12 AC7, R25 (0032): an installer's invoice for a job, checked before the payment request. Internal only. */
 export const supplierInvoice = pgTable('supplier_invoice', {
   id: uuid('id').primaryKey(),
