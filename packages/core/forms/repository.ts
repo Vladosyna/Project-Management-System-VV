@@ -9,6 +9,7 @@ import {
   formField,
   formRequest,
   formTemplate,
+  desc,
   inArray,
   isNull,
   programme,
@@ -160,6 +161,36 @@ export async function requestWithTemplate(tx: Tx, id: string) {
   )[0];
 }
 
+/** MI-2: every active template, newest version first per name (for the templates a store can open). */
+export async function activeTemplates(tx: Tx) {
+  return tx
+    .select({
+      id: formTemplate.id,
+      name: formTemplate.name,
+      version: formTemplate.version,
+      clientId: formTemplate.clientId,
+      programmeId: formTemplate.programmeId,
+      countryCode: formTemplate.countryCode,
+    })
+    .from(formTemplate)
+    .where(isNull(formTemplate.archivedAt))
+    .orderBy(asc(formTemplate.name), desc(formTemplate.version));
+}
+/** MI-2: a store's active requests with their template's name and version. */
+export async function activeRequestsOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({
+      id: formRequest.id,
+      templateName: formTemplate.name,
+      version: formTemplate.version,
+      status: formRequest.status,
+      dueOn: formRequest.dueOn,
+    })
+    .from(formRequest)
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .where(and(eq(formRequest.siteId, siteId), isNull(formRequest.archivedAt)))
+    .orderBy(asc(formTemplate.name));
+}
 /** D-56 (2): an AI agent's proposed answers, stored apart from the current answers. */
 export async function insertProposals(
   tx: Tx,

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { formsPermissions } from '../permissions.ts';
 import { activeRequest, activeStore, activeTemplate, insertRequest } from '../repository.ts';
+import { templateFits } from '../scope.ts';
 
 export const openRequest = defineCommand({
   name: 'forms.request.open',
@@ -17,12 +18,8 @@ export const openRequest = defineCommand({
     if (!store) throw new NotFound('site', i.siteId);
     const template = await activeTemplate(ctx.tx, i.templateId);
     if (!template) throw new NotFound('form_template', i.templateId);
-    const fits =
-      template.clientId === null ||
-      (template.clientId === store.clientId &&
-        (template.programmeId === null || template.programmeId === store.programmeId) &&
-        (template.countryCode === null || template.countryCode === store.countryCode));
-    if (!fits) throw new RuleViolation('D-37 §1', 'the template is for another client, programme or country');
+    if (!templateFits(template, store))
+      throw new RuleViolation('D-37 §1', 'the template is for another client, programme or country');
     if (await activeRequest(ctx.tx, store.id, template.name))
       throw new Conflict('this store already has an active request on this form (any version)');
     const row = {
