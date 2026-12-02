@@ -28,5 +28,10 @@ export const formsPermissions = {
       "A store's Market Input forms for staff (D-37, MI-2): its active requests (template, version, status, due date) and the active templates that apply to the store and have no active request yet, so a PM can open one.",
     roles: ['director', 'pm', 'management', 'sponsor'],
   }),
+  proposeAnswers: permission('forms.answer.propose', {
+    description:
+      "An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
