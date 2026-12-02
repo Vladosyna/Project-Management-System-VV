@@ -139,3 +139,22 @@ export async function setRequestStatus(
 ): Promise<void> {
   await tx.update(formRequest).set({ status }).where(eq(formRequest.id, id));
 }
+/** MI-1: an active request with its template's name and version, for the form view (no lock). */
+export async function requestWithTemplate(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({
+        id: formRequest.id,
+        siteId: formRequest.siteId,
+        templateId: formRequest.templateId,
+        status: formRequest.status,
+        dueOn: formRequest.dueOn,
+        currentRevision: formRequest.currentRevision,
+        templateName: formTemplate.name,
+        templateVersion: formTemplate.version,
+      })
+      .from(formRequest)
+      .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+      .where(and(eq(formRequest.id, id), isNull(formRequest.archivedAt)))
+  )[0];
+}
