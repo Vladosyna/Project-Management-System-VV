@@ -1,5 +1,5 @@
 // form_answer_proposal — RLS and integrity (D-56 (2), MI-3): internal only. An undecided proposal has no decider; a
-// rejection needs a reason; only an accepted proposal links to an answer. The app role records the decision but cannot
+// rejection needs a reason; an accepted proposal always links to its answer. The app role records the decision but cannot
 // change the proposed value, and cannot delete: rejected proposals stay as history.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
@@ -8,6 +8,7 @@ import {
   client,
   createDatabase,
   eq,
+  formAnswer,
   formAnswerProposal,
   formField,
   formRequest,
@@ -103,7 +104,7 @@ it('staff see proposals; a client does not', async () => {
   ).toBe(0);
 });
 
-it('a decision needs who and when; a rejection needs a reason; only an accepted one links to an answer', async () => {
+it('a decision needs who and when; a rejection needs a reason; an accepted one always links to its answer', async () => {
   await expect(
     asStaff((tx) => tx.insert(formAnswerProposal).values(proposal({ decision: 'accepted' }))),
   ).rejects.toThrow();
@@ -123,6 +124,23 @@ it('a decision needs who and when; a rejection needs a reason; only an accepted 
       .insert(formAnswerProposal)
       .values(proposal({ decision: 'rejected', rejectReason: 'Wrong store', ...decided })),
   );
+  // Accepted without its answer is refused (review of PR 257); with it, it is stored.
+  await expect(
+    asStaff((tx) => tx.insert(formAnswerProposal).values(proposal({ decision: 'accepted', ...decided }))),
+  ).rejects.toThrow();
+  await asStaff(async (tx) => {
+    const answerId = randomUUID();
+    await tx.insert(formAnswer).values({
+      id: answerId,
+      clientId: clientA,
+      requestId: request,
+      fieldId: field,
+      value: 'Store manager',
+      answeredBy: staff.id,
+      answeredVia: 'staff',
+    });
+    await tx.insert(formAnswerProposal).values(proposal({ decision: 'accepted', answerId, ...decided }));
+  });
 });
 
 it('the app role records a decision, but cannot change the value or delete a proposal', async () => {

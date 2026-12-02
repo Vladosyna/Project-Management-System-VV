@@ -23,9 +23,9 @@ CREATE TABLE form_answer_proposal (
   FOREIGN KEY (request_id, client_id) REFERENCES form_request (id, client_id),
   -- Undecided: no decider, no date. Decided: both.
   CHECK ((decision IS NULL) = (decided_by IS NULL) AND (decision IS NULL) = (decided_at IS NULL)),
-  -- A reason exactly when rejected; an answer only when accepted.
+  -- A reason exactly when rejected; an answer exactly when accepted (review of PR 257).
   CHECK (CASE WHEN decision = 'rejected' THEN reject_reason IS NOT NULL ELSE reject_reason IS NULL END),
-  CHECK (answer_id IS NULL OR decision = 'accepted')
+  CHECK (CASE WHEN decision = 'accepted' THEN answer_id IS NOT NULL ELSE answer_id IS NULL END)
 );
 -- The open proposals of a form, for the PM's review list.
 CREATE INDEX form_answer_proposal_open ON form_answer_proposal (request_id) WHERE decision IS NULL;
