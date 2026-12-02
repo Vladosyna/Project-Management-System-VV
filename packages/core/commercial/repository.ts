@@ -94,10 +94,10 @@ export async function recordsLinkedTo(tx: Tx, siteId: string) {
 }
 
 /**
- * R5/R13/R14/R24/R25/R26/R27/R40: active sites with their owner and country, whether installation is recorded, when acceptance
- * was recorded, their confirmed records (PO, DPIA, invoice, price list, with the EUR amount), the further stores a
- * batch record covers (D-44) and the EUR amount of each CEO-approved installer quote on an active job that is not
- * cancelled; R25: the sites with an active, confirmed installer invoice.
+ * R5/R13/R14/R24/R25/R26/R27/R40: active sites with their owner and country, whether installation is recorded, when
+ * acceptance was recorded, their confirmed records (PO, DPIA, invoice, price list, with the EUR amount), the further
+ * stores a batch record covers (D-44) and the EUR amount of each CEO-approved installer quote on an active job that is
+ * not cancelled; R25: the sites with an active, confirmed installer invoice.
  */
 export async function commercialGaps(tx: Tx, acceptedStep: string) {
   const sites = await tx
