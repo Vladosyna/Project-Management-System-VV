@@ -226,7 +226,10 @@ export async function updateSupplierInvoice(
   await tx.update(supplierInvoice).set(set).where(eq(supplierInvoice.id, id));
 }
 
-/** E12 AC7: the job's CEO-approved quote — its installer and EUR amount; undefined without an approval. */
+/**
+ * E12 AC7: the job's CEO-approved quote — its installer and EUR amount; undefined without an approval. At most one:
+ * one active approval per job (unique index quote_approval_one_per_job, 0023).
+ */
 export async function approvedQuoteOf(tx: Tx, jobId: string) {
   return (
     await tx

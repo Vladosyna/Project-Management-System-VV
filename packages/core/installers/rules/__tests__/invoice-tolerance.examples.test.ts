@@ -17,6 +17,13 @@ describe(`${invoiceToleranceRule.cite} invoice within the approved quote`, () =>
     expect(invoiceWithinQuote(invoice, quote).within).toBe(within);
   });
 
+  it('never shows an invoice above the limit at the limit: +10.004 % reads +10.01 % (review of PR 254)', () => {
+    expect(invoiceWithinQuote('528.02', '480.00')).toEqual({
+      within: false,
+      reason: 'invoiced 528.02 EUR against the approved 480.00 EUR (+10.01 %; at most +10 %)',
+    });
+  });
+
   it('states the approved amount, the invoiced amount and the difference in percent', () => {
     expect(invoiceWithinQuote('600.00', '480.00')).toEqual({
       within: false,
