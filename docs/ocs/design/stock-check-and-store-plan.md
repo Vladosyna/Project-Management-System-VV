@@ -23,6 +23,7 @@ Status: **draft for Vlad's approval** (5 Dec 2026). No code before approval.
 | `POLE-20-40`                         | Pole 20–40 cm         | —             |
 | `POLE-40-80`                         | Pole 40–80 cm         | —             |
 | `MOUNT-POLE`                         | Round mount for poles | —             |
+| `BRACKET-W`, `BRACKET-B`             | Bracket               | white / black |
 | `MOUNT-BRACKET-W`, `MOUNT-BRACKET-B` | Bracket mount         | white / black |
 | `CBOX`                               | C-Box                 | —             |
 
@@ -74,16 +75,38 @@ Devices delivered or in transit to that store (existing shipments and shipment i
 - Example tests: enough in store; enough only with installer stock; two stores competing for the same installer
   stock; in transit counted; 11 vs 10 working days; no date → no check.
 
-## 5. Order of work
+## 5. Project screen: five sections instead of eleven tabs (Vlad, 5 Dec)
+
+Today a store has eleven flat tabs (overview, intake, lifecycle, devices, network, actions, commercial, installers,
+files, timeline, settings). Nothing new is built here: the same blocks are regrouped so related things sit together,
+and each section shows a short summary of the others.
+
+| Section | What it holds (existing blocks) |
+|---|---|
+| **Overview** | Status, dates, readiness, owner; one line per section below with its key number (plan vs stock, open items, quotation status, last comment); notes |
+| **Technical** | Installation plan (§3) with history; stock check result (§4); devices; network; installers and jobs; shipments to this store |
+| **Commercial** | Proposal reference; quotation drafts and sent records; invoices and installer invoices; commercial status |
+| **Open items** | Pending actions, blockers, TBC items, open questions, open cases — one list, filter by type and owner, overdue first |
+| **Discussion** | Comments with mentions, visit reports, the store's feed (timeline) |
+
+Intake, lifecycle, files and settings stay reachable from a "More" menu (rarely used day to day). Links between
+sections: a shortfall in Technical opens its action in Open items; a quotation line in Commercial shows the plan
+version it came from; any item can be commented on in Discussion. Old URLs (`/sites/$id/$tab`) redirect to the new
+section. Mockup `Site.dc.html` is the visual reference; deviations are listed in the PR with screenshots. EN + 中文.
+
+## 6. Order of work
 
 1. Catalogue config + widened plan schema + plan screen with history (`feat/`, no migration).
 2. Migration 0042 `partner_stock_entry` + RLS tests (`arch/`).
 3. Ledger commands: post from shipments and scans; manual `adjusted` with reason.
 4. Stock check rule + daily job + action.
-5. Partner portal view (with the portal, V1.1).
+5. Project screen regrouping (§5) — can run in parallel with 2–4.
+6. Partner portal view (with the portal, V1.1).
 
-## 6. Assumptions (correct me)
+## 7. Assumptions (correct me)
 
 - A1: Sensor colour matters for stock (a white sensor does not cover a black one).
 - A2: The round pole mount fits both pole lengths; one `MOUNT-POLE` per pole.
 - A3: The check covers accessories too, not only sensors.
+- A4: Wi-Fi sensors come in white and black, like the others.
+- A5: A bracket and a bracket mount are separate items: one of each per bracket-mounted sensor.
