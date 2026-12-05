@@ -5,14 +5,7 @@
 import type { MessageKey } from '@ocs/i18n';
 import { Fragment, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
-import {
-  loadProposal,
-  loadStaff,
-  saveProposal,
-  type PlanLine,
-  type SiteProposal,
-  type StaffMember,
-} from '../api.ts';
+import { loadProposal, loadStaff, saveProposal, type PlanLine, type SiteProposal } from '../api.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const KINDS = ['sensor', 'edge', 'accessory'] as const;
@@ -20,7 +13,7 @@ const KINDS = ['sensor', 'edge', 'accessory'] as const;
 export function SiteProposalBlock(props: { siteId: string }) {
   const { t } = useI18n();
   const [data, setData] = useState<SiteProposal | 'forbidden' | null>(null);
-  const [staff, setStaff] = useState<readonly StaffMember[]>([]);
+  const [staff, setStaff] = useState<readonly { id: string; name: string }[]>([]);
   const [version, setVersion] = useState(0);
   const [reference, setReference] = useState('');
   const [counts, setCounts] = useState<Record<string, string>>({});
@@ -44,9 +37,9 @@ export function SiteProposalBlock(props: { siteId: string }) {
         setData('forbidden');
       },
     );
-    loadStaff().then(setStaff, () => {
-      setStaff([]);
-    });
+    void loadStaff()
+      .catch(() => [])
+      .then(setStaff);
   }, [props.siteId, version]);
 
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? '—';
