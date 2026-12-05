@@ -51,6 +51,7 @@ export { shipment, shipmentItem, SHIPMENT_STATUSES } from './schema.ts';
 export { DEVICE_MOVE_PURPOSES, deviceCode, deviceMovement } from './schema.ts';
 export { formAnswerProposal, formRevision } from './schema.ts';
 export { feedClientHide, projectNote, projectNoteVersion } from './schema.ts';
+export { AI_PROPOSAL_SOURCES, AI_PROPOSAL_TARGETS, aiProposal } from './schema.ts';
 export {
   CASE_STATUSES,
   CASE_TYPES,
