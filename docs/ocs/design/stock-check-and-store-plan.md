@@ -1,6 +1,6 @@
 # Store installation plan and sensor stock check (D-59, D-60)
 
-Status: **draft for Vlad's approval** (5 Dec 2026). No code before approval.
+Status: **approved by Vlad, 5 Dec 2026.** Assumptions in §7 stand until he corrects them.
 
 ## 1. What Vlad asked
 
