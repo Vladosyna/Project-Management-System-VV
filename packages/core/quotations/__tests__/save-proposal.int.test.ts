@@ -79,6 +79,11 @@ describe('quotations.proposal.save / read — P1 (D-43)', () => {
       { model: 'CBox', count: 1 },
     ]);
     expect(read.earlier.map((p) => [p.version, p.proposalRef])).toEqual([[1, 'PROP-1']]);
+    // D-60: each version names who saved it and what changed from the version before.
+    expect(read.active?.savedBy).toBe(pm.id);
+    expect(read.active?.changes).toEqual([{ item: 'G6S', from: 0, to: 2 }]);
+    expect(read.earlier[0]?.changes).toEqual([]);
+    expect(read.catalogue).toContainEqual({ code: 'MOUNT-BRACKET-B', kind: 'accessory' });
     expect(await audited()).toBe(2);
   });
 
@@ -93,7 +98,8 @@ describe('quotations.proposal.save / read — P1 (D-43)', () => {
       { ...place, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Empty', standard: 'S' },
       'test',
     );
-    expect(await t.kernel.read(siteProposal, pm, { siteId: id })).toEqual({ active: null, earlier: [] });
+    const none = await t.kernel.read(siteProposal, pm, { siteId: id });
+    expect([none.active, none.earlier]).toEqual([null, []]);
   });
 
   it('refuses no devices, a zero count, a model twice, and an unknown store', async () => {

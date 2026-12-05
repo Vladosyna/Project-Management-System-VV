@@ -177,6 +177,28 @@ describe('client quotations (D-40)', () => {
     );
   });
 
+  it('a D-60 plan quotes its sensors and edge devices by model; accessories are not quoted', async () => {
+    const [, second] = stores;
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO site_proposal (id, client_id, site_id, version, items, proposal_ref, created_by)
+       VALUES (gen_random_uuid(), $1, $2, 1, $3, 'Proposal 2', gen_random_uuid())`,
+      [
+        clientId,
+        second?.siteId,
+        JSON.stringify([
+          { code: 'G6-W', count: 2 },
+          { code: 'G6-B', count: 1 },
+          { code: 'CBOX', count: 1 },
+          { code: 'MOUNT-POLE', count: 3 },
+        ]),
+      ],
+    );
+    const q = await draft({ stores: [{ siteId: second?.siteId, scope: 'partial' }] });
+    expect(q.standardHours).toBe(5);
+    expect(q.lines.filter((l) => l.kind !== 'installation').map((l) => l.units)).toEqual([3, 1]);
+  });
+
   it('a person marks it sent, once; an AI agent may not (E15 AC4)', async () => {
     const { id } = await draft();
     await expect(t.kernel.execute(markSent, agent, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
