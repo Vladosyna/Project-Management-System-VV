@@ -1,6 +1,6 @@
-# OCS backlog after the V1 freeze (D-58)
+# OCS backlog (D-58)
 
-V1 is frozen at `main` of 4 Dec 2026 for the pilot (go/no-go 7 Dec). New scope lands here, not in V1. **Triage: 22 Dec 2026** (pilot review). Source: `ocs-review-2026-12-04.md`. Order accepted by Vlad (D-58) = the order of review §5.
+Accepted work after the 4 Dec review. Development runs in parallel with the pilot and its tests; there is no freeze and no triage date (D-58). Source: `ocs-review-2026-12-04.md`. Order accepted by Vlad (D-58) = the order of review §5.
 
 | # | Item | What | Why now (review §3) | Status |
 |---|---|---|---|---|
