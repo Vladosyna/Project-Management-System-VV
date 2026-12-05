@@ -34,7 +34,7 @@ const quote = (jobId: string, partnerId: string, unitPrice = '80') => ({
   lines: [{ kind: 'unit', description: 'Sensor', quantity: 2, unitPrice }],
   currency: 'EUR',
   fxDate: '2026-11-26',
-  source: { kind: 'mail' },
+  source: { kind: 'mail', ref: 'Message 0001' },
 });
 const newJob = async () => run(createJob, { siteId: siteA, scope: 'full', sensorCount: 2, sowVersion: 'v1' });
 

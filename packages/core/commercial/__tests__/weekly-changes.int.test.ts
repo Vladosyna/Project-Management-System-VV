@@ -25,6 +25,7 @@ const record = (siteId: string, kind: string, reference: string, status: string,
     proposeRecord,
     actor,
     {
+      sourceRef: 'Message 0001',
       siteId,
       kind,
       reference,

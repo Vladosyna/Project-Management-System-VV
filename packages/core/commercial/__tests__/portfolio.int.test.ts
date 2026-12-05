@@ -29,7 +29,12 @@ beforeAll(async () => {
     fxSource: 'manual',
   });
   const add = (input: Record<string, unknown>, actor = pm) =>
-    t.kernel.execute(proposeRecord, actor, { siteId: siteA, recordDate: '2026-11-20', ...input }, 'test');
+    t.kernel.execute(
+      proposeRecord,
+      actor,
+      { siteId: siteA, recordDate: '2026-11-20', sourceRef: 'Message 0001', ...input },
+      'test',
+    );
   await add({ kind: 'client_po', reference: 'PO-1', money: gbp('1000.00') });
   await add({ kind: 'client_po', reference: 'PO-2', money: { amount: '100.00', currency: 'EUR' } });
   await add({ kind: 'client_invoice', reference: 'INV-1', status: 'paid', money: gbp('500.00') });
