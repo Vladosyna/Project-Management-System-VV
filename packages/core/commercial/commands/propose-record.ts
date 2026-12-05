@@ -56,6 +56,11 @@ export const proposeRecord = defineCommand({
     }),
   describe: (i) => `Record ${i.kind} on site ${i.siteId}`,
   handle: async (ctx, i) => {
+    // D-58 (audit pass → OCS proposals): an AI agent's proposal always names the message it came from.
+    if (ctx.actor.via !== undefined && !i.sourceRef)
+      throw new ValidationFailed([
+        { path: 'sourceRef', message: 'required when an AI agent proposes (D-58)' },
+      ]);
     const project = await findActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
     const m = i.money;

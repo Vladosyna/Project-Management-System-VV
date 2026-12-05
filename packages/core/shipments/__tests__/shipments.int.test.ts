@@ -27,7 +27,12 @@ let siteA: string;
 const base = { carrier: 'DHL', countryCode: 'GB', consignee: 'Store manager, Mall A' };
 const value = { amount: '1500.00', currency: 'EUR' };
 const propose = (input: Record<string, unknown>, actor = pm) =>
-  t.kernel.execute(proposeShipment, actor, { ...base, items: [{ siteId: siteA }], ...input }, 'test');
+  t.kernel.execute(
+    proposeShipment,
+    actor,
+    { ...base, items: [{ siteId: siteA }], sourceRef: 'Message 0001', ...input },
+    'test',
+  );
 const has = (id: string, where: string) => countRows(testDb.url, `shipment WHERE id = $1 AND ${where}`, [id]);
 
 beforeAll(async () => {
@@ -119,5 +124,11 @@ describe('shipments', () => {
     expect(list.some(done)).toBe(true);
     expect(list.findLastIndex((r) => !done(r))).toBeLessThan(list.findIndex(done));
     await expect(t.kernel.read(shipmentList, rnd, {})).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it("D-58: an AI agent's shipment proposal must name its source message", async () => {
+    await expect(propose({ awb: 'AWB-SRC', sourceRef: undefined }, agentOfPm)).rejects.toBeInstanceOf(
+      ValidationFailed,
+    );
   });
 });

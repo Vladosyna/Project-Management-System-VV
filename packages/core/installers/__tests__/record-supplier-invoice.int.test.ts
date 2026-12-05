@@ -99,4 +99,8 @@ describe('installers.supplierInvoice.record / confirm — E12 AC7', () => {
     );
     expect(await countRows(testDb.url, `supplier_invoice WHERE reference = 'INV-3'`)).toBe(0);
   });
+
+  it("D-58: an AI agent's invoice must name its source message", async () => {
+    await expect(record(invoice('INV-SRC'), agent)).rejects.toBeInstanceOf(ValidationFailed);
+  });
 });

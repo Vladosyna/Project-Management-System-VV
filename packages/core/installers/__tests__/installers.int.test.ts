@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
-import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.ts';
+import { Forbidden, openTestKernel, ValidationFailed, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { createJob } from '../commands/create-job.ts';
 import { proposeQuote, quoteTotal } from '../commands/propose-quote.ts';
@@ -109,5 +109,11 @@ describe('installer jobs and quotes', () => {
   it('lists installer companies by name for staff', async () => {
     expect((await t.kernel.read(partners, pm, {})).map((p) => p.name)).toEqual(['Partner X', 'Partner Y']);
     await expect(t.kernel.read(partners, rnd, {})).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it("D-58: an AI agent's quote must name its source message", async () => {
+    await expect(
+      t.kernel.execute(proposeQuote, agent, quote(installerY, { source: { kind: 'mail' } }), 'test'),
+    ).rejects.toBeInstanceOf(ValidationFailed);
   });
 });

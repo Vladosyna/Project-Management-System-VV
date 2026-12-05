@@ -42,6 +42,7 @@ const invoice = async (reference: string, more: Record<string, unknown> = {}, ac
         amount: '450.00',
         currency: 'EUR',
         fxDate: '2026-12-16',
+        sourceRef: 'Message 0001',
         ...more,
       },
       actor,
