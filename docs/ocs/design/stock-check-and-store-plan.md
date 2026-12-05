@@ -42,7 +42,7 @@ Adding an item later is a config change with a new decision line, not a migratio
 - **The proposal itself, next to the plan.** Files already support owner type `site_proposal` (no migration).
   The plan block shows the proposal attached to the active version: images (photo or screenshot) as a thumbnail
   that opens full size; a PDF opens in the browser's viewer in a new tab. Upload by drag-and-drop or from phone
-  camera. Optionally a link to the file in the DingTalk project folder (`03_Commercial`, SOP-DEL-02) instead of or
+  camera. Optionally a link to the file in the DingTalk project folder (store `02 Site Information`, `02_Solution-Proposal.pdf`, SOP-DEL-02) instead of or
   besides the upload. Each plan version keeps its own proposal file, so history shows which proposal a version
   followed. Internal only.
 - Screen: the existing store proposal page becomes "Installation plan": one table of all catalogue items with a
