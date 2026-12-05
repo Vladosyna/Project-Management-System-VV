@@ -39,6 +39,12 @@ Adding an item later is a config change with a new decision line, not a migratio
   audit event. The screen shows the history: version, author, date, what changed.
 - `proposalRef` becomes optional: a PM-engineer's plan may exist before a commercial proposal. The quotation draft
   keeps reading sensor lines only, so commercial numbers do not change.
+- **The proposal itself, next to the plan.** Files already support owner type `site_proposal` (no migration).
+  The plan block shows the proposal attached to the active version: images (photo or screenshot) as a thumbnail
+  that opens full size; a PDF opens in the browser's viewer in a new tab. Upload by drag-and-drop or from phone
+  camera. Optionally a link to the file in the DingTalk project folder (`03_Commercial`, SOP-DEL-02) instead of or
+  besides the upload. Each plan version keeps its own proposal file, so history shows which proposal a version
+  followed. Internal only.
 - Screen: the existing store proposal page becomes "Installation plan": one table of all catalogue items with a
   count field each (empty = not needed), totals per category, history below. Internal only; the client summary
   keeps showing models and counts only.
