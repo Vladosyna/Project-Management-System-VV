@@ -1,7 +1,6 @@
-// Installation plan block of a project (P1, D-43; D-60): the store's plan as one table of every catalogue item —
-// sensors, edge devices, mounting and accessories — with a count each (empty = not needed), and the proposal reference.
-// Any PM builds or edits it (D-60: the PM doing the technical part); saving makes the next version. The history shows
-// each version's author and what changed. The quotation draft prices the sensors and edge devices. Staff only.
+// Installation plan block (P1, D-43; D-60): one table of every catalogue item with a count each (empty = not needed)
+// and the proposal reference. Any PM builds or edits it (D-60); saving makes the next version; the history shows each
+// version's author and what changed. The quotation prices the sensors and edge devices. Staff only.
 import type { MessageKey } from '@ocs/i18n';
 import { Fragment, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
