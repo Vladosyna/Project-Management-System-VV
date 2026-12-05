@@ -1,6 +1,6 @@
 # Design note — audit pass → OCS proposals (review 4 Dec §4, D-58 item 2)
 
-Status: **draft for Vlad's approval. No code until approved.**
+Status: **approved by Vlad, 5 Dec 2026**: option (b), the generic `ai_proposal` queue; pilot scope as below.
 
 ## Goal
 
@@ -16,7 +16,7 @@ The KB audit passes already read mail, WhatsApp, DingTalk and minutes every few 
 
    No raw message body, no personal data beyond what the record itself needs, no credentials. The KB keeps the original.
 3. **Idempotent.** The key is `(source.ref, command, target)`. Running the same pass twice proposes nothing new (08: "two agents proposing the same case from the same Message-ID produce one proposal").
-4. **Pilot projects only.** The agent may write only for the stores of the pilot projects (an allow-list in config). Anything else is refused and stays in the KB.
+4. **Pilot client only.** The agent may write only for the stores of the pilot client (an allow-list of client ids in the deployment config). Anything else is refused and stays in the KB.
 5. **One identity.** The agent acts as `mcp:kb-audit` on behalf of a named staff account, so the audit trail shows the agent, the person and the source.
 6. **Same write path.** The agent goes through MCP. MCP calls the kernel commands, with the same permission check, validation, rules, audit and outbox as any other write (CLAUDE.md rule 9). There are no direct database writes.
 
@@ -57,7 +57,7 @@ Option (b) covers group B only. Group A keeps its existing per-module confirmati
 ## Agent output → OCS (per audit pass)
 
 1. The agent reads its pass, as today.
-2. For each finding on a pilot store, it calls the matching command or `ai_proposal` with the source.
+2. For each finding on a store of the pilot client, it calls the matching command or `ai_proposal` with the source.
 3. It writes a pass summary in the KB: n proposals sent, n skipped (store not in the pilot, duplicate), n refused (validation), each with the reason.
 4. The PM sees the new proposals on **My desk**. The director sees how many are open per project.
 
@@ -71,10 +71,12 @@ No outbound messages of any kind (rule 4). No client-visible changes; publishing
 2. `arch/`: migration `ai_proposal` + RLS (internal only, no DELETE, decision columns only).
 3. `work.proposal.create` / `decide` + group B targets (case, case comment, action), with tests.
 4. Proposals list on My desk and on the project page (EN + 中文), with a Playwright check.
-5. Pilot allow-list config + the agent's instructions (`12-ai-agents.md`, `apps/mcp/src/instructions.ts`).
+5. Pilot client allow-list config + the agent's instructions (`12-ai-agents.md`, `apps/mcp/src/instructions.ts`).
 6. A dry run on one past audit pass, with the counts reported to Vlad.
 
-## Decisions needed from Vlad
+## Decisions (Vlad, 5 Dec)
 
-1. **Option (b), the generic `ai_proposal` queue, for group B?** I recommend it.
-2. **Which three pilot projects** (Project IDs or client + country) go on the allow-list, and which staff account the audit agent acts for?
+1. **Option (b) approved.** One generic `ai_proposal` queue for group B: cases, case comments, actions, and decision requests later (I12).
+2. **Pilot scope: one client, all of its data.** Vlad: "test fully on one client, use everything there is; the more test data, the more likely we find errors". The allow-list holds that **client** (all its stores), not three projects. The client is set in the deployment config on the server; it is not named in the repository (rule 3).
+3. **Agent account.** Assumption, until Vlad says otherwise: the agent acts for the staff account of the person who connects it through MCP (Vlad for the pilot), with the identity `mcp:kb-audit`.
+4. **Pilot server and restore test:** Vlad, morning of 7 Dec. Q4 is recorded then.
