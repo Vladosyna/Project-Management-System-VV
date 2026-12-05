@@ -51,7 +51,7 @@ beforeAll(async () => {
   await t.kernel.execute(
     proposeRecord,
     agent,
-    { ...invoice, reference: 'INV-2', siteId: ids.proposedOnly },
+    { ...invoice, reference: 'INV-2', siteId: ids.proposedOnly, sourceRef: 'Message 0001' },
     'test',
   );
 });

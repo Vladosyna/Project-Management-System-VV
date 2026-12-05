@@ -128,4 +128,8 @@ describe('files (D-46)', () => {
     expect(rows.every((r) => r.dingtalkUrl === null)).toBe(true);
     await expect(t.kernel.read(siteFiles, rnd, { siteId })).rejects.toBeInstanceOf(Forbidden);
   });
+
+  it("D-58: an AI agent's file must name its source message", async () => {
+    await expect(t.kernel.execute(storeFile, agent, file(), 'test')).rejects.toBeInstanceOf(ValidationFailed);
+  });
 });

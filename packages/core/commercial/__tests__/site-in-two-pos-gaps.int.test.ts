@@ -21,7 +21,13 @@ const po = async (siteId: string, actor = pm) =>
   t.kernel.execute(
     proposeRecord,
     actor,
-    { siteId, kind: 'client_po', reference: `PO-${String(++n)}`, recordDate: '2026-11-20' },
+    {
+      siteId,
+      kind: 'client_po',
+      reference: `PO-${String(++n)}`,
+      recordDate: '2026-11-20',
+      sourceRef: 'Message 0001',
+    },
     'test',
   );
 

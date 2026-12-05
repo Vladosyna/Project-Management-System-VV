@@ -53,7 +53,13 @@ describe('commercial.gaps.read', () => {
 
   it('an AI proposal does not close a gap; a confirmed record does', async () => {
     const agent = { ...pm, via: 'mcp:test-agent' };
-    const po = { siteId: installed, kind: 'client_po', reference: 'PO-1', recordDate: '2026-11-21' };
+    const po = {
+      siteId: installed,
+      kind: 'client_po',
+      reference: 'PO-1',
+      recordDate: '2026-11-21',
+      sourceRef: 'Message 0001',
+    };
     await t.kernel.execute(proposeRecord, agent, po, 'test');
     expect((await read()).find((r) => r.siteId === installed)?.r14).toBe(true);
     await t.kernel.execute(proposeRecord, pm, { ...po, reference: 'PO-2' }, 'test');

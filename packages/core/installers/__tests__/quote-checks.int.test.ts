@@ -37,7 +37,7 @@ async function quote(siteId: string, perSensor: number, scope = 'full', actor = 
       lines: [{ kind: 'unit', description: 'Sensor', quantity: 4, unitPrice: String(perSensor) }],
       currency: 'EUR',
       fxDate: '2026-11-26',
-      source: { kind: 'mail' },
+      source: { kind: 'mail', ref: 'Message 0001' },
     },
     'test',
   );

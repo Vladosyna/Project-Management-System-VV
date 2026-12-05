@@ -3,7 +3,7 @@
 // same owner's file archives the previous one (never deleted). From a person: confirmed at once. From an AI agent,
 // the market link or a mail: waits for a person's confirmation before it may go to DingTalk.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { filesPermissions } from '../permissions.ts';
 import {
   FILE_OWNER_TYPES,
@@ -37,6 +37,11 @@ export const storeFile = defineCommand({
   }),
   describe: (i) => `Store file ${i.originalName} for ${i.ownerType} on site ${i.siteId}`,
   handle: async (ctx, i) => {
+    // D-58 (audit pass → OCS proposals): an AI agent's proposal always names the message it came from.
+    if (ctx.actor.via !== undefined && !i.sourceRef)
+      throw new ValidationFailed([
+        { path: 'sourceRef', message: 'required when an AI agent proposes (D-58)' },
+      ]);
     if (!(filePolicy.mimeTypes as readonly string[]).includes(i.mimeType))
       throw new RuleViolation(filePolicy.cite, `file type ${i.mimeType} is not accepted`);
     if (i.sizeBytes > filePolicy.maxBytes)

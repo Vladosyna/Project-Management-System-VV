@@ -50,6 +50,11 @@ export const proposeQuote = defineCommand({
   }),
   describe: (i) => `Record a quote for installer job ${i.jobId} in ${i.currency}`,
   handle: async (ctx, i) => {
+    // D-58 (audit pass → OCS proposals): an AI agent's proposal always names the message it came from.
+    if (ctx.actor.via !== undefined && !i.source.ref)
+      throw new ValidationFailed([
+        { path: 'source.ref', message: 'required when an AI agent proposes (D-58)' },
+      ]);
     const job = await activeJob(ctx.tx, i.jobId);
     if (!job) throw new NotFound('installer_job', i.jobId);
     if (!(await activePartner(ctx.tx, i.partnerId))) throw new NotFound('partner', i.partnerId);

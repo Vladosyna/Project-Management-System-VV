@@ -28,7 +28,7 @@ const po = {
   money: { amount: '1200.00', currency: 'GBP', fxRate: '1.160000', fxDate: '2026-11-20', fxSource: 'manual' },
 };
 const propose = (input: Record<string, unknown>, actor = pm) =>
-  t.kernel.execute(proposeRecord, actor, { siteId: siteA, ...input }, 'test');
+  t.kernel.execute(proposeRecord, actor, { siteId: siteA, sourceRef: 'Message 0001', ...input }, 'test');
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
@@ -107,5 +107,14 @@ describe('commercial records', () => {
     ).toBe(1);
     const refs = (await t.kernel.read(siteCommercial, pm, { siteId: siteA })).map((r) => r.reference);
     expect(refs).not.toContain('PO-0004');
+  });
+
+  it("D-58: an AI agent's proposal must name its source message", async () => {
+    await expect(
+      propose(
+        { kind: 'client_po', reference: 'PO-SRC', recordDate: '2026-11-20', sourceRef: undefined },
+        agentOfPm,
+      ),
+    ).rejects.toBeInstanceOf(ValidationFailed);
   });
 });

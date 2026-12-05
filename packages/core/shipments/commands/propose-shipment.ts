@@ -41,6 +41,11 @@ export const proposeShipment = defineCommand({
   }),
   describe: (i) => `Propose ${i.carrier} shipment ${i.awb}`,
   handle: async (ctx, i) => {
+    // D-58 (audit pass → OCS proposals): an AI agent's proposal always names the message it came from.
+    if (ctx.actor.via !== undefined && !i.sourceRef)
+      throw new ValidationFailed([
+        { path: 'sourceRef', message: 'required when an AI agent proposes (D-58)' },
+      ]);
     if (i.consigneeUserId && (await isLeaver(ctx.tx, i.consigneeUserId)))
       throw new RuleViolation('D-34 C8 (R33)', 'the consignee has left Vionvision; name the successor');
     const siteIds = [...new Set(i.items.map((it) => it.siteId))];

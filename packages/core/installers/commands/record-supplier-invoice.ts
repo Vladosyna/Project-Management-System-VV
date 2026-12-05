@@ -26,6 +26,11 @@ export const recordSupplierInvoice = defineCommand({
   }),
   describe: (i) => `Record installer invoice ${i.reference} for job ${i.jobId} in ${i.currency}`,
   handle: async (ctx, i) => {
+    // D-58 (audit pass → OCS proposals): an AI agent's proposal always names the message it came from.
+    if (ctx.actor.via !== undefined && !i.sourceRef)
+      throw new ValidationFailed([
+        { path: 'sourceRef', message: 'required when an AI agent proposes (D-58)' },
+      ]);
     const job = await activeJob(ctx.tx, i.jobId);
     if (!job) throw new NotFound('installer_job', i.jobId);
     if (!(await activePartner(ctx.tx, i.partnerId))) throw new NotFound('partner', i.partnerId);

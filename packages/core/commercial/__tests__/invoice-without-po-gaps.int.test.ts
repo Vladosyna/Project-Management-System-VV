@@ -34,6 +34,7 @@ async function invoiced(siteId: string, reference: string, actor = pm) {
       amount: '240.00',
       currency: 'EUR',
       fxDate: '2026-12-01',
+      sourceRef: 'Message 0001',
     },
     actor,
   );
