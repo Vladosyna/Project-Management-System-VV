@@ -534,7 +534,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(row).toBeHidden();
 });
 
-test('a PM records a store proposal and revises it; the earlier version stays listed (P1, D-43)', async ({
+test('a PM builds the installation plan and edits it; history shows who and what changed (P1, D-43, D-60)', async ({
   page,
   browser,
 }) => {
@@ -546,27 +546,34 @@ test('a PM records a store proposal and revises it; the earlier version stays li
     .getByRole('navigation', { name: 'Project sections' })
     .getByRole('link', { name: 'Commercial' })
     .click();
-  const block = pm.getByRole('region', { name: 'Proposal' });
-  await expect(block.getByText('No proposal recorded yet.')).toBeVisible();
+  const block = pm.getByRole('region', { name: 'Installation plan' });
+  await expect(block.getByText('No installation plan recorded yet.')).toBeVisible();
   await block.getByLabel('Proposal reference').fill('PRO-E2E-1');
-  await block.getByLabel('Model 1').fill('G6');
-  await block.getByLabel('Count 1').fill('6');
-  await block.getByRole('button', { name: 'Add a device line' }).click();
-  await block.getByLabel('Model 2').fill('CBox');
-  await block.getByLabel('Count 2').fill('1');
-  await block.getByRole('button', { name: 'Save proposal' }).click();
+  await block.getByLabel('Sensor G6, white').fill('6');
+  await block.getByLabel('C-Box').fill('1');
+  await block.getByLabel('Pole 20–40 cm').fill('2');
+  await block.getByLabel('Round mount for poles').fill('2');
+  await block.getByRole('button', { name: 'Save plan' }).click();
   await expect(
-    block.getByText(/^Version 1 · PRO-E2E-1 · saved .* · 6 sensors \(CBox not counted\)$/),
+    block.getByText(
+      /^Version 1 · PRO-E2E-1 · saved .* by Person 16 · 6 sensors \(C-Box and accessories not counted\)$/,
+    ),
   ).toBeVisible();
-  // A revision starts from the active version.
-  await expect(block.getByLabel('Count 1')).toHaveValue('6');
-  await block.getByLabel('Count 1').fill('8');
-  await block.getByRole('button', { name: 'Save proposal' }).click();
-  await expect(block.getByText(/^Version 2 · PRO-E2E-1 · saved .* · 8 sensors/)).toBeVisible();
-  await expect(block.getByText(/^Version 1 · PRO-E2E-1 · .*: G6 × 6, CBox × 1$/)).toBeVisible();
+  // An edit starts from the active version.
+  await expect(block.getByLabel('Sensor G6, white')).toHaveValue('6');
+  await block.getByLabel('Sensor G6, white').fill('8');
+  await block.getByLabel('Bracket, black').fill('2');
+  await block.getByRole('button', { name: 'Save plan' }).click();
+  await expect(block.getByText(/^Version 2 · PRO-E2E-1 · saved .* by Person 16 · 8 sensors/)).toBeVisible();
+  await expect(
+    block.getByText(
+      /^Version 2 · PRO-E2E-1 · .* · Person 16 — Changed: Sensor G6, white 6 → 8, Bracket, black 0 → 2$/,
+    ),
+  ).toBeVisible();
+  await expect(block.getByText(/^Version 1 · PRO-E2E-1 · .* · Person 16 — First version\.$/)).toBeVisible();
   await pm.screenshot({ path: 'test-results/proposal-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
-  await expect(pm.getByRole('region', { name: '设计方案' })).toBeVisible();
+  await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
 });
 
 test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({

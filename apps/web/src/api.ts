@@ -372,17 +372,23 @@ export const confirmCountryRecord = (recordId: string) =>
 export const setComplianceScope = (clientId: string, scope: string) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/compliance-scope`, { scope });
 
-/** P1 (D-43): a store's proposal — the active version and the earlier ones. */
+/** D-60: one line of a store's installation plan — a catalogue code, or a free-text model before D-60. */
+export type PlanLine =
+  { readonly code: string; readonly count: number } | { readonly model: string; readonly count: number };
+/** P1 (D-43), D-60: a store's installation plan — the active version and the earlier ones. */
 interface ProposalVersion {
   readonly version: number;
   readonly proposalRef: string;
-  readonly items: readonly { model: string; count: number }[];
+  readonly items: readonly PlanLine[];
   readonly sensors: number;
   readonly savedOn: string;
+  readonly savedBy: string;
+  readonly changes: readonly { item: string; from: number; to: number }[];
 }
 export interface SiteProposal {
   readonly active: ProposalVersion | null;
   readonly earlier: readonly ProposalVersion[];
+  readonly catalogue: readonly { code: string; kind: 'sensor' | 'edge' | 'accessory' }[];
 }
 /** Undefined when the role may not see it (403). */
 export async function loadProposal(siteId: string): Promise<SiteProposal | undefined> {

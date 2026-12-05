@@ -14,6 +14,7 @@ import {
   sitesOf,
 } from '../repository.ts';
 import { grossUp, priced, sensorsOf, standardHours, type Line } from '../rules/quotation.ts';
+import { quotedDevices, type PlanLine } from '../rules/plan.ts';
 
 const devices = z.array(
   z.object({ model: z.string().trim().min(1).max(100), count: z.number().int().min(1).max(1000) }),
@@ -77,11 +78,11 @@ export const draftQuotation = defineCommand({
       : [];
     const stores = i.stores.map((s) => {
       if (s.devices) return { ...s, devices: s.devices };
-      const items = proposals.find((p) => p.siteId === s.siteId)?.items as
-        { model: string; count: number }[] | undefined;
+      const items = proposals.find((p) => p.siteId === s.siteId)?.items as PlanLine[] | undefined;
       if (!items)
         throw new RuleViolation('D-43', `store ${s.siteId} has no proposal — record it or give the devices`);
-      return { ...s, devices: items };
+      // D-60: sensors and edge devices by model; accessories are not quoted.
+      return { ...s, devices: quotedDevices(items) };
     });
 
     if (stores.length === 0) throw new RuleViolation('D-40', 'name the stores');
