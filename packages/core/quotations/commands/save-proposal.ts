@@ -1,16 +1,21 @@
-// quotations.proposal.save — P1 (D-43): record or revise a store's proposal — the planned devices (model × count) and
-// the proposal reference. The first save is version 1; a revision becomes the next version and archives the previous
+// quotations.proposal.save — P1 (D-43), D-60: record or revise a store's installation plan — catalogue lines (sensors,
+// edge devices, mounting, accessories × count) and the proposal reference. Any PM may build it (D-60: the PM doing the
+// technical part); each version records who saved it. The first save is version 1; a revision becomes the next version and archives the previous
 // one (never deleted). The quotation draft reads the active version.
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
+import { CATALOGUE_CODES } from '../rules/catalogue.config.ts';
+import { quotedDevices } from '../rules/plan.ts';
+import { sensorsOf } from '../rules/quotation.ts';
 import { archiveProposal, insertProposal, lockActiveProposal, sitesOf } from '../repository.ts';
 
 const items = z
-  .array(z.object({ model: z.string().trim().min(1).max(100), count: z.number().int().min(1).max(1000) }))
+  .array(z.object({ code: z.enum(CATALOGUE_CODES), count: z.number().int().min(1).max(1000) }))
   .min(1)
-  .max(50)
-  .refine((list) => new Set(list.map((d) => d.model)).size === list.length, 'each model once');
+  .max(CATALOGUE_CODES.length)
+  .refine((list) => new Set(list.map((d) => d.code)).size === list.length, 'each item once')
+  .refine((list) => sensorsOf(quotedDevices(list)) > 0, 'at least one sensor');
 
 export const saveProposal = defineCommand({
   name: 'quotations.proposal.save',
