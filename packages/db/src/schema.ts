@@ -1174,3 +1174,32 @@ export const feedClientHide = pgTable('feed_client_hide', {
   liftedBy: uuid('lifted_by'),
   liftedAt: timestamp('lifted_at', { withTimezone: true }),
 });
+
+/** D-58: an AI agent's proposal for a command that would otherwise write a live record (trust level 1). */
+export const AI_PROPOSAL_TARGETS = [
+  'cases.case.open',
+  'cases.caseComment.add',
+  'work.action.create',
+] as const;
+export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'] as const;
+export const aiProposal = pgTable('ai_proposal', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id'),
+  targetCommand: text('target_command', { enum: AI_PROPOSAL_TARGETS }).notNull(),
+  input: jsonb('input').notNull(),
+  sourceKind: text('source_kind', { enum: AI_PROPOSAL_SOURCES }).notNull(),
+  sourceRef: text('source_ref').notNull(),
+  sourceLabel: text('source_label'),
+  dedupeKey: text('dedupe_key').notNull(),
+  agent: text('agent').notNull(),
+  proposedBy: uuid('proposed_by').notNull(),
+  proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull().defaultNow(),
+  status: text('status', { enum: ['open', 'accepted', 'edited', 'rejected'] })
+    .notNull()
+    .default('open'),
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  rejectReason: text('reject_reason'),
+  resultId: uuid('result_id'),
+});
