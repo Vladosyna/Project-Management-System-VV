@@ -124,24 +124,37 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   app.onError((err, c) => errorResponse(err, c));
 
   // better-auth: sign-in, sign-out, session, TOTP, passkeys. Direct sign-up is refused (invitation only).
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => rt.auth.handler(c.req.raw));
+  // Sub-path deployment: the proxy strips the mount (/ocs) but better-auth routes on baseURL's path, which keeps it
+  // so that the issuer and OAuth endpoints AI clients see are reachable. Put the mount back; no-op at the root.
+  const mount = new URL(rt.baseURL).pathname.replace(/\/+$/, '');
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => {
+    if (!mount) return rt.auth.handler(c.req.raw);
+    const url = new URL(c.req.raw.url);
+    url.pathname = `${mount}${url.pathname}`;
+    return rt.auth.handler(new Request(url, c.req.raw));
+  });
 
   // D-33: MCP for AI clients, OAuth as the person. Discovery first (RFC 9728 / RFC 8414), then the endpoint.
-  // OCS_PUBLIC_URL may carry a sub-path (https://host/ocs), so keep it: discovery, the OAuth metadata and the
-  // OpenAPI server URL must point at the path the app is actually served from.
+  // baseURL may carry a sub-path (https://host/ocs), so keep it: discovery, the OAuth metadata and the OpenAPI
+  // server URL must point at the path the app is actually served from.
   const baseUrl = rt.baseURL.replace(/\/+$/, '');
   const resourceMetadataUrl = `${baseUrl}/.well-known/oauth-protected-resource`;
-  app.get('/.well-known/oauth-protected-resource', (c) =>
-    c.json({
-      resource: `${baseUrl}/mcp`,
-      authorization_servers: [`${baseUrl}/api/auth`],
-      bearer_methods_supported: ['header'],
-      resource_name: 'OCS',
-    }),
-  );
+  const protectedResource = {
+    resource: `${baseUrl}/mcp`,
+    authorization_servers: [`${baseUrl}/api/auth`],
+    bearer_methods_supported: ['header'],
+    resource_name: 'OCS',
+  };
+  app.get('/.well-known/oauth-protected-resource', (c) => c.json(protectedResource));
   const authServerMetadata = oauthProviderAuthServerMetadata(rt.auth);
   app.get('/.well-known/oauth-authorization-server', (c) => authServerMetadata(c.req.raw));
   app.get('/.well-known/oauth-authorization-server/api/auth', (c) => authServerMetadata(c.req.raw));
+  // RFC 8414 / 9728 path-inserted forms for a sub-path issuer and resource (/.well-known/…/ocs/…). They live at the
+  // host root, so they reach OCS only if the root site forwards them; clients also try the forms above.
+  if (mount) {
+    app.get(`/.well-known/oauth-authorization-server${mount}/api/auth`, (c) => authServerMetadata(c.req.raw));
+    app.get(`/.well-known/oauth-protected-resource${mount}/mcp`, (c) => c.json(protectedResource));
+  }
   const agentToken = createAgentTokenCheck(rt, options.introspection);
   const mcp = createMcpHttpHandler({
     kernel: rt.kernel,

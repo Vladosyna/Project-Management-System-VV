@@ -12,11 +12,10 @@ if (!email || !env('OCS_DATABASE_URL') || !env('OCS_AUTH_SECRET') || !env('OCS_P
 }
 
 await migrateDatabase(env('OCS_DATABASE_URL'));
-// Sub-path deployment (e.g. https://host/ocs): better-auth matches a request against baseURL + basePath, so it
-// must be the bare origin; the invitation link below keeps the public path from OCS_PUBLIC_URL.
+// Sub-path deployment (e.g. https://host/ocs): the full public URL, like the API (server.ts).
 const runtime = createRuntime({
   databaseUrl: env('OCS_DATABASE_URL'),
-  auth: { secret: env('OCS_AUTH_SECRET'), baseURL: new URL(env('OCS_PUBLIC_URL')).origin },
+  auth: { secret: env('OCS_AUTH_SECRET'), baseURL: env('OCS_PUBLIC_URL') },
 });
 try {
   const invite = await runtime.kernel.execute(bootstrapAdmin, systemActor('install'), { email }, 'system');
