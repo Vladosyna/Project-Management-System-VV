@@ -434,6 +434,41 @@ export interface InstallerJob {
   readonly scheduledOn: string | null;
   readonly status: string;
   readonly quotes: readonly InstallerQuote[];
+  readonly invoices: readonly InstallerInvoice[];
+}
+/** E12 AC7: an installer invoice of a job, with its check and payment request. */
+export interface InstallerInvoice {
+  readonly id: string;
+  readonly installer: string;
+  readonly reference: string;
+  readonly invoiceDate: string;
+  readonly amount: string;
+  readonly currency: string;
+  readonly eur: string;
+  readonly status: 'received' | 'checked' | 'disputed' | 'payment_requested';
+  readonly note: string | null;
+  readonly paymentRef: string | null;
+  readonly sourceRef: string | null;
+  readonly confirmed: boolean;
+}
+/** E12 AC7: check an invoice; a refusal carries the reasons (amounts against the approved quote, the visit). */
+export async function checkInstallerInvoice(
+  invoiceId: string,
+  body: { outcome: 'checked' | 'disputed'; note?: string },
+): Promise<{ outcome: 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict'; reason?: string }> {
+  const res = await fetch(`/api/installer-invoices/${encodeURIComponent(invoiceId)}/check`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 422)
+    return { outcome: 'rule', reason: ((await res.json()) as { message: string }).message };
+  if (res.status === 403) return { outcome: 'forbidden' };
+  if (res.status === 409) return { outcome: 'conflict' };
+  if (res.status === 400 || res.status === 404) return { outcome: 'invalid' };
+  if (!res.ok) throw new Error(`POST check → ${String(res.status)}`);
+  return { outcome: 'ok' };
 }
 
 /** E12: a site's installer jobs with their quotes, cheapest first in EUR; undefined when the role may not see them. */

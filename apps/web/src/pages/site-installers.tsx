@@ -1,10 +1,12 @@
 // Installers tab of a project (E12, D-34 N1): each installer job with its quotes cheapest first in EUR (the quote
 // comparison), Confirm for quotes an AI agent proposed, the CEO's approval of the chosen quote (P-11: reference; P-12:
-// a reason when there is only one comparable quote) and the job status. The API decides who may do what. Staff only.
+// a reason when there is only one comparable quote), the job status and, once approved, its invoices
+// (installer-invoices.tsx). The API decides who may do what. Staff only.
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { installerWrite, loadInstallerJobs, loadInstallerPartners, type InstallerJob } from '../api.ts';
 import { NewJob, NewQuote } from './installer-forms.tsx';
+import { JobInvoices } from './installer-invoices.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 const NEXT = ['scheduled', 'done', 'attended_not_ready', 'cancelled'] as const;
@@ -197,6 +199,9 @@ function JobCard(props: {
             <Button type="submit">{t('installers.saveStatus')}</Button>
           </div>
         </Form>
+      ) : null}
+      {job.status !== 'planned' && job.status !== 'quoting' ? (
+        <JobInvoices jobId={job.id} invoices={job.invoices} partners={props.partners} onDone={props.onDone} />
       ) : null}
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
