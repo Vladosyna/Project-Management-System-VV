@@ -6,7 +6,7 @@ export { inActorTransaction } from './actor-context.ts';
 export type { DbActor } from './actor-context.ts';
 export { listMigrations, migrateUp, migrateDown } from './migrate.ts';
 export type { Migration } from './migrate.ts';
-export { actorKinds, auditEvent, authUser, invitation, outbox, userRole } from './schema.ts';
+export { actorKinds, agentToken, auditEvent, authUser, invitation, outbox, userRole } from './schema.ts';
 export type { ActorKind } from './schema.ts';
 // Query helpers, re-exported so every package uses this package's drizzle-orm instance.
 export { and, asc, desc, eq, inArray, isNull, isNotNull, or, sql } from 'drizzle-orm';
