@@ -100,14 +100,13 @@ describe('personal agent tokens (D-61 tier C)', () => {
   });
 
   it('more than 90 days is refused', async () => {
-    expect((await request(app, 'POST', '/api/agent-tokens', { name: 'Too long', days: 91 })).status).toBe(
-      400,
-    );
+    const r = await request(app, 'POST', '/api/agent-tokens', { name: 'Too long', days: 91 });
+    expect(r.status).toBe(400);
   });
 
   it('the token acts as the person over MCP and REST; the audit names it', async () => {
-    expect((await mcp(app, token, 'tools/list')).status).toBe(200);
     const tools = await mcp(app, token, 'tools/list');
+    expect(tools.status).toBe(200);
     expect(JSON.stringify(tools.json)).not.toContain('identity_agentToken');
     const call = await mcp(app, token, 'tools/call', {
       name: 'identity_user_invite',
