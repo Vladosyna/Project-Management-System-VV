@@ -4,6 +4,11 @@ export const en = {
   'app.tagline': 'OCS · DELIVERY PLATFORM',
 
   'nav.label': 'Main',
+  'nav.group.projects': 'Projects',
+  'nav.group.work': 'Daily work',
+  'nav.group.commercial': 'Commercial & logistics',
+  'nav.group.external': 'Clients & partners',
+  'nav.group.system': 'Knowledge & settings',
   'nav.home': 'Home',
   'nav.portfolio': 'Portfolio',
   'nav.companyFeed': 'Company feed',

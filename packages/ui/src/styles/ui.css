@@ -85,6 +85,23 @@ a:hover {
   font-weight: 700;
 }
 
+.ocs-nav__group-title {
+  padding: 12px 14px 4px;
+  color: var(--ocs-nav-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.ocs-nav__group-title:hover {
+  opacity: 1;
+}
+.ocs-nav__group .ocs-nav__link {
+  padding-left: 22px;
+}
+
 .ocs-nav__user {
   margin-top: auto;
   padding: 14px;
