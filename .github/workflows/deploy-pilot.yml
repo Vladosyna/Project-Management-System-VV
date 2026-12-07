@@ -1,0 +1,63 @@
+# Pilot deploy (Vlad, 7 Dec 2026): every commit on main that passed CI goes to the pilot host
+# (valet.vion-cloud.com/ocs). The web app is built here for the /ocs sub-path; the host pulls the same commit,
+# installs, migrates, restarts and swaps the web files; infra/pilot/host-deploy.sh checks the result and rolls back
+# on failure. Runbook: docs/ocs/runbooks/pilot-host-deploy.md. Manual run: Actions → deploy-pilot → Run workflow.
+name: deploy-pilot
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer commit waits for the running one instead of cancelling it half-way.
+concurrency:
+  group: deploy-pilot
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: pilot
+      url: https://valet.vion-cloud.com/ocs/
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      HOST: ${{ vars.PILOT_HOST }}
+      USER_AT_HOST: ${{ vars.PILOT_USER }}@${{ vars.PILOT_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app for /ocs
+        run: OCS_WEB_BASE=/ocs/ pnpm --filter @ocs/web build
+      - name: Pack
+        run: tar -czf "web-$SHA.tgz" -C apps/web/dist .
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.PILOT_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PILOT_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/pilot && chmod 600 ~/.ssh/pilot
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload the web build
+        run: scp -i ~/.ssh/pilot -o BatchMode=yes "web-$SHA.tgz" "$USER_AT_HOST:/home/deploy/ocs-shared/"
+      - name: Deploy, check, roll back on failure
+        run: ssh -i ~/.ssh/pilot -o BatchMode=yes "$USER_AT_HOST" 'bash -s' -- "$SHA" < infra/pilot/host-deploy.sh
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/pilot
