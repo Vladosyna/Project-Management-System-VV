@@ -55,4 +55,17 @@ export const identityPermissions = {
       'Create the MCP resource client OCS uses to check AI agent tokens (introspection); its secret is shown once (D-33)',
     roles: ['admin'],
   }),
+  createAgentToken: permission('identity.agentToken.create', {
+    description:
+      'Create a personal token for an AI agent that cannot sign in with OAuth; shown once, at most 90 days (D-61)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
+  readAgentTokens: permission('identity.agentToken.read', {
+    description: 'See own personal agent tokens: name, hint, expiry, last use — never the token (D-61)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
+  revokeAgentToken: permission('identity.agentToken.revoke', {
+    description: 'Revoke one of own personal agent tokens at once (D-61)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
 };

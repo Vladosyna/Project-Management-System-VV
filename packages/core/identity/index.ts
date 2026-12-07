@@ -12,3 +12,7 @@ export { me } from './queries/me.ts';
 export type { AuthPool } from './repository.ts';
 export { revokeAgent } from './commands/revoke-agent.ts';
 export { setupAgentResource } from './commands/setup-agent-resource.ts';
+export { createAgentToken } from './commands/create-agent-token.ts';
+export { revokeAgentToken } from './commands/revoke-agent-token.ts';
+export { myAgentTokens } from './queries/my-agent-tokens.ts';
+export { isAgentToken } from './agent-token.ts';
