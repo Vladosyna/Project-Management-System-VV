@@ -58,11 +58,15 @@ import {
 } from '@ocs/core/forms';
 import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
+  checkSupplierInvoice,
   confirmQuote,
+  confirmSupplierInvoice,
   createJob,
   partners as installerPartners,
   proposeQuote,
   recordApproval,
+  recordSupplierInvoice,
+  requestSupplierPayment,
   setJobStatus,
   siteJobs,
 } from '@ocs/core/installers';
@@ -443,6 +447,30 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/installer-jobs/:jobId/status', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), jobId: c.req.param('jobId') };
     return c.json(await rt.kernel.execute(setJobStatus, c.get('actor'), input, 'web'));
+  });
+  // E12 AC7 (P-05, P-07, D-56 (1)): an installer invoice of a job — record, confirm an AI proposal, check or dispute
+  // against the approved quote and the visit, record the payment request (DingTalk OA reference).
+  api.post('/installer-jobs/:jobId/invoices', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), jobId: c.req.param('jobId') };
+    return c.json(await rt.kernel.execute(recordSupplierInvoice, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/installer-invoices/:invoiceId/confirm', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        confirmSupplierInvoice,
+        c.get('actor'),
+        { invoiceId: c.req.param('invoiceId') },
+        'web',
+      ),
+    ),
+  );
+  api.post('/installer-invoices/:invoiceId/check', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
+    return c.json(await rt.kernel.execute(checkSupplierInvoice, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-invoices/:invoiceId/payment-request', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
+    return c.json(await rt.kernel.execute(requestSupplierPayment, c.get('actor'), input, 'web'));
   });
 
   // D-36: a task in a project for a specific person (owner, due); the owner or a director/PM marks it done.
