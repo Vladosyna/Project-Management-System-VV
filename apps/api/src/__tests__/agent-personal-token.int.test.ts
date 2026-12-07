@@ -22,28 +22,18 @@ const request = async (
   body?: unknown,
   headers: Record<string, string> = {},
 ) => {
-  const h = new Headers({ origin: O, ...headers });
+  const h = new Headers({ origin: O, 'content-type': 'application/json', ...headers });
   if (jar.size && !h.has('authorization')) h.set('cookie', [...jar].map(([k, v]) => `${k}=${v}`).join('; '));
-  if (body !== undefined && !h.has('content-type')) h.set('content-type', 'application/json');
   const res = await target.request(`${O}${path}`, {
     method,
     headers: h,
-    redirect: 'manual',
-    ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  for (const c of res.headers.getSetCookie()) {
-    const [pair = ''] = c.split(';');
-    const i = pair.indexOf('=');
-    jar.set(pair.slice(0, i), pair.slice(i + 1));
+  for (const [k, ...v] of res.headers.getSetCookie().map((c) => (c.split(';')[0] ?? '').split('='))) {
+    if (k) jar.set(k, v.join('='));
   }
-  const text = await res.text();
-  let json: Record<string, unknown> | null;
-  try {
-    json = JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    json = null;
-  }
-  return { status: res.status, json, location: res.headers.get('location') };
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return { status: res.status, json };
 };
 
 const mcp = (
