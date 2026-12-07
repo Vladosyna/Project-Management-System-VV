@@ -1,4 +1,5 @@
 // Routes. Every screen inside the shell needs a signed-in user with MFA set up; the sign-in screens do not.
+import { parsePlainSearch, stringifyPlainSearch } from './plain-search.ts';
 import {
   createRootRoute,
   createRoute,
@@ -175,6 +176,8 @@ export const router = createRouter({
   routeTree,
   // Sub-path deployment: every route lives under the build's base path (empty at the root).
   ...(BASE_PATH === '' ? {} : { basepath: BASE_PATH }),
+  parseSearch: parsePlainSearch,
+  stringifySearch: stringifyPlainSearch,
 });
 
 declare module '@tanstack/react-router' {

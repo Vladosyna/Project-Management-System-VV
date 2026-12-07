@@ -863,6 +863,8 @@ test('an AI client signs in as the person with OAuth: login with TOTP, consent, 
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByRole('heading', { name: 'Allow Test agent to work in OCS for you?' })).toBeVisible();
   await expect(page.getByText(/^It can never send anything to a client/)).toBeVisible();
+  // The signed query stays as the server sent it: repeated keys, not a JSON array (7 Dec, pilot consent failed).
+  expect(new URL(page.url()).searchParams.getAll('ba_param').length).toBeGreaterThan(1);
   await page.screenshot({ path: 'test-results/oauth-consent-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Allow' }).click();
   await expect.poll(() => code).not.toBe('');
