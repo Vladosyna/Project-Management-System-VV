@@ -35,7 +35,7 @@ export const formsPermissions = {
   }),
   openProposals: permission('forms.openProposals.read', {
     description:
-      "AI agents' open proposed answers on a store's Market Input form, for a person to accept or reject (D-56 (2), MI-3): each with its field, the proposed value, the current answer, the agent, the source message and when; oldest first.",
+      "AI agents' open proposed answers on a store's Market Input form, for a person to accept or reject (D-56 (2), MI-3): each with its field, the proposed value, the current answer, the agent, the source message and when; in the form's field order.",
     roles: ['director', 'pm', 'management', 'sponsor'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
