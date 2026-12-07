@@ -198,3 +198,12 @@ export async function insertProposals(
 ): Promise<void> {
   if (rows.length > 0) await tx.insert(formAnswerProposal).values(rows);
 }
+/** D-56 (2), MI-3: a request's open (undecided) proposals with their field, in the form's field order. */
+export async function openProposalsOf(tx: Tx, requestId: string) {
+  return tx
+    .select({ proposal: formAnswerProposal, field: formField })
+    .from(formAnswerProposal)
+    .innerJoin(formField, eq(formField.id, formAnswerProposal.fieldId))
+    .where(and(eq(formAnswerProposal.requestId, requestId), isNull(formAnswerProposal.decision)))
+    .orderBy(asc(formField.sortOrder), asc(formAnswerProposal.proposedAt));
+}
