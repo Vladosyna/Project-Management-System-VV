@@ -1,12 +1,28 @@
 // F0.9 / F0.11 e2e smoke: an invited admin gets in with password + TOTP, sees the shell from the Main
 // mockup in EN and 中文, navigates, adds a passkey and signs in with it (ADR-002 passkey gap).
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
 import { readXlsxParts } from '@ocs/testing';
 
 const PASSWORD = 'correct horse battery staple';
+
+// The side navigation folds its sections (Vlad, 7 Dec); the tests open every section so links are clickable.
+const ALL_SECTIONS = ['projects', 'work', 'commercial', 'external', 'system'].map((g) => `nav.group.${g}`);
+const openSections = async (context: BrowserContext) => {
+  await context.addInitScript((open) => {
+    localStorage.setItem('ocs.nav.open', JSON.stringify(open));
+  }, ALL_SECTIONS);
+};
+const contextWithSections = async (browser: Browser) => {
+  const context = await browser.newContext();
+  await openSections(context);
+  return context;
+};
+test.beforeEach(async ({ context }) => {
+  await openSections(context);
+});
 let totp: TOTP;
 
 const code = () => totp.generate();
@@ -144,7 +160,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   });
   expect(res.status()).toBe(201);
   const { link } = (await res.json()) as { link: string };
-  const pm = await (await browser.newContext()).newPage();
+  const pm = await (await contextWithSections(browser)).newPage();
   await pm.goto(link);
   await expect(pm.getByLabel('Your name')).toBeVisible();
   await pm.getByLabel('Your name').fill('Person 02');
@@ -1111,6 +1127,27 @@ test('every built screen opens and shows its title', async ({ page }) => {
   }
 });
 
+test('the side navigation is grouped by purpose; sections fold, the current one stays open (Vlad, 7 Dec)', async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await signInWithPassword(page);
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  for (const section of [
+    'Projects',
+    'Daily work',
+    'Commercial & logistics',
+    'Clients & partners',
+    'Knowledge & settings',
+  ])
+    await expect(nav.locator('summary').getByText(section, { exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Blockers' })).toBeHidden();
+  await nav.locator('summary').getByText('Daily work', { exact: true }).click();
+  await nav.getByRole('link', { name: 'Blockers' }).click();
+  await expect(nav.getByRole('link', { name: 'Blockers' })).toHaveAttribute('aria-current', 'page');
+  await page.screenshot({ path: 'test-results/nav-groups-en.png' });
+});
+
 async function signInWithPassword(page: Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(process.env.OCS_E2E_ADMIN_EMAIL ?? '');
@@ -1127,7 +1164,7 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
   const res = await admin.request.post('/api/users/invitations', { data: { email, roles } });
   expect(res.status()).toBe(201);
   const { link } = (await res.json()) as { link: string };
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await contextWithSections(browser)).newPage();
   await page.goto(link);
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Password').fill(PASSWORD);

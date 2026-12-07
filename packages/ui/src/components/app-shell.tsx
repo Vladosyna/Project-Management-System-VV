@@ -9,6 +9,28 @@ export interface NavItem {
   readonly label: MessageKey;
   readonly href: string;
   readonly active?: boolean;
+  /** The section the entry belongs to (Vlad, 7 Dec: grouped by purpose); none = always shown at the top. */
+  readonly group?: MessageKey;
+}
+
+/** Sections the person opened, remembered in this browser; the section of the current page is always open. */
+const OPEN_KEY = 'ocs.nav.open';
+function useOpenGroups(): [ReadonlySet<string>, (group: string, open: boolean) => void] {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (group: string, isOpen: boolean) => {
+    const next = new Set(open);
+    if (isOpen) next.add(group);
+    else next.delete(group);
+    setOpen(next);
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...next]));
+  };
+  return [open, toggle];
 }
 
 export interface ShellUser {
@@ -66,6 +88,18 @@ export function AppShell(props: {
       minute: '2-digit',
     }).format(now);
   const roleKey = (role: string) => `role.${role}` as MessageKey;
+  const [openGroups, toggleGroup] = useOpenGroups();
+  const link = (item: NavItem) => (
+    <span key={item.href}>
+      {renderLink({
+        href: item.href,
+        className: 'ocs-nav__link',
+        current: item.active === true,
+        children: t(item.label),
+      })}
+    </span>
+  );
+  const groups = [...new Set(props.nav.flatMap((n) => (n.group ? [n.group] : [])))];
 
   return (
     <div className="ocs-shell">
@@ -74,16 +108,24 @@ export function AppShell(props: {
           <img className="ocs-nav__logo" src={logoWhite} alt={t('brand.name')} />
           <span className="ocs-nav__tagline">{t('app.tagline')}</span>
         </div>
-        {props.nav.map((item) => (
-          <span key={item.href}>
-            {renderLink({
-              href: item.href,
-              className: 'ocs-nav__link',
-              current: item.active === true,
-              children: t(item.label),
-            })}
-          </span>
-        ))}
+        {props.nav.filter((n) => !n.group).map(link)}
+        {groups.map((group) => {
+          const items = props.nav.filter((n) => n.group === group);
+          const current = items.some((n) => n.active === true);
+          return (
+            <details
+              key={group}
+              className="ocs-nav__group"
+              open={current || openGroups.has(group)}
+              onToggle={(e) => {
+                if (!current) toggleGroup(group, e.currentTarget.open);
+              }}
+            >
+              <summary className="ocs-nav__group-title">{t(group)}</summary>
+              {items.map(link)}
+            </details>
+          );
+        })}
         <div className="ocs-nav__user" data-testid="signed-in-user">
           {t('shell.signedInAs', { name: props.user.name })}
           <br />

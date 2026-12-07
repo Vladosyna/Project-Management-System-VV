@@ -7,6 +7,11 @@ export const zh = {
   'app.tagline': 'OCS · 交付平台',
 
   'nav.label': '主导航',
+  'nav.group.projects': '项目',
+  'nav.group.work': '日常工作',
+  'nav.group.commercial': '商务与物流',
+  'nav.group.external': '客户与合作伙伴',
+  'nav.group.system': '知识与设置',
   'nav.home': '首页',
   'nav.portfolio': '项目总览',
   'nav.companyFeed': '公司动态',
