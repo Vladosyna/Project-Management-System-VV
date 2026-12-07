@@ -15,9 +15,15 @@ webroot=/opt/vion/ocs/webroot
 public=${OCS_DEPLOY_PUBLIC_URL:-https://valet.vion-cloud.com/ocs}
 bundle=$shared/web-$sha.tgz
 log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+# A non-interactive SSH session has no pnpm on PATH on the pilot host (7 Dec); corepack runs the version pinned
+# in package.json (packageManager), as long as it is called from the repository.
+if ! command -v pnpm >/dev/null 2>&1; then pnpm() { corepack pnpm "$@"; }; fi
+command -v pm2 >/dev/null 2>&1 || { log "pm2 not on PATH"; exit 1; }
 
 [ -f "$bundle" ] || { log "missing $bundle"; exit 1; }
 cd "$app"
+# Tools first, before anything moves: a missing tool must stop the deploy, not trigger a rollback.
+pnpm -v >/dev/null || { log "pnpm not available"; exit 1; }
 prev=$(git rev-parse HEAD)
 log "from ${prev:0:7} to ${sha:0:7}"
 
