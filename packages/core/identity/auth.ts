@@ -45,7 +45,9 @@ export function createAuth(config: AuthConfig) {
   const mount = mountPath(config.baseURL);
   return betterAuth({
     appName: 'OCS',
-    baseURL: config.baseURL,
+    // Given in full: better-auth appends basePath only to a bare origin, and a sub-path URL (https://host/ocs)
+    // would otherwise become the auth root. At the root this is what better-auth computes itself.
+    baseURL: `${config.baseURL.replace(/\/+$/, '')}/api/auth`,
     basePath: '/api/auth',
     secret: config.secret,
     database: config.database,
