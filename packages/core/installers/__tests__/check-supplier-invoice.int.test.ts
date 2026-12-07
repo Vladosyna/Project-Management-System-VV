@@ -20,6 +20,7 @@ import { proposeQuote } from '../commands/propose-quote.ts';
 import { recordApproval } from '../commands/record-approval.ts';
 import { recordSupplierInvoice } from '../commands/record-supplier-invoice.ts';
 import { requestSupplierPayment } from '../commands/request-supplier-payment.ts';
+import { siteJobs } from '../queries/site-jobs.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -28,6 +29,7 @@ const other = randomUUID();
 let testDb: TestDatabase;
 let t: TestKernel;
 let jobId: string;
+let siteId: string;
 const run = <S extends z.ZodType, R>(cmd: Command<S, R>, input: unknown, actor: typeof pm = pm) =>
   t.kernel.execute(cmd, actor, input, 'test');
 const invoice = async (reference: string, more: Record<string, unknown> = {}, actor = pm) =>
@@ -56,7 +58,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, createJob.permission, proposeQuote.permission);
   t.grant(pm, recordApproval.permission, recordSupplierInvoice.permission, checkSupplierInvoice.permission);
-  t.grant(pm, requestSupplierPayment.permission);
+  t.grant(pm, requestSupplierPayment.permission, siteJobs.permission);
   const a = await run(createClient, { shortCode: 'CLIENTA', name: 'Client A' });
   const site = await run(createSite, {
     clientId: a.id,
@@ -71,6 +73,7 @@ beforeAll(async () => {
       id,
       `Partner ${id.slice(0, 4)}`,
     ]);
+  siteId = site.id;
   ({ id: jobId } = await run(createJob, { siteId: site.id, scope: 'partial', sensorCount: 4 }));
   const quote = await run(proposeQuote, {
     jobId,
@@ -155,5 +158,36 @@ describe('installers.supplierInvoice.check / requestPayment — E12 AC7', () => 
     await expect(
       run(requestSupplierPayment, { invoiceId: proposed, paymentRef: 'OA-1' }, agent),
     ).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it("the site's jobs list each job's invoices: installer, amounts, status, note, payment request, confirmed", async () => {
+    const [job] = await t.kernel.read(siteJobs, pm, { siteId });
+    const byRef = new Map(job?.invoices.map((i) => [i.reference, i]));
+    expect(job?.invoices.map((i) => i.reference)).toEqual([
+      'INV-10',
+      'INV-11',
+      'INV-15',
+      'INV-12',
+      'INV-13',
+      'INV-14',
+    ]);
+    expect(byRef.get('INV-11')).toMatchObject({
+      installer: `Partner ${installer.slice(0, 4)}`,
+      amount: '450.00',
+      currency: 'EUR',
+      eur: '450.00',
+      status: 'payment_requested',
+      paymentRef: 'OA-PAY-2026-007',
+      confirmed: true,
+    });
+    expect(byRef.get('INV-12')).toMatchObject({
+      status: 'disputed',
+      note: 'Above the approved quote by 0.01 EUR',
+    });
+    expect(byRef.get('INV-14')).toMatchObject({
+      status: 'received',
+      confirmed: false,
+      sourceRef: 'Message 0001',
+    });
   });
 });
