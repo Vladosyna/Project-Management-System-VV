@@ -12,12 +12,12 @@ function required(name: string): string {
   return value;
 }
 
-// Sub-path deployment (e.g. https://host/ocs): better-auth matches a request against baseURL + basePath, so it
-// must be the bare origin; OCS_PUBLIC_URL keeps the public path for the links a person clicks.
+// Sub-path deployment (e.g. https://host/ocs): the full public URL, so that sign-in, OAuth discovery and the MCP
+// resource keep the path; the app puts back the mount the proxy strips (app.ts).
 const publicUrl = required('OCS_PUBLIC_URL');
 const runtime = createRuntime({
   databaseUrl: required('OCS_DATABASE_URL'),
-  auth: { secret: required('OCS_AUTH_SECRET'), baseURL: new URL(publicUrl).origin },
+  auth: { secret: required('OCS_AUTH_SECRET'), baseURL: publicUrl },
 });
 // D-33: set once an admin has created the MCP resource client (Admin screen); the secret lives in the secret store.
 const introspectionId = process.env.OCS_MCP_INTROSPECTION_CLIENT_ID;

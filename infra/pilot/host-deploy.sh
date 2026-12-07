@@ -70,6 +70,10 @@ check() {
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' \
     "$public/api/auth/two-factor/enable")
   case "$code" in 400 | 401 | 403) ;; *) log "auth endpoint answered $code"; return 1 ;; esac
+  # AI clients (MCP) must be sent to the sub-path, not the host root (7 Dec: they got the root's HTML).
+  local meta
+  meta=$(curl -fsS "$public/.well-known/oauth-protected-resource") || { log "MCP discovery not served"; return 1; }
+  [[ $meta == *"\"resource\":\"$public/mcp\""* ]] || { log "MCP discovery points elsewhere: $meta"; return 1; }
   local js
   js=$(grep -o 'assets/index-[^"]*\.js' "$webroot/ocs/index.html" | head -n 1)
   curl -fsS -o /dev/null "$public/$js" || { log "web assets not served"; return 1; }
