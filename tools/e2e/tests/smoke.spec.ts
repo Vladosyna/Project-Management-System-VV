@@ -569,7 +569,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   }
   await pm.getByRole('button', { name: 'Check against the approved quote' }).click();
   await expect(
-    pm.getByText(/^Not checked: invoiced 400\.00 EUR against the approved 320\.00 EUR/),
+    pm.getByText(/^Not checked: .*invoiced 400\.00 EUR against the approved 320\.00 EUR \(\+25\.00 %/),
   ).toBeVisible();
   await pm.getByLabel('Dispute note').fill('Above the approved quote');
   await pm.getByRole('button', { name: 'Dispute' }).click();
