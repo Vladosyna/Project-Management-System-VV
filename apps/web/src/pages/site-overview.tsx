@@ -18,6 +18,7 @@ import { STEP_LABELS } from './site-lifecycle.tsx';
 export const SITE_TABS = [
   'overview',
   'intake',
+  'forms',
   'lifecycle',
   'devices',
   'network',

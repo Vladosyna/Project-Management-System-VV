@@ -35,6 +35,7 @@ import { SiteCommercial } from './site-commercial.tsx';
 import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
+import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
@@ -124,6 +125,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
             <SiteIntake siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'forms' ? (
+          <Card title={t('site.tab.forms')} titleId="site-forms">
+            <SiteForms siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'lifecycle' ? (
