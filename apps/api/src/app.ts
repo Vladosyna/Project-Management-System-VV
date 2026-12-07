@@ -1,7 +1,14 @@
 // HTTP API (ADR-001 P-03). Thin: session → actor → core command/query → JSON. No business logic here.
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
-import { inviteUser, me, setupAgentResource } from '@ocs/core/identity';
+import {
+  createAgentToken,
+  inviteUser,
+  me,
+  myAgentTokens,
+  revokeAgentToken,
+  setupAgentResource,
+} from '@ocs/core/identity';
 import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
   authoriseConditionalStart,
@@ -702,6 +709,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.post('/agents/:clientId/revoke', async (c) =>
     c.json(await rt.identity.revokeAgent(c.get('actor'), c.req.param('clientId'))),
+  );
+
+  // D-61 tier C: personal agent tokens for agents that cannot sign in with OAuth. The token is in the create
+  // response only, once.
+  api.get('/agent-tokens', async (c) => c.json(await rt.kernel.read(myAgentTokens, c.get('actor'), {})));
+  api.post('/agent-tokens', async (c) =>
+    c.json(
+      await rt.kernel.execute(createAgentToken, c.get('actor'), await c.req.json<unknown>(), 'web'),
+      201,
+    ),
+  );
+  api.post('/agent-tokens/:id/revoke', async (c) =>
+    c.json(await rt.kernel.execute(revokeAgentToken, c.get('actor'), { id: c.req.param('id') }, 'web')),
   );
 
   // D-33: an admin creates the MCP resource client once; the secret is shown once, for the secret store

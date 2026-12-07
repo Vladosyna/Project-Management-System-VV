@@ -47,8 +47,16 @@ export type Operation = Command | Query;
 /**
  * Operations that are one step of a service flow, not an action on their own — offered to no AI agent.
  * identity.agent.revoke and identity.agentResource.setup only record the audit of a flow done around them.
+ * Personal agent tokens (D-61) are managed by the person only.
  */
-const NOT_FOR_AGENTS = new Set(['identity.agent.revoke', 'identity.agentResource.setup']);
+const NOT_FOR_AGENTS = new Set([
+  'identity.agent.revoke',
+  'identity.agentResource.setup',
+  // D-61: personal agent tokens are managed by the person on the web screen, never by an agent.
+  'identity.agentToken.create',
+  'identity.agentToken.read',
+  'identity.agentToken.revoke',
+]);
 
 export interface OperationInfo {
   readonly name: string;

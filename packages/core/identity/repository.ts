@@ -1,7 +1,9 @@
 // identity repository — the only place in this module that touches tables.
 import {
+  agentToken,
   and,
   authUser,
+  desc,
   eq,
   inActorTransaction,
   invitation,
@@ -121,4 +123,55 @@ export async function loadActor(db: Db, userId: string): Promise<Actor | undefin
     },
     { readOnly: true },
   );
+}
+
+// D-61: personal agent tokens. Business code reads them through RLS (own rows only) and never the hash column.
+export type AgentTokenRow = Omit<typeof agentToken.$inferSelect, 'tokenHash'>;
+const agentTokenColumns = {
+  id: agentToken.id,
+  userId: agentToken.userId,
+  name: agentToken.name,
+  hint: agentToken.hint,
+  createdAt: agentToken.createdAt,
+  expiresAt: agentToken.expiresAt,
+  revokedAt: agentToken.revokedAt,
+  lastUsedAt: agentToken.lastUsedAt,
+};
+
+export async function insertAgentToken(tx: Tx, row: typeof agentToken.$inferInsert): Promise<void> {
+  await tx.insert(agentToken).values(row);
+}
+
+export async function listAgentTokens(tx: Tx, userId: string): Promise<AgentTokenRow[]> {
+  return tx
+    .select(agentTokenColumns)
+    .from(agentToken)
+    .where(eq(agentToken.userId, userId))
+    .orderBy(desc(agentToken.createdAt));
+}
+
+export async function findAgentToken(tx: Tx, id: string): Promise<AgentTokenRow | undefined> {
+  return (await tx.select(agentTokenColumns).from(agentToken).where(eq(agentToken.id, id)))[0];
+}
+
+export async function markAgentTokenRevoked(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(agentToken).set({ revokedAt: at }).where(eq(agentToken.id, id));
+}
+
+/**
+ * The token check, before any actor exists: on the auth pool (role ocs_auth), find a live token by its hash and
+ * record its use in one statement. Returns the person, or undefined when unknown, revoked or expired.
+ */
+export async function useAgentToken(
+  pool: AuthPool,
+  tokenHash: string,
+): Promise<{ userId: string; name: string } | undefined> {
+  const r = await pool.query<{ user_id: string; name: string }>(
+    `UPDATE auth.agent_token SET last_used_at = now()
+      WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
+      RETURNING user_id, name`,
+    [tokenHash],
+  );
+  const row = r.rows[0];
+  return row ? { userId: row.user_id, name: row.name } : undefined;
 }

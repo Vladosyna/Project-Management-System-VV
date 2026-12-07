@@ -6,7 +6,8 @@ import { invitationScope, type Auth } from './auth.ts';
 import { acceptInvitation } from './commands/accept-invitation.ts';
 import { revokeAgent } from './commands/revoke-agent.ts';
 import { invitationByToken } from './queries/invitation-by-token.ts';
-import { loadActor } from './repository.ts';
+import { hashAgentToken, isAgentToken } from './agent-token.ts';
+import { loadActor, useAgentToken, type AuthPool } from './repository.ts';
 
 type Db = Parameters<typeof loadActor>[0];
 
@@ -20,9 +21,19 @@ export interface IdentityService {
    * OAuth provider checks `revoked` on every use) and the consent is removed, so a new connection asks again.
    */
   revokeAgent(person: Actor, clientId: string): Promise<{ clientId: string }>;
+  /**
+   * D-61: the person behind a personal agent token (`ocs_pat_…`), or undefined when it is unknown, revoked or
+   * expired. Records the use. The audit names the token: "via <channel>:<token name>".
+   */
+  personOfAgentToken(token: string): Promise<{ userId: string; name: string } | undefined>;
 }
 
-export function createIdentityService(deps: { kernel: Kernel; auth: Auth; db: Db }): IdentityService {
+export function createIdentityService(deps: {
+  kernel: Kernel;
+  auth: Auth;
+  db: Db;
+  authPool: AuthPool;
+}): IdentityService {
   const actor = systemActor('identity');
   return {
     async acceptInvitation(input, headers) {
@@ -64,6 +75,8 @@ export function createIdentityService(deps: { kernel: Kernel; auth: Auth; db: Db
       await adapter.deleteMany({ model: 'oauthConsent', where: mine });
       return deps.kernel.execute(revokeAgent, person, { clientId, accessTokens, refreshTokens }, 'web');
     },
+    personOfAgentToken: async (token) =>
+      isAgentToken(token) ? useAgentToken(deps.authPool, hashAgentToken(token)) : undefined,
   };
 }
 
