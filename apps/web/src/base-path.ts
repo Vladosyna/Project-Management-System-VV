@@ -22,7 +22,7 @@ export function withBase(path: string): string {
 export function installBasePath(): void {
   if (BASE_PATH === '') return;
   const original = globalThis.fetch.bind(globalThis);
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     if (typeof input === 'string') return original(withBase(input), init);
     if (input instanceof URL)
       return original(new URL(withBase(input.pathname) + input.search, input.origin), init);
@@ -33,5 +33,5 @@ export function installBasePath(): void {
       }
     }
     return original(input, init);
-  });
+  };
 }
