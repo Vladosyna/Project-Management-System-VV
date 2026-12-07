@@ -4,7 +4,11 @@ import { RouterProvider } from '@tanstack/react-router';
 import type { Language } from '@ocs/i18n';
 import { I18nProvider } from '@ocs/ui';
 import { preferredLanguage, rememberLanguage } from './language.ts';
+import { installBasePath } from './base-path.ts';
 import { router } from './routes.tsx';
+
+// Sub-path deployment: /api, /mcp, /.well-known get the build's base path. No-op at the root.
+installBasePath();
 
 function App() {
   const [language, setLanguage] = useState<Language>(preferredLanguage);

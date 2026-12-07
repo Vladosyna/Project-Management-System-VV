@@ -10,6 +10,7 @@ import {
   type RouteComponent,
 } from '@tanstack/react-router';
 import { AppShell, type LinkRenderer, type NavItem } from '@ocs/ui';
+import { BASE_PATH } from './base-path.ts';
 import { loadSession, type Me } from './api.ts';
 import { AcceptInvitationPage } from './pages/accept-invitation.tsx';
 import { HomePage, NotYetPage } from './pages/home.tsx';
@@ -175,7 +176,11 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/setup-mfa', component: SetupMfaPage }),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  // Sub-path deployment: every route lives under the build's base path (empty at the root).
+  ...(BASE_PATH === '' ? {} : { basepath: BASE_PATH }),
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
