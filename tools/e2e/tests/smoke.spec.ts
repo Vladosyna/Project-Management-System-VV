@@ -951,6 +951,38 @@ test('an AI client signs in as the person with OAuth: login with TOTP, consent, 
   expect(restAfter.status()).toBe(401);
 });
 
+test('Connect an agent: the OCS address and snippets; a personal token shown once, works on /mcp, revoked (D-61)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/agents');
+  await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  await expect(page.getByLabel('OCS MCP address')).toHaveText(`${origin}/mcp`);
+  await page.getByText('Claude Code', { exact: true }).click();
+  await expect(page.getByText(`claude mcp add --transport http ocs ${origin}/mcp`)).toBeVisible();
+
+  await page.getByLabel('Name').fill('E2E bot');
+  await page.getByRole('button', { name: 'Create token' }).click();
+  await expect(page.getByText('Copy the token now. It is shown only once.')).toBeVisible();
+  const token = (await page.getByLabel('Token', { exact: true }).textContent()) ?? '';
+  expect(token).toMatch(/^ocs_pat_/);
+  await expect(page.getByLabel('Ready config for the agent (mcpServers):')).toContainText('mcp-remote');
+  const rpc = () =>
+    page.request.post('/mcp', {
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        cookie: '',
+      },
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+    });
+  expect((await rpc()).status()).toBe(200);
+  await page.getByRole('button', { name: 'Revoke: E2E bot' }).click();
+  await expect(page.getByText('Revoked or expired')).toBeVisible();
+  expect((await rpc()).status()).toBe(401);
+});
+
 /** Screens built with `pnpm gen:screen` — each must open for a signed-in user and show its title. */
 const SCREENS: { path: string; heading: string }[] = [
   { path: '/portfolio', heading: 'Portfolio' },
