@@ -1,9 +1,9 @@
 // MI-2 (D-37): the staff Market input tab — which fields show and in what order (the missing required ones first, then
-// the rest in template order; a field whose condition is not met is hidden), and how a saved answer is shown.
+// the rest in template order; a field whose condition is not met is hidden), and what a typed entry saves as.
 // Anonymised data only.
 import { describe, expect, it } from 'vitest';
 import type { MarketField, MarketForm } from '../api.ts';
-import { entryOf, shownFields } from '../market-input.ts';
+import { answerFrom, shownFields } from '../market-input.ts';
 
 const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   key,
@@ -57,13 +57,19 @@ describe('shownFields (MI-2)', () => {
   });
 });
 
-describe('entryOf (MI-2)', () => {
-  it('shows a saved answer by its field type; no answer shows nothing', () => {
-    expect(entryOf('text', 'Store manager')).toBe('Store manager');
-    expect(entryOf('number', 12)).toBe('12');
-    expect(entryOf('attachment_slot', { status: 'to_be_provided' })).toBe('to_be_provided');
-    expect(entryOf('checklist_item', { done: true })).toBe('true');
-    expect(entryOf('date_window', { from: '2026-12-10', to: '2026-12-12' })).toBe('2026-12-10/2026-12-12');
-    expect(entryOf('text', undefined)).toBe('');
+describe('answerFrom (MI-2)', () => {
+  it('turns a typed entry into the value the field type takes; an empty entry saves nothing', () => {
+    expect(answerFrom('text', '  Store manager ')).toBe('Store manager');
+    expect(answerFrom('text', '   ')).toBeUndefined();
+    expect(answerFrom('number', '12')).toBe(12);
+    expect(answerFrom('number', 'x')).toBeUndefined();
+    expect(answerFrom('yes_no_tbc', 'tbc')).toBe('tbc');
+    expect(answerFrom('attachment_slot', 'to_be_provided')).toEqual({ status: 'to_be_provided' });
+    expect(answerFrom('checklist_item', 'true')).toEqual({ done: true });
+    expect(answerFrom('date_window', '2026-12-10/2026-12-12')).toEqual({
+      from: '2026-12-10',
+      to: '2026-12-12',
+    });
+    expect(answerFrom('date_window', '2026-12-10/')).toBeUndefined();
   });
 });
