@@ -4,16 +4,20 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StatusChip, useI18n } from '@ocs/ui';
 import {
+  loadCases,
   loadLifecycle,
+  loadProposal,
   loadSiteActions,
   loadSiteDevices,
   type FeedItem,
+  type CaseRow,
   type OpenAction,
   type SiteLifecycle,
   type SiteDevice,
   type SiteSummary,
 } from '../api.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
+import { openCasesOf } from './site-open-cases.tsx';
 
 /**
  * D-60 §5 (Vlad, 5 Dec): five sections instead of eleven tabs, plus a "More" row for the rarely used ones.
@@ -53,7 +57,25 @@ export function SiteOverview(props: { site: SiteSummary; feed: FeedItem[]; now?:
   const [devices, setDevices] = useState<SiteDevice[] | undefined>(undefined);
   const [actions, setActions] = useState<OpenAction[]>([]);
   const [life, setLife] = useState<SiteLifecycle | undefined>(undefined);
+  const [cases, setCases] = useState<CaseRow[]>([]);
+  const [planned, setPlanned] = useState<number | null | undefined>(undefined);
   useEffect(() => {
+    loadCases().then(
+      (all) => {
+        setCases(openCasesOf(all, props.site.id));
+      },
+      () => {
+        setCases([]);
+      },
+    );
+    loadProposal(props.site.id).then(
+      (p) => {
+        setPlanned(p ? (p.active?.sensors ?? null) : undefined);
+      },
+      () => {
+        setPlanned(undefined);
+      },
+    );
     loadLifecycle(props.site.id).then(setLife, () => {
       setLife(undefined);
     });
@@ -142,6 +164,22 @@ export function SiteOverview(props: { site: SiteSummary; feed: FeedItem[]; now?:
         label={t('site.tile.actions')}
         value={String(actions.length)}
         note={t('site.tile.actionsNote', { overdue: String(actions.filter((a) => a.overdue).length) })}
+      />
+      {planned !== undefined ? (
+        <Tile
+          siteId={id}
+          tab="technical"
+          label={t('site.tile.plan')}
+          value={planned === null ? '—' : String(planned)}
+          note={t(planned === null ? 'site.tile.planNone' : 'site.tile.planNote')}
+        />
+      ) : null}
+      <Tile
+        siteId={id}
+        tab="open"
+        label={t('site.tile.cases')}
+        value={String(cases.length)}
+        note={t('site.tile.casesNote', { p0: String(cases.filter((c) => c.priority === 'P0').length) })}
       />
       <Tile
         siteId={id}
