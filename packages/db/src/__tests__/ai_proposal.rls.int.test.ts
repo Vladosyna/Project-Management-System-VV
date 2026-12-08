@@ -123,3 +123,19 @@ it('the app role records a decision, but cannot change the proposal or delete it
       .where(eq(aiProposal.id, p.id)),
   );
 });
+
+it('0044: the Devices tab targets are allowed; an unknown target is refused', async () => {
+  for (const targetCommand of [
+    'devices.device.register',
+    'devices.firmwareIssue.record',
+    'quotations.proposal.save',
+    'installers.job.create',
+  ] as const) {
+    await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand })));
+  }
+  await expect(
+    as(staff, (tx) =>
+      tx.insert(aiProposal).values(proposal({ targetCommand: 'org.site.create' as 'work.action.create' })),
+    ),
+  ).rejects.toMatchObject(dbError(/ai_proposal_target_command_check/));
+});
