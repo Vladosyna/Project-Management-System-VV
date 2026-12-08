@@ -1,6 +1,6 @@
 // D-40/D-41/D-42 quotation arithmetic — the Spanish quotation and Vlad's five countries (27 Nov), to the cent.
 import { describe, expect, it } from 'vitest';
-import { grossUp, priced, standardHours, type Store } from '../rules/quotation.ts';
+import { defaultStandard, grossUp, priced, standardHours, type Store } from '../rules/quotation.ts';
 
 const full = (sensors: number, stores: number): Store[] =>
   Array.from({ length: stores }, (_, n) => ({
@@ -70,5 +70,13 @@ describe('totals to the cent', () => {
     ['SK', '1050', 18, '190', 46, '27640.00'],
   ])('%s', (_name, price, sensors, rate, hours, expected) => {
     expect(total(price, sensors, rate, hours)).toBe(expected);
+  });
+});
+
+describe('a client time standard (D-63)', () => {
+  it('uses the client hours per sensor and per store', () => {
+    const std = { ...defaultStandard, perSensorFull: 1.5, perStore: 3 };
+    expect(standardHours([{ scope: 'full', devices: [{ model: 'G6', count: 4 }] }], std)).toBe(9);
+    expect(standardHours([{ scope: 'full', devices: [{ model: 'G6', count: 4 }] }])).toBe(10);
   });
 });

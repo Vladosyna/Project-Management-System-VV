@@ -71,6 +71,7 @@ import {
   saveConfig,
   savePrice,
   saveProposal,
+  saveSitePricing,
   siteProposal,
   storeAmounts,
 } from '@ocs/core/quotations';
@@ -424,6 +425,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/store-amounts', async (c) =>
     c.json(await rt.kernel.read(storeAmounts, c.get('actor'), await c.req.json<Record<string, unknown>>())),
   );
+  // D-63: a store's own pricing (rate, hours, devices), planned or as installed.
+  api.post('/sites/:siteId/pricing', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveSitePricing, c.get('actor'), input, 'web'), 201);
+  });
   // P1 (D-43): a store's proposal — devices and reference; saving again makes the next version.
   api.get('/sites/:siteId/proposal', async (c) =>
     c.json(await rt.kernel.read(siteProposal, c.get('actor'), { siteId: c.req.param('siteId') })),
