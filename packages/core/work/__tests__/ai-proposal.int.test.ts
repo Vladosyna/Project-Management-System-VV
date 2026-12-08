@@ -45,12 +45,8 @@ describe('work.proposal.create', () => {
     const a = await propose('SN-0001');
     expect(await propose('SN-0001')).toEqual({ proposalId: a.proposalId, duplicate: true });
     const open = await w.t.kernel.read(openAiProposals, pm, { siteId: w.siteId });
-    expect(open).toEqual([
-      expect.objectContaining({
-        id: a.proposalId,
-        agent: 'mcp:test-agent',
-        source: expect.objectContaining(source),
-      }),
+    expect(open.map((p) => [p.id, p.agent, p.source.ref, p.source.label])).toEqual([
+      [a.proposalId, 'mcp:test-agent', source.ref, source.label],
     ]);
     expect(await devices('SN-0001')).toBe(0);
   });
