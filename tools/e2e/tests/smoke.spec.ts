@@ -664,7 +664,9 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
     'Covers this store; entered on CLIENTA-ES-MAD-001',
   );
   await commercialOf('CLIENTA-ES-MAD-001');
-  // The PM types why; an empty reason is refused.
+  // No reason field until the PM chooses to take the store off; then an empty reason is refused.
+  await expect(pm.getByLabel('Why take CLIENTA-ES-MAD-002 off (e.g. on hold)')).toBeHidden();
+  await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
   await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
   await expect(pm.getByText('Type why the store is taken off.')).toBeVisible();
   await pm.getByLabel('Why take CLIENTA-ES-MAD-002 off (e.g. on hold)').fill('Store on hold');

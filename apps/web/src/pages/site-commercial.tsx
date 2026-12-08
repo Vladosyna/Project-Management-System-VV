@@ -16,6 +16,7 @@ import {
   type CommercialRecord,
   type SiteSummary,
 } from '../api.ts';
+import { SiteCountryRecords } from './site-country-records.tsx';
 
 const KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
 type Kind = (typeof KINDS)[number];
@@ -48,6 +49,8 @@ export function SiteCommercial(props: { siteId: string }) {
   const [linkSite, setLinkSite] = useState('');
   /** Take-off reason per record and store, typed by the PM (Vlad on #216). */
   const [reasons, setReasons] = useState<Record<string, string>>({});
+  /** The reason field shows only once the PM chooses to take a store off (Vlad, 8 Dec). */
+  const [removing, setRemoving] = useState<string | null>(null);
   useEffect(() => {
     loadPortfolio().then(
       (p) => {
@@ -114,6 +117,7 @@ export function SiteCommercial(props: { siteId: string }) {
   const batches = rows.filter((r) => r.linkedFrom === null && BATCH.includes(r.kind));
   return (
     <>
+      {here ? <SiteCountryRecords clientId={here.clientId} countryCode={here.countryCode} /> : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
         <table className="ocs-table">
@@ -160,25 +164,50 @@ export function SiteCommercial(props: { siteId: string }) {
                     : r.linkedSites.map((l) => (
                         <span key={l.siteId}>
                           {`${l.projectId} · ${l.name}`}{' '}
-                          <TextField
-                            id={`unlink-${r.id}-${l.siteId}`}
-                            label={t('commercial.unlinkReason', { project: l.projectId })}
-                            value={reasons[`${r.id}/${l.siteId}`] ?? ''}
-                            onChange={(e) => {
-                              setReasons({ ...reasons, [`${r.id}/${l.siteId}`]: e.currentTarget.value });
-                            }}
-                          />
-                          <Button
-                            variant="secondary"
-                            aria-label={`${t('commercial.unlink')}: ${l.projectId}`}
-                            onClick={() => {
-                              const why = (reasons[`${r.id}/${l.siteId}`] ?? '').trim();
-                              if (why) void run(() => unlinkStore(r.id, l.siteId, why));
-                              else setOutcome('reason');
-                            }}
-                          >
-                            {t('commercial.unlink')}
-                          </Button>{' '}
+                          {removing === `${r.id}/${l.siteId}` ? (
+                            <>
+                              <TextField
+                                id={`unlink-${r.id}-${l.siteId}`}
+                                label={t('commercial.unlinkReason', { project: l.projectId })}
+                                value={reasons[`${r.id}/${l.siteId}`] ?? ''}
+                                onChange={(e) => {
+                                  setReasons({ ...reasons, [`${r.id}/${l.siteId}`]: e.currentTarget.value });
+                                }}
+                              />
+                              <Button
+                                variant="secondary"
+                                aria-label={`${t('commercial.unlink')}: ${l.projectId}`}
+                                onClick={() => {
+                                  const why = (reasons[`${r.id}/${l.siteId}`] ?? '').trim();
+                                  if (why) void run(() => unlinkStore(r.id, l.siteId, why));
+                                  else setOutcome('reason');
+                                }}
+                              >
+                                {t('commercial.unlink')}
+                              </Button>{' '}
+                              <Button
+                                variant="secondary"
+                                onClick={() => {
+                                  setRemoving(null);
+                                  setOutcome(null);
+                                }}
+                              >
+                                {t('commercial.cancel')}
+                              </Button>{' '}
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                variant="secondary"
+                                aria-label={`${t('commercial.unlink')}: ${l.projectId}`}
+                                onClick={() => {
+                                  setRemoving(`${r.id}/${l.siteId}`);
+                                }}
+                              >
+                                {t('commercial.unlink')}
+                              </Button>{' '}
+                            </>
+                          )}
                         </span>
                       ))}
                 </td>
