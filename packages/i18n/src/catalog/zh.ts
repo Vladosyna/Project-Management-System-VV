@@ -540,6 +540,7 @@ export const zh = {
   'commercial.part.hardware': '硬件',
   'commercial.part.installation': '安装',
   'commercial.coveredFrom': '覆盖本门店；录入于 {project}',
+  'commercial.cancel': '取消',
   'commercial.unlink': '移除',
   'commercial.unlinkReason': '移除 {project} 的原因（如暂停）',
   'commercial.linkTitle': '此 PO 或发票还覆盖其他门店',
