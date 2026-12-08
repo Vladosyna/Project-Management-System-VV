@@ -122,7 +122,7 @@ export function createDingtalkDrive(
       return toEntry(r.dentry);
     },
 
-    async upload(folderId, name, data, mimeType): Promise<DriveUpload> {
+    async upload(folderId, name, data): Promise<DriveUpload> {
       const info = await call('POST', `${space}/files/uploadInfos/query?${who}`, UploadInfo, {
         protocol: 'HEADER_SIGNATURE',
         multipart: false,
@@ -130,7 +130,8 @@ export function createDingtalkDrive(
       });
       const put = await doPut(info.headerSignatureInfo.resourceUrls[0] ?? '', {
         method: 'PUT',
-        headers: { ...info.headerSignatureInfo.headers, 'content-type': mimeType },
+        // Only the headers DingTalk signed (Authorization, x-oss-date); any extra header breaks the signature (403).
+        headers: info.headerSignatureInfo.headers,
         body: data,
       });
       if (put.status < 200 || put.status >= 300)
