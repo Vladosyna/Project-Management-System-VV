@@ -11,7 +11,7 @@ export const identityPermissions = {
     roles: ['admin', 'director'],
   }),
   assignRoles: permission('identity.user.assignRoles', {
-    description: 'Grant or remove roles of a user',
+    description: 'Grant or remove roles of a staff user; a removed role is revoked, never deleted',
     roles: ['admin'],
   }),
   archiveUser: permission('identity.user.archive', {
