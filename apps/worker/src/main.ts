@@ -12,6 +12,9 @@ import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
 import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
+import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
+import { localObjectReader } from './adapters/object-store/local-read.ts';
+import { runDingtalkUploadJob } from './jobs/dingtalk-upload.ts';
 
 const required = [
   'OCS_DATABASE_URL',
@@ -83,6 +86,39 @@ const noticeJobs = dingtalk
     ]
   : [];
 
+// D-46 (2): DingTalk Drive upload of files a person put in their folder. Needs the app credentials, the team space,
+// the operator's unionId and read access to the EU file store (OCS_FILE_STORE_DIR, shared with the API). Without any
+// of them the job is off and uploads stay pending in OCS.
+const driveEnv = [
+  'OCS_DT_APP_KEY',
+  'OCS_DT_APP_SECRET',
+  'OCS_DT_SPACE_ID',
+  'OCS_DT_OPERATOR_UNION_ID',
+  'OCS_FILE_STORE_DIR',
+];
+const uploadJobs = driveEnv.every((n) => env(n) !== '')
+  ? (() => {
+      const drive = createDingtalkDrive({
+        appKey: env('OCS_DT_APP_KEY'),
+        appSecret: env('OCS_DT_APP_SECRET'),
+        spaceId: env('OCS_DT_SPACE_ID'),
+        archiveFolderName: env('OCS_DT_ARCHIVE_NAME') || '3-海外连锁项目资料归档',
+        operatorUnionId: env('OCS_DT_OPERATOR_UNION_ID'),
+      });
+      const readObject = localObjectReader(env('OCS_FILE_STORE_DIR'));
+      return [
+        {
+          name: 'dingtalk-upload',
+          everyMinutes: 2,
+          run: async () => {
+            const run = await runDingtalkUploadJob(runtime.kernel, drive, readObject);
+            console.log(JSON.stringify({ job: 'dingtalk-upload', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
 // A role that may create and own the pgboss schema; defaults to the main URL.
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [
   {
@@ -139,6 +175,7 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     },
   },
   ...noticeJobs,
+  ...uploadJobs,
 ]);
 const stop = () => {
   void queue
