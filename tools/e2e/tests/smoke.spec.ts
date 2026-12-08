@@ -1432,3 +1432,48 @@ test('Market input: an AI agent suggests answers through MCP; the director rejec
   await left.getByRole('button', { name: 'Reject: City' }).click();
   await expect(director.getByRole('heading', { name: /^AI suggestions to decide/ })).toBeHidden();
 });
+
+test('Devices tab: an AI agent proposes a device through MCP; the PM edits the SN and accepts it (D-58, Vlad 8 Dec)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.aiproposals.e2e@example.com', 'Person 32', ['pm']);
+  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(pm.url()).pathname)?.[1] ?? '';
+  const made = await pm.request.post('/api/agent-tokens', { data: { name: 'E2E device agent', days: 1 } });
+  const { token } = (await made.json()) as { token: string };
+  const call = await pm.request.post('/mcp', {
+    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'work_proposal_create',
+        arguments: {
+          siteId,
+          targetCommand: 'devices.device.register',
+          input: { siteId, sn: 'SN-E2E-AI-1', model: 'G6' },
+          source: { kind: 'mail', ref: '<e2e-device-1@example.com>', label: 'Partner A mail' },
+        },
+      },
+    },
+  });
+  expect(call.status()).toBe(200);
+  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+
+  await pm.reload();
+  const list = pm.getByRole('region', { name: 'AI proposals to decide (1)' });
+  await expect(list.getByText('sn: SN-E2E-AI-1 · model: G6')).toBeVisible();
+  await expect(list.getByText(/from Partner A mail$/)).toBeVisible();
+  await list.getByRole('button', { name: 'Edit: Register device' }).click();
+  await list.getByLabel('sn').fill('SN-E2E-AI-2');
+  await list.getByRole('button', { name: 'Save and accept' }).click();
+  await expect(pm.getByRole('region', { name: /^AI proposals to decide/ })).toBeHidden();
+  await expect(
+    pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
+  ).toBeVisible();
+});
