@@ -8,4 +8,5 @@ export { saveAnswers } from './commands/save-answers.ts';
 export { requestForm } from './queries/request-form.ts';
 export { siteForms } from './queries/site-forms.ts';
 export { proposeAnswers } from './commands/propose-answers.ts';
+export { openProposals } from './queries/open-proposals.ts';
 export { decideProposal } from './commands/decide-proposal.ts';

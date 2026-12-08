@@ -60,6 +60,7 @@ import {
 import {
   createTemplate,
   marketInputV1,
+  openProposals,
   openRequest,
   requestForm,
   saveAnswers,
@@ -255,6 +256,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.get('/forms/requests/:requestId', async (c) =>
     c.json(await rt.kernel.read(requestForm, c.get('actor'), { requestId: c.req.param('requestId') })),
+  );
+  // MI-3 (D-56 (2)): an AI agent's open proposed answers on the request, for a person to accept or reject.
+  api.get('/forms/requests/:requestId/proposals', async (c) =>
+    c.json(await rt.kernel.read(openProposals, c.get('actor'), { requestId: c.req.param('requestId') })),
   );
   api.post('/forms/requests/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
