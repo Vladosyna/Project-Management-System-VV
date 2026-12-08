@@ -849,6 +849,15 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await director.getByLabel('Number prefix', { exact: true }).fill('QA');
   await director.getByRole('button', { name: 'Save settings' }).click();
   await expect(director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA/ })).toBeVisible();
+  // D-63: the time standard is client data — Edit starts from the saved settings; only the changed value is typed.
+  await expect(director.getByRole('row', { name: /full 2 h\/sensor/ })).toBeVisible();
+  await director.getByRole('button', { name: 'Edit: ES' }).click();
+  await expect(director.getByLabel('Number prefix', { exact: true })).toHaveValue('QA');
+  await director.getByLabel('Hours per sensor, full installation', { exact: true }).fill('1.5');
+  await director.getByRole('button', { name: 'Save settings' }).click();
+  await expect(
+    director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA.*full 1\.5 h\/sensor/ }),
+  ).toBeVisible();
   // A model price, then a corrected one: the new price replaces it.
   const prices = director.getByRole('region', { name: 'Model prices' });
   await expect(prices.getByText('No prices yet.')).toBeVisible();
