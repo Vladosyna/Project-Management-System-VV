@@ -1357,3 +1357,69 @@ test('Market input: a director opens the form for a store and edits an answer in
   await director.reload();
   await expect(director.getByLabel(/^Store ID/)).toHaveValue('ES-MAD-001');
 });
+
+test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.proposals.e2e@example.com', 'Person 31', ['director']);
+  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await director.getByRole('link', { name: 'Market input', exact: true }).click();
+  // The form opened by the test above; the agent acts as this director with a personal token (D-61).
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(director.url()).pathname)?.[1] ?? '';
+  const forms = (await (await director.request.get(`/api/sites/${siteId}/forms`)).json()) as {
+    requests: { id: string }[];
+  };
+  const requestId = forms.requests[0]?.id ?? '';
+  const made = await director.request.post('/api/agent-tokens', {
+    data: { name: 'E2E mail agent', days: 1 },
+  });
+  const { token } = (await made.json()) as { token: string };
+  const call = await director.request.post('/mcp', {
+    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'forms_answer_propose',
+        arguments: {
+          requestId,
+          answers: [
+            { field: 'store_id', value: 'ES-MAD-002' },
+            { field: 'city', value: 'Barcelona' },
+          ],
+          sourceMessage: '<e2e-proposal-1@example.com>',
+        },
+      },
+    },
+  });
+  expect(call.status()).toBe(200);
+  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+
+  await director.reload();
+  const list = director.getByRole('region', { name: 'AI suggestions to decide (2)' });
+  await expect(list.getByText('Store ID: ES-MAD-002')).toBeVisible();
+  await expect(
+    list.getByText(/^Now: ES-MAD-001 · suggested by .* from <e2e-proposal-1@example.com>/),
+  ).toBeVisible();
+  // Vlad, 8 Dec: the reason field shows only after Reject; an empty reason is refused; Cancel closes it.
+  await expect(list.getByLabel('Reason to reject')).toBeHidden();
+  await list.getByRole('button', { name: 'Reject: City' }).click();
+  await list.getByRole('button', { name: 'Reject: City' }).click();
+  await expect(list.getByText('Type a reason to reject.')).toBeVisible();
+  await list.getByRole('button', { name: 'Cancel' }).click();
+  await expect(list.getByLabel('Reason to reject')).toBeHidden();
+
+  await list.getByRole('button', { name: 'Accept: Store ID' }).click();
+  await expect(director.getByRole('region', { name: 'AI suggestions to decide (1)' })).toBeVisible();
+  await expect(director.getByLabel(/^Store ID/)).toHaveValue('ES-MAD-002');
+
+  const left = director.getByRole('region', { name: 'AI suggestions to decide (1)' });
+  await left.getByRole('button', { name: 'Reject: City' }).click();
+  await left.getByLabel('Reason to reject').fill('The store is in Madrid');
+  await left.getByRole('button', { name: 'Reject: City' }).click();
+  await expect(director.getByRole('heading', { name: /^AI suggestions to decide/ })).toBeHidden();
+});

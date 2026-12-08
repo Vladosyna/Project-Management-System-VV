@@ -59,6 +59,7 @@ import {
 } from '@ocs/core/commercial';
 import {
   createTemplate,
+  decideProposal,
   marketInputV1,
   openProposals,
   openRequest,
@@ -269,6 +270,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/forms/requests/:requestId/proposals', async (c) =>
     c.json(await rt.kernel.read(openProposals, c.get('actor'), { requestId: c.req.param('requestId') })),
   );
+  // D-56 (2): a person accepts or rejects one of them; a rejection needs a reason (forms.proposal.decide).
+  api.post('/forms/proposals/:proposalId/decide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
+    return c.json(await rt.kernel.execute(decideProposal, c.get('actor'), input, 'web'));
+  });
   api.post('/forms/requests/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await rt.kernel.execute(saveAnswers, c.get('actor'), input, 'web'));

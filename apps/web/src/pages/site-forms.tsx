@@ -13,6 +13,7 @@ import {
   type MarketForm,
   type SiteForms,
 } from '../api.ts';
+import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { answerFrom, entryOf, shownFields } from '../market-input.ts';
 
@@ -33,6 +34,10 @@ function FieldInput(props: {
   const f = props.field;
   const saved = entryOf(f.type, f.answer?.value);
   const [entry, setEntry] = useState(saved);
+  // A new current answer from elsewhere (an accepted AI suggestion, MI-3) replaces what the input shows.
+  useEffect(() => {
+    setEntry(saved);
+  }, [saved]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const label = `${language === 'zh' ? f.labelZh : f.labelEn}${f.required ? ' *' : ''}`;
   const id = `mi-${f.key}`;
@@ -214,6 +219,7 @@ export function SiteForms(props: { siteId: string }) {
               })}
             </strong>
           </p>
+          <ProposalReview requestId={form.id} onDone={reloadForm} />
           <ul className="ocs-board__list">
             {shownFields(form).map(({ field, missing }) => (
               <FieldInput

@@ -1034,6 +1034,25 @@ export const loadMarketForm = (requestId: string) =>
   getOrForbidden<MarketForm>(`/api/forms/requests/${encodeURIComponent(requestId)}`);
 export const openMarketForm = (siteId: string, input: { templateId: string; dueOn?: string }) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/forms`, input);
+/** MI-3 (D-56 (2), forms.openProposals.read): an AI agent's open suggested answer, next to the current one. */
+export interface MarketProposal {
+  readonly id: string;
+  readonly field: string;
+  readonly labelEn: string;
+  readonly labelZh: string;
+  readonly type: string;
+  readonly value: unknown;
+  readonly current: unknown;
+  readonly agent: string;
+  readonly sourceMessage: string;
+  readonly proposedAt: string;
+}
+export const loadMarketProposals = (requestId: string) =>
+  getOrForbidden<MarketProposal[]>(`/api/forms/requests/${encodeURIComponent(requestId)}/proposals`);
+export const decideMarketProposal = (
+  proposalId: string,
+  input: { decision: 'accepted' | 'rejected'; reason?: string },
+) => send('POST', `/api/forms/proposals/${encodeURIComponent(proposalId)}/decide`, input);
 
 /** D-61: a personal agent token as listed — never the token itself. */
 export interface AgentTokenInfo {
