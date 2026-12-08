@@ -191,12 +191,29 @@ export async function directorIds(tx: Tx) {
 /** Every active site the actor may see (RLS) with its active commercial records, for the overview. */
 export async function sitesWithRecords(tx: Tx) {
   const sites = await tx
-    .select({ id: site.id, projectId: site.projectId })
+    .select({
+      id: site.id,
+      projectId: site.projectId,
+      clientId: site.clientId,
+      countryCode: site.countryCode,
+      complianceScope: client.complianceScope,
+    })
     .from(site)
+    .innerJoin(client, eq(client.id, site.clientId))
     .where(isNull(site.archivedAt))
     .orderBy(asc(site.projectId));
   const records = await tx.select().from(commercialRecord).where(isNull(commercialRecord.archivedAt));
-  return { sites, records };
+  /** D-45 (3): confirmed, active country DPIA / LPA records; they cover every store of a per-country client. */
+  const countries = await tx
+    .select({
+      clientId: countryCompliance.clientId,
+      countryCode: countryCompliance.countryCode,
+      kind: countryCompliance.kind,
+      status: countryCompliance.status,
+    })
+    .from(countryCompliance)
+    .where(and(isNull(countryCompliance.archivedAt), sql`${countryCompliance.confirmedAt} IS NOT NULL`));
+  return { sites, records, countries };
 }
 
 export type CountryRow = typeof countryCompliance.$inferSelect;
