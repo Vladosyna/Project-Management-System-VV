@@ -273,6 +273,41 @@ export async function loadSiteDevices(siteId: string): Promise<SiteDevice[] | un
 
 type WriteOutcome = 'ok' | 'forbidden' | 'invalid';
 
+/** D-58: an open AI proposal on a store. */
+export interface AiProposal {
+  readonly id: string;
+  readonly targetCommand: string;
+  readonly input: Record<string, unknown>;
+  readonly source: { kind: string; ref: string; label: string | null };
+  readonly agent: string;
+  readonly proposedAt: string;
+}
+/** Null when the role may not see proposals (403). */
+export async function loadAiProposals(siteId: string): Promise<AiProposal[] | null> {
+  const res = await fetch(`/api/proposals?siteId=${encodeURIComponent(siteId)}`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET proposals → ${String(res.status)}`);
+  return (await res.json()) as AiProposal[];
+}
+export async function decideAiProposal(
+  id: string,
+  body: Record<string, unknown>,
+): Promise<WriteOutcome | 'conflict'> {
+  const res = await fetch(`/api/proposals/${encodeURIComponent(id)}/decide`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 400 || res.status === 404) return 'invalid';
+  if (!res.ok) throw new Error(`POST decide → ${String(res.status)}`);
+  return 'ok';
+}
+
 async function send(method: string, path: string, body: unknown): Promise<WriteOutcome> {
   const res = await fetch(path, {
     method,

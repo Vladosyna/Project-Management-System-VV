@@ -26,6 +26,7 @@ import {
 import { sourceLabel } from '../source.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
+import { SiteAiProposals } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { SiteIntake } from './site-intake.tsx';
 import { SiteLifecycle } from './site-lifecycle.tsx';
@@ -56,6 +57,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [body, setBody] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
+  const [decided, setDecided] = useState(0);
   const [commentError, setCommentError] = useState<'failed' | 'forbidden' | null>(null);
 
   const reload = useCallback(() => {
@@ -136,13 +138,21 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
           </Card>
         ) : null}
         {tab === 'technical' ? (
+          <SiteAiProposals
+            siteId={props.siteId}
+            onDecided={() => {
+              setDecided((n) => n + 1);
+            }}
+          />
+        ) : null}
+        {tab === 'technical' ? (
           <Card title={t('site.devices')} titleId="site-devices">
-            <SiteDevices siteId={props.siteId} />
+            <SiteDevices key={decided} siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.tab.network')} titleId="site-network">
-            <SiteNetwork siteId={props.siteId} />
+            <SiteNetwork key={decided} siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'open' ? (
@@ -162,12 +172,12 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('proposal.title')} titleId="site-proposal">
-            <SiteProposalBlock siteId={props.siteId} />
+            <SiteProposalBlock key={decided} siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.tab.installers')} titleId="site-installers">
-            <SiteInstallers siteId={props.siteId} />
+            <SiteInstallers key={decided} siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'files' ? (
