@@ -1165,6 +1165,7 @@ export const en = {
   'mi.proposal.from': 'suggested by {agent} from {source}, {at}',
   'mi.proposal.accept': 'Accept',
   'mi.proposal.reject': 'Reject',
+  'mi.proposal.cancel': 'Cancel',
   'mi.proposal.reason': 'Reason to reject',
   'mi.proposal.forbidden': 'You may not decide AI suggestions.',
   'mi.proposal.invalid': 'Not done: the suggestion no longer fits the form.',

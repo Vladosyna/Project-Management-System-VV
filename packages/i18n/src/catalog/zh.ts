@@ -1150,6 +1150,7 @@ export const zh = {
   'mi.proposal.from': '由 {agent} 根据 {source} 提出，{at}',
   'mi.proposal.accept': '接受',
   'mi.proposal.reject': '拒绝',
+  'mi.proposal.cancel': '取消',
   'mi.proposal.reason': '拒绝原因',
   'mi.proposal.forbidden': '你无权处理 AI 建议。',
   'mi.proposal.invalid': '未完成：这条建议已不符合表单。',

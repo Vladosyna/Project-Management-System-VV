@@ -1,6 +1,6 @@
 // AI suggestions on a Market Input form (MI-3, D-56 (2)): the open proposals of one request, in the form's field order.
 // Each shows the field, the proposed value next to the current answer, the agent, the source message and when.
-// Accept makes it the current answer (the old one is kept); Reject needs a reason. A person decides; the API checks
+// Accept makes it the current answer (the old one is kept); Reject opens a reason field (Vlad, 8 Dec) and needs a reason. A person decides; the API checks
 // who may. i18n keys only; labels in EN / 中文.
 import { useCallback, useEffect, useState } from 'react';
 import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
@@ -20,6 +20,9 @@ function shown(type: string, value: unknown, t: (k: MessageKey) => string): stri
 function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
   const { t, language } = useI18n();
   const p = props.proposal;
+  const label = language === 'zh' ? p.labelZh : p.labelEn;
+  // Vlad, 8 Dec (as #298): the reason field shows only once the person chooses Reject.
+  const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const decide = async (decision: 'accepted' | 'rejected') => {
@@ -35,36 +38,67 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
   return (
     <li className="ocs-board__card">
       <div className="ocs-board__title">
-        {language === 'zh' ? p.labelZh : p.labelEn}: {shown(p.type, p.value, t)}
+        {label}: {shown(p.type, p.value, t)}
       </div>
       <div className="ocs-board__meta">
         {t('mi.proposal.current', { value: p.current === null ? '—' : shown(p.type, p.current, t) })} ·{' '}
         {t('mi.proposal.from', { agent: p.agent, source: p.sourceMessage, at: p.proposedAt.slice(0, 16) })}
       </div>
-      <Button
-        type="button"
-        onClick={() => {
-          void decide('accepted');
-        }}
-      >
-        {t('mi.proposal.accept')}
-      </Button>{' '}
-      <TextField
-        id={`mi-reject-${p.id}`}
-        label={t('mi.proposal.reason')}
-        value={reason}
-        onChange={(e) => {
-          setReason(e.currentTarget.value);
-        }}
-      />
-      <Button
-        type="button"
-        onClick={() => {
-          void decide('rejected');
-        }}
-      >
-        {t('mi.proposal.reject')}
-      </Button>
+      {rejecting ? (
+        <>
+          <TextField
+            id={`mi-reject-${p.id}`}
+            label={t('mi.proposal.reason')}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.currentTarget.value);
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`${t('mi.proposal.reject')}: ${label}`}
+            onClick={() => {
+              void decide('rejected');
+            }}
+          >
+            {t('mi.proposal.reject')}
+          </Button>{' '}
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setRejecting(false);
+              setReason('');
+              setOutcome(null);
+            }}
+          >
+            {t('mi.proposal.cancel')}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button
+            type="button"
+            aria-label={`${t('mi.proposal.accept')}: ${label}`}
+            onClick={() => {
+              void decide('accepted');
+            }}
+          >
+            {t('mi.proposal.accept')}
+          </Button>{' '}
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`${t('mi.proposal.reject')}: ${label}`}
+            onClick={() => {
+              setRejecting(true);
+            }}
+          >
+            {t('mi.proposal.reject')}
+          </Button>
+        </>
+      )}
       {outcome ? <FormMessage tone="error">{t(`mi.proposal.${outcome}`)}</FormMessage> : null}
     </li>
   );

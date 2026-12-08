@@ -34,6 +34,10 @@ function FieldInput(props: {
   const f = props.field;
   const saved = entryOf(f.type, f.answer?.value);
   const [entry, setEntry] = useState(saved);
+  // A new current answer from elsewhere (an accepted AI suggestion, MI-3) replaces what the input shows.
+  useEffect(() => {
+    setEntry(saved);
+  }, [saved]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const label = `${language === 'zh' ? f.labelZh : f.labelEn}${f.required ? ' *' : ''}`;
   const id = `mi-${f.key}`;
