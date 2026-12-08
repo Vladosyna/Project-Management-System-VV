@@ -955,6 +955,51 @@ export const saveNote = (
 export const archiveNote = (noteId: string) =>
   send('POST', `/api/notes/${encodeURIComponent(noteId)}/archive`, {});
 
+/** MI-2 (D-37): a store's Market Input requests and the templates it can still open. */
+export interface SiteForms {
+  readonly requests: readonly {
+    id: string;
+    templateName: string;
+    version: number;
+    status: string;
+    dueOn: string | null;
+  }[];
+  readonly templates: readonly { id: string; name: string; version: number }[];
+}
+export interface MarketField {
+  readonly key: string;
+  readonly section: string;
+  readonly labelEn: string;
+  readonly labelZh: string;
+  readonly type: string;
+  readonly requirement: string;
+  readonly options: readonly string[] | null;
+  readonly guidanceEn: string | null;
+  readonly guidanceZh: string | null;
+  readonly applies: boolean;
+  readonly required: boolean;
+  readonly pending: boolean;
+  readonly answer: { value: unknown; via: string; at: string } | null;
+}
+/** MI-1 (forms.request.read): one request with its fields, progress, the missing required fields and the TBC ones. */
+export interface MarketForm {
+  readonly id: string;
+  readonly siteId: string;
+  readonly status: string;
+  readonly dueOn: string | null;
+  readonly template: { name: string; version: number };
+  readonly progress: { answered: number; required: number; tbc: number };
+  readonly missing: readonly string[];
+  readonly tbc: readonly string[];
+  readonly fields: readonly MarketField[];
+}
+export const loadSiteForms = (siteId: string) =>
+  getOrForbidden<SiteForms>(`/api/sites/${encodeURIComponent(siteId)}/forms`);
+export const loadMarketForm = (requestId: string) =>
+  getOrForbidden<MarketForm>(`/api/forms/requests/${encodeURIComponent(requestId)}`);
+export const openMarketForm = (siteId: string, input: { templateId: string; dueOn?: string }) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/forms`, input);
+
 /** D-61: a personal agent token as listed — never the token itself. */
 export interface AgentTokenInfo {
   readonly id: string;

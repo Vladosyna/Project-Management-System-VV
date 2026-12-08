@@ -24,7 +24,7 @@ import { openCasesOf } from './site-open-cases.tsx';
  * The old tab names stay valid URLs and open the section that now holds them (LEGACY_TABS).
  */
 export const SITE_SECTIONS = ['overview', 'technical', 'commercial', 'open', 'discussion'] as const;
-export const SITE_MORE = ['intake', 'lifecycle', 'files', 'settings'] as const;
+export const SITE_MORE = ['intake', 'forms', 'lifecycle', 'files', 'settings'] as const;
 export const SITE_TABS = [...SITE_SECTIONS, ...SITE_MORE] as const;
 export const LEGACY_TABS: Readonly<Record<string, SiteTab>> = {
   devices: 'technical',
