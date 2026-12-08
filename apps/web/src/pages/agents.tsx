@@ -3,6 +3,8 @@
 // asks for consent again. Every person sees only their own agents.
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
+import { AgentTokens } from './agent-tokens.tsx';
+import { ConnectAgent } from './connect-agent.tsx';
 import { loadAgents, revokeAgentAccess, type ConnectedAgent } from '../api.ts';
 
 export function AgentsPage() {
@@ -21,6 +23,7 @@ export function AgentsPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('agents.title')}`} title={t('agents.title')} />
+      <ConnectAgent />
       <Card>
         <p>{t('agents.intro')}</p>
         {agents === null ? <p>{t('common.loading')}</p> : null}
@@ -55,6 +58,7 @@ export function AgentsPage() {
           </table>
         ) : null}
       </Card>
+      <AgentTokens />
     </>
   );
 }
