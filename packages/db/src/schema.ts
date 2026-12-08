@@ -1218,6 +1218,11 @@ export const AI_PROPOSAL_TARGETS = [
   'cases.case.open',
   'cases.caseComment.add',
   'work.action.create',
+  // 0044 (Vlad, 8 Dec): the Devices tab.
+  'devices.device.register',
+  'devices.firmwareIssue.record',
+  'quotations.proposal.save',
+  'installers.job.create',
 ] as const;
 export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'] as const;
 export const aiProposal = pgTable('ai_proposal', {
