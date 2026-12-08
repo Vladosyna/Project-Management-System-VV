@@ -1105,6 +1105,15 @@ export function loadUsers(): Promise<UserWithRoles[]> {
   return getJson<UserWithRoles[]>('/api/admin/users');
 }
 
+/** Issues a one-time access reset link for a staff user (admin); the link is shown once. */
+export async function resetUserAccess(userId: string): Promise<{ link: string; expiresAt: string } | null> {
+  const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/reset`, {
+    method: 'POST',
+    credentials: 'same-origin',
+  });
+  return res.ok ? ((await res.json()) as { link: string; expiresAt: string }) : null;
+}
+
 /** Sets a staff user's roles; 'invalid' also when it would leave OCS without an admin. */
 export async function saveUserRoles(userId: string, roles: readonly string[]): Promise<WriteOutcome> {
   const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/roles`, {

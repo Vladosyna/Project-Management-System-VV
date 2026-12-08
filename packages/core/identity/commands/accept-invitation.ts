@@ -31,7 +31,9 @@ export const acceptInvitation = defineCommand({
         grantedAt: ctx.now,
       })),
     );
-    ctx.emit('identity.user.joined', { userId: user.id });
+    // An invitation without roles is an access reset for an existing account (identity.user.resetAccess).
+    if (roles.length > 0) ctx.emit('identity.user.joined', { userId: user.id });
+    else ctx.emit('identity.access.reset', { userId: user.id });
     return {
       result: { userId: user.id, roles },
       audit: {

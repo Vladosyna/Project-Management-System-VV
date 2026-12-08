@@ -7,6 +7,7 @@ import {
   inviteUser,
   me,
   myAgentTokens,
+  resetAccess,
   revokeAgentToken,
   setupAgentResource,
   userList,
@@ -743,6 +744,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // Admin: users with their roles; an admin sets a staff user's roles (granted / revoked, never deleted).
   api.get('/admin/users', async (c) => c.json(await rt.kernel.read(userList, c.get('actor'), {})));
+  api.post('/admin/users/:userId/reset', async (c) => {
+    const input = { userId: c.req.param('userId') };
+    const result = await rt.kernel.execute(resetAccess, c.get('actor'), input, 'web');
+    const link = `${publicUrl}/accept-invitation#${result.token}`;
+    return c.json({ expiresAt: result.expiresAt, link }, 201);
+  });
   api.post('/admin/users/:userId/roles', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
     return c.json(await rt.kernel.execute(assignRoles, c.get('actor'), input, 'web'));

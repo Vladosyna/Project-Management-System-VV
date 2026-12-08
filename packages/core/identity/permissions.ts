@@ -14,6 +14,11 @@ export const identityPermissions = {
     description: 'Grant or remove roles of a staff user; a removed role is revoked, never deleted',
     roles: ['admin'],
   }),
+  resetAccess: permission('identity.user.resetAccess', {
+    description:
+      'Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec)',
+    roles: ['admin'],
+  }),
   archiveUser: permission('identity.user.archive', {
     description: 'Archive (deactivate) a user — never delete',
     roles: ['admin'],
