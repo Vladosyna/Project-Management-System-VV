@@ -37,7 +37,7 @@ import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
-import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
+import { SITE_MORE, SITE_SECTIONS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
 
@@ -102,18 +102,15 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         title={`${site.name} · ${t('site.standard', { standard: site.standard })}`}
       />
       <nav className="ocs-tabs" aria-label={t('site.tabs')}>
-        {SITE_TABS.map((key) => (
-          <Link
-            key={key}
-            to={key === 'overview' ? '/sites/$siteId' : '/sites/$siteId/$tab'}
-            params={key === 'overview' ? { siteId: props.siteId } : { siteId: props.siteId, tab: key }}
-            aria-current={key === tab ? 'page' : undefined}
-            // Overview's path is a prefix of every tab's: match it exactly, or it shows as active everywhere.
-            activeOptions={{ exact: true }}
-          >
-            {t(`site.tab.${key}`)}
-          </Link>
+        {SITE_SECTIONS.map((key) => (
+          <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
         ))}
+        <span className="ocs-tabs__more" aria-label={t('site.more')}>
+          {t('site.more')}:{' '}
+          {SITE_MORE.map((key) => (
+            <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
+          ))}
+        </span>
       </nav>
       <div className="ocs-stack">
         {tab === 'overview' ? (
@@ -137,17 +134,17 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
             <SiteLifecycle siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'devices' ? (
+        {tab === 'technical' ? (
           <Card title={t('site.devices')} titleId="site-devices">
             <SiteDevices siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'network' ? (
+        {tab === 'technical' ? (
           <Card title={t('site.tab.network')} titleId="site-network">
             <SiteNetwork siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'actions' ? (
+        {tab === 'open' ? (
           <Card title={t('site.tab.actions')} titleId="site-actions">
             <SiteActions siteId={props.siteId} />
           </Card>
@@ -157,12 +154,12 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
             <SiteCommercial siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'commercial' ? (
+        {tab === 'technical' ? (
           <Card title={t('proposal.title')} titleId="site-proposal">
             <SiteProposalBlock siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'installers' ? (
+        {tab === 'technical' ? (
           <Card title={t('site.tab.installers')} titleId="site-installers">
             <SiteInstallers siteId={props.siteId} />
           </Card>
@@ -177,7 +174,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
             <DeviceAlerts site={site} onDone={reload} />
           </Card>
         ) : null}
-        {tab === 'timeline' ? (
+        {tab === 'discussion' ? (
           <Card title={t('site.timeline')} titleId="site-timeline">
             <VisitForm siteId={props.siteId} staff={staff} onDone={reload} />
             <Form onSubmit={submit}>
@@ -245,5 +242,20 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         ) : null}
       </div>
     </>
+  );
+}
+
+/** One link of the section bar; Overview's path is a prefix of every section's, so it matches exactly. */
+function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab }) {
+  const { t } = useI18n();
+  return (
+    <Link
+      to={props.tab === 'overview' ? '/sites/$siteId' : '/sites/$siteId/$tab'}
+      params={props.tab === 'overview' ? { siteId: props.siteId } : { siteId: props.siteId, tab: props.tab }}
+      aria-current={props.tab === props.current ? 'page' : undefined}
+      activeOptions={{ exact: true }}
+    >
+      {t(`site.tab.${props.tab}`)}
+    </Link>
   );
 }

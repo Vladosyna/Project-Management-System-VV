@@ -21,7 +21,7 @@ import { SetupMfaPage } from './pages/setup-mfa.tsx';
 import { PortfolioPage } from './pages/portfolio.tsx';
 import { ActionsPage } from './pages/actions.tsx';
 import { SitePage } from './pages/site.tsx';
-import { SITE_TABS, type SiteTab } from './pages/site-overview.tsx';
+import { LEGACY_TABS, SITE_TABS, type SiteTab } from './pages/site-overview.tsx';
 import { SitesPage } from './pages/sites.tsx';
 import { AdminPage } from './pages/admin.tsx';
 import { IntakeRegisterPage } from './pages/intake-register.tsx';
@@ -150,7 +150,9 @@ const siteTabRoute = createRoute({
   path: '/sites/$siteId/$tab',
   component: function SiteTabPage() {
     const p = siteTabRoute.useParams({ select: (x: { siteId: string; tab: string }) => x });
-    const tab = (SITE_TABS as readonly string[]).includes(p.tab) ? (p.tab as SiteTab) : 'overview';
+    const tab = (SITE_TABS as readonly string[]).includes(p.tab)
+      ? (p.tab as SiteTab)
+      : (LEGACY_TABS[p.tab] ?? 'overview');
     return <SitePage siteId={p.siteId} tab={tab} />;
   },
 });
