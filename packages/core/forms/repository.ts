@@ -198,3 +198,18 @@ export async function insertProposals(
 ): Promise<void> {
   if (rows.length > 0) await tx.insert(formAnswerProposal).values(rows);
 }
+/** D-56 (2): a proposal, locked for its decision. */
+export async function lockProposal(tx: Tx, id: string) {
+  return (await tx.select().from(formAnswerProposal).where(eq(formAnswerProposal.id, id)).for('update'))[0];
+}
+/** D-56 (2): records the decision; the proposed value is never changed (0039 grants update on these columns only). */
+export async function decideProposalRow(
+  tx: Tx,
+  id: string,
+  set: Pick<
+    typeof formAnswerProposal.$inferInsert,
+    'decision' | 'decidedBy' | 'decidedAt' | 'rejectReason' | 'answerId'
+  >,
+): Promise<void> {
+  await tx.update(formAnswerProposal).set(set).where(eq(formAnswerProposal.id, id));
+}

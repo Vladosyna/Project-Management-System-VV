@@ -12,6 +12,7 @@ if (!email || !env('OCS_DATABASE_URL') || !env('OCS_AUTH_SECRET') || !env('OCS_P
 }
 
 await migrateDatabase(env('OCS_DATABASE_URL'));
+// Sub-path deployment (e.g. https://host/ocs): the full public URL, like the API (server.ts).
 const runtime = createRuntime({
   databaseUrl: env('OCS_DATABASE_URL'),
   auth: { secret: env('OCS_AUTH_SECRET'), baseURL: env('OCS_PUBLIC_URL') },

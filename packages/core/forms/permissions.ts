@@ -33,5 +33,10 @@ export const formsPermissions = {
       "An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead.",
     roles: ['director', 'pm'],
   }),
+  decideProposal: permission('forms.proposal.decide', {
+    description:
+      "A person accepts or rejects an AI agent's proposed answer (D-56 (2)): accepting makes it the current answer (the old one is superseded and kept); rejecting needs a reason. A decided proposal stays as history and is never decided again.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
