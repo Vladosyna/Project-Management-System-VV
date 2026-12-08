@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.ts';
-import { createClient, createSite } from '../../org/index.ts';
+import { createClient, createSite, setComplianceScope } from '../../org/index.ts';
+import { proposeCountry } from '../commands/propose-country.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
 import { portfolio } from '../queries/portfolio.ts';
 
@@ -17,6 +18,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeRecord.permission, portfolio.permission);
+  t.grant(pm, setComplianceScope.permission, proposeCountry.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   ({ id: siteA } = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test'));
@@ -50,7 +52,7 @@ afterAll(async () => {
 describe('commercial.portfolio.read', () => {
   it('sums confirmed records in EUR per site; AI proposals are counted, not summed', async () => {
     const rows = await t.kernel.read(portfolio, pm, {});
-    expect(rows).toHaveLength(2);
+    expect(rows.filter((r) => r.siteId === siteA)).toHaveLength(1);
     expect(rows.find((r) => r.siteId === siteA)).toMatchObject({
       poCount: 2,
       poEur: '1260.00',
@@ -61,6 +63,28 @@ describe('commercial.portfolio.read', () => {
       proposals: 1,
     });
     expect(rows.find((r) => r.siteId !== siteA)).toMatchObject({ poCount: 0, poEur: '0.00', proposals: 0 });
+  });
+
+  it('a per-country client: a store without its own DPIA shows the country DPIA (D-45 (3))', async () => {
+    const b = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTB', name: 'Client B' }, 'test');
+    const place = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
+    const { id: siteB } = await t.kernel.execute(
+      createSite,
+      pm,
+      { clientId: b.id, ...place, name: 'Mall C' },
+      'test',
+    );
+    const country = {
+      clientId: b.id,
+      countryCode: 'ES',
+      status: 'approved',
+      recordDate: '2026-11-20',
+    } as const;
+    await t.kernel.execute(proposeCountry, pm, { ...country, kind: 'dpia' }, 'test');
+    const dpiaOf = async () => (await t.kernel.read(portfolio, pm, {})).find((r) => r.siteId === siteB)?.dpia;
+    expect(await dpiaOf()).toBeNull();
+    await t.kernel.execute(setComplianceScope, pm, { clientId: b.id, scope: 'country' }, 'test');
+    expect(await dpiaOf()).toBe('approved');
   });
 
   it('only roles that work with the money may read it', async () => {

@@ -35,7 +35,9 @@ import { SiteCommercial } from './site-commercial.tsx';
 import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
+import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
+import { SiteOpenCases } from './site-open-cases.tsx';
 import { SITE_MORE, SITE_SECTIONS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
@@ -123,6 +125,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
             <SiteIntake siteId={props.siteId} />
           </Card>
         ) : null}
+        {tab === 'forms' ? (
+          <Card title={t('site.tab.forms')} titleId="site-forms">
+            <SiteForms siteId={props.siteId} />
+          </Card>
+        ) : null}
         {tab === 'lifecycle' ? (
           <Card title={t('site.tab.lifecycle')} titleId="site-lifecycle">
             <SiteLifecycle siteId={props.siteId} />
@@ -141,6 +148,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         {tab === 'open' ? (
           <Card title={t('site.tab.actions')} titleId="site-actions">
             <SiteActions siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'open' ? (
+          <Card title={t('site.cases.heading')} titleId="site-open-cases">
+            <SiteOpenCases siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'commercial' ? (

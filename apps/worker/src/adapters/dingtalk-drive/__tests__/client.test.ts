@@ -98,9 +98,7 @@ describe('DingTalk Drive client', () => {
     const drive = createDingtalkDrive(config, { fetch: s.fetch, put, now: () => 0 });
     const r = await drive.upload('folder-root', 'a.pdf', new Uint8Array([1, 2, 3]), 'application/pdf');
     expect(r).toEqual({ dentryId: '77', version: '2', url: 'https://alidocs.dingtalk.com/i/nodes/uuid-77' });
-    expect(puts).toEqual([
-      { url: 'https://upload.test/x', headers: { h: 'v', 'content-type': 'application/pdf' }, size: 3 },
-    ]);
+    expect(puts).toEqual([{ url: 'https://upload.test/x', headers: { h: 'v' }, size: 3 }]);
     expect(JSON.parse(s.calls[2]?.body ?? '{}')).toMatchObject({
       uploadKey: 'uk',
       parentId: 'folder-root',

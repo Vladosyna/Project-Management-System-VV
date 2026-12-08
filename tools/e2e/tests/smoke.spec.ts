@@ -621,6 +621,10 @@ test('a PM builds the installation plan and edits it; history shows who and what
   ).toBeVisible();
   await expect(block.getByText(/^Version 1 · PRO-E2E-1 · .* · Person 16 — First version\.$/)).toBeVisible();
   await pm.screenshot({ path: 'test-results/proposal-en.png', fullPage: true });
+  // D-60 §5: the overview shows the plan's sensor count and links to Technical.
+  await pm.getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(pm.getByRole('link', { name: /^Installation plan 8 sensors planned/ })).toBeVisible();
+  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
 });

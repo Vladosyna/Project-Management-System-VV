@@ -33,6 +33,11 @@ export const formsPermissions = {
       "An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead.",
     roles: ['director', 'pm'],
   }),
+  openProposals: permission('forms.openProposals.read', {
+    description:
+      "AI agents' open proposed answers on a store's Market Input form, for a person to accept or reject (D-56 (2), MI-3): each with its field, the proposed value, the current answer, the agent, the source message and when; in the form's field order.",
+    roles: ['director', 'pm', 'management', 'sponsor'],
+  }),
   decideProposal: permission('forms.proposal.decide', {
     description:
       "A person accepts or rejects an AI agent's proposed answer (D-56 (2)): accepting makes it the current answer (the old one is superseded and kept); rejecting needs a reason. A decided proposal stays as history and is never decided again.",
