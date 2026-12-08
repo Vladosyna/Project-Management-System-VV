@@ -547,6 +547,7 @@ export const en = {
   'commercial.part.hardware': 'hardware',
   'commercial.part.installation': 'installation',
   'commercial.coveredFrom': 'Covers this store; entered on {project}',
+  'commercial.cancel': 'Cancel',
   'commercial.unlink': 'Take off',
   'commercial.unlinkReason': 'Why take {project} off (e.g. on hold)',
   'commercial.countryRecords': 'DPIA / LPA for {country} (agreed per country, covers this store)',
