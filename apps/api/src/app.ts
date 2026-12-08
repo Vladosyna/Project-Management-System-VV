@@ -66,7 +66,14 @@ import {
   saveAnswers,
   siteForms,
 } from '@ocs/core/forms';
-import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
+import {
+  quotationSettings,
+  saveConfig,
+  savePrice,
+  saveProposal,
+  siteProposal,
+  storeAmounts,
+} from '@ocs/core/quotations';
 import {
   checkSupplierInvoice,
   confirmQuote,
@@ -413,6 +420,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(proposeRecord, c.get('actor'), input, 'web'), 201);
   });
+  // D-62: calculated amounts and sent quotations of the stores a PO covers.
+  api.post('/store-amounts', async (c) =>
+    c.json(await rt.kernel.read(storeAmounts, c.get('actor'), await c.req.json<Record<string, unknown>>())),
+  );
   // P1 (D-43): a store's proposal — devices and reference; saving again makes the next version.
   api.get('/sites/:siteId/proposal', async (c) =>
     c.json(await rt.kernel.read(siteProposal, c.get('actor'), { siteId: c.req.param('siteId') })),

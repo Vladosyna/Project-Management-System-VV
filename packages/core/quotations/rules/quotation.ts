@@ -61,3 +61,38 @@ export function priced(lines: readonly Line[]) {
     subtotal: money(total),
   };
 }
+
+/**
+ * D-62 (Vlad, 8 Dec): one store's amount by the client's own price list and the time standard — devices × unit price
+ * and its standard hours × rate, both grossed up under DDP — for the part a PO covers (all, hardware or installation).
+ */
+export function storeAmount(
+  store: Store,
+  part: 'all' | 'hardware' | 'installation',
+  prices: readonly { readonly model: string; readonly unitPrice: string }[],
+  hourlyRate: string,
+  vatRate: string | null,
+) {
+  const lines: Line[] = [];
+  if (part !== 'installation')
+    for (const d of store.devices) {
+      const p = prices.find((x) => x.model === d.model);
+      if (p)
+        lines.push({
+          kind: 'device',
+          label: d.model,
+          unitPrice: grossUp(p.unitPrice, vatRate),
+          units: d.count,
+        });
+    }
+  if (part !== 'hardware')
+    lines.push({
+      kind: 'installation',
+      label: 'installation',
+      unitPrice: grossUp(hourlyRate, vatRate),
+      units: standardHours([store]),
+    });
+  const missing =
+    part === 'installation' ? [] : store.devices.filter((d) => !prices.some((p) => p.model === d.model));
+  return { amount: priced(lines).subtotal, missingPrices: missing.map((d) => d.model) };
+}

@@ -190,3 +190,28 @@ export async function proposalVersions(tx: Tx, siteId: string) {
     .where(eq(siteProposal.siteId, siteId))
     .orderBy(sql`${siteProposal.version} DESC`);
 }
+
+/** D-62: the sent, active client quotations covering these stores, with each store's scope on it. */
+export async function sentQuotationsOfSites(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  return tx
+    .select({
+      siteId: clientQuotationSite.siteId,
+      scope: clientQuotationSite.scope,
+      quotationId: clientQuotation.id,
+      number: clientQuotation.number,
+      part: clientQuotation.part,
+      currency: clientQuotation.currency,
+      total: clientQuotation.total,
+      issueDate: clientQuotation.issueDate,
+    })
+    .from(clientQuotationSite)
+    .innerJoin(clientQuotation, eq(clientQuotation.id, clientQuotationSite.quotationId))
+    .where(
+      and(
+        inArray(clientQuotationSite.siteId, [...siteIds]),
+        isNull(clientQuotation.archivedAt),
+        eq(clientQuotation.status, 'sent'),
+      ),
+    );
+}
