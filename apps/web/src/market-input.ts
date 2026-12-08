@@ -11,6 +11,23 @@ export function shownFields(form: MarketForm) {
   ];
 }
 
+/**
+ * What a typed entry saves as, by the field's type (forms/answers.ts checks it again); undefined saves nothing. A date
+ * window is typed as "from/to"; a checklist item as "true" or "false"; an attachment slot as its status.
+ */
+export function answerFrom(type: string, raw: string): unknown {
+  const s = raw.trim();
+  if (s === '') return undefined;
+  if (type === 'number') return Number.isFinite(Number(s)) ? Number(s) : undefined;
+  if (type === 'attachment_slot') return { status: s };
+  if (type === 'checklist_item') return { done: s === 'true' };
+  if (type === 'date_window') {
+    const [from = '', to = ''] = s.split('/');
+    return from && to ? { from, to } : undefined;
+  }
+  return s;
+}
+
 /** The typed form of a saved answer, the reverse of answerFrom, to fill the input. */
 export function entryOf(type: string, value: unknown): string {
   if (value === null || value === undefined) return '';
