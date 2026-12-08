@@ -31,6 +31,11 @@ export const quotationSettings = defineQuery({
           vatRate: c.vatRate,
           ...json.data,
           numberPrefix: c.numberPrefix,
+          // D-63: the client's time standard.
+          hoursPerSensorPartial: c.hoursPerSensorPartial,
+          hoursPerSensorFull: c.hoursPerSensorFull,
+          hoursPerStore: c.hoursPerStore,
+          countedModels: c.countedModels,
           savedOn: day(c.createdAt),
         };
       }),

@@ -17,6 +17,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { SiteCountryRecords } from './site-country-records.tsx';
+import { PoCheck, StorePricing } from './site-po-check.tsx';
 
 const KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
 type Kind = (typeof KINDS)[number];
@@ -118,6 +119,12 @@ export function SiteCommercial(props: { siteId: string }) {
   return (
     <>
       {here ? <SiteCountryRecords clientId={here.clientId} countryCode={here.countryCode} /> : null}
+      <StorePricing siteId={props.siteId} />
+      {here
+        ? rows
+            .filter((r) => r.kind === 'client_po' && r.linkedFrom === null && r.money !== null)
+            .map((r) => <PoCheck key={r.id} siteId={props.siteId} projectId={here.projectId} record={r} />)
+        : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
         <table className="ocs-table">

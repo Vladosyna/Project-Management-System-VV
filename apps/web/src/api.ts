@@ -859,6 +859,11 @@ export interface QuotationConfig {
   readonly bank: Record<string, string>;
   readonly terms: string[];
   readonly numberPrefix: string;
+  /** D-63: the client's installation time standard. */
+  readonly hoursPerSensorPartial: string;
+  readonly hoursPerSensorFull: string;
+  readonly hoursPerStore: string;
+  readonly countedModels: readonly string[];
   readonly savedOn: string;
 }
 export interface ModelPrice {
@@ -1118,3 +1123,36 @@ export const saveMarketAnswer = (requestId: string, field: string, value: unknow
   send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/answers`, {
     answers: [{ field, value }],
   });
+
+/** D-62 / D-63: a store's calculated amount (price list × plan or its own pricing) and the sent quotations covering it. */
+export interface StoreAmount {
+  readonly siteId: string;
+  readonly calculated: {
+    readonly amount: string;
+    readonly currency: string;
+    readonly sensors: number;
+    readonly scope: 'partial' | 'full';
+    readonly basis: 'standard' | 'planned' | 'actual';
+    readonly pricingReason: string | null;
+    readonly missingPrices: readonly string[];
+  } | null;
+  readonly missing: 'settings' | 'plan' | null;
+  readonly quotations: readonly { number: string; part: string; currency: string; total: string }[];
+}
+/** Undefined when the role may not see them (403). */
+export async function loadStoreAmounts(
+  siteIds: readonly string[],
+  part: 'all' | 'hardware' | 'installation',
+): Promise<StoreAmount[] | undefined> {
+  const res = await fetch('/api/store-amounts', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ siteIds, part }),
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`POST store-amounts → ${String(res.status)}`);
+  return (await res.json()) as StoreAmount[];
+}
+export const saveSitePricing = (siteId: string, body: Record<string, unknown>) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/pricing`, body);

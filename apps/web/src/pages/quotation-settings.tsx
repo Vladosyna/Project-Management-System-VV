@@ -40,6 +40,11 @@ const EMPTY = {
   vat: '',
   terms: '',
   prefix: '',
+  // D-63: the time standard; D-40 / D-42 by default.
+  partial: '1',
+  full: '2',
+  perStore: '2',
+  counted: 'G6, G6S, G6H, G6 WiFi, G6S WiFi, B1',
 };
 
 function PartyFields(props: {
@@ -108,7 +113,7 @@ export function QuotationSettingsPage() {
     setForm({ ...form, [key]: e.currentTarget.value });
   };
   const input = (
-    key: 'country' | 'currency' | 'rate' | 'vat' | 'prefix',
+    key: 'country' | 'currency' | 'rate' | 'vat' | 'prefix' | 'partial' | 'full' | 'perStore' | 'counted',
     more: Pick<InputHTMLAttributes<HTMLInputElement>, 'maxLength' | 'inputMode'> = {},
   ) => (
     <TextField
@@ -145,8 +150,32 @@ export function QuotationSettingsPage() {
           .map((l) => l.trim())
           .filter(Boolean),
         numberPrefix: form.prefix.trim().toUpperCase(),
+        hoursPerSensorPartial: Number(form.partial),
+        hoursPerSensorFull: Number(form.full),
+        hoursPerStore: Number(form.perStore),
+        countedModels: form.counted
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean),
       }),
     );
+  /** D-63: edit a country's settings — the form starts from the saved ones, so nothing is retyped. */
+  const edit = (c: QuotationConfig) => {
+    setForm({
+      country: c.countryCode,
+      currency: c.currency,
+      rate: c.hourlyRate,
+      taxMode: c.taxMode,
+      vat: c.vatRate ?? '',
+      terms: c.terms.join('\n'),
+      prefix: c.numberPrefix,
+      partial: String(Number(c.hoursPerSensorPartial)),
+      full: String(Number(c.hoursPerSensorFull)),
+      perStore: String(Number(c.hoursPerStore)),
+      counted: c.countedModels.join(', '),
+    });
+    setParties({ seller: c.seller, buyer: c.buyer, bank: c.bank });
+  };
   const savePrice = () =>
     run(() =>
       saveModelPrice(clientId, {
@@ -204,7 +233,11 @@ export function QuotationSettingsPage() {
                     <th scope="col">{t('quoteSettings.rate')}</th>
                     <th scope="col">{t('quoteSettings.taxMode')}</th>
                     <th scope="col">{t('quoteSettings.prefix')}</th>
+                    <th scope="col">{t('quoteSettings.standard')}</th>
                     <th scope="col">{t('quoteSettings.col.saved')}</th>
+                    <th scope="col">
+                      <span className="ocs-visually-hidden">{t('quoteSettings.edit')}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -215,7 +248,25 @@ export function QuotationSettingsPage() {
                       <td>{c.hourlyRate}</td>
                       <td>{t(`quoteSettings.tax.${c.taxMode}`, { vat: c.vatRate ?? '' })}</td>
                       <td>{c.numberPrefix}</td>
+                      <td>
+                        {t('quoteSettings.standardLine', {
+                          partial: String(Number(c.hoursPerSensorPartial)),
+                          full: String(Number(c.hoursPerSensorFull)),
+                          store: String(Number(c.hoursPerStore)),
+                        })}
+                      </td>
                       <td>{c.savedOn}</td>
+                      <td>
+                        <Button
+                          variant="secondary"
+                          aria-label={`${t('quoteSettings.edit')}: ${c.countryCode}`}
+                          onClick={() => {
+                            edit(c);
+                          }}
+                        >
+                          {t('quoteSettings.edit')}
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -254,6 +305,11 @@ export function QuotationSettingsPage() {
                 onChange={field('terms')}
               />
               {input('prefix', { maxLength: 20 })}
+              <h4>{t('quoteSettings.standard')}</h4>
+              {input('partial', { inputMode: 'decimal' })}
+              {input('full', { inputMode: 'decimal' })}
+              {input('perStore', { inputMode: 'decimal' })}
+              {input('counted')}
               <Button type="submit">{t('quoteSettings.save')}</Button>
             </Form>
           </Card>
