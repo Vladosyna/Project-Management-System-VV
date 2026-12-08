@@ -16,6 +16,8 @@ import { draftQuotation } from '../commands/draft-quotation.ts';
 import { markSent } from '../commands/mark-sent.ts';
 import { saveConfig } from '../commands/save-config.ts';
 import { savePrice } from '../commands/save-price.ts';
+import { saveProposal } from '../commands/save-proposal.ts';
+import { storeAmounts } from '../queries/store-amounts.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 const pm = aStaffActor({ roles: ['pm'] });
@@ -50,7 +52,13 @@ beforeAll(async () => {
     saveConfig.permission,
     savePrice.permission,
   );
-  t.grant(pm, draftQuotation.permission, markSent.permission);
+  t.grant(
+    pm,
+    draftQuotation.permission,
+    markSent.permission,
+    storeAmounts.permission,
+    saveProposal.permission,
+  );
   ({ id: clientId } = await t.kernel.execute(
     createClient,
     director,
@@ -208,5 +216,21 @@ describe('client quotations (D-40)', () => {
     await expect(t.kernel.execute(markSent, pm, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
       Conflict,
     );
+  });
+
+  it('a store amount by the price list and the time standard, next to the sent quotation (D-62)', async () => {
+    const siteId = stores[0]?.siteId ?? '';
+    await t.kernel.execute(
+      saveProposal,
+      pm,
+      { siteId, items: [{ code: 'G6-W', count: 5 }], proposalRef: 'Proposal 0001' },
+      'test',
+    );
+    const [row] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId] });
+    // 5 × 1270.50 + (2 × 5 + 2) h × 193.60 = 6352.50 + 2323.20 (full; DDP, VAT in the prices).
+    expect(row?.calculated).toMatchObject({ amount: '8675.70', currency: 'EUR', sensors: 5, scope: 'full' });
+    expect(row?.quotations.length).toBeGreaterThan(0);
+    const [hw] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId], part: 'hardware' });
+    expect(hw?.calculated?.amount).toBe('6352.50');
   });
 });
