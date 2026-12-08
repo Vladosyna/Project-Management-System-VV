@@ -16,6 +16,7 @@ import {
   type CommercialRecord,
   type SiteSummary,
 } from '../api.ts';
+import { SiteCountryRecords } from './site-country-records.tsx';
 
 const KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
 type Kind = (typeof KINDS)[number];
@@ -114,6 +115,7 @@ export function SiteCommercial(props: { siteId: string }) {
   const batches = rows.filter((r) => r.linkedFrom === null && BATCH.includes(r.kind));
   return (
     <>
+      {here ? <SiteCountryRecords clientId={here.clientId} countryCode={here.countryCode} /> : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
         <table className="ocs-table">
