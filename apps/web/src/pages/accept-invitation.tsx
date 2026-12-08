@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { AuthLayout, Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { acceptInvitation } from '../api.ts';
 
@@ -10,12 +10,20 @@ export function AcceptInvitationPage() {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
+  /** One submit only: a second click would reuse the spent single-use token and show "invalid". */
   async function submit() {
+    if (pending) return;
+    setPending(true);
     setError(null);
     const token = window.location.hash.slice(1);
-    if (await acceptInvitation({ token, name, password })) await navigate({ to: '/setup-mfa' });
-    else setError(t('auth.accept.invalid'));
+    if (await acceptInvitation({ token, name, password })) {
+      await navigate({ to: '/setup-mfa', replace: true });
+      return;
+    }
+    setError(t('auth.accept.invalid'));
+    setPending(false);
   }
 
   return (
@@ -42,8 +50,14 @@ export function AcceptInvitationPage() {
             setPassword(e.target.value);
           }}
         />
-        {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-        <Button type="submit">{t('auth.accept.submit')}</Button>
+        {error ? (
+          <FormMessage tone="error">
+            {error} <Link to="/login">{t('auth.accept.signIn')}</Link>
+          </FormMessage>
+        ) : null}
+        <Button type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? t('auth.accept.pending') : t('auth.accept.submit')}
+        </Button>
       </Form>
     </AuthLayout>
   );
