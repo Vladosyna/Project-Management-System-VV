@@ -348,6 +348,13 @@ export const en = {
   'oauth.consent.allow': 'Allow',
   'oauth.consent.deny': 'Deny',
   'oauth.consent.failed': 'Could not complete the request. Start again from the assistant.',
+  'users.title': 'Users and roles',
+  'users.intro':
+    'Tick the roles of each person and save. A removed role is revoked, never deleted; every change is in the audit. OCS always keeps at least one admin.',
+  'users.person': 'Person',
+  'users.roles': 'Roles',
+  'users.save': 'Save roles',
+  'users.failed': 'Could not save the roles. OCS needs at least one admin and one role per person.',
   'agents.intro':
     'AI assistants you allowed to work in OCS for you. They can do only what you can do; every change is recorded under your name. Disconnect one and it stops working at once.',
   'agents.failed': 'Could not load or change your AI agents.',

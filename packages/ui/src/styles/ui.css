@@ -507,3 +507,9 @@ a:hover {
   cursor: pointer;
   font-weight: 600;
 }
+
+.ocs-role {
+  display: inline-block;
+  margin-right: 12px;
+  white-space: nowrap;
+}

@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
 import { DingtalkLinks } from './dingtalk-links.tsx';
+import { UserRoles } from './user-roles.tsx';
 import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   archiveGateTemplateOf,
@@ -292,6 +293,7 @@ export function AdminPage() {
       </Card>
       <MarketInputTemplateCard />
       <DingtalkLinks />
+      <UserRoles />
       <AgentResourceSetup />
     </>
   );
