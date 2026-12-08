@@ -75,6 +75,8 @@ export const en = {
   'auth.accept.passwordHint': 'At least 12 characters.',
   'auth.accept.submit': 'Create account',
   'auth.accept.invalid': 'This invitation link is no longer valid. Ask for a new one.',
+  'auth.accept.signIn': 'Already set up? Sign in.',
+  'auth.accept.pending': 'Creating account…',
   'auth.mfa.title': 'Set up two-factor authentication',
   'auth.mfa.intro':
     'OCS asks for a code from an authenticator app at every sign-in. Confirm your password to start.',
