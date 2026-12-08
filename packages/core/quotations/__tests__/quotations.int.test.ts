@@ -18,6 +18,7 @@ import { saveConfig } from '../commands/save-config.ts';
 import { savePrice } from '../commands/save-price.ts';
 import { saveProposal } from '../commands/save-proposal.ts';
 import { storeAmounts } from '../queries/store-amounts.ts';
+import { saveSitePricing } from '../commands/save-site-pricing.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 const pm = aStaffActor({ roles: ['pm'] });
@@ -232,5 +233,26 @@ describe('client quotations (D-40)', () => {
     expect(row?.quotations.length).toBeGreaterThan(0);
     const [hw] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId], part: 'hardware' });
     expect(hw?.calculated?.amount).toBe('6352.50');
+  });
+
+  it("a store's own pricing as installed replaces the standard hours and rate (D-63)", async () => {
+    const siteId = stores[0]?.siteId ?? '';
+    const actual = {
+      siteId,
+      basis: 'actual',
+      hours: 10,
+      hourlyRate: '150.00',
+      reason: 'Installer report',
+    } as const;
+    t.grant(agent, saveSitePricing.permission);
+    await expect(t.kernel.execute(saveSitePricing, agent, actual, 'test')).rejects.toThrow('source');
+    await t.kernel.execute(saveSitePricing, pm, actual, 'test');
+    const [row] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId], part: 'installation' });
+    // 10 h × 181.50 (150 + 21 % VAT under DDP).
+    expect(row?.calculated).toMatchObject({
+      amount: '1815.00',
+      basis: 'actual',
+      pricingReason: 'Installer report',
+    });
   });
 });

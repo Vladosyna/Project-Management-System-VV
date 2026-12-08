@@ -1,9 +1,11 @@
 // quotations.config.save — D-40, E15 AC1: a director sets a client's quotation settings for one country. Replaces the
-// active settings (the old row is archived, never deleted). VAT rate only with DDP local VAT.
+// active settings (the old row is archived, never deleted). VAT rate only with DDP local VAT. D-63: also the client's
+// installation time standard (hours per sensor by scope, hours per store, the models counted as sensors).
 import { z } from 'zod';
 import { defineCommand, ValidationFailed } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
 import { archiveActiveConfig, insertConfig } from '../repository.ts';
+import { defaultStandard } from '../rules/quotation.ts';
 
 const party = z.record(z.string(), z.string().max(500));
 
@@ -26,6 +28,11 @@ export const saveConfig = defineCommand({
     bank: party,
     terms: z.array(z.string().trim().min(1).max(1000)).max(20),
     numberPrefix: z.string().regex(/^[A-Z0-9-]{1,20}$/),
+    /** D-63: the client's time standard; omitted values keep the D-40 / D-42 defaults. */
+    hoursPerSensorPartial: z.number().min(0).max(100).multipleOf(0.5).default(1),
+    hoursPerSensorFull: z.number().min(0).max(100).multipleOf(0.5).default(2),
+    hoursPerStore: z.number().min(0).max(100).multipleOf(0.5).default(2),
+    countedModels: z.array(z.string().trim().min(1).max(100)).min(1).max(50).optional(),
   }),
   describe: (i) => `Set quotation settings for client ${i.clientId} in ${i.countryCode}`,
   handle: async (ctx, i) => {
@@ -39,6 +46,10 @@ export const saveConfig = defineCommand({
       id: ctx.newId(),
       ...i,
       vatRate: i.vatRate ?? null,
+      hoursPerSensorPartial: String(i.hoursPerSensorPartial),
+      hoursPerSensorFull: String(i.hoursPerSensorFull),
+      hoursPerStore: String(i.hoursPerStore),
+      countedModels: [...(i.countedModels ?? defaultStandard.counted)],
       createdBy: ctx.actor.id,
       createdAt: ctx.now,
     };

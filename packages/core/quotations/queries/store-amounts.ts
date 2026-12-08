@@ -5,9 +5,16 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
-import { activeConfig, pricesOf, proposalsOfSites, sentQuotationsOfSites, sitesOf } from '../repository.ts';
+import {
+  activeConfig,
+  activePricingOf,
+  pricesOf,
+  proposalsOfSites,
+  sentQuotationsOfSites,
+  sitesOf,
+} from '../repository.ts';
 import { quotedDevices, type PlanLine } from '../rules/plan.ts';
-import { sensorsOf, storeAmount } from '../rules/quotation.ts';
+import { sensorsOf, standardOf, storeAmount } from '../rules/quotation.ts';
 
 export const storeAmounts = defineQuery({
   name: 'quotations.storeAmounts.read',
@@ -19,6 +26,7 @@ export const storeAmounts = defineQuery({
   handle: async (ctx, i) => {
     const sites = await sitesOf(ctx.tx, i.siteIds);
     const plans = await proposalsOfSites(ctx.tx, i.siteIds);
+    const own = await activePricingOf(ctx.tx, i.siteIds);
     const quotes = (await sentQuotationsOfSites(ctx.tx, i.siteIds)).filter(
       (q) => i.part === 'all' || q.part === 'all' || q.part === i.part,
     );
@@ -35,7 +43,9 @@ export const storeAmounts = defineQuery({
       }));
       const config = await activeConfig(ctx.tx, s.clientId, s.countryCode);
       const items = plans.find((p) => p.siteId === s.id)?.items as PlanLine[] | undefined;
-      if (!config || !items) {
+      // D-63: the store's own pricing first (rate, hours, devices), then the client's settings and the plan.
+      const pricing = own.find((p) => p.siteId === s.id);
+      if (!config || (!items && !pricing?.devices)) {
         out.push({
           siteId: s.id,
           calculated: null,
@@ -44,7 +54,7 @@ export const storeAmounts = defineQuery({
         });
         continue;
       }
-      const devices = quotedDevices(items);
+      const devices = pricing?.devices ?? quotedDevices(items ?? []);
       const prices = await pricesOf(
         ctx.tx,
         s.clientId,
@@ -53,20 +63,25 @@ export const storeAmounts = defineQuery({
       );
       const vat = config.taxMode === 'ddp_local_vat' ? config.vatRate : null;
       const scope = mine[0]?.scope ?? 'full';
+      const std = standardOf(config);
       const { amount, missingPrices } = storeAmount(
         { scope, devices },
         i.part,
         prices,
-        config.hourlyRate,
+        pricing?.hourlyRate ?? config.hourlyRate,
         vat,
+        std,
+        pricing?.hours === null || pricing?.hours === undefined ? undefined : Number(pricing.hours),
       );
       out.push({
         siteId: s.id,
         calculated: {
           amount,
           currency: config.currency,
-          sensors: sensorsOf(devices),
+          sensors: sensorsOf(devices, std),
           scope,
+          basis: pricing?.basis ?? 'standard',
+          pricingReason: pricing?.reason ?? null,
           missingPrices,
         },
         missing: null,

@@ -11,3 +11,4 @@ export { quotationSettings } from './queries/quotation-settings.ts';
 export { saveProposal } from './commands/save-proposal.ts';
 export { siteProposal } from './queries/site-proposal.ts';
 export { storeAmounts } from './queries/store-amounts.ts';
+export { saveSitePricing } from './commands/save-site-pricing.ts';

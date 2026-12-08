@@ -10,6 +10,7 @@ import {
   sensorPrice,
   site,
   siteProposal,
+  sitePricing,
   sql,
   type Tx,
 } from '@ocs/db';
@@ -214,4 +215,29 @@ export async function sentQuotationsOfSites(tx: Tx, siteIds: readonly string[]) 
         eq(clientQuotation.status, 'sent'),
       ),
     );
+}
+
+/** D-63: the active own pricing of these stores. */
+export async function activePricingOf(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  return tx
+    .select()
+    .from(sitePricing)
+    .where(and(inArray(sitePricing.siteId, [...siteIds]), isNull(sitePricing.archivedAt)));
+}
+/** D-63: a store's active pricing, locked for replacement. */
+export async function lockActivePricing(tx: Tx, siteId: string) {
+  return (
+    await tx
+      .select()
+      .from(sitePricing)
+      .where(and(eq(sitePricing.siteId, siteId), isNull(sitePricing.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function archivePricing(tx: Tx, id: string, at: Date) {
+  await tx.update(sitePricing).set({ archivedAt: at }).where(eq(sitePricing.id, id));
+}
+export async function insertPricing(tx: Tx, row: typeof sitePricing.$inferInsert) {
+  await tx.insert(sitePricing).values(row);
 }
