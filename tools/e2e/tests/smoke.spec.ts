@@ -149,7 +149,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await signInWithPassword(page);
   await page.getByRole('link', { name: 'Sites' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
-  await page.getByRole('link', { name: 'Timeline', exact: true }).click();
+  await page.getByRole('link', { name: 'Discussion', exact: true }).click();
   await page.getByLabel('Comment', { exact: true }).fill('Admins do not comment');
   await page.getByRole('button', { name: 'Add comment' }).click();
   await expect(page.getByText('Your role may not comment on projects.')).toBeVisible();
@@ -178,7 +178,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
 
   await pm.getByRole('link', { name: 'Sites' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
-  await pm.getByRole('link', { name: 'Timeline', exact: true }).click();
+  await pm.getByRole('link', { name: 'Discussion', exact: true }).click();
   await pm.getByLabel('Comment', { exact: true }).fill('Ceiling height checked — 4.2 m');
   await pm.getByRole('checkbox', { name: 'Person 01' }).check();
   await pm.getByRole('button', { name: 'Add comment' }).click();
@@ -207,7 +207,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   // action item land on the timeline.
   await pm.getByRole('link', { name: 'Sites' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
-  await pm.getByRole('link', { name: 'Timeline', exact: true }).click();
+  await pm.getByRole('link', { name: 'Discussion', exact: true }).click();
   await pm.getByRole('button', { name: 'Record a visit' }).click();
   await pm.getByLabel('Attendee').fill('Person 02');
   await pm.getByRole('button', { name: 'Add attendee' }).click();
@@ -263,8 +263,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(stage).toContainText('installation 2026-12-15');
   await stage.click();
   await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
-  await pm.getByRole('link', { name: 'Devices', exact: true }).click();
-  await expect(pm.getByText(/^No devices yet/)).toBeVisible();
+  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await expect(
+    pm.getByRole('region', { name: 'Devices & network' }).getByText(/^No devices yet/),
+  ).toBeVisible();
   // D-29 fallback and D-31: register a device by SN, then set its firmware; an issue is R&D's to record.
   await pm.getByLabel('Serial').fill('SN-E2E-0001');
   await pm.getByLabel('Model', { exact: true }).first().fill('G6');
@@ -279,8 +281,8 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Firmware', { exact: true }).last().fill('3.2.1');
   await pm.getByRole('button', { name: 'Record problem' }).click();
   await expect(pm.getByText('Your role cannot change this.')).toBeVisible();
-  await pm.getByRole('link', { name: 'Network', exact: true }).click();
-  await expect(pm.getByRole('heading', { level: 2, name: 'Network' })).toBeVisible();
+  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await expect(pm.getByRole('heading', { level: 2, name: 'Network', exact: true })).toBeVisible();
   await pm.getByRole('link', { name: 'Settings', exact: true }).click();
   // E4 (Vlad, 3 Nov): alerts need the mall; linking it and ticking the box saves both.
   await pm.getByRole('checkbox', { name: /offline more than 24 h/ }).check();
@@ -463,7 +465,7 @@ test('a director leaves a task in a project for a PM; the PM sees it in Mine and
   const director = await join(browser, page, 'director.tasks.e2e@example.com', 'Person 11', ['director']);
   await director.getByRole('link', { name: 'Sites' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
-  await director.getByRole('link', { name: 'Actions', exact: true }).click();
+  await director.getByRole('link', { name: 'Open items', exact: true }).click();
   await director.getByLabel('Task', { exact: true }).fill('Enter the client PO and DPIA status');
   await director.getByLabel('For whom').selectOption({ label: 'Person 10' });
   await director.getByLabel('Due date').fill(new Date().toISOString().slice(0, 10));
@@ -507,7 +509,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   // E12: job → two quotes → comparison cheapest first in EUR → CEO approval → scheduled.
   await pm
     .getByRole('navigation', { name: 'Project sections' })
-    .getByRole('link', { name: 'Installers' })
+    .getByRole('link', { name: 'Technical' })
     .click();
   await expect(pm.getByText('No installer job yet.')).toBeVisible();
   await pm.getByLabel('Sensors').fill('4');
@@ -526,7 +528,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     await pm.getByRole('button', { name: 'Save quote' }).click();
     await expect(pm.getByRole('cell', { name: installer, exact: true })).toBeVisible();
   }
-  const rows = pm.getByRole('row');
+  const rows = pm.getByRole('region', { name: 'Installers' }).getByRole('row');
   await expect(rows.nth(1)).toContainText('Installer Company 02');
   await expect(rows.nth(1)).toContainText('320.00 EUR');
   // R29 (D-44): two quotes are too few to compare against an average (review of #136).
@@ -560,7 +562,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm
     .getByRole('navigation', { name: 'Project sections' })
-    .getByRole('link', { name: 'Commercial' })
+    .getByRole('link', { name: 'Technical' })
     .click();
   const block = pm.getByRole('region', { name: 'Installation plan' });
   await expect(block.getByText('No installation plan recorded yet.')).toBeVisible();
@@ -1238,7 +1240,7 @@ test('Project notes: add, mark for the client, edit with history; each save in t
   await edited.getByText('History (2 saves)').click();
   await expect(edited).toContainText('Ceiling access only after 20:00');
   await page.screenshot({ path: 'test-results/project-notes-en.png', fullPage: true });
-  await page.getByRole('link', { name: 'Timeline' }).click();
+  await page.getByRole('link', { name: 'Discussion' }).click();
   await expect(page.getByText('Note edited')).toBeVisible();
   await expect(page.getByText('Note added').first()).toBeVisible();
 });
@@ -1251,7 +1253,7 @@ test('Timeline: a PM hides a client-visible item from the client and shows it ag
   const page = await join(browser, admin, 'pm.hide.e2e@example.com', 'Person 22', ['pm']);
   await page.getByRole('link', { name: 'Sites' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
-  await page.getByRole('link', { name: 'Timeline' }).click();
+  await page.getByRole('link', { name: 'Discussion' }).click();
   const item = page.getByRole('listitem').filter({ hasText: 'Provide the floor plan' }).first();
   await expect(item).toContainText('Shown to the client');
   await item.getByRole('button', { name: 'Hide from the client' }).click();

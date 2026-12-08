@@ -395,6 +395,10 @@ export const en = {
   'admin.agents.once': 'Shown only now. Put both values in the secret store and restart the API.',
   'admin.agents.forbidden': 'Only an admin can set this up.',
   'admin.agents.failed': 'Could not create the client. Try again.',
+  'site.tab.technical': 'Technical',
+  'site.tab.open': 'Open items',
+  'site.tab.discussion': 'Discussion',
+  'site.more': 'More',
   'site.tab.overview': 'Overview',
   'site.tab.devices': 'Devices',
   'commercial.overview.intro':

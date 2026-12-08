@@ -15,19 +15,20 @@ import {
 } from '../api.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
 
-export const SITE_TABS = [
-  'overview',
-  'intake',
-  'lifecycle',
-  'devices',
-  'network',
-  'actions',
-  'commercial',
-  'installers',
-  'files',
-  'timeline',
-  'settings',
-] as const;
+/**
+ * D-60 §5 (Vlad, 5 Dec): five sections instead of eleven tabs, plus a "More" row for the rarely used ones.
+ * The old tab names stay valid URLs and open the section that now holds them (LEGACY_TABS).
+ */
+export const SITE_SECTIONS = ['overview', 'technical', 'commercial', 'open', 'discussion'] as const;
+export const SITE_MORE = ['intake', 'lifecycle', 'files', 'settings'] as const;
+export const SITE_TABS = [...SITE_SECTIONS, ...SITE_MORE] as const;
+export const LEGACY_TABS: Readonly<Record<string, SiteTab>> = {
+  devices: 'technical',
+  network: 'technical',
+  installers: 'technical',
+  actions: 'open',
+  timeline: 'discussion',
+};
 export type SiteTab = (typeof SITE_TABS)[number];
 
 const DAY = 86_400_000;
@@ -105,7 +106,7 @@ export function SiteOverview(props: { site: SiteSummary; feed: FeedItem[]; now?:
       />
       <Tile
         siteId={id}
-        tab="devices"
+        tab="technical"
         label={t('site.tile.devices')}
         value={devices ? String(devices.length) : '—'}
         note={
@@ -129,7 +130,7 @@ export function SiteOverview(props: { site: SiteSummary; feed: FeedItem[]; now?:
       {devices?.some((d) => d.switchName) ? (
         <Tile
           siteId={id}
-          tab="network"
+          tab="technical"
           label={t('site.tile.network')}
           value={String(switchesWithOffline(devices))}
           note={t('site.tile.networkNote')}
@@ -137,14 +138,14 @@ export function SiteOverview(props: { site: SiteSummary; feed: FeedItem[]; now?:
       ) : null}
       <Tile
         siteId={id}
-        tab="actions"
+        tab="open"
         label={t('site.tile.actions')}
         value={String(actions.length)}
         note={t('site.tile.actionsNote', { overdue: String(actions.filter((a) => a.overdue).length) })}
       />
       <Tile
         siteId={id}
-        tab="timeline"
+        tab="discussion"
         label={t('site.tile.lastVisit')}
         value={visit ? visit.at.slice(0, 10) : '—'}
         note={coverage ? t('site.coverage', { coverage }) : t('site.tile.noVisit')}
