@@ -1,7 +1,7 @@
 // Flows that span better-auth and the kernel. Each step that changes business data is an audited command.
 import { APIError } from 'better-auth/api';
 import { AcceptInvitationRequest, type Actor } from '@ocs/contracts';
-import { systemActor, ValidationFailed, type Kernel } from '../kernel/index.ts';
+import { NotFound, systemActor, ValidationFailed, type Kernel } from '../kernel/index.ts';
 import { invitationScope, type Auth } from './auth.ts';
 import { acceptInvitation } from './commands/accept-invitation.ts';
 import { revokeAgent } from './commands/revoke-agent.ts';
@@ -45,7 +45,10 @@ export function createIdentityService(deps: {
       }
       const req = parsed.data;
       const inv = await deps.kernel.read(invitationByToken, actor, { token: req.token });
-      const account = await createOrResumeAccount(deps.auth, inv, req, headers);
+      const account =
+        inv.roles.length === 0
+          ? await resetAccount(deps.auth, inv, req, headers)
+          : await createOrResumeAccount(deps.auth, inv, req, headers);
       await deps.kernel.execute(
         acceptInvitation,
         actor,
@@ -119,4 +122,31 @@ async function createOrResumeAccount(
     });
     return { userId: signIn.response.user.id, headers: signIn.headers };
   }
+}
+
+/**
+ * Access reset (identity.user.resetAccess): the account exists, the person proves nothing but holding the one-time
+ * link an admin passed on. Sets the new password, removes the TOTP factor (set up again at sign-in, ADR-002) and ends
+ * every session, then signs the person in. Name, roles and passkeys stay.
+ */
+async function resetAccount(
+  auth: Auth,
+  inv: Invitation,
+  req: AcceptRequest,
+  headers: Headers,
+): Promise<{ userId: string; headers: Headers }> {
+  const c = await auth.$context;
+  const found = await c.internalAdapter.findUserByEmail(inv.email);
+  if (!found) throw new NotFound('user', inv.email);
+  const userId = found.user.id;
+  await c.internalAdapter.updatePassword(userId, await c.password.hash(req.password));
+  await c.adapter.deleteMany({ model: 'twoFactor', where: [{ field: 'userId', value: userId }] });
+  await c.internalAdapter.updateUser(userId, { twoFactorEnabled: false });
+  await c.internalAdapter.deleteUserSessions(userId);
+  const signIn = await auth.api.signInEmail({
+    body: { email: inv.email, password: req.password },
+    headers,
+    returnHeaders: true,
+  });
+  return { userId: signIn.response.user.id, headers: signIn.headers };
 }

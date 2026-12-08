@@ -112,3 +112,68 @@ describe('an admin sets staff roles (Vlad, 8 Dec)', () => {
     );
   });
 });
+
+describe('an admin resets the access of a staff user who cannot sign in (Vlad, 8 Dec)', () => {
+  const other = new Map<string, string>();
+  const asOther = async (path: string, body: unknown) => {
+    const saved = new Map(jar);
+    jar.clear();
+    for (const [k, v] of other) jar.set(k, v);
+    const r = await request(app, 'POST', path, body);
+    other.clear();
+    for (const [k, v] of jar) other.set(k, v);
+    jar.clear();
+    for (const [k, v] of saved) jar.set(k, v);
+    return r;
+  };
+  let userId = '';
+  let link = '';
+
+  it('the admin gets a one-time link; their own account is refused; the issue is audited', async () => {
+    const inv = await request(app, 'POST', '/api/users/invitations', {
+      email: 'person02@example.test',
+      roles: ['pm'],
+    });
+    const token = String(inv.json?.link).split('#')[1];
+    const joined = await asOther('/api/invitations/accept', {
+      token,
+      name: 'Person 02',
+      password: 'first password 12',
+    });
+    userId = String(joined.json?.userId);
+    const users = (await request(app, 'GET', '/api/admin/users')).json as unknown as { id: string }[];
+    const me = users.find((u) => u.id !== userId)?.id ?? '';
+    expect((await request(app, 'POST', `/api/admin/users/${me}/reset`)).status).toBe(400);
+
+    const r = await request(app, 'POST', `/api/admin/users/${userId}/reset`);
+    expect(r.status).toBe(201);
+    link = String(r.json?.link);
+    expect(link).toMatch(/\/accept-invitation#/);
+    expect((await request(app, 'POST', `/api/admin/users/${userId}/reset`)).status).toBe(409);
+    expect(
+      await countRows(
+        testDb.url,
+        `audit_event WHERE command = 'identity.user.resetAccess' AND object_id = $1`,
+        [userId],
+      ),
+    ).toBe(1);
+  });
+
+  it('the person sets a new password with the link once; the old one stops working, roles stay', async () => {
+    const token = link.split('#')[1];
+    const body = { token, name: 'Person 02', password: 'second password 12' };
+    expect((await asOther('/api/invitations/accept', body)).status).toBe(201);
+    expect((await asOther('/api/invitations/accept', body)).status).toBe(404);
+    const signIn = (password: string) =>
+      asOther('/api/auth/sign-in/email', { email: 'person02@example.test', password });
+    expect((await signIn('first password 12')).status).toBe(401);
+    expect((await signIn('second password 12')).status).toBe(200);
+    expect(
+      await countRows(
+        testDb.url,
+        `auth.user_role WHERE user_id = $1 AND role = 'pm' AND revoked_at IS NULL`,
+        [userId],
+      ),
+    ).toBe(1);
+  });
+});

@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { staffRoles } from '@ocs/contracts';
 import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { loadUsers, saveUserRoles, type UserWithRoles } from '../api.ts';
+import { loadUsers, resetUserAccess, saveUserRoles, type UserWithRoles } from '../api.ts';
 
 function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   const { t } = useI18n();
   const [roles, setRoles] = useState<string[]>(props.user.roles);
   const [error, setError] = useState(false);
+  const [reset, setReset] = useState<{ link: string } | 'failed' | null>(null);
   const changed = [...roles].sort().join() !== [...props.user.roles].sort().join();
   return (
     <tr>
@@ -51,7 +52,28 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
           }}
         >
           {t('users.save')}
+        </Button>{' '}
+        <Button
+          type="button"
+          variant="secondary"
+          aria-label={`${t('users.reset')}: ${props.user.name}`}
+          onClick={() => {
+            void resetUserAccess(props.user.id).then((r) => {
+              setReset(r ? { link: r.link } : 'failed');
+            });
+          }}
+        >
+          {t('users.reset')}
         </Button>
+        {reset === 'failed' ? <FormMessage tone="error">{t('users.resetFailed')}</FormMessage> : null}
+        {reset && reset !== 'failed' ? (
+          <div>
+            <div className="ocs-board__meta">{t('users.resetLink')}</div>
+            <div className="ocs-secret" data-testid="reset-link">
+              {reset.link}
+            </div>
+          </div>
+        ) : null}
       </td>
     </tr>
   );

@@ -353,6 +353,11 @@ export const en = {
     'Tick the roles of each person and save. A removed role is revoked, never deleted; every change is in the audit. OCS always keeps at least one admin.',
   'users.person': 'Person',
   'users.roles': 'Roles',
+  'users.reset': 'Reset access',
+  'users.resetLink':
+    'One-time link, valid 7 days. Pass it to the person yourself; they set a new password and set up two-factor again.',
+  'users.resetFailed':
+    'Could not issue a link. The person may already have an open link, or it is your own account.',
   'users.save': 'Save roles',
   'users.failed': 'Could not save the roles. OCS needs at least one admin and one role per person.',
   'agents.intro':
