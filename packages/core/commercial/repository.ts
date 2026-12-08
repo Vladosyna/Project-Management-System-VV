@@ -213,7 +213,12 @@ export async function sitesWithRecords(tx: Tx) {
     })
     .from(countryCompliance)
     .where(and(isNull(countryCompliance.archivedAt), sql`${countryCompliance.confirmedAt} IS NOT NULL`));
-  return { sites, records, countries };
+  /** D-44 (3): further stores a batch PO or invoice covers, besides the store it was entered on. */
+  const links = await tx
+    .select({ recordId: commercialRecordSite.recordId, siteId: commercialRecordSite.siteId })
+    .from(commercialRecordSite)
+    .where(isNull(commercialRecordSite.archivedAt));
+  return { sites, records, countries, links };
 }
 
 export type CountryRow = typeof countryCompliance.$inferSelect;

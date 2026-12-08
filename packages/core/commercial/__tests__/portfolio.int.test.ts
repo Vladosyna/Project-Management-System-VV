@@ -5,6 +5,7 @@ import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.t
 import { createClient, createSite, setComplianceScope } from '../../org/index.ts';
 import { proposeCountry } from '../commands/propose-country.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
+import { linkSites } from '../commands/link-sites.ts';
 import { portfolio } from '../queries/portfolio.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -13,16 +14,23 @@ const rnd = aStaffActor({ roles: ['rnd'] });
 let testDb: TestDatabase;
 let t: TestKernel;
 let siteA: string;
+let siteB: string;
+let po1: string;
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeRecord.permission, portfolio.permission);
-  t.grant(pm, setComplianceScope.permission, proposeCountry.permission);
+  t.grant(pm, setComplianceScope.permission, proposeCountry.permission, linkSites.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   ({ id: siteA } = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test'));
-  await t.kernel.execute(createSite, pm, { clientId: a.id, ...place, name: 'Mall B' }, 'test');
+  ({ id: siteB } = await t.kernel.execute(
+    createSite,
+    pm,
+    { clientId: a.id, ...place, name: 'Mall B' },
+    'test',
+  ));
   const gbp = (amount: string) => ({
     amount,
     currency: 'GBP',
@@ -37,7 +45,7 @@ beforeAll(async () => {
       { siteId: siteA, recordDate: '2026-11-20', sourceRef: 'Message 0001', ...input },
       'test',
     );
-  await add({ kind: 'client_po', reference: 'PO-1', money: gbp('1000.00') });
+  ({ id: po1 } = await add({ kind: 'client_po', reference: 'PO-1', money: gbp('1000.00') }));
   await add({ kind: 'client_po', reference: 'PO-2', money: { amount: '100.00', currency: 'EUR' } });
   await add({ kind: 'client_invoice', reference: 'INV-1', status: 'paid', money: gbp('500.00') });
   await add({ kind: 'dpia', status: 'approved' });
@@ -85,6 +93,13 @@ describe('commercial.portfolio.read', () => {
     expect(await dpiaOf()).toBeNull();
     await t.kernel.execute(setComplianceScope, pm, { clientId: b.id, scope: 'country' }, 'test');
     expect(await dpiaOf()).toBe('approved');
+  });
+
+  it('a batch PO entered on another store counts on the store it covers; its amount stays where entered (D-44 (3))', async () => {
+    await t.kernel.execute(linkSites, pm, { recordId: po1, siteIds: [siteB] }, 'test');
+    const rows = await t.kernel.read(portfolio, pm, {});
+    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({ poCount: 1, poEur: '0.00' });
+    expect(rows.find((r) => r.siteId === siteA)).toMatchObject({ poCount: 2, poEur: '1260.00' });
   });
 
   it('only roles that work with the money may read it', async () => {

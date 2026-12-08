@@ -17,7 +17,7 @@ export const portfolio = defineQuery({
   permission: commercialPermissions.portfolio,
   input: z.object({}),
   handle: async (ctx) => {
-    const { sites, records, countries } = await sitesWithRecords(ctx.tx);
+    const { sites, records, countries, links } = await sitesWithRecords(ctx.tx);
     const countryStatus = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
       s.complianceScope === 'country'
         ? (countries.find(
@@ -27,6 +27,15 @@ export const portfolio = defineQuery({
     return sites.map((s) => {
       const mine = records.filter((r) => r.siteId === s.id);
       const confirmed = mine.filter((r) => r.confirmedAt !== null);
+      // D-44 (3): a confirmed batch PO entered on another store also covers this one. It counts here, but its amount
+      // stays on the store it was entered on, so totals across stores are not doubled.
+      const coveredPos = records.filter(
+        (r) =>
+          r.kind === 'client_po' &&
+          r.confirmedAt !== null &&
+          r.siteId !== s.id &&
+          links.some((l) => l.recordId === r.id && l.siteId === s.id),
+      ).length;
       const sum = (kind: string, status?: string) =>
         eurOf(
           confirmed
@@ -42,7 +51,7 @@ export const portfolio = defineQuery({
       return {
         siteId: s.id,
         projectId: s.projectId,
-        poCount: confirmed.filter((r) => r.kind === 'client_po').length,
+        poCount: confirmed.filter((r) => r.kind === 'client_po').length + coveredPos,
         poEur: sum('client_po'),
         invoicedEur: sum('client_invoice'),
         paidEur: sum('client_invoice', 'paid'),
