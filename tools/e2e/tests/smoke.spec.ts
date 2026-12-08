@@ -1473,5 +1473,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await list.getByLabel('sn').fill('SN-E2E-AI-2');
   await list.getByRole('button', { name: 'Save and accept' }).click();
   await expect(pm.getByRole('region', { name: /^AI proposals to decide/ })).toBeHidden();
-  await expect(pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first()).toBeVisible();
+  await expect(
+    pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
+  ).toBeVisible();
 });
