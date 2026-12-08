@@ -344,6 +344,13 @@ export const zh = {
   'oauth.consent.allow': '允许',
   'oauth.consent.deny': '拒绝',
   'oauth.consent.failed': '无法完成请求。请从助手重新开始。',
+  'users.title': '用户与角色',
+  'users.intro':
+    '勾选每个人的角色并保存。移除的角色会被撤销，绝不删除；每次更改都记入审计。OCS 始终保留至少一名管理员。',
+  'users.person': '人员',
+  'users.roles': '角色',
+  'users.save': '保存角色',
+  'users.failed': '无法保存角色。OCS 至少需要一名管理员，每人至少一个角色。',
   'agents.intro':
     '您允许代表您使用 OCS 的 AI 助手。它们只能做您能做的事；每次修改都以您的名义记录。断开后立即停止工作。',
   'agents.failed': '无法加载或修改您的 AI 助手。',

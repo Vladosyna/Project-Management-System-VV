@@ -2,12 +2,14 @@
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import {
+  assignRoles,
   createAgentToken,
   inviteUser,
   me,
   myAgentTokens,
   revokeAgentToken,
   setupAgentResource,
+  userList,
 } from '@ocs/core/identity';
 import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
@@ -710,6 +712,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/agents/:clientId/revoke', async (c) =>
     c.json(await rt.identity.revokeAgent(c.get('actor'), c.req.param('clientId'))),
   );
+
+  // Admin: users with their roles; an admin sets a staff user's roles (granted / revoked, never deleted).
+  api.get('/admin/users', async (c) => c.json(await rt.kernel.read(userList, c.get('actor'), {})));
+  api.post('/admin/users/:userId/roles', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
+    return c.json(await rt.kernel.execute(assignRoles, c.get('actor'), input, 'web'));
+  });
 
   // D-61 tier C: personal agent tokens for agents that cannot sign in with OAuth. The token is in the create
   // response only, once.

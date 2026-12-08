@@ -1030,3 +1030,32 @@ export async function createAgentToken(name: string, days: number): Promise<{ to
 export function revokeAgentToken(id: string): Promise<WriteOutcome> {
   return send('POST', `/api/agent-tokens/${encodeURIComponent(id)}/revoke`, {});
 }
+
+/** Admin: a user with their active roles. */
+export interface UserWithRoles {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly kind: 'staff' | 'client' | 'partner';
+  readonly roles: string[];
+  readonly archived: boolean;
+  readonly mfaEnabled: boolean;
+}
+
+export function loadUsers(): Promise<UserWithRoles[]> {
+  return getJson<UserWithRoles[]>('/api/admin/users');
+}
+
+/** Sets a staff user's roles; 'invalid' also when it would leave OCS without an admin. */
+export async function saveUserRoles(userId: string, roles: readonly string[]): Promise<WriteOutcome> {
+  const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/roles`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ roles }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 400 || res.status === 409) return 'invalid';
+  if (!res.ok) throw new Error(`POST roles → ${String(res.status)}`);
+  return 'ok';
+}

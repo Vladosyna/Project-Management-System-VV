@@ -175,3 +175,37 @@ export async function useAgentToken(
   const row = r.rows[0];
   return row ? { userId: row.user_id, name: row.name } : undefined;
 }
+
+// Role changes by an admin: grants are never deleted, a removed role gets revoked_at.
+export async function revokeRoles(tx: Tx, userId: string, roles: readonly Role[], at: Date): Promise<void> {
+  for (const role of roles) {
+    await tx
+      .update(userRole)
+      .set({ revokedAt: at })
+      .where(and(eq(userRole.userId, userId), eq(userRole.role, role), isNull(userRole.revokedAt)));
+  }
+}
+
+export async function countActiveRole(tx: Tx, role: Role): Promise<number> {
+  const rows = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(userRole)
+    .innerJoin(authUser, eq(authUser.id, userRole.userId))
+    .where(and(eq(userRole.role, role), isNull(userRole.revokedAt), isNull(authUser.archivedAt)));
+  return rows[0]?.n ?? 0;
+}
+
+export async function listUsers(tx: Tx): Promise<(UserRow & { roles: Role[] })[]> {
+  const users = await tx.select(userColumns).from(authUser).orderBy(authUser.name);
+  const grants = await tx
+    .select({ userId: userRole.userId, role: userRole.role })
+    .from(userRole)
+    .where(isNull(userRole.revokedAt));
+  return users.map((u) => ({
+    ...u,
+    roles: grants
+      .filter((g) => g.userId === u.id)
+      .map((g) => g.role as Role)
+      .sort(),
+  }));
+}

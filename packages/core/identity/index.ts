@@ -16,3 +16,5 @@ export { createAgentToken } from './commands/create-agent-token.ts';
 export { revokeAgentToken } from './commands/revoke-agent-token.ts';
 export { myAgentTokens } from './queries/my-agent-tokens.ts';
 export { isAgentToken } from './agent-token.ts';
+export { assignRoles } from './commands/assign-roles.ts';
+export { userList } from './queries/user-list.ts';

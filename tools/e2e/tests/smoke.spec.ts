@@ -985,6 +985,26 @@ test('Connect an agent: the OCS address and snippets; a personal token shown onc
   expect((await rpc()).status()).toBe(401);
 });
 
+test('Admin: an admin grants themselves a role and takes it back; the last admin keeps admin (Vlad, 8 Dec)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  const users = page.getByRole('region', { name: 'Users and roles' });
+  const me = users.getByRole('row').filter({ hasText: process.env.OCS_E2E_ADMIN_EMAIL ?? '' });
+  await me.getByRole('checkbox', { name: 'Delivery Director' }).check();
+  await me.getByRole('button', { name: /^Save roles/ }).click();
+  await expect(me.getByRole('checkbox', { name: 'Delivery Director' })).toBeChecked();
+  await expect(me.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
+  await me.getByRole('checkbox', { name: 'Delivery Director' }).uncheck();
+  await me.getByRole('button', { name: /^Save roles/ }).click();
+  await expect(me.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
+  await me.getByRole('checkbox', { name: 'Admin', exact: true }).uncheck();
+  await me.getByRole('checkbox', { name: 'Project manager' }).check();
+  await me.getByRole('button', { name: /^Save roles/ }).click();
+  await expect(users.getByText(/^Could not save the roles/)).toBeVisible();
+});
+
 /** Screens built with `pnpm gen:screen` — each must open for a signed-in user and show its title. */
 const SCREENS: { path: string; heading: string }[] = [
   { path: '/portfolio', heading: 'Portfolio' },
