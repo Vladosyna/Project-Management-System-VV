@@ -1,0 +1,77 @@
+// work.proposal.create — D-58 (trust level 1): a record proposed for a person to accept, on a store. The input is checked
+// against the target command now, so a person only ever sees proposals that can be accepted. An AI agent names its
+// source; the same source proposing the same thing for the same store twice is one proposal.
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { workPermissions } from '../permissions.ts';
+import { PROPOSAL_TARGETS, proposalTargets } from '../proposal-targets.ts';
+import { findOpenProposalByKey, insertProposal, siteClient } from '../repository.ts';
+
+/** Same JSON whatever the key order, so the dedupe key does not depend on how the agent wrote it. */
+const stable = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(stable).join(',')}]`
+    : v && typeof v === 'object'
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+          .join(',')}}`
+      : JSON.stringify(v);
+
+export const createAiProposal = defineCommand({
+  name: 'work.proposal.create',
+  permission: workPermissions.createProposal,
+  input: z.object({
+    siteId: z.uuid(),
+    targetCommand: z.enum(PROPOSAL_TARGETS),
+    input: z.record(z.string(), z.unknown()),
+    source: z.object({
+      kind: z.enum(['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file']),
+      ref: z.string().trim().min(1).max(500),
+      label: z.string().trim().min(1).max(200).optional(),
+    }),
+  }),
+  describe: (i) => `Propose ${i.targetCommand} on store ${i.siteId} (${i.source.kind})`,
+  handle: async (ctx, i) => {
+    const parsed = proposalTargets[i.targetCommand].input.safeParse(i.input);
+    if (!parsed.success) {
+      throw new ValidationFailed(
+        parsed.error.issues.map((x) => ({ path: ['input', ...x.path].join('.'), message: x.message })),
+      );
+    }
+    const clientId = await siteClient(ctx.tx, i.siteId);
+    if (!clientId) throw new NotFound('site', i.siteId);
+    const digest = createHash('sha256').update(stable(i.input)).digest('hex').slice(0, 32);
+    const dedupeKey = `${i.source.ref}|${i.targetCommand}|${i.siteId}|${digest}`;
+    const existing = await findOpenProposalByKey(ctx.tx, dedupeKey);
+    const id = existing?.id ?? ctx.newId();
+    if (!existing) {
+      await insertProposal(ctx.tx, {
+        id,
+        clientId,
+        siteId: i.siteId,
+        targetCommand: i.targetCommand,
+        input: i.input,
+        sourceKind: i.source.kind,
+        sourceRef: i.source.ref,
+        sourceLabel: i.source.label ?? null,
+        dedupeKey,
+        agent: ctx.actor.via ?? 'person',
+        proposedBy: ctx.actor.id,
+        proposedAt: ctx.now,
+      });
+      ctx.emit('work.proposal.created', { proposalId: id, siteId: i.siteId }, clientId);
+    }
+    return {
+      result: { proposalId: id, duplicate: existing !== undefined },
+      audit: {
+        objectType: 'ai_proposal',
+        objectId: id,
+        clientId,
+        before: null,
+        after: existing ? { duplicate: true } : { targetCommand: i.targetCommand, source: i.source },
+      },
+    };
+  },
+});

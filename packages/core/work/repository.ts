@@ -1,6 +1,7 @@
 // work repository — the only place in this module that touches tables.
 import {
   action,
+  aiProposal,
   and,
   asc,
   authUser,
@@ -449,3 +450,54 @@ export async function sitesOfClient(tx: Tx, clientId: string, countryCode?: stri
     );
 }
 export type { Tx };
+
+// D-58: the AI proposal queue.
+export async function siteClient(tx: Tx, siteId: string): Promise<string | undefined> {
+  return (await tx.select({ clientId: site.clientId }).from(site).where(eq(site.id, siteId)))[0]?.clientId;
+}
+
+export async function findOpenProposalByKey(tx: Tx, dedupeKey: string) {
+  return (
+    await tx.select({ id: aiProposal.id }).from(aiProposal).where(eq(aiProposal.dedupeKey, dedupeKey))
+  )[0];
+}
+
+export async function insertProposal(tx: Tx, row: typeof aiProposal.$inferInsert): Promise<void> {
+  await tx.insert(aiProposal).values(row);
+}
+
+export async function lockProposal(tx: Tx, id: string) {
+  return (await tx.select().from(aiProposal).where(eq(aiProposal.id, id)).for('update'))[0];
+}
+
+export async function markProposal(
+  tx: Tx,
+  id: string,
+  d: {
+    status: 'accepted' | 'edited' | 'rejected';
+    decidedBy: string;
+    decidedAt: Date;
+    rejectReason?: string;
+    resultId?: string;
+  },
+): Promise<void> {
+  await tx.update(aiProposal).set(d).where(eq(aiProposal.id, id));
+}
+
+export async function listOpenProposals(tx: Tx, siteId?: string) {
+  return tx
+    .select({
+      id: aiProposal.id,
+      siteId: aiProposal.siteId,
+      projectId: site.projectId,
+      targetCommand: aiProposal.targetCommand,
+      input: aiProposal.input,
+      source: { kind: aiProposal.sourceKind, ref: aiProposal.sourceRef, label: aiProposal.sourceLabel },
+      agent: aiProposal.agent,
+      proposedAt: aiProposal.proposedAt,
+    })
+    .from(aiProposal)
+    .leftJoin(site, eq(site.id, aiProposal.siteId))
+    .where(and(eq(aiProposal.status, 'open'), siteId ? eq(aiProposal.siteId, siteId) : undefined))
+    .orderBy(desc(aiProposal.proposedAt));
+}

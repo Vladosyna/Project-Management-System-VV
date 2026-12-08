@@ -94,6 +94,8 @@ import { clientList, setComplianceScope, setDeviceAlerts, siteList } from '@ocs/
 import {
   addComment,
   companyFeed,
+  decideAiProposal,
+  openAiProposals,
   hideFeedItem,
   unhideFeedItem,
   archiveNote,
@@ -744,6 +746,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // Admin: users with their roles; an admin sets a staff user's roles (granted / revoked, never deleted).
   api.get('/admin/users', async (c) => c.json(await rt.kernel.read(userList, c.get('actor'), {})));
+  // D-58 (Vlad, 8 Dec): open AI proposals of a store or of all stores; a person decides each one.
+  api.get('/proposals', async (c) => {
+    const siteId = c.req.query('siteId');
+    return c.json(await rt.kernel.read(openAiProposals, c.get('actor'), siteId ? { siteId } : {}));
+  });
+  api.post('/proposals/:proposalId/decide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
+    return c.json(await rt.kernel.execute(decideAiProposal, c.get('actor'), input, 'web'));
+  });
   api.post('/admin/users/:userId/reset', async (c) => {
     const input = { userId: c.req.param('userId') };
     const result = await rt.kernel.execute(resetAccess, c.get('actor'), input, 'web');

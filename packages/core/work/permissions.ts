@@ -82,5 +82,19 @@ export const workPermissions = {
       "A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only",
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
   }),
+  createProposal: permission('work.proposal.create', {
+    description:
+      'Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted',
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+  }),
+  decideProposal: permission('work.proposal.decide', {
+    description:
+      'Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions',
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+  }),
+  openProposals: permission('work.proposal.list', {
+    description: 'See the open proposals of a store or of all stores (D-58)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

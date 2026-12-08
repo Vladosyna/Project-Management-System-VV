@@ -1,0 +1,20 @@
+// D-58 option (b) + Vlad, 8 Dec: the commands an open proposal may run once a person accepts it. Each one keeps its own
+// input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
+import { addCaseComment, openCase } from '../cases/index.ts';
+import { recordFirmwareIssue, registerDevice } from '../devices/index.ts';
+import { createJob } from '../installers/index.ts';
+import { saveProposal } from '../quotations/index.ts';
+import { createAction } from './commands/create-action.ts';
+
+export const proposalTargets = {
+  'cases.case.open': openCase,
+  'cases.caseComment.add': addCaseComment,
+  'work.action.create': createAction,
+  'devices.device.register': registerDevice,
+  'devices.firmwareIssue.record': recordFirmwareIssue,
+  'quotations.proposal.save': saveProposal,
+  'installers.job.create': createJob,
+} as const;
+
+export type ProposalTarget = keyof typeof proposalTargets;
+export const PROPOSAL_TARGETS = Object.keys(proposalTargets) as [ProposalTarget, ...ProposalTarget[]];
