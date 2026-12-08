@@ -19,7 +19,7 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
       </td>
       <td>
         {staffRoles.map((r) => (
-          <label key={r} className="ocs-role">
+          <label key={r}>
             <input
               type="checkbox"
               checked={roles.includes(r)}
@@ -27,7 +27,7 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
                 setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r));
               }}
             />{' '}
-            {t(`role.${r}` as MessageKey)}
+            {t(`role.${r}` as MessageKey)}{' '}
           </label>
         ))}
         {error ? <FormMessage tone="error">{t('users.failed')}</FormMessage> : null}
