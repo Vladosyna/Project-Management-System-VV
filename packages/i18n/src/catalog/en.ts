@@ -549,6 +549,7 @@ export const en = {
   'commercial.coveredFrom': 'Covers this store; entered on {project}',
   'commercial.unlink': 'Take off',
   'commercial.unlinkReason': 'Why take {project} off (e.g. on hold)',
+  'commercial.countryRecords': 'DPIA / LPA for {country} (agreed per country, covers this store)',
   'commercial.linkTitle': 'This PO or invoice covers another store',
   'commercial.linkRecord': 'PO or invoice',
   'commercial.linkStore': 'Store (same client and country)',

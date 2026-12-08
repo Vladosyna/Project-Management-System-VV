@@ -542,6 +542,7 @@ export const zh = {
   'commercial.coveredFrom': '覆盖本门店；录入于 {project}',
   'commercial.unlink': '移除',
   'commercial.unlinkReason': '移除 {project} 的原因（如暂停）',
+  'commercial.countryRecords': '{country} 的 DPIA / LPA（按国家签署，覆盖本门店）',
   'commercial.linkTitle': '此 PO 或发票还覆盖其他门店',
   'commercial.linkRecord': 'PO 或发票',
   'commercial.linkStore': '门店（同一客户、同一国家）',
