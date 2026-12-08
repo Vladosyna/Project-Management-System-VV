@@ -1,0 +1,84 @@
+// work.proposal.decide — D-58: a person accepts, edits then accepts, or rejects an open proposal. Accepting runs the
+// target command in this transaction AS THE PERSON: their permission for that command, its schema and rules, its events.
+// The audit records the decision with the record it created. Nothing is deleted; a decided proposal stays as history.
+import { z } from 'zod';
+import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { createRoleChecker } from '../../permissions/index.ts';
+import { workPermissions } from '../permissions.ts';
+import { proposalTargets, type ProposalTarget } from '../proposal-targets.ts';
+import { lockProposal, markProposal } from '../repository.ts';
+
+const roles = createRoleChecker();
+
+export const decideAiProposal = defineCommand({
+  name: 'work.proposal.decide',
+  permission: workPermissions.decideProposal,
+  input: z.discriminatedUnion('decision', [
+    z.object({ proposalId: z.uuid(), decision: z.literal('accept') }),
+    z.object({ proposalId: z.uuid(), decision: z.literal('edit'), input: z.record(z.string(), z.unknown()) }),
+    z.object({
+      proposalId: z.uuid(),
+      decision: z.literal('reject'),
+      reason: z.string().trim().min(1).max(1000),
+    }),
+  ]),
+  describe: (i) => `${i.decision} proposal ${i.proposalId}`,
+  handle: async (ctx, i) => {
+    if (ctx.actor.via !== undefined) throw new Forbidden(workPermissions.decideProposal);
+    const p = await lockProposal(ctx.tx, i.proposalId);
+    if (!p) throw new NotFound('ai_proposal', i.proposalId);
+    if (p.status !== 'open') throw new Conflict('This proposal was already decided');
+    const audit = {
+      objectType: 'ai_proposal',
+      objectId: p.id,
+      clientId: p.clientId,
+      before: { status: 'open' },
+    };
+
+    if (i.decision === 'reject') {
+      await markProposal(ctx.tx, p.id, {
+        status: 'rejected',
+        decidedBy: ctx.actor.id,
+        decidedAt: ctx.now,
+        rejectReason: i.reason,
+      });
+      return {
+        result: { status: 'rejected' as const, resultId: null },
+        audit: { ...audit, after: { status: 'rejected', reason: i.reason } },
+      };
+    }
+
+    const target = proposalTargets[p.targetCommand as ProposalTarget];
+    if (!roles.has(ctx.actor, target.permission)) throw new Forbidden(target.permission);
+    const parsed = target.input.safeParse(i.decision === 'edit' ? i.input : p.input);
+    if (!parsed.success) {
+      throw new ValidationFailed(
+        parsed.error.issues.map((x) => ({ path: ['input', ...x.path].join('.'), message: x.message })),
+      );
+    }
+    // The target's own handler, in this transaction, as this person.
+    const outcome = await (target.handle as (c: typeof ctx, d: unknown) => ReturnType<typeof target.handle>)(
+      ctx,
+      parsed.data,
+    );
+    const status = i.decision === 'edit' ? ('edited' as const) : ('accepted' as const);
+    await markProposal(ctx.tx, p.id, {
+      status,
+      decidedBy: ctx.actor.id,
+      decidedAt: ctx.now,
+      resultId: outcome.audit.objectId,
+    });
+    return {
+      result: { status, resultId: outcome.audit.objectId },
+      audit: {
+        ...audit,
+        after: {
+          status,
+          target: p.targetCommand,
+          description: target.describe(parsed.data as never),
+          record: { type: outcome.audit.objectType, id: outcome.audit.objectId, after: outcome.audit.after },
+        },
+      },
+    };
+  },
+});

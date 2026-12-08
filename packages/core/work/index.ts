@@ -19,3 +19,6 @@ export { projectNotes } from './queries/project-notes.ts';
 export { hideFeedItem } from './commands/hide-feed-item.ts';
 export { unhideFeedItem } from './commands/unhide-feed-item.ts';
 export { companyFeed } from './queries/company-feed.ts';
+export { createAiProposal } from './commands/create-proposal.ts';
+export { decideAiProposal } from './commands/decide-proposal.ts';
+export { openAiProposals } from './queries/open-proposals.ts';
