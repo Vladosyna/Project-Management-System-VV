@@ -17,7 +17,13 @@ export const portfolio = defineQuery({
   permission: commercialPermissions.portfolio,
   input: z.object({}),
   handle: async (ctx) => {
-    const { sites, records } = await sitesWithRecords(ctx.tx);
+    const { sites, records, countries } = await sitesWithRecords(ctx.tx);
+    const countryStatus = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
+      s.complianceScope === 'country'
+        ? (countries.find(
+            (c) => c.clientId === s.clientId && c.countryCode === s.countryCode && c.kind === kind,
+          )?.status ?? null)
+        : null;
     return sites.map((s) => {
       const mine = records.filter((r) => r.siteId === s.id);
       const confirmed = mine.filter((r) => r.confirmedAt !== null);
@@ -40,7 +46,8 @@ export const portfolio = defineQuery({
         poEur: sum('client_po'),
         invoicedEur: sum('client_invoice'),
         paidEur: sum('client_invoice', 'paid'),
-        dpia: dpia?.status ?? null,
+        // D-45 (3): a per-country client's store without its own DPIA shows the country's DPIA status.
+        dpia: dpia?.status ?? countryStatus(s, 'dpia'),
         priceEur: price?.eurAmount ?? null,
         proposals: mine.length - confirmed.length,
       };
