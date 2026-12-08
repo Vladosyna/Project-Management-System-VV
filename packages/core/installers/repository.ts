@@ -78,7 +78,13 @@ export async function jobsOfSite(tx: Tx, siteId: string) {
     .innerJoin(partner, eq(partner.id, priceProposal.partnerId))
     .where(and(eq(installerJob.siteId, siteId), isNull(priceProposal.archivedAt)))
     .orderBy(asc(priceProposal.eurAmount));
-  return { jobs, quotes };
+  const invoices = await tx
+    .select({ invoice: supplierInvoice, installer: partner.realName })
+    .from(supplierInvoice)
+    .innerJoin(partner, eq(partner.id, supplierInvoice.partnerId))
+    .where(and(eq(supplierInvoice.siteId, siteId), isNull(supplierInvoice.archivedAt)))
+    .orderBy(asc(supplierInvoice.createdAt), asc(supplierInvoice.reference));
+  return { jobs, quotes, invoices };
 }
 
 export async function lockActiveJob(tx: Tx, id: string) {

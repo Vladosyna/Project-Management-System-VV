@@ -12,9 +12,12 @@ function required(name: string): string {
   return value;
 }
 
+// Sub-path deployment (e.g. https://host/ocs): the full public URL, so that sign-in, OAuth discovery and the MCP
+// resource keep the path; the app puts back the mount the proxy strips (app.ts).
+const publicUrl = required('OCS_PUBLIC_URL');
 const runtime = createRuntime({
   databaseUrl: required('OCS_DATABASE_URL'),
-  auth: { secret: required('OCS_AUTH_SECRET'), baseURL: required('OCS_PUBLIC_URL') },
+  auth: { secret: required('OCS_AUTH_SECRET'), baseURL: publicUrl },
 });
 // D-33: set once an admin has created the MCP resource client (Admin screen); the secret lives in the secret store.
 const introspectionId = process.env.OCS_MCP_INTROSPECTION_CLIENT_ID;
@@ -58,6 +61,7 @@ const options = {
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
   dhlHook,
+  publicUrl,
 };
 serve({ fetch: createApp(runtime, options).fetch, port });
 console.log(JSON.stringify({ level: 'info', msg: 'api listening', port }));

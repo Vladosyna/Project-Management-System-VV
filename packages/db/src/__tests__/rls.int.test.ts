@@ -96,7 +96,13 @@ describe('catalogue guarantees (apply to every table, present and future)', () =
       `SELECT DISTINCT table_name FROM information_schema.role_table_grants
        WHERE grantee = 'ocs_app' AND table_schema = 'auth' ORDER BY table_name`,
     );
-    expect(res.rows.map((r) => r.table_name)).toEqual(['invitation', 'user_role']);
+    // agent_token (0042, D-61): own rows only; never the token hash.
+    expect(res.rows.map((r) => r.table_name)).toEqual(['agent_token', 'invitation', 'user_role']);
+    const hash = await database.pool.query(
+      `SELECT 1 FROM information_schema.column_privileges WHERE grantee = 'ocs_app' AND table_schema = 'auth'
+       AND table_name = 'agent_token' AND column_name = 'token_hash' AND privilege_type IN ('SELECT', 'UPDATE')`,
+    );
+    expect(hash.rowCount).toBe(0);
     const columns = await database.pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.column_privileges
        WHERE grantee = 'ocs_app' AND table_schema = 'auth' AND table_name = 'user' ORDER BY column_name`,

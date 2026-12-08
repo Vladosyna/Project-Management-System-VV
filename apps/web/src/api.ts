@@ -954,3 +954,34 @@ export const saveNote = (
 ) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/notes`, input);
 export const archiveNote = (noteId: string) =>
   send('POST', `/api/notes/${encodeURIComponent(noteId)}/archive`, {});
+
+/** D-61: a personal agent token as listed — never the token itself. */
+export interface AgentTokenInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly hint: string;
+  readonly expiresAt: string;
+  readonly lastUsedAt: string | null;
+  readonly active: boolean;
+}
+
+export function loadAgentTokens(): Promise<AgentTokenInfo[]> {
+  return getJson<AgentTokenInfo[]>('/api/agent-tokens');
+}
+
+/** D-61: creates a token; the returned `token` is shown once and never again. */
+export async function createAgentToken(name: string, days: number): Promise<{ token: string } | 'invalid'> {
+  const res = await fetch('/api/agent-tokens', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name, days }),
+  });
+  if (res.status === 400 || res.status === 403) return 'invalid';
+  if (!res.ok) throw new Error(`POST /api/agent-tokens → ${String(res.status)}`);
+  return (await res.json()) as { token: string };
+}
+
+export function revokeAgentToken(id: string): Promise<WriteOutcome> {
+  return send('POST', `/api/agent-tokens/${encodeURIComponent(id)}/revoke`, {});
+}

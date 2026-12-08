@@ -3,6 +3,9 @@
 // screen), tokens are checked by introspection (RFC 7662): active, issued for this resource (`aud`), and the agent's
 // name goes into the audit ("via mcp:<agent>"). Without it, the provider's userinfo still proves the token active
 // and whose it is, but neither the audience nor the agent is known — a warning says so at start.
+// D-61: a personal agent token (`ocs_pat_…`, tier C) is checked against its stored hash instead and never sent to
+// the OAuth provider; the audit reads "via <channel>:token:<name>".
+import { isAgentToken } from '@ocs/core/identity';
 import type { Runtime } from '@ocs/core/runtime';
 
 export interface IntrospectionClient {
@@ -41,6 +44,10 @@ export function createAgentTokenCheck(rt: Runtime, introspection: IntrospectionC
 
   return async (token: string, channel: 'mcp' | 'api', audience?: string): Promise<AgentToken | null> => {
     try {
+      if (isAgentToken(token)) {
+        const pat = await rt.identity.personOfAgentToken(token);
+        return pat ? { userId: pat.userId, via: `${channel}:token:${pat.name}`.slice(0, 64) } : null;
+      }
       if (!introspection) return await byUserInfo(token, channel);
       const result = (await rt.auth.api.oauth2Introspect({
         body: {

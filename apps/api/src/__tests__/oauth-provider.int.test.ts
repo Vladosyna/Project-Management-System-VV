@@ -102,3 +102,81 @@ describe('OCS as an OAuth 2.1 provider (D-33)', () => {
     expect(r.status).toBeGreaterThanOrEqual(400);
   });
 });
+
+describe('under a sub-path (https://host/ocs; the proxy strips /ocs before the API)', () => {
+  const PUBLIC = `${ORIGIN}/ocs`;
+  let sub: Runtime;
+  let subApp: ReturnType<typeof createApp>;
+  const get = async (path: string, init: RequestInit = {}) => {
+    const res = await subApp.request(`${ORIGIN}${path}`, { redirect: 'manual', ...init });
+    const text = await res.text();
+    return {
+      status: res.status,
+      json: (text.startsWith('{') ? JSON.parse(text) : null) as Record<string, unknown> | null,
+      location: res.headers.get('location'),
+      challenge: res.headers.get('www-authenticate'),
+    };
+  };
+
+  beforeAll(() => {
+    sub = createRuntime({
+      databaseUrl: testDb.url,
+      auth: { secret: randomBytes(32).toString('hex'), baseURL: PUBLIC },
+    });
+    subApp = createApp(sub);
+  });
+  afterAll(async () => {
+    await sub.close();
+  });
+
+  it('points AI clients at /ocs: resource, issuer and every OAuth endpoint (7 Dec: they pointed at the host root)', async () => {
+    const mcp = await get('/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"jsonrpc":"2.0","id":1,"method":"initialize"}',
+    });
+    expect(mcp.status).toBe(401);
+    expect(mcp.challenge).toContain(`${PUBLIC}/.well-known/oauth-protected-resource`);
+
+    const resource = await get('/.well-known/oauth-protected-resource');
+    expect(resource.json).toMatchObject({
+      resource: `${PUBLIC}/mcp`,
+      authorization_servers: [`${PUBLIC}/api/auth`],
+    });
+
+    for (const path of [
+      '/api/auth/.well-known/openid-configuration',
+      '/.well-known/oauth-authorization-server',
+    ]) {
+      const meta = await get(path);
+      expect([path, meta.status, meta.json?.issuer]).toEqual([path, 200, `${PUBLIC}/api/auth`]);
+      for (const key of ['authorization_endpoint', 'token_endpoint', 'registration_endpoint'])
+        expect(String(meta.json?.[key])).toMatch(new RegExp(`^${PUBLIC}/api/auth/`));
+    }
+    expect((await get('/.well-known/oauth-authorization-server/ocs/api/auth')).json?.issuer).toBe(
+      `${PUBLIC}/api/auth`,
+    );
+  });
+
+  it('auth answers on the stripped path, and authorize sends the person to /ocs/login', async () => {
+    expect((await get('/api/auth/ok')).status).toBe(200);
+    const reg = await get('/api/auth/oauth2/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ORIGIN },
+      body: JSON.stringify({ redirect_uris: [REDIRECT], token_endpoint_auth_method: 'none' }),
+    });
+    expect(reg.status).toBe(201);
+    const q = new URLSearchParams({
+      response_type: 'code',
+      client_id: String(reg.json?.client_id),
+      redirect_uri: REDIRECT,
+      scope: 'openid offline_access',
+      state: 'xyz',
+      code_challenge: createHash('sha256').update(randomBytes(32).toString('base64url')).digest('base64url'),
+      code_challenge_method: 'S256',
+      resource: `${PUBLIC}/mcp`,
+    });
+    const r = await get(`/api/auth/oauth2/authorize?${q.toString()}`);
+    expect(r.location).toMatch(/^\/ocs\/login\?/);
+  });
+});

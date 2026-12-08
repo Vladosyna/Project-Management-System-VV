@@ -14,7 +14,10 @@ export interface AuthConfig {
   readonly database: AuthPool;
   /** ≥ 32 random characters, from the secret store / environment only. */
   readonly secret: string;
-  /** Public origin of the app, e.g. https://ocs.example.eu — passkeys are bound to its host. */
+  /**
+   * Public URL of the app, e.g. https://ocs.example.eu, or with a sub-path, https://host/ocs. Passkeys are bound to
+   * its host; issuer, sign-in, consent and the MCP resource keep its path, so AI clients find them (D-33).
+   */
   readonly baseURL: string;
 }
 
@@ -31,14 +34,20 @@ const AGENT_ACCESS_TOKEN_SECONDS = 3600;
 const AGENT_REFRESH_TOKEN_SECONDS = 30 * 24 * 3600;
 
 /** The OCS MCP endpoint, the one protected resource agents get tokens for (apps/mcp, D-33). */
-export const mcpResource = (baseURL: string) => `${new URL(baseURL).origin}/mcp`;
+export const mcpResource = (baseURL: string) => `${baseURL.replace(/\/+$/, '')}/mcp`;
+
+/** The public sub-path of baseURL ('' at the root, '/ocs' under https://host/ocs). */
+const mountPath = (baseURL: string) => new URL(baseURL).pathname.replace(/\/+$/, '');
 
 export function createAuth(config: AuthConfig) {
   if (config.secret.length < 32) throw new Error('Auth secret must be at least 32 characters');
   const url = new URL(config.baseURL);
+  const mount = mountPath(config.baseURL);
   return betterAuth({
     appName: 'OCS',
-    baseURL: config.baseURL,
+    // Given in full: better-auth appends basePath only to a bare origin, and a sub-path URL (https://host/ocs)
+    // would otherwise become the auth root. At the root this is what better-auth computes itself.
+    baseURL: `${config.baseURL.replace(/\/+$/, '')}/api/auth`,
     basePath: '/api/auth',
     secret: config.secret,
     database: config.database,
@@ -65,8 +74,9 @@ export function createAuth(config: AuthConfig) {
       // D-33 / D-07: OCS as an OAuth 2.1 provider, so AI clients (ChatGPT, Claude, any MCP client) sign in AS the
       // person — through the normal OCS sign-in with MFA — and get only that person's permissions. Migration 0020.
       oauthProvider({
-        loginPage: '/login',
-        consentPage: '/oauth/consent',
+        // Pages of the web app, under the public sub-path: the browser follows these redirects as they are.
+        loginPage: `${mount}/login`,
+        consentPage: `${mount}/oauth/consent`,
         // Opaque tokens, stored hashed, checked on every call, revoked at once; client secrets stored encrypted.
         disableJwtPlugin: true,
         // An agent always acts for a person: no client_credentials (a token without a person).

@@ -1,4 +1,5 @@
 // Routes. Every screen inside the shell needs a signed-in user with MFA set up; the sign-in screens do not.
+import { parsePlainSearch, stringifyPlainSearch } from './plain-search.ts';
 import {
   createRootRoute,
   createRoute,
@@ -10,6 +11,7 @@ import {
   type RouteComponent,
 } from '@tanstack/react-router';
 import { AppShell, type LinkRenderer, type NavItem } from '@ocs/ui';
+import { BASE_PATH } from './base-path.ts';
 import { loadSession, type Me } from './api.ts';
 import { AcceptInvitationPage } from './pages/accept-invitation.tsx';
 import { HomePage, NotYetPage } from './pages/home.tsx';
@@ -36,33 +38,28 @@ import { ClientOverviewPage } from './pages/client-overview.tsx';
 import { CompanyFeedPage } from './pages/company-feed.tsx';
 // gen:screen-imports
 
-/** Navigation as in the Main mockup. Screens other than Home arrive with their epics. */
+/** Navigation, grouped by purpose (Vlad, 7 Dec): Home on top, then Projects, Daily work, Commercial & logistics,
+ *  Clients & partners, Knowledge & settings. Company feed: D-57 (1); weekly report: E11 AC1; intake register: E2 AC6;
+ *  blockers: Vlad 30 Nov; shipments: E14; quotation settings: E15 AC1; AI agents: D-33. */
 const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.home', href: '/' },
-  { label: 'nav.portfolio', href: '/portfolio' },
-  { label: 'nav.projects', href: '/projects' },
-  // D-57 (1): the latest updates of all a company's projects.
-  { label: 'nav.companyFeed', href: '/company-feed' },
-  // E11 AC1 (D-44): the Friday report per client.
-  { label: 'nav.weeklyReport', href: '/weekly-report' },
-  { label: 'nav.sites', href: '/sites' },
-  // E2 AC6 (Vlad, 21 Nov): the Intake Register gets its own entry.
-  { label: 'nav.intakeRegister', href: '/intake-register' },
-  { label: 'nav.actions', href: '/actions' },
-  // Vlad, 30 Nov: everything that blocks projects, in one list.
-  { label: 'nav.blockers', href: '/blockers' },
-  { label: 'nav.cases', href: '/cases' },
-  { label: 'nav.commercial', href: '/commercial' },
-  // E14 (D-34 N3): shipments.
-  { label: 'nav.shipments', href: '/shipments' },
-  // E15 AC1 (D-40): a director's quotation settings per client × country and model prices.
-  { label: 'nav.quotationSettings', href: '/quotation-settings' },
-  { label: 'nav.clientPortal', href: '/client-portal' },
-  { label: 'nav.partnerApp', href: '/partner-app' },
-  { label: 'nav.knowledge', href: '/knowledge' },
-  // D-33: the person's connected AI agents (list, disconnect).
-  { label: 'nav.agents', href: '/agents' },
-  { label: 'nav.admin', href: '/admin' },
+  { label: 'nav.portfolio', href: '/portfolio', group: 'nav.group.projects' },
+  { label: 'nav.projects', href: '/projects', group: 'nav.group.projects' },
+  { label: 'nav.sites', href: '/sites', group: 'nav.group.projects' },
+  { label: 'nav.intakeRegister', href: '/intake-register', group: 'nav.group.projects' },
+  { label: 'nav.weeklyReport', href: '/weekly-report', group: 'nav.group.projects' },
+  { label: 'nav.actions', href: '/actions', group: 'nav.group.work' },
+  { label: 'nav.blockers', href: '/blockers', group: 'nav.group.work' },
+  { label: 'nav.cases', href: '/cases', group: 'nav.group.work' },
+  { label: 'nav.companyFeed', href: '/company-feed', group: 'nav.group.work' },
+  { label: 'nav.commercial', href: '/commercial', group: 'nav.group.commercial' },
+  { label: 'nav.quotationSettings', href: '/quotation-settings', group: 'nav.group.commercial' },
+  { label: 'nav.shipments', href: '/shipments', group: 'nav.group.commercial' },
+  { label: 'nav.clientPortal', href: '/client-portal', group: 'nav.group.external' },
+  { label: 'nav.partnerApp', href: '/partner-app', group: 'nav.group.external' },
+  { label: 'nav.knowledge', href: '/knowledge', group: 'nav.group.system' },
+  { label: 'nav.agents', href: '/agents', group: 'nav.group.system' },
+  { label: 'nav.admin', href: '/admin', group: 'nav.group.system' },
 ];
 
 /** Screens built so far, by path (`pnpm gen:screen` adds entries). Other NAV entries show NotYetPage. */
@@ -175,7 +172,13 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/setup-mfa', component: SetupMfaPage }),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  // Sub-path deployment: every route lives under the build's base path (empty at the root).
+  ...(BASE_PATH === '' ? {} : { basepath: BASE_PATH }),
+  parseSearch: parsePlainSearch,
+  stringifySearch: stringifyPlainSearch,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -90,6 +90,19 @@ export const userRole = authSchema.table('user_role', {
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
 });
 
+/** Migration 0042 (D-61): an AI agent's personal token — only its SHA-256 hash; at most 90 days; revoke, never delete. */
+export const agentToken = authSchema.table('agent_token', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').notNull(),
+  hint: text('hint').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+});
+
 /** Migration 0003. The tenant: its id is the client id other tables carry. Archive, never delete. */
 export const client = pgTable('client', {
   id: uuid('id').primaryKey(),

@@ -1,7 +1,14 @@
 // HTTP API (ADR-001 P-03). Thin: session → actor → core command/query → JSON. No business logic here.
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
-import { inviteUser, me, setupAgentResource } from '@ocs/core/identity';
+import {
+  createAgentToken,
+  inviteUser,
+  me,
+  myAgentTokens,
+  revokeAgentToken,
+  setupAgentResource,
+} from '@ocs/core/identity';
 import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
   authoriseConditionalStart,
@@ -59,11 +66,15 @@ import {
 } from '@ocs/core/forms';
 import { quotationSettings, saveConfig, savePrice, saveProposal, siteProposal } from '@ocs/core/quotations';
 import {
+  checkSupplierInvoice,
   confirmQuote,
+  confirmSupplierInvoice,
   createJob,
   partners as installerPartners,
   proposeQuote,
   recordApproval,
+  recordSupplierInvoice,
+  requestSupplierPayment,
   setJobStatus,
   siteJobs,
 } from '@ocs/core/installers';
@@ -107,34 +118,56 @@ export interface AppOptions {
   readonly fileStore?: ObjectStore;
   /** E14: DHL Push webhook; without a token every call is refused (401). */
   readonly dhlHook?: DhlHookOptions;
+  /**
+   * The URL a person opens, including the public sub-path (OCS_PUBLIC_URL). Links in this file point at pages,
+   * not at the auth paths better-auth matches, so they must keep the sub-path even when baseURL is the origin.
+   */
+  readonly publicUrl?: string;
 }
 
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   const app = new Hono();
+  // Sub-path deployments: pages live under /ocs, the API and MCP are matched on the origin (see server.ts).
+  const publicUrl = (options.publicUrl ?? rt.baseURL).replace(/\/+$/, '');
   app.onError((err, c) => errorResponse(err, c));
 
   // better-auth: sign-in, sign-out, session, TOTP, passkeys. Direct sign-up is refused (invitation only).
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => rt.auth.handler(c.req.raw));
+  // Sub-path deployment: the proxy strips the mount (/ocs) but better-auth routes on baseURL's path, which keeps it
+  // so that the issuer and OAuth endpoints AI clients see are reachable. Put the mount back; no-op at the root.
+  const mount = new URL(rt.baseURL).pathname.replace(/\/+$/, '');
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => {
+    if (!mount) return rt.auth.handler(c.req.raw);
+    const url = new URL(c.req.raw.url);
+    url.pathname = `${mount}${url.pathname}`;
+    return rt.auth.handler(new Request(url, c.req.raw));
+  });
 
   // D-33: MCP for AI clients, OAuth as the person. Discovery first (RFC 9728 / RFC 8414), then the endpoint.
-  const origin = new URL(rt.baseURL).origin;
-  const resourceMetadataUrl = `${origin}/.well-known/oauth-protected-resource`;
-  app.get('/.well-known/oauth-protected-resource', (c) =>
-    c.json({
-      resource: `${origin}/mcp`,
-      authorization_servers: [`${origin}/api/auth`],
-      bearer_methods_supported: ['header'],
-      resource_name: 'OCS',
-    }),
-  );
+  // baseURL may carry a sub-path (https://host/ocs), so keep it: discovery, the OAuth metadata and the OpenAPI
+  // server URL must point at the path the app is actually served from.
+  const baseUrl = rt.baseURL.replace(/\/+$/, '');
+  const resourceMetadataUrl = `${baseUrl}/.well-known/oauth-protected-resource`;
+  const protectedResource = {
+    resource: `${baseUrl}/mcp`,
+    authorization_servers: [`${baseUrl}/api/auth`],
+    bearer_methods_supported: ['header'],
+    resource_name: 'OCS',
+  };
+  app.get('/.well-known/oauth-protected-resource', (c) => c.json(protectedResource));
   const authServerMetadata = oauthProviderAuthServerMetadata(rt.auth);
   app.get('/.well-known/oauth-authorization-server', (c) => authServerMetadata(c.req.raw));
   app.get('/.well-known/oauth-authorization-server/api/auth', (c) => authServerMetadata(c.req.raw));
+  // RFC 8414 / 9728 path-inserted forms for a sub-path issuer and resource (/.well-known/…/ocs/…). They live at the
+  // host root, so they reach OCS only if the root site forwards them; clients also try the forms above.
+  if (mount) {
+    app.get(`/.well-known/oauth-authorization-server${mount}/api/auth`, (c) => authServerMetadata(c.req.raw));
+    app.get(`/.well-known/oauth-protected-resource${mount}/mcp`, (c) => c.json(protectedResource));
+  }
   const agentToken = createAgentTokenCheck(rt, options.introspection);
   const mcp = createMcpHttpHandler({
     kernel: rt.kernel,
     // Active, not revoked, and (with introspection) issued for /mcp; the OAuth provider decides.
-    personOf: (token) => agentToken(token, 'mcp', `${origin}/mcp`),
+    personOf: (token) => agentToken(token, 'mcp', `${baseUrl}/mcp`),
     loadActor: (userId) => rt.identity.loadActor(userId),
     resourceMetadataUrl,
   });
@@ -155,7 +188,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // D-33: REST + OpenAPI from the same registry, for AI platforms without MCP. The catalogue is public; every
   // call needs the person's OAuth token and runs through the kernel as them (source 'api', via 'api').
-  app.get('/api/v1/openapi.json', (c) => c.json(openApiDocument(origin, offeredOperations())));
+  app.get('/api/v1/openapi.json', (c) => c.json(openApiDocument(baseUrl, offeredOperations())));
   app.post('/api/v1/:operation', async (c) => {
     const token = /^Bearer\s+(.+)$/i.exec(c.req.header('authorization') ?? '')?.[1]?.trim();
     const agent = token ? await agentToken(token, 'api') : null;
@@ -202,7 +235,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/users/invitations', async (c) => {
     const result = await rt.kernel.execute(inviteUser, c.get('actor'), await c.req.json(), 'web');
     // The token travels in the URL fragment, so it never reaches server or proxy logs.
-    const link = `${rt.baseURL}/accept-invitation#${result.token}`;
+    const link = `${publicUrl}/accept-invitation#${result.token}`;
     return c.json({ invitationId: result.invitationId, expiresAt: result.expiresAt, link }, 201);
   });
 
@@ -449,6 +482,30 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), jobId: c.req.param('jobId') };
     return c.json(await rt.kernel.execute(setJobStatus, c.get('actor'), input, 'web'));
   });
+  // E12 AC7 (P-05, P-07, D-56 (1)): an installer invoice of a job — record, confirm an AI proposal, check or dispute
+  // against the approved quote and the visit, record the payment request (DingTalk OA reference).
+  api.post('/installer-jobs/:jobId/invoices', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), jobId: c.req.param('jobId') };
+    return c.json(await rt.kernel.execute(recordSupplierInvoice, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/installer-invoices/:invoiceId/confirm', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        confirmSupplierInvoice,
+        c.get('actor'),
+        { invoiceId: c.req.param('invoiceId') },
+        'web',
+      ),
+    ),
+  );
+  api.post('/installer-invoices/:invoiceId/check', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
+    return c.json(await rt.kernel.execute(checkSupplierInvoice, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-invoices/:invoiceId/payment-request', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
+    return c.json(await rt.kernel.execute(requestSupplierPayment, c.get('actor'), input, 'web'));
+  });
 
   // D-36: a task in a project for a specific person (owner, due); the owner or a director/PM marks it done.
   api.post('/sites/:siteId/actions', async (c) => {
@@ -657,6 +714,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.post('/agents/:clientId/revoke', async (c) =>
     c.json(await rt.identity.revokeAgent(c.get('actor'), c.req.param('clientId'))),
+  );
+
+  // D-61 tier C: personal agent tokens for agents that cannot sign in with OAuth. The token is in the create
+  // response only, once.
+  api.get('/agent-tokens', async (c) => c.json(await rt.kernel.read(myAgentTokens, c.get('actor'), {})));
+  api.post('/agent-tokens', async (c) =>
+    c.json(
+      await rt.kernel.execute(createAgentToken, c.get('actor'), await c.req.json<unknown>(), 'web'),
+      201,
+    ),
+  );
+  api.post('/agent-tokens/:id/revoke', async (c) =>
+    c.json(await rt.kernel.execute(revokeAgentToken, c.get('actor'), { id: c.req.param('id') }, 'web')),
   );
 
   // D-33: an admin creates the MCP resource client once; the secret is shown once, for the secret store

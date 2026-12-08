@@ -55,7 +55,7 @@ export function createRuntime(config: RuntimeConfig): Runtime {
   return {
     kernel,
     auth,
-    identity: createIdentityService({ kernel, auth, db: database.db }),
+    identity: createIdentityService({ kernel, auth, db: database.db, authPool }),
     baseURL: config.auth.baseURL,
     dispatchOutbox: (via, handlers, options = {}) => {
       const system = systemActor(via);
