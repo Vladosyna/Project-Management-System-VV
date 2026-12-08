@@ -1335,3 +1335,25 @@ test('Company feed: the latest updates of all projects of Client A, each with it
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '公司动态' })).toBeVisible();
 });
+
+test('Market input: a director opens the form for a store and edits an answer in place; it is saved (MI-2, D-37)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.mi.e2e@example.com', 'Person 30', ['director']);
+  // The seed loads the Market Input template v1 (tools/seed), so the store can open it.
+  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await director.getByRole('link', { name: 'Market input', exact: true }).click();
+  await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
+  await director.getByLabel('Open a form').selectOption({ label: 'Vionvision Market Input v1' });
+  await director.getByRole('button', { name: 'Open form' }).click();
+  const storeId = director.getByLabel(/^Store ID/);
+  await expect(storeId).toHaveValue('');
+  await storeId.fill('ES-MAD-001');
+  await storeId.press('Tab');
+  await expect(director.getByText('Saved.')).toBeVisible();
+  await director.reload();
+  await expect(director.getByLabel(/^Store ID/)).toHaveValue('ES-MAD-001');
+});
