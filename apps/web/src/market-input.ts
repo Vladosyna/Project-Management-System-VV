@@ -23,3 +23,13 @@ export function entryOf(type: string, value: unknown): string {
   if (type === 'date_window') return `${v.from ?? ''}/${v.to ?? ''}`;
   return '';
 }
+
+/** MI-3 (D-56 (2)): the body of a decision on an AI suggestion; undefined for a rejection without a reason. */
+export function decisionInput(
+  decision: 'accepted' | 'rejected',
+  reason: string,
+): { decision: 'accepted' | 'rejected'; reason?: string } | undefined {
+  const r = reason.trim();
+  if (decision === 'accepted') return { decision };
+  return r ? { decision, reason: r } : undefined;
+}

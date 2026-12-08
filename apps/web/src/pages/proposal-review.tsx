@@ -1,0 +1,106 @@
+// AI suggestions on a Market Input form (MI-3, D-56 (2)): the open proposals of one request, in the form's field order.
+// Each shows the field, the proposed value next to the current answer, the agent, the source message and when.
+// Accept makes it the current answer (the old one is kept); Reject needs a reason. A person decides; the API checks
+// who may. i18n keys only; labels in EN / 中文.
+import { useCallback, useEffect, useState } from 'react';
+import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
+import type { MessageKey } from '@ocs/i18n';
+import { decideMarketProposal, loadMarketProposals, type MarketProposal } from '../api.ts';
+import { decisionInput, entryOf } from '../market-input.ts';
+
+type Outcome = 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
+
+function shown(type: string, value: unknown, t: (k: MessageKey) => string): string {
+  const entry = entryOf(type, value);
+  if (['yes_no_tbc', 'attachment_slot', 'checklist_item'].includes(type) && entry)
+    return t(`mi.value.${entry}` as MessageKey);
+  return entry.replace('/', ' – ') || '—';
+}
+
+function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
+  const { t, language } = useI18n();
+  const p = props.proposal;
+  const [reason, setReason] = useState('');
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const decide = async (decision: 'accepted' | 'rejected') => {
+    const input = decisionInput(decision, reason);
+    if (!input) {
+      setOutcome('reason_needed');
+      return;
+    }
+    const r = await decideMarketProposal(p.id, input).catch(() => 'failed' as const);
+    setOutcome(r === 'ok' ? null : r);
+    if (r === 'ok') props.onDone();
+  };
+  return (
+    <li className="ocs-board__card">
+      <div className="ocs-board__title">
+        {language === 'zh' ? p.labelZh : p.labelEn}: {shown(p.type, p.value, t)}
+      </div>
+      <div className="ocs-board__meta">
+        {t('mi.proposal.current', { value: p.current === null ? '—' : shown(p.type, p.current, t) })} ·{' '}
+        {t('mi.proposal.from', { agent: p.agent, source: p.sourceMessage, at: p.proposedAt.slice(0, 16) })}
+      </div>
+      <Button
+        type="button"
+        onClick={() => {
+          void decide('accepted');
+        }}
+      >
+        {t('mi.proposal.accept')}
+      </Button>{' '}
+      <TextField
+        id={`mi-reject-${p.id}`}
+        label={t('mi.proposal.reason')}
+        value={reason}
+        onChange={(e) => {
+          setReason(e.currentTarget.value);
+        }}
+      />
+      <Button
+        type="button"
+        onClick={() => {
+          void decide('rejected');
+        }}
+      >
+        {t('mi.proposal.reject')}
+      </Button>
+      {outcome ? <FormMessage tone="error">{t(`mi.proposal.${outcome}`)}</FormMessage> : null}
+    </li>
+  );
+}
+
+/** The request's open AI suggestions; nothing is shown when there are none or the role may not see them. */
+export function ProposalReview(props: { requestId: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const [list, setList] = useState<readonly MarketProposal[]>([]);
+  const reload = useCallback(() => {
+    loadMarketProposals(props.requestId).then(
+      (l) => {
+        setList(l ?? []);
+      },
+      () => {
+        setList([]);
+      },
+    );
+  }, [props.requestId]);
+  useEffect(reload, [reload]);
+  if (list.length === 0) return null;
+  return (
+    <section aria-labelledby="mi-proposals">
+      <h3 id="mi-proposals">{t('mi.proposal.title', { count: String(list.length) })}</h3>
+      <ul className="ocs-board__list">
+        {list.map((p) => (
+          <ProposalRow
+            key={p.id}
+            proposal={p}
+            onDone={() => {
+              reload();
+              props.onDone();
+            }}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}

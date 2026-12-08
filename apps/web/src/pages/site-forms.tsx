@@ -12,6 +12,7 @@ import {
   type MarketForm,
   type SiteForms,
 } from '../api.ts';
+import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { entryOf, shownFields } from '../market-input.ts';
 
@@ -146,6 +147,7 @@ export function SiteForms(props: { siteId: string }) {
               })}
             </strong>
           </p>
+          <ProposalReview requestId={form.id} onDone={reloadForm} />
           <ul className="ocs-board__list">
             {shownFields(form).map(({ field, missing }) => (
               <FieldView key={field.key} field={field} missing={missing} />
