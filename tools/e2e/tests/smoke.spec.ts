@@ -543,6 +543,37 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(
     pm.getByRole('heading', { name: 'Partial installation, 4 sensors — Scheduled' }),
   ).toBeVisible();
+  // E12 AC7 (D-56 (1)): after the visit, the installer's invoice is checked against the approved 320.00 EUR (at most
+  // +10 %), then the payment request is recorded; one above the quote is refused with the amounts and disputed.
+  await pm.getByLabel('Next status').selectOption({ label: 'Done' });
+  await pm.getByRole('button', { name: 'Save status' }).click();
+  await expect(pm.getByRole('heading', { name: 'Partial installation, 4 sensors — Done' })).toBeVisible();
+  for (const [ref, amount] of [
+    ['INV-E2E-1', '336.00'],
+    ['INV-E2E-2', '400.00'],
+  ] as const) {
+    await pm.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 02' });
+    await pm.getByLabel('Invoice number').fill(ref);
+    await pm.getByLabel('Invoice date').fill('2026-12-02');
+    await pm.getByLabel('Amount', { exact: true }).fill(amount);
+    await pm.getByRole('button', { name: 'Record invoice' }).click();
+    await expect(pm.getByText(new RegExp(`^${ref} ·`))).toBeVisible();
+    if (ref === 'INV-E2E-1') {
+      await pm.getByRole('button', { name: 'Check against the approved quote' }).click();
+      await pm.getByLabel('Payment request (DingTalk OA)').fill('OA-PAY-E2E-1');
+      await pm.getByRole('button', { name: 'Record payment request' }).click();
+      await expect(
+        pm.getByText(/^Payment requested · Payment request \(DingTalk OA\): OA-PAY-E2E-1/),
+      ).toBeVisible();
+    }
+  }
+  await pm.getByRole('button', { name: 'Check against the approved quote' }).click();
+  await expect(
+    pm.getByText(/^Not checked: .*invoiced 400\.00 EUR against the approved 320\.00 EUR \(\+25\.00 %/),
+  ).toBeVisible();
+  await pm.getByLabel('Dispute note').fill('Above the approved quote');
+  await pm.getByRole('button', { name: 'Dispute' }).click();
+  await expect(pm.getByText(/^Disputed · Above the approved quote/)).toBeVisible();
   await pm.screenshot({ path: 'test-results/installers-en.png', fullPage: true });
   await pm
     .getByRole('navigation', { name: 'Project sections' })
