@@ -214,7 +214,8 @@ export async function sentQuotationsOfSites(tx: Tx, siteIds: readonly string[]) 
         isNull(clientQuotation.archivedAt),
         eq(clientQuotation.status, 'sent'),
       ),
-    );
+    )
+    .orderBy(clientQuotation.sentAt);
 }
 
 /** D-63: the active own pricing of these stores. */

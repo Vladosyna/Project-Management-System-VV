@@ -21,12 +21,33 @@ export function calculatedSum(rows: readonly StoreAmount[], currency: string): s
   return money(rows.reduce((a, r) => a + cents(r.calculated?.amount ?? '0'), 0));
 }
 
+/**
+ * Sum of the sent quotations in the PO's currency (Vlad, 8 Dec: a quotation is always sent before the PO). A quotation
+ * covering several stores is counted once. Null when there is none, or one in another currency.
+ */
+export function quotedSum(rows: readonly StoreAmount[], currency: string): string | null {
+  const quotes = new Map(rows.flatMap((r) => r.quotations.map((q) => [q.number, q] as const)));
+  if (quotes.size === 0 || [...quotes.values()].some((q) => q.currency !== currency)) return null;
+  return money([...quotes.values()].reduce((a, q) => a + cents(q.total), 0));
+}
+
+/** "G6-W×4, G6H x2" → [{model, count}]; null when a part is not "model × whole number". */
+export function parseDevices(text: string): { model: string; count: number }[] | null {
+  const parts = text
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  const out = parts.map((p) => /^(.+?)\s*[×xX*]\s*(\d{1,4})$/.exec(p));
+  if (out.some((m) => !m)) return null;
+  return out.map((m) => ({ model: (m?.[1] ?? '').trim(), count: Number(m?.[2]) }));
+}
+
 export function StorePricing(props: { siteId: string }) {
   const { t } = useI18n();
   const [row, setRow] = useState<StoreAmount | null | 'forbidden'>(null);
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ basis: 'actual', rate: '', hours: '', reason: '' });
+  const [form, setForm] = useState({ basis: 'actual', rate: '', hours: '', devices: '', reason: '' });
   const [outcome, setOutcome] = useState<'ok' | 'forbidden' | 'invalid' | 'failed' | null>(null);
   useEffect(() => {
     loadStoreAmounts([props.siteId], 'all').then(
@@ -42,7 +63,13 @@ export function StorePricing(props: { siteId: string }) {
   const c = row.calculated;
   const save = async () => {
     setOutcome(null);
+    const devices = parseDevices(form.devices);
+    if (!devices) {
+      setOutcome('invalid');
+      return;
+    }
     const r = await saveSitePricing(props.siteId, {
+      ...(devices.length > 0 ? { devices } : {}),
       basis: form.basis,
       ...(form.rate.trim() ? { hourlyRate: form.rate.trim() } : {}),
       ...(form.hours.trim() ? { hours: Number(form.hours) } : {}),
@@ -54,7 +81,7 @@ export function StorePricing(props: { siteId: string }) {
       setVersion((n) => n + 1);
     }
   };
-  const text = (key: 'rate' | 'hours' | 'reason') => (
+  const text = (key: 'rate' | 'hours' | 'devices' | 'reason') => (
     <TextField
       id={`sp-${key}`}
       label={t(`pricing.${key}`)}
@@ -101,6 +128,7 @@ export function StorePricing(props: { siteId: string }) {
           />
           {text('rate')}
           {text('hours')}
+          {text('devices')}
           {text('reason')}
           <Button type="submit">{t('pricing.save')}</Button>{' '}
           <Button
@@ -151,7 +179,9 @@ export function PoCheck(props: { siteId: string; projectId: string; record: Comm
   }, [ids, r.part]);
   if (!rows || !r.money) return null;
   const sum = calculatedSum(rows, r.money.currency);
-  const over = sum !== null && cents(sum) > cents(r.money.amount);
+  const quoted = quotedSum(rows, r.money.currency);
+  const po = cents(r.money.amount);
+  const over = (sum !== null && cents(sum) > po) || (quoted !== null && cents(quoted) > po);
   return (
     <section aria-label={t('poCheck.title', { po: r.reference ?? '' })}>
       <h4>{t('poCheck.title', { po: r.reference ?? '' })}</h4>
@@ -187,6 +217,7 @@ export function PoCheck(props: { siteId: string; projectId: string; record: Comm
       <p>
         {t('poCheck.sum', {
           sum: sum === null ? '—' : `${sum} ${r.money.currency}`,
+          quoted: quoted === null ? '—' : `${quoted} ${r.money.currency}`,
           po: `${r.money.amount} ${r.money.currency}`,
         })}
       </p>
