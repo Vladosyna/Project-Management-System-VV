@@ -609,6 +609,31 @@ export const clientQuoteConfig = pgTable('client_quote_config', {
   bank: jsonb('bank').notNull(),
   terms: jsonb('terms').notNull(),
   numberPrefix: text('number_prefix').notNull(),
+  /** D-63 (0043): the client's installation time standard; defaults are D-40 / D-42. */
+  hoursPerSensorPartial: numeric('hours_per_sensor_partial', { precision: 4, scale: 1 })
+    .notNull()
+    .default('1'),
+  hoursPerSensorFull: numeric('hours_per_sensor_full', { precision: 4, scale: 1 }).notNull().default('2'),
+  hoursPerStore: numeric('hours_per_store', { precision: 4, scale: 1 }).notNull().default('2'),
+  countedModels: jsonb('counted_models')
+    .$type<string[]>()
+    .notNull()
+    .default(['G6', 'G6S', 'G6H', 'G6 WiFi', 'G6S WiFi', 'B1']),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-63 (0043): a store's own pricing — rate, hours, devices — planned or as installed; versioned, with a reason. */
+export const sitePricing = pgTable('site_pricing', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  basis: text('basis', { enum: ['planned', 'actual'] }).notNull(),
+  hourlyRate: numeric('hourly_rate', { precision: 14, scale: 2 }),
+  hours: numeric('hours', { precision: 8, scale: 1 }),
+  devices: jsonb('devices').$type<{ model: string; count: number }[]>(),
+  reason: text('reason').notNull(),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
