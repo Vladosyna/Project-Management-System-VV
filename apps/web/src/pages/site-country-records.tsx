@@ -18,36 +18,33 @@ export function SiteCountryRecords(props: { clientId: string; countryCode: strin
       },
     );
   }, [props.clientId]);
-  if (data?.scope !== 'country') return null;
-  const mine = data.records.filter((r) => r.countryCode === props.countryCode);
+  // D-62: a country record covers every store of the client in that country, whatever the scope setting.
+  const mine = (data?.records ?? []).filter((r) => r.countryCode === props.countryCode);
+  if (mine.length === 0) return null;
   return (
     <section aria-label={t('commercial.countryRecords', { country: props.countryCode })}>
       <h3>{t('commercial.countryRecords', { country: props.countryCode })}</h3>
-      {mine.length === 0 ? (
-        <p>{t('countryCompliance.none')}</p>
-      ) : (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('countryCompliance.kind')}</th>
-              <th scope="col">{t('countryCompliance.status')}</th>
-              <th scope="col">{t('commercial.col.date')}</th>
+      <table className="ocs-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('countryCompliance.kind')}</th>
+            <th scope="col">{t('countryCompliance.status')}</th>
+            <th scope="col">{t('commercial.col.date')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mine.map((r) => (
+            <tr key={r.id}>
+              <td>{t(`countryCompliance.kind.${r.kind}`)}</td>
+              <td>
+                {t(`countryCompliance.status.${r.status}`)}
+                {r.confirmed ? '' : ` · ${t('commercial.proposed')}`}
+              </td>
+              <td>{r.recordDate}</td>
             </tr>
-          </thead>
-          <tbody>
-            {mine.map((r) => (
-              <tr key={r.id}>
-                <td>{t(`countryCompliance.kind.${r.kind}`)}</td>
-                <td>
-                  {t(`countryCompliance.status.${r.status}`)}
-                  {r.confirmed ? '' : ` · ${t('commercial.proposed')}`}
-                </td>
-                <td>{r.recordDate}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

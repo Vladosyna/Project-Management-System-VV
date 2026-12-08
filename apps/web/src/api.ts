@@ -1113,3 +1113,8 @@ export async function saveUserRoles(userId: string, roles: readonly string[]): P
   if (!res.ok) throw new Error(`POST roles → ${String(res.status)}`);
   return 'ok';
 }
+
+export const saveMarketAnswer = (requestId: string, field: string, value: unknown) =>
+  send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/answers`, {
+    answers: [{ field, value }],
+  });

@@ -13,7 +13,7 @@ import {
   pricesOf,
   sitesOf,
 } from '../repository.ts';
-import { grossUp, priced, sensorsOf, standardHours, type Line } from '../rules/quotation.ts';
+import { grossUp, priced, sensorsOf, standardHours, standardOf, type Line } from '../rules/quotation.ts';
 import { quotedDevices, type PlanLine } from '../rules/plan.ts';
 
 const devices = z.array(
@@ -54,6 +54,7 @@ export const draftQuotation = defineCommand({
     const config = await activeConfig(ctx.tx, i.clientId, i.countryCode);
     if (!config) throw new NotFound('quotation settings for this client and country', i.countryCode);
     const vat = config.taxMode === 'ddp_local_vat' ? config.vatRate : null;
+    const std = standardOf(config);
     const sites =
       i.stores.length > 0
         ? await sitesOf(
@@ -86,7 +87,7 @@ export const draftQuotation = defineCommand({
     });
 
     if (stores.length === 0) throw new RuleViolation('D-40', 'name the stores');
-    const empty = stores.find((s) => sensorsOf(s.devices) === 0);
+    const empty = stores.find((s) => sensorsOf(s.devices, std) === 0);
     if (empty)
       throw new RuleViolation('D-42', `store ${empty.siteId} has no sensors in its proposal or given`);
     const byModel = new Map<string, number>();
@@ -95,7 +96,7 @@ export const draftQuotation = defineCommand({
     const prices = await pricesOf(ctx.tx, i.clientId, [...byModel.keys()], config.currency);
     const missing = [...byModel.keys()].find((m) => !prices.some((p) => p.model === m));
     if (missing) throw new NotFound(`price of ${missing} in ${config.currency}`, missing);
-    const standard = standardHours(stores);
+    const standard = standardHours(stores, std);
     const hours = i.quotedHours ?? standard;
     if (hours !== standard && !i.hoursReason) {
       throw new RuleViolation(
@@ -145,7 +146,7 @@ export const draftQuotation = defineCommand({
         quotationId: row.id,
         clientId: i.clientId,
         siteId: s.siteId,
-        sensorCount: sensorsOf(s.devices),
+        sensorCount: sensorsOf(s.devices, std),
         scope: s.scope,
       }))
       .filter((s) => s.sensorCount > 0);

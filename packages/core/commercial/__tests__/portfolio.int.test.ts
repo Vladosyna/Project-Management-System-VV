@@ -73,7 +73,7 @@ describe('commercial.portfolio.read', () => {
     expect(rows.find((r) => r.siteId !== siteA)).toMatchObject({ poCount: 0, poEur: '0.00', proposals: 0 });
   });
 
-  it('a per-country client: a store without its own DPIA shows the country DPIA (D-45 (3))', async () => {
+  it('a store without its own DPIA shows its country DPIA, whatever the scope (D-62)', async () => {
     const b = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTB', name: 'Client B' }, 'test');
     const place = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
     const { id: siteB } = await t.kernel.execute(
@@ -90,7 +90,8 @@ describe('commercial.portfolio.read', () => {
     } as const;
     await t.kernel.execute(proposeCountry, pm, { ...country, kind: 'dpia' }, 'test');
     const dpiaOf = async () => (await t.kernel.read(portfolio, pm, {})).find((r) => r.siteId === siteB)?.dpia;
-    expect(await dpiaOf()).toBeNull();
+    // D-62: the country record covers the store whatever the scope setting.
+    expect(await dpiaOf()).toBe('approved');
     await t.kernel.execute(setComplianceScope, pm, { clientId: b.id, scope: 'country' }, 'test');
     expect(await dpiaOf()).toBe('approved');
   });

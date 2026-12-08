@@ -12,12 +12,46 @@ export interface Store {
   readonly devices: readonly Devices[];
 }
 
-const counted = new Set<string>(quotationRule.hoursCountModels);
-export const sensorsOf = (devices: readonly Devices[]) =>
-  devices.filter((d) => counted.has(d.model)).reduce((n, d) => n + d.count, 0);
+/** D-63: a client's time standard (client × country settings); the default is D-40 / D-42. */
+export interface TimeStandard {
+  readonly perSensorPartial: number;
+  readonly perSensorFull: number;
+  readonly perStore: number;
+  readonly counted: readonly string[];
+}
+export const defaultStandard: TimeStandard = {
+  perSensorPartial: 1,
+  perSensorFull: 2,
+  perStore: 2,
+  counted: quotationRule.hoursCountModels,
+};
+/** The time standard of a client's active quotation settings (D-63). */
+export const standardOf = (c: {
+  readonly hoursPerSensorPartial: string;
+  readonly hoursPerSensorFull: string;
+  readonly hoursPerStore: string;
+  readonly countedModels: readonly string[];
+}): TimeStandard => ({
+  perSensorPartial: Number(c.hoursPerSensorPartial),
+  perSensorFull: Number(c.hoursPerSensorFull),
+  perStore: Number(c.hoursPerStore),
+  counted: c.countedModels,
+});
 
-export const standardHours = (stores: readonly Store[]) =>
-  stores.reduce((h, s) => h + (s.scope === 'full' ? 2 : 1) * sensorsOf(s.devices) + 2, 0);
+export const sensorsOf = (devices: readonly Devices[], std: TimeStandard = defaultStandard) =>
+  devices.filter((d) => std.counted.includes(d.model)).reduce((n, d) => n + d.count, 0);
+
+/** Hours to one decimal: per store, sensors × hours per sensor (by scope) + hours per store. */
+export const standardHours = (stores: readonly Store[], std: TimeStandard = defaultStandard) =>
+  Math.round(
+    stores.reduce(
+      (h, s) =>
+        h +
+        (s.scope === 'full' ? std.perSensorFull : std.perSensorPartial) * sensorsOf(s.devices, std) +
+        std.perStore,
+      0,
+    ) * 10,
+  ) / 10;
 
 const cents = (v: string): bigint => {
   const [whole = '0', frac = ''] = v.split('.');
@@ -60,4 +94,42 @@ export function priced(lines: readonly Line[]) {
     })),
     subtotal: money(total),
   };
+}
+
+/**
+ * D-62 (Vlad, 8 Dec): one store's amount by the client's own price list and the time standard — devices × unit price
+ * and its standard hours × rate, both grossed up under DDP — for the part a PO covers (all, hardware or installation).
+ */
+export function storeAmount(
+  store: Store,
+  part: 'all' | 'hardware' | 'installation',
+  prices: readonly { readonly model: string; readonly unitPrice: string }[],
+  hourlyRate: string,
+  vatRate: string | null,
+  std: TimeStandard = defaultStandard,
+  /** D-63: the store's own hours (planned or as installed), instead of the time standard. */
+  hours?: number,
+) {
+  const lines: Line[] = [];
+  if (part !== 'installation')
+    for (const d of store.devices) {
+      const p = prices.find((x) => x.model === d.model);
+      if (p)
+        lines.push({
+          kind: 'device',
+          label: d.model,
+          unitPrice: grossUp(p.unitPrice, vatRate),
+          units: d.count,
+        });
+    }
+  if (part !== 'hardware')
+    lines.push({
+      kind: 'installation',
+      label: 'installation',
+      unitPrice: grossUp(hourlyRate, vatRate),
+      units: hours ?? standardHours([store], std),
+    });
+  const missing =
+    part === 'installation' ? [] : store.devices.filter((d) => !prices.some((p) => p.model === d.model));
+  return { amount: priced(lines).subtotal, missingPrices: missing.map((d) => d.model) };
 }

@@ -28,6 +28,16 @@ export const quotationsPermissions = {
       "A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices. Finance reads them to check invoices (D-51).",
     roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
   }),
+  storeAmounts: permission('quotations.storeAmounts.read', {
+    description:
+      "D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO.",
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
+  }),
+  saveSitePricing: permission('quotations.sitePricing.save', {
+    description:
+      "D-63: set a store's own pricing — hourly rate, hours, devices — planned, or as installed for billing after installation; a reason is required, the previous version is archived.",
+    roles: ['director', 'sponsor', 'pm', 'finance'],
+  }),
   saveProposal: permission('quotations.proposal.save', {
     description:
       "Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version.",
