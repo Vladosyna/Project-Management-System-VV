@@ -46,9 +46,9 @@ export const gaps = defineQuery({
         (r) => r.siteId === siteId && r.kind === kind && (status === undefined || r.status === status),
       );
     const today = localDateIn(ctx.now, 'UTC');
-    /** D-45 (3): for a per-country client, the country's approved DPIA / LPA covers every store there. */
+    /** D-62: the client's approved country DPIA / LPA covers every store there, whatever the scope setting. */
     const inCountry = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
-      s.complianceScope === 'country' && countryApproved.has(`${s.clientId}:${s.countryCode}:${kind}`);
+      countryApproved.has(`${s.clientId}:${s.countryCode}:${kind}`);
     const rows = sites.map((s) => ({
       siteId: s.id,
       projectId: s.projectId,

@@ -19,11 +19,8 @@ export const portfolio = defineQuery({
   handle: async (ctx) => {
     const { sites, records, countries, links } = await sitesWithRecords(ctx.tx);
     const countryStatus = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
-      s.complianceScope === 'country'
-        ? (countries.find(
-            (c) => c.clientId === s.clientId && c.countryCode === s.countryCode && c.kind === kind,
-          )?.status ?? null)
-        : null;
+      countries.find((c) => c.clientId === s.clientId && c.countryCode === s.countryCode && c.kind === kind)
+        ?.status ?? null;
     return sites.map((s) => {
       const mine = records.filter((r) => r.siteId === s.id);
       const confirmed = mine.filter((r) => r.confirmedAt !== null);
@@ -55,7 +52,7 @@ export const portfolio = defineQuery({
         poEur: sum('client_po'),
         invoicedEur: sum('client_invoice'),
         paidEur: sum('client_invoice', 'paid'),
-        // D-45 (3): a per-country client's store without its own DPIA shows the country's DPIA status.
+        // D-62: a store without its own DPIA shows its country's DPIA status.
         dpia: dpia?.status ?? countryStatus(s, 'dpia'),
         priceEur: price?.eurAmount ?? null,
         proposals: mine.length - confirmed.length,
