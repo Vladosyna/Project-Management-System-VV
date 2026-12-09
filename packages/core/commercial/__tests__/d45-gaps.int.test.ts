@@ -110,7 +110,7 @@ describe('commercial.gaps.read — D-45', () => {
       {
         recordId: poId,
         siteId: ids.perStore,
-        projectId: expect.any(String),
+        projectId: expect.any(String) as string,
         part: 'installation',
         amount: '1000.00',
         currency: 'EUR',
