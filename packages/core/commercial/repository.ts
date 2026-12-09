@@ -128,6 +128,8 @@ export async function commercialGaps(tx: Tx, acceptedStep: string) {
       status: commercialRecord.status,
       part: commercialRecord.part,
       eurAmount: commercialRecord.eurAmount,
+      amount: commercialRecord.amount,
+      currency: commercialRecord.currency,
     })
     .from(commercialRecord)
     .where(and(isNull(commercialRecord.archivedAt), sql`${commercialRecord.confirmedAt} IS NOT NULL`));

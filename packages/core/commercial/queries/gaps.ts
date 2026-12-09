@@ -2,7 +2,7 @@
 // R14 installed without a confirmed client PO; R25 a confirmed installer invoice without one; R24 installed without an
 // approved DPIA; R26 no owner (no PM); R5 accepted 5 working days ago or more without a confirmed client invoice
 // (project country's calendar); R27 approved installer cost above the client price (EUR); R13 overlapping open client
-// POs (same part of the work, D-45); R40 a confirmed PO without the country's LPA (per-country clients, D-45). R24
+// POs (same part of the work, D-45); R41 input: confirmed client POs with their stores (D-62); R40 a confirmed PO without the country's LPA (per-country clients, D-45). R24
 // accepts the country DPIA for those clients. Only confirmed records count: an AI proposal is not yet a fact. The
 // system actor only.
 import { z } from 'zod';
@@ -74,7 +74,25 @@ export const gaps = defineQuery({
         clientPrices: records.filter((r) => r.siteId === s.id),
       }),
     }));
+    /**
+     * R41 (D-62): each confirmed client PO with an amount and the stores it covers (its own and the linked ones), for
+     * the alert run to compare with the stores' calculated and quoted amounts (quotations module).
+     */
+    const active = new Map(sites.map((s) => [s.id, s.projectId]));
+    const pos = records
+      .filter(
+        (r) => r.kind === 'client_po' && r.amount !== null && r.currency !== null && active.has(r.siteId),
+      )
+      .map((r) => ({
+        recordId: r.id,
+        siteId: r.siteId,
+        projectId: active.get(r.siteId) ?? '',
+        part: r.part,
+        amount: r.amount ?? '0',
+        currency: r.currency ?? '',
+        siteIds: [r.siteId, ...links.filter((l) => l.recordId === r.id).map((l) => l.siteId)],
+      }));
     /** R26 has no PM to own it: the Delivery Directors get it. */
-    return { sites: rows, directors: await directorIds(ctx.tx) };
+    return { sites: rows, directors: await directorIds(ctx.tx), pos };
   },
 });

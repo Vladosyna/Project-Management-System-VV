@@ -30,8 +30,8 @@ export const quotationsPermissions = {
   }),
   storeAmounts: permission('quotations.storeAmounts.read', {
     description:
-      "D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO.",
-    roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
+      "D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO. The system reads it for the hourly R41 check (PO exceeded).",
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance', 'system'],
   }),
   saveSitePricing: permission('quotations.sitePricing.save', {
     description:

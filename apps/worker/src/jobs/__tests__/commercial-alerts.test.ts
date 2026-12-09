@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { gapRef, runCommercialAlertsJob } from '../commercial-alerts.ts';
 
-function recordingKernel(sites: unknown[], directors: string[]) {
+function recordingKernel(sites: unknown[], directors: string[], pos: unknown[] = [], stores: unknown[] = []) {
   const calls: { name: string; input: unknown }[] = [];
   const kernel = {
-    read: () => Promise.resolve({ sites, directors }),
+    read: (q: { name: string }) =>
+      Promise.resolve(q.name === 'quotations.storeAmounts.read' ? stores : { sites, directors, pos }),
     execute: (cmd: { name: string }, _actor: unknown, input: unknown) => {
       calls.push({ name: cmd.name, input });
       return Promise.resolve({ created: [{}], existing: 0, skipped: [], withdrawn: [] });
@@ -179,5 +180,37 @@ describe('commercial alerts job', () => {
           'CLIENTA-GB-LON-001: installer invoice recorded without a client PO — get the PO before paying (R25)',
       },
     ]);
+  });
+
+  it('raises R41 (P1) when the stores of a client PO add up to more than the PO; clears it otherwise (§41)', async () => {
+    const po = {
+      recordId: 'po1',
+      siteId: 's1',
+      projectId: 'CLIENTA-GB-LON-001',
+      part: 'all',
+      amount: '1000.00',
+      currency: 'EUR',
+      siteIds: ['s1', 's2'],
+    };
+    const store = (amount: string, q: string) => ({
+      calculated: { amount, currency: 'EUR' },
+      quotations: [{ number: 'Q-1', total: q, currency: 'EUR' }],
+    });
+    const over = recordingKernel([], [], [po], [store('600.00', '1100.00'), store('600.00', '1100.00')]);
+    await runCommercialAlertsJob(over.kernel);
+    const raise = over.calls.find((c) => c.name === 'work.alert.raise')?.input as { alerts: unknown[] };
+    expect(raise.alerts).toEqual([
+      {
+        siteId: 's1',
+        ref: gapRef('R41', 's1', 'po1'),
+        level: 'P1',
+        title:
+          'CLIENTA-GB-LON-001: client PO 1000.00 EUR exceeded (calculated 1200.00, quoted 1100.00) — check the PO or the pricing (R41)',
+      },
+    ]);
+    const ok = recordingKernel([], [], [po], [store('400.00', '900.00'), store('500.00', '900.00')]);
+    await runCommercialAlertsJob(ok.kernel);
+    const resolve = ok.calls.find((c) => c.name === 'work.alert.resolve')?.input as { refs: string[] };
+    expect(resolve.refs).toEqual([gapRef('R41', 's1', 'po1')]);
   });
 });

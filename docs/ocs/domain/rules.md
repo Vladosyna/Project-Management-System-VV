@@ -46,6 +46,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R38 | Promised attachment overdue | Attachment slot "To be provided" past its promised date (D-37) | P1 | V1 |
 | R39 | Returned form not corrected | Returned form request not corrected 2 working days after return (D-37) | P1 | V1 |
 | R40 | PO without LPA | A confirmed client PO for a store whose country has no approved LPA, for clients that agree the LPA per country — an alert, never a block: PO and LPA often arrive together (D-45) | P1 | V1 |
+| R41 | PO exceeded | The stores a confirmed client PO covers add up to more than the PO amount — by their calculated amounts (price list × plan or own pricing) or by the sent quotations (each counted once); same currency only. An alert for the PM, never a block (D-62, Vlad 9 Dec) | P1 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

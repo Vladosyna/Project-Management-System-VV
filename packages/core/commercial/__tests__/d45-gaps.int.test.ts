@@ -88,4 +88,34 @@ describe('commercial.gaps.read — D-45', () => {
       twoParts: { r24: true, r40: false, r13: false },
     });
   });
+
+  it('R41 input: lists each confirmed priced client PO with the stores it covers (D-62)', async () => {
+    const poId = randomUUID();
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO commercial_record (id, client_id, site_id, kind, part, reference, status, record_date, amount,
+         currency, eur_amount, fx_rate, fx_date, fx_source, proposed_by, proposed_via, confirmed_by, confirmed_at)
+       SELECT $1, client_id, id, 'client_po', 'installation', 'PO-PRICED', 'received', '2026-11-20', 1000, 'EUR', 1000, 1, '2026-11-20', 'manual', $2,
+         'web', $2, now() FROM site WHERE id = $3`,
+      [poId, director.id, ids.perStore],
+    );
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO commercial_record_site_link (record_id, client_id, site_id, created_by)
+       SELECT $1, client_id, id, $2 FROM site WHERE id = $3`,
+      [poId, director.id, ids.twoParts],
+    );
+    const { pos } = await t.kernel.read(gaps, system, {});
+    expect(pos).toEqual([
+      {
+        recordId: poId,
+        siteId: ids.perStore,
+        projectId: expect.any(String) as string,
+        part: 'installation',
+        amount: '1000.00',
+        currency: 'EUR',
+        siteIds: [ids.perStore, ids.twoParts],
+      },
+    ]);
+  });
 });
