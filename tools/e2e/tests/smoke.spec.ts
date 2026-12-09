@@ -100,14 +100,17 @@ test('a passkey can be added and then used to sign in', async ({ page }) => {
   await expectShell(page);
 });
 
-test('Portfolio shows the seeded clients and their Project IDs (F0.11, E1)', async ({ page }) => {
+test('Portfolio: one row per client with its countries and stores; the stores themselves are on Sites (Vlad, 9 Dec)', async ({
+  page,
+}) => {
   await signInWithPassword(page);
   await page.getByRole('link', { name: 'Portfolio' }).click();
+  const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
-    await expect(page.getByRole('heading', { level: 2, name: new RegExp(client) })).toBeVisible();
+    await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
   }
-  await expect(page.getByRole('cell', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'CLIENTC-PT-LIS-003' })).toBeVisible();
+  await expect(clients.getByRole('columnheader', { name: 'Next installation' })).toBeVisible();
+  await expect(clients.getByRole('cell', { name: 'CLIENTA-ES-MAD-001' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/portfolio-en.png', fullPage: true });
 });
 
