@@ -79,6 +79,13 @@ export const zh = {
   'auth.accept.submit': '创建账户',
   'auth.accept.invalid': '此邀请链接已失效，请索取新的链接。',
   'auth.accept.signIn': '已设置过？请登录。',
+  'auth.accept.repeat': '再次输入密码',
+  'auth.accept.show': '显示密码',
+  'auth.accept.hide': '隐藏密码',
+  'auth.accept.mismatch': '两次输入的密码不一致，请输入相同的密码。',
+  'auth.mfa.wrongPassword': '这不是您刚为 OCS 设置的密码。请输入该密码（不是邮箱密码）后重试。',
+  'auth.mfa.codeFailed':
+    '验证码不匹配。请输入验证器应用当前显示的 6 位验证码；如仍失败，请将手机时间设为自动。',
   'auth.accept.pending': '正在创建账户…',
   'auth.mfa.title': '设置双重验证',
   'auth.mfa.intro': 'OCS 每次登录都需要验证器应用中的验证码。请先确认密码。',

@@ -45,11 +45,17 @@ test('a signed-out visitor is sent to sign-in', async ({ page }) => {
 test('invited admin: accept invitation, set up TOTP, land in the shell', async ({ page }) => {
   await page.goto(`/accept-invitation#${process.env.OCS_E2E_INVITE_TOKEN ?? ''}`);
   await page.getByLabel('Your name').fill('Person 01');
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Repeat password').fill(`${PASSWORD}x`);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('The two passwords are different.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(page.getByLabel('Repeat password')).toHaveAttribute('type', 'text');
+  await page.getByLabel('Repeat password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible();
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
   const secret = (await page.getByTestId('totp-secret').textContent()) ?? '';
@@ -167,10 +173,11 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.goto(link);
   await expect(pm.getByLabel('Your name')).toBeVisible();
   await pm.getByLabel('Your name').fill('Person 02');
-  await pm.getByLabel('Password').fill(PASSWORD);
+  await pm.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await pm.getByLabel('Repeat password').fill(PASSWORD);
   await pm.getByRole('button', { name: 'Create account' }).click();
   await expect(pm.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible();
-  await pm.getByLabel('Password').fill(PASSWORD);
+  await pm.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await pm.getByRole('button', { name: 'Continue' }).click();
   await expect(pm.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
   const secret = (await pm.getByTestId('totp-secret').textContent()) ?? '';
@@ -908,7 +915,7 @@ test('an AI client signs in as the person with OAuth: login with TOTP, consent, 
   const ocs = new URL(page.url()).origin;
   // The normal OCS sign-in, with its MFA.
   await page.getByLabel('Email').fill(process.env.OCS_E2E_ADMIN_EMAIL ?? '');
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Code from your authenticator app').fill(code_());
   await page.getByRole('button', { name: 'Verify' }).click();
@@ -1256,7 +1263,7 @@ test('the side navigation is grouped by purpose; sections fold, the current one 
 async function signInWithPassword(page: Page) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(process.env.OCS_E2E_ADMIN_EMAIL ?? '');
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Two-factor code' })).toBeVisible();
   await page.getByLabel('Code from your authenticator app').fill(code());
@@ -1272,10 +1279,11 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
   const page = await (await contextWithSections(browser)).newPage();
   await page.goto(link);
   await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Repeat password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible();
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
   const secret = (await page.getByTestId('totp-secret').textContent()) ?? '';

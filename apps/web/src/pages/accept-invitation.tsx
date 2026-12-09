@@ -9,12 +9,18 @@ export function AcceptInvitationPage() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   /** One submit only: a second click would reuse the spent single-use token and show "invalid". */
   async function submit() {
     if (pending) return;
+    if (password !== repeat) {
+      setError(t('auth.accept.mismatch'));
+      return;
+    }
     setPending(true);
     setError(null);
     const token = window.location.hash.slice(1);
@@ -42,7 +48,7 @@ export function AcceptInvitationPage() {
           id="password"
           label={t('auth.password')}
           hint={t('auth.accept.passwordHint')}
-          type="password"
+          type={show ? 'text' : 'password'}
           autoComplete="new-password"
           minLength={12}
           value={password}
@@ -50,9 +56,30 @@ export function AcceptInvitationPage() {
             setPassword(e.target.value);
           }}
         />
+        <TextField
+          id="repeat"
+          label={t('auth.accept.repeat')}
+          type={show ? 'text' : 'password'}
+          autoComplete="new-password"
+          minLength={12}
+          value={repeat}
+          onChange={(e) => {
+            setRepeat(e.target.value);
+          }}
+        />
+        <Button
+          type="button"
+          aria-pressed={show}
+          onClick={() => {
+            setShow(!show);
+          }}
+        >
+          {show ? t('auth.accept.hide') : t('auth.accept.show')}
+        </Button>
         {error ? (
           <FormMessage tone="error">
-            {error} <Link to="/login">{t('auth.accept.signIn')}</Link>
+            {error}{' '}
+            {error === t('auth.accept.invalid') ? <Link to="/login">{t('auth.accept.signIn')}</Link> : null}
           </FormMessage>
         ) : null}
         <Button type="submit" disabled={pending} aria-busy={pending}>
