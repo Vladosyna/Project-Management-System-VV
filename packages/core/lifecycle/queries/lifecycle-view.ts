@@ -12,14 +12,28 @@ interface Gate {
   readonly readinessDays?: number | undefined;
 }
 
+/** The gate keys a commercial record can pass (keys are free text in gate templates). */
+export function gateCoverage(c: { po: string | null; dpia: string | null; lpa: string | null } | undefined) {
+  return c ? { po: c.po, client_po: c.po, dpia: c.dpia, lpa: c.lpa } : {};
+}
+
 export function lifecycleView(input: {
   readonly steps: readonly { readonly step: string; readonly doneOn: string }[];
   readonly gates: readonly Gate[];
   readonly plannedInstallationDate: string | null;
   readonly countryCode: string;
   readonly now: Date;
+  /** Gate key → date the commercial records cover it (Vlad, 9 Dec): a confirmed PO, an approved DPIA / LPA. */
+  readonly covered?: Readonly<Record<string, string | null>>;
 }) {
-  const reached = input.steps.map((s) => s.step);
+  const covered = Object.entries(input.covered ?? {}).filter(([, d]) => d !== null) as [string, string][];
+  const steps = [
+    ...input.steps,
+    ...covered
+      .filter(([k]) => !input.steps.some((s) => s.step === k))
+      .map(([step, doneOn]) => ({ step, doneOn })),
+  ];
+  const reached = steps.map((s) => s.step);
   const gates = [...input.gates].sort((a, b) => a.order - b.order);
   const firstOpen = gates.find((g) => !reached.includes(g.key))?.key;
   const daysTo = workingDaysToInstallation(input.plannedInstallationDate, input.now, input.countryCode);
@@ -34,7 +48,7 @@ export function lifecycleView(input: {
         : g.key === firstOpen
           ? ('current' as const)
           : ('not_started' as const),
-      doneOn: input.steps.find((s) => s.step === g.key)?.doneOn ?? null,
+      doneOn: steps.find((s) => s.step === g.key)?.doneOn ?? null,
     })),
     plannedInstallationDate: input.plannedInstallationDate,
     workingDaysToInstallation: daysTo,

@@ -5,7 +5,8 @@ import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, findActiveSite, templateFor } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
-import { lifecycleView } from './lifecycle-view.ts';
+import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
+import { commercialCoverage } from '../../commercial/index.ts';
 
 export const siteLifecycle = defineQuery({
   name: 'lifecycle.siteLifecycle.read',
@@ -22,6 +23,7 @@ export const siteLifecycle = defineQuery({
       plannedInstallationDate: project.plannedInstallationDate,
       countryCode: project.countryCode,
       now: ctx.now,
+      covered: gateCoverage((await commercialCoverage(ctx.tx)).get(project.id)),
     });
     return {
       stage: view.stage,
