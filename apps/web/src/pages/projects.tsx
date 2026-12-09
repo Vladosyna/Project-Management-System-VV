@@ -67,6 +67,8 @@ export function ProjectsPage() {
       : t('commercial.overview.missing');
   const dpiaText = (money: CommercialPortfolioRow | undefined) =>
     money?.dpia ? t(`commercial.status.${money.dpia as Dpia}`) : t('commercial.overview.missing');
+  const lpaText = (money: CommercialPortfolioRow | undefined) =>
+    money?.lpa ? t(`commercial.status.${money.lpa as Dpia}`) : t('commercial.overview.missing');
   const label = (key: string): string => {
     const [head, rest] = key.split('.') as [string, string | undefined];
     if (head === 'stage') {
@@ -87,6 +89,7 @@ export function ProjectsPage() {
       atRisk: t('lifecycle.readinessAtRisk'),
       po: t('commercial.kind.client_po'),
       dpia: t('commercial.kind.dpia'),
+      lpa: t('countryCompliance.kind.lpa'),
     } as Record<string, string>;
     return fixed[key] ?? key;
   };
@@ -99,7 +102,11 @@ export function ProjectsPage() {
         new Map(
           shown.map((r) => [
             r.siteId,
-            { po: poText(commercial.get(r.siteId)), dpia: dpiaText(commercial.get(r.siteId)) },
+            {
+              po: poText(commercial.get(r.siteId)),
+              dpia: dpiaText(commercial.get(r.siteId)),
+              lpa: lpaText(commercial.get(r.siteId)),
+            },
           ]),
         ),
     });
@@ -191,6 +198,7 @@ export function ProjectsPage() {
                         <>
                           <th scope="col">{t('commercial.kind.client_po')}</th>
                           <th scope="col">{t('commercial.kind.dpia')}</th>
+                          <th scope="col">{t('countryCompliance.kind.lpa')}</th>
                         </>
                       ) : null}
                     </tr>
@@ -242,6 +250,7 @@ export function ProjectsPage() {
                             <>
                               <td>{poText(money)}</td>
                               <td>{dpiaText(money)}</td>
+                              <td>{lpaText(money)}</td>
                             </>
                           ) : null}
                         </tr>

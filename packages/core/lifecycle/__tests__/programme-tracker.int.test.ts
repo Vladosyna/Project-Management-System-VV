@@ -159,10 +159,10 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
   it('adds the commercial columns only when given, and never lets a cell run as a formula', async () => {
     const [row] = await read({ programmeId: programme });
     if (!row) throw new Error('no row');
-    const money = new Map([[row.siteId, { poCount: 1, poEur: '100.00', dpia: null }]]);
+    const money = new Map([[row.siteId, { poCount: 1, poEur: '100.00', dpia: null, lpa: 'approved' }]]);
     const [head, line] = programmeTrackerCsv([{ ...row, name: '=HYPERLINK("x")' }], money).split('\r\n');
-    expect(head).toMatch(/"poCount","poEur","dpia"$/);
+    expect(head).toMatch(/"poCount","poEur","dpia","lpa"$/);
     expect(line).toContain(`"'=HYPERLINK(""x"")"`);
-    expect(line).toMatch(/"1","100.00",""$/);
+    expect(line).toMatch(/"1","100.00","","approved"$/);
   });
 });

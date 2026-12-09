@@ -21,5 +21,5 @@ export const programmeTrackerColumns = {
     { key: 'readinessAtRisk', from: 'readinessAtRisk' },
   ],
   /** E13 AC1: appended only when the actor may read commercial data (commercial.portfolio.read). */
-  commercial: ['poCount', 'poEur', 'dpia'],
+  commercial: ['poCount', 'poEur', 'dpia', 'lpa'],
 } as const;
