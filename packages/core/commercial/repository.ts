@@ -210,6 +210,7 @@ export async function sitesWithRecords(tx: Tx) {
       countryCode: countryCompliance.countryCode,
       kind: countryCompliance.kind,
       status: countryCompliance.status,
+      recordDate: countryCompliance.recordDate,
     })
     .from(countryCompliance)
     .where(and(isNull(countryCompliance.archivedAt), sql`${countryCompliance.confirmedAt} IS NOT NULL`));

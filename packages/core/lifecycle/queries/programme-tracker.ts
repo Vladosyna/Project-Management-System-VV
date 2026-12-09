@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf, activeTemplates, pickTemplate } from '../repository.ts';
-import { lifecycleView } from './lifecycle-view.ts';
+import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
+import { commercialCoverage } from '../../commercial/index.ts';
 
 export const programmeTracker = defineQuery({
   name: 'lifecycle.programmeTracker.read',
@@ -27,6 +28,7 @@ export const programmeTracker = defineQuery({
       sites.map((s) => s.id),
     );
     const templates = await activeTemplates(ctx.tx);
+    const coverage = await commercialCoverage(ctx.tx);
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
       return {
@@ -46,6 +48,7 @@ export const programmeTracker = defineQuery({
           plannedInstallationDate: s.plannedInstallationDate,
           countryCode: s.countryCode,
           now: ctx.now,
+          covered: gateCoverage(coverage.get(s.id)),
         }),
       };
     });

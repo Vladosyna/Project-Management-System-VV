@@ -24,7 +24,8 @@ import { readinessRule } from '../rules/readiness.config.ts';
 import { readinessMissingAtD20 } from '../rules/readiness-d20.ts';
 import { readinessEvidenceRule } from '../rules/readiness-evidence.config.ts';
 import { readinessItemsWithoutEvidence } from '../rules/readiness-evidence.ts';
-import { lifecycleView } from './lifecycle-view.ts';
+import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
+import { commercialCoverage } from '../../commercial/index.ts';
 
 export const readinessGaps = defineQuery({
   name: 'lifecycle.readinessGaps.read',
@@ -37,6 +38,7 @@ export const readinessGaps = defineQuery({
       sites.map((s) => s.id),
     );
     const templates = await activeTemplates(ctx.tx);
+    const coverage = await commercialCoverage(ctx.tx);
     const items = await readinessItemsOf(
       ctx.tx,
       sites.map((s) => s.id),
@@ -50,6 +52,7 @@ export const readinessGaps = defineQuery({
         plannedInstallationDate: s.plannedInstallationDate,
         countryCode: s.countryCode,
         now: ctx.now,
+        covered: gateCoverage(coverage.get(s.id)),
       });
       return {
         siteId: s.id,
