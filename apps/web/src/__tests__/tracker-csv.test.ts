@@ -63,12 +63,12 @@ describe('trackerCsv (E11 AC3)', () => {
     expect(second).toContain('"","","<gate.not_started>"');
   });
 
-  it('adds client PO and DPIA only when given', () => {
+  it('adds client PO, DPIA and LPA only when given', () => {
     const csv = trackerCsv([row({ siteId: 's1' })], {
       label,
-      commercial: new Map([['s1', { po: '1 · 100.00 EUR', dpia: 'Approved' }]]),
+      commercial: new Map([['s1', { po: '1 · 100.00 EUR', dpia: 'Approved', lpa: 'Pending' }]]),
     });
-    expect(lines(csv)[0]).toMatch(/"<po>","<dpia>"$/);
-    expect(lines(csv)[1]).toMatch(/"1 · 100.00 EUR","Approved"$/);
+    expect(lines(csv)[0]).toMatch(/"<po>","<dpia>","<lpa>"$/);
+    expect(lines(csv)[1]).toMatch(/"1 · 100.00 EUR","Approved","Pending"$/);
   });
 });

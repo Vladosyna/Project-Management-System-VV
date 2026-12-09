@@ -10,6 +10,7 @@ export interface CommercialStatus {
   readonly poCount: number;
   readonly poEur: string;
   readonly dpia: string | null;
+  readonly lpa: string | null;
 }
 
 const BOM = String.fromCharCode(0xfeff);

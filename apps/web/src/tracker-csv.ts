@@ -14,7 +14,7 @@ export function trackerCsv(
   opts: {
     label: TrackerLabel;
     /** Client PO and DPIA per site id, as shown; omitted when the role may not see commercial data. */
-    commercial?: ReadonlyMap<string, { po: string; dpia: string }> | undefined;
+    commercial?: ReadonlyMap<string, { po: string; dpia: string; lpa: string }> | undefined;
   },
 ): string {
   const { label, commercial } = opts;
@@ -25,7 +25,7 @@ export function trackerCsv(
       label,
     ),
     ...gates.values(),
-    ...(commercial ? [label('po'), label('dpia')] : []),
+    ...(commercial ? [label('po'), label('dpia'), label('lpa')] : []),
   ];
   const lines = rows.map((r) => [
     r.projectId,
@@ -41,7 +41,13 @@ export function trackerCsv(
       const g = r.gates.find((x) => x.key === key);
       return g ? [label(`gate.${g.status}`), g.doneOn ?? ''].filter(Boolean).join(' ') : '';
     }),
-    ...(commercial ? [commercial.get(r.siteId)?.po ?? '', commercial.get(r.siteId)?.dpia ?? ''] : []),
+    ...(commercial
+      ? [
+          commercial.get(r.siteId)?.po ?? '',
+          commercial.get(r.siteId)?.dpia ?? '',
+          commercial.get(r.siteId)?.lpa ?? '',
+        ]
+      : []),
   ]);
   return `${BOM}${[head, ...lines].map((l) => l.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
 }

@@ -54,6 +54,8 @@ export const portfolio = defineQuery({
         paidEur: sum('client_invoice', 'paid'),
         // D-62: a store without its own DPIA shows its country's DPIA status.
         dpia: dpia?.status ?? countryStatus(s, 'dpia'),
+        // Vlad, 9 Dec: LPA is only ever a country record (D-45).
+        lpa: countryStatus(s, 'lpa'),
         priceEur: price?.eurAmount ?? null,
         proposals: mine.length - confirmed.length,
       };

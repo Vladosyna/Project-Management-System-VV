@@ -93,7 +93,7 @@ describe('GET /programme-tracker/export.csv (E11 AC3)', () => {
 
   it('adds the commercial columns for a role that may read them', async () => {
     const [head] = (await (await download(director)).text()).split('\r\n');
-    expect(head).toMatch(/"poCount","poEur","dpia"$/);
+    expect(head).toMatch(/"poCount","poEur","dpia","lpa"$/);
   });
 });
 
@@ -115,6 +115,6 @@ describe('GET /programme-tracker/export.xlsx (E11 AC3)', () => {
 
   it('adds the commercial columns for a role that may read them', async () => {
     const { strings } = await downloadXlsx(director);
-    for (const k of ['poCount', 'poEur', 'dpia']) expect(strings).toContain(`<t>${k}</t>`);
+    for (const k of ['poCount', 'poEur', 'dpia', 'lpa']) expect(strings).toContain(`<t>${k}</t>`);
   });
 });

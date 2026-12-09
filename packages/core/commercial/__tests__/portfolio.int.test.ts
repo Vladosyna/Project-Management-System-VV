@@ -94,6 +94,11 @@ describe('commercial.portfolio.read', () => {
     expect(await dpiaOf()).toBe('approved');
     await t.kernel.execute(setComplianceScope, pm, { clientId: b.id, scope: 'country' }, 'test');
     expect(await dpiaOf()).toBe('approved');
+    // Vlad, 9 Dec: LPA is shown too; it only exists as a country record.
+    const lpaOf = async () => (await t.kernel.read(portfolio, pm, {})).find((r) => r.siteId === siteB)?.lpa;
+    expect(await lpaOf()).toBeNull();
+    await t.kernel.execute(proposeCountry, pm, { ...country, kind: 'lpa', status: 'pending' }, 'test');
+    expect(await lpaOf()).toBe('pending');
   });
 
   it('a batch PO entered on another store counts on the store it covers; its amount stays where entered (D-44 (3))', async () => {

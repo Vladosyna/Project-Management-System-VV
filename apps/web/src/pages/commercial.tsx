@@ -41,6 +41,7 @@ export function CommercialPage() {
                 <th scope="col">{t('commercial.overview.invoiced')}</th>
                 <th scope="col">{t('commercial.overview.paid')}</th>
                 <th scope="col">{t('commercial.kind.dpia')}</th>
+                <th scope="col">{t('countryCompliance.kind.lpa')}</th>
                 <th scope="col">{t('commercial.kind.price_list')}</th>
                 <th scope="col">{t('commercial.overview.proposals')}</th>
               </tr>
@@ -58,6 +59,9 @@ export function CommercialPage() {
                   <td>{t('commercial.overview.eur', { eur: r.paidEur })}</td>
                   <td>
                     {r.dpia ? t(`commercial.status.${r.dpia as Dpia}`) : t('commercial.overview.missing')}
+                  </td>
+                  <td>
+                    {r.lpa ? t(`commercial.status.${r.lpa as Dpia}`) : t('commercial.overview.missing')}
                   </td>
                   <td>{r.priceEur ? t('commercial.overview.eur', { eur: r.priceEur }) : '—'}</td>
                   <td>{r.proposals > 0 ? String(r.proposals) : ''}</td>

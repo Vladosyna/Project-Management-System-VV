@@ -366,6 +366,7 @@ export interface CommercialPortfolioRow {
   readonly invoicedEur: string;
   readonly paidEur: string;
   readonly dpia: string | null;
+  readonly lpa: string | null;
   readonly priceEur: string | null;
   readonly proposals: number;
 }
