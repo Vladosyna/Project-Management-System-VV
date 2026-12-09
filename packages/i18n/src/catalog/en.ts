@@ -93,6 +93,17 @@ export const en = {
   'page.notYet': 'This screen arrives with its epic — see the roadmap.',
   'page.empty': 'Nothing here yet.',
 
+  'portfolio.clients': 'Clients',
+  'portfolio.intro':
+    'Each client at a glance. The stores are listed on Sites; the per-store tracker is on Projects.',
+  'portfolio.col.client': 'Client',
+  'portfolio.col.countries': 'Countries',
+  'portfolio.col.stores': 'Stores',
+  'portfolio.col.next': 'Next installation',
+  'portfolio.col.atRisk': 'Readiness at risk',
+  'portfolio.col.actions': 'Open actions',
+  'portfolio.storesProgress': '{count} · installed {installed} · not started {notStarted}',
+  'portfolio.actionsCount': '{open} · overdue {overdue}',
   'portfolio.title': 'Portfolio',
   'portfolio.failed': 'The portfolio could not be loaded. Try again.',
   'portfolio.empty': 'No clients yet.',
