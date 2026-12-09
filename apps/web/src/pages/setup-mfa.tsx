@@ -17,7 +17,7 @@ export function SetupMfaPage() {
     setError(null);
     const { data, error: failed } = await authClient.twoFactor.enable({ password });
     if (failed || !('totpURI' in data)) {
-      setError(t('auth.signIn.failed'));
+      setError(t('auth.mfa.wrongPassword'));
       return;
     }
     const secret = new URL(data.totpURI).searchParams.get('secret') ?? '';
@@ -27,7 +27,7 @@ export function SetupMfaPage() {
   async function verify() {
     setError(null);
     const { error: failed } = await authClient.twoFactor.verifyTotp({ code });
-    if (failed) setError(t('auth.totp.failed'));
+    if (failed) setError(t('auth.mfa.codeFailed'));
     else await navigate({ to: '/' });
   }
 

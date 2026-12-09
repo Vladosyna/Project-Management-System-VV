@@ -76,6 +76,14 @@ export const en = {
   'auth.accept.submit': 'Create account',
   'auth.accept.invalid': 'This invitation link is no longer valid. Ask for a new one.',
   'auth.accept.signIn': 'Already set up? Sign in.',
+  'auth.accept.repeat': 'Repeat password',
+  'auth.accept.show': 'Show password',
+  'auth.accept.hide': 'Hide password',
+  'auth.accept.mismatch': 'The two passwords are different. Type the same password twice.',
+  'auth.mfa.wrongPassword':
+    'This is not the password you just set for OCS. Type that password (not your email password) and try again.',
+  'auth.mfa.codeFailed':
+    'The code did not match. Type the 6-digit code shown now in your authenticator app; if it still fails, set the phone clock to automatic time.',
   'auth.accept.pending': 'Creating account…',
   'auth.mfa.title': 'Set up two-factor authentication',
   'auth.mfa.intro':
