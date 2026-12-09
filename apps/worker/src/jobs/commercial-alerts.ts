@@ -6,10 +6,11 @@
 // alert ref.
 import { gaps } from '@ocs/core/commercial';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
+import { poOverrun, poOverrunRule, storeAmounts } from '@ocs/core/quotations';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
 
 export const gapRef = (
-  rule: 'R5' | 'R13' | 'R14' | 'R24' | 'R25' | 'R26' | 'R27' | 'R40',
+  rule: 'R5' | 'R13' | 'R14' | 'R24' | 'R25' | 'R26' | 'R27' | 'R40' | 'R41',
   siteId: string,
   ownerId?: string,
 ) => (ownerId ? `${rule}:${siteId}:${ownerId}` : `${rule}:${siteId}`);
@@ -31,7 +32,7 @@ const FLAG = { R5: 'r5', R13: 'r13', R14: 'r14', R24: 'r24', R25: 'r25', R27: 'r
 
 export async function runCommercialAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('commercial-alerts');
-  const { sites, directors } = await kernel.read(gaps, actor, {});
+  const { sites, directors, pos } = await kernel.read(gaps, actor, {});
   const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1'; ownerId?: string }[] = [];
   const clear: string[] = [];
   for (const s of sites) {
@@ -47,6 +48,23 @@ export async function runCommercialAlertsJob(kernel: Pick<Kernel, 'execute' | 'r
         raise.push({ siteId: s.siteId, ref, title: `${s.projectId}: ${TITLE.R26}`, level: 'P1', ownerId: d });
       else clear.push(ref);
     }
+  }
+  // R41: one alert per PO (ref by the PO record), on the store it was entered on.
+  for (const po of pos) {
+    const ref = gapRef('R41', po.siteId, po.recordId);
+    const stores = await kernel.read(storeAmounts, actor, { siteIds: po.siteIds, part: po.part });
+    const r = poOverrun({ poAmount: po.amount, currency: po.currency, stores });
+    if (r.over) {
+      const by = [r.calculated && `calculated ${r.calculated}`, r.quoted && `quoted ${r.quoted}`]
+        .filter(Boolean)
+        .join(', ');
+      raise.push({
+        siteId: po.siteId,
+        ref,
+        level: poOverrunRule.level,
+        title: `${po.projectId}: client PO ${po.amount} ${po.currency} exceeded (${by}) — check the PO or the pricing (R41)`,
+      });
+    } else clear.push(ref);
   }
   const raised =
     raise.length > 0 ? await kernel.execute(raiseAlert, actor, { alerts: raise }, 'system') : null;
