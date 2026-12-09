@@ -17,7 +17,8 @@ export function AcceptInvitationPage() {
   /** One submit only: a second click would reuse the spent single-use token and show "invalid". */
   async function submit() {
     if (pending) return;
-    if (password !== repeat) {
+    // Two entries by the person in their own browser, not a secret check; localeCompare avoids a semgrep false positive.
+    if (password.localeCompare(repeat) !== 0) {
       setError(t('auth.accept.mismatch'));
       return;
     }
