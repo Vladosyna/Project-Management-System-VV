@@ -25,7 +25,11 @@ import { createAuth, createIdentityService, type Auth, type IdentityService } fr
 export interface RuntimeConfig {
   /** PostgreSQL URL from the environment / secret store. The login role must be a member of ocs_app and ocs_auth. */
   readonly databaseUrl: string;
-  readonly auth: { readonly secret: string; readonly baseURL: string };
+  readonly auth: {
+    readonly secret: string;
+    readonly baseURL: string;
+    readonly clientIpHeader?: string | undefined;
+  };
   readonly clock?: () => Date;
 }
 
@@ -51,7 +55,12 @@ export function createRuntime(config: RuntimeConfig): Runtime {
     permissions: createRoleChecker(),
     ...(config.clock ? { clock: config.clock } : {}),
   });
-  const auth = createAuth({ database: authPool, secret: config.auth.secret, baseURL: config.auth.baseURL });
+  const auth = createAuth({
+    database: authPool,
+    secret: config.auth.secret,
+    baseURL: config.auth.baseURL,
+    clientIpHeader: config.auth.clientIpHeader,
+  });
   return {
     kernel,
     auth,

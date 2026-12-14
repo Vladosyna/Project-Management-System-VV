@@ -19,7 +19,30 @@ export interface AuthConfig {
    * its host; issuer, sign-in, consent and the MCP resource keep its path, so AI clients find them (D-33).
    */
   readonly baseURL: string;
+  /**
+   * Audit H1: the request header the reverse proxy sets to the client address, replacing any client value
+   * (nginx `proxy_set_header X-Real-IP $remote_addr`). Rate limits are per client address; without it every client
+   * shares one bucket per path, which still stops guessing.
+   */
+  readonly clientIpHeader?: string | undefined;
 }
+
+/**
+ * Audit H1 (14 Dec): rate limits are always on, not only under NODE_ENV=production (the pilot runs under PM2).
+ * Sign-in and a TOTP or backup code: 10 tries a minute per client address (an office behind one address still signs
+ * in at 9:00); a 6-digit code cannot be guessed at that pace.
+ * Kept in memory: one API process; a restart clears the counters.
+ */
+export const AUTH_RATE_LIMIT = {
+  enabled: true,
+  window: 60,
+  max: 300,
+  customRules: {
+    '/sign-in/*': { window: 60, max: 10 },
+    '/two-factor/*': { window: 60, max: 10 },
+    '/oauth2/register': { window: 3600, max: 10 },
+  },
+} as const;
 
 /** The invitation being accepted in the current request — the only context in which an account may be created. */
 export interface InvitationScope {
@@ -53,6 +76,7 @@ export function createAuth(config: AuthConfig) {
     database: config.database,
     trustedOrigins: [url.origin],
     telemetry: { enabled: false },
+    rateLimit: { ...AUTH_RATE_LIMIT, customRules: { ...AUTH_RATE_LIMIT.customRules } },
     emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 128, autoSignIn: true },
     user: {
       additionalFields: {
@@ -65,6 +89,9 @@ export function createAuth(config: AuthConfig) {
     advanced: {
       // UUID v7 ids, like every OCS table (03-engineering-rules §6); Actor.id and audit expect UUIDs.
       database: { generateId: () => uuidv7() },
+      ...(config.clientIpHeader
+        ? { ipAddress: { ipAddressHeaders: [config.clientIpHeader.toLowerCase()] } }
+        : {}),
       useSecureCookies: url.protocol === 'https:',
       defaultCookieAttributes: { sameSite: 'strict', httpOnly: true },
     },

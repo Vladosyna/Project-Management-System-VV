@@ -10,7 +10,10 @@ const PASSWORD = 'correct horse battery staple';
 
 // The side navigation folds its sections (Vlad, 7 Dec); the tests open every section so links are clickable.
 const ALL_SECTIONS = ['projects', 'work', 'commercial', 'external', 'system'].map((g) => `nav.group.${g}`);
+let clients = 0;
 const openSections = async (context: BrowserContext) => {
+  // One client address per browser context, as a reverse proxy would set it (audit H1: per-client sign-in limits).
+  await context.setExtraHTTPHeaders({ 'x-e2e-client': `10.0.1.${String(++clients % 250)}` });
   await context.addInitScript((open) => {
     localStorage.setItem('ocs.nav.open', JSON.stringify(open));
   }, ALL_SECTIONS);

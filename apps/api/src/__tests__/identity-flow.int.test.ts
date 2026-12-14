@@ -17,11 +17,16 @@ let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
 
-/** A tiny browser: keeps cookies between requests and sends the Origin header better-auth checks. */
+let clients = 0;
+/**
+ * A tiny browser: keeps cookies between requests and sends the Origin header better-auth checks. Each one has its
+ * own client address, as the reverse proxy would set it (audit H1: sign-in limits are per client).
+ */
 class Browser {
   private cookies = new Map<string, string>();
+  private readonly ip = `10.0.0.${String(++clients)}`;
   async request(method: string, path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
-    const headers = new Headers({ origin: ORIGIN });
+    const headers = new Headers({ origin: ORIGIN, 'x-real-ip': this.ip });
     if (this.cookies.size > 0) {
       headers.set('cookie', [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; '));
     }
@@ -69,7 +74,7 @@ beforeAll(async () => {
   await migrateDatabase(testDb.url);
   rt = createRuntime({
     databaseUrl: testDb.url,
-    auth: { secret: randomBytes(32).toString('hex'), baseURL: ORIGIN },
+    auth: { secret: randomBytes(32).toString('hex'), baseURL: ORIGIN, clientIpHeader: 'X-Real-IP' },
   });
   app = createApp(rt);
 });
@@ -83,6 +88,26 @@ describe('identity (F0.8)', () => {
   const admin = new Browser();
   let adminTotp: TOTP;
   let pmLink = '';
+
+  it('limits sign-in tries per client: the 11th in a minute gets 429, another client still gets 401 (audit H1)', async () => {
+    const guesser = new Browser();
+    const tries = [];
+    for (let i = 0; i < 11; i++)
+      tries.push(
+        (
+          await guesser.post('/api/auth/sign-in/email', {
+            email: 'nobody@company.example',
+            password: 'wrong password 1',
+          })
+        ).status,
+      );
+    expect(tries).toEqual([...Array<number>(10).fill(401), 429]);
+    const other = await new Browser().post('/api/auth/sign-in/email', {
+      email: 'nobody@company.example',
+      password: 'wrong password 1',
+    });
+    expect(other.status).toBe(401);
+  });
 
   it('refuses sign-up without an invitation', async () => {
     const res = await new Browser().post('/api/auth/sign-up/email', { ...ADMIN });
