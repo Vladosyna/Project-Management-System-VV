@@ -17,7 +17,12 @@ function required(name: string): string {
 const publicUrl = required('OCS_PUBLIC_URL');
 const runtime = createRuntime({
   databaseUrl: required('OCS_DATABASE_URL'),
-  auth: { secret: required('OCS_AUTH_SECRET'), baseURL: publicUrl },
+  auth: {
+    secret: required('OCS_AUTH_SECRET'),
+    baseURL: publicUrl,
+    // Audit H1: the header the reverse proxy sets to the client address (e.g. X-Real-IP), for per-client limits.
+    clientIpHeader: process.env.OCS_CLIENT_IP_HEADER,
+  },
 });
 // D-33: set once an admin has created the MCP resource client (Admin screen); the secret lives in the secret store.
 const introspectionId = process.env.OCS_MCP_INTROSPECTION_CLIENT_ID;

@@ -74,6 +74,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     OCS_DATABASE_URL: db.url,
     OCS_AUTH_SECRET: auth.secret,
     OCS_PUBLIC_URL: webOrigin,
+    // Audit H1: sign-in limits are per client; each browser context sends its own address (smoke.spec openSections).
+    OCS_CLIENT_IP_HEADER: 'X-E2E-Client',
     OCS_FILE_STORE_DIR: path.join(root, 'tools/e2e/test-results/files'),
     PORT: String(API_PORT),
   });

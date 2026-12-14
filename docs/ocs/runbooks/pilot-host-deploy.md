@@ -31,3 +31,15 @@ Secrets in `~/ocs-shared/ocs.env` on the host stay there; the workflow never rea
 - Deploy main again: Actions → deploy-pilot → Run workflow (branch `main`).
 - Roll back: revert the commit on `main` (a PR); the revert deploys like any change.
 - Status: `pm2 status`, `curl -s http://127.0.0.1:3020/api/auth/ok`.
+
+## Sign-in rate limits (audit H1, 14 Dec)
+
+Sign-in and 2FA codes are limited to 10 tries a minute per client address, whatever `NODE_ENV` is. The API reads the
+client address from a header the reverse proxy sets:
+
+1. nginx, in the `location` that proxies to the API: `proxy_set_header X-Real-IP $remote_addr;` (replaces any value a
+   client sends). `sudo nginx -t && sudo systemctl reload nginx`.
+2. `~/ocs-shared/ocs.env`: `OCS_CLIENT_IP_HEADER=X-Real-IP`, then `pm2 restart ocs-api --update-env`.
+
+Without step 2 every client shares one limit per path: guessing is still stopped, but one guesser can block sign-in
+for everyone for a minute. Without step 1 a client could choose its own address and dodge the limit.
