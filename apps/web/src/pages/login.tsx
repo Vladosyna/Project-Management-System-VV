@@ -4,6 +4,18 @@ import { AuthLayout, Button, Form, FormMessage, TextField, useI18n } from '@ocs/
 import { authClient } from '../auth-client.ts';
 
 /** Password, then the TOTP code; or a passkey alone. */
+/**
+ * The real cause of a failed sign-in, not always "wrong password": 401 wrong email or password; 429 too many
+ * attempts (better-auth rate limit); 403 the page was opened from an address the server does not trust; else the
+ * server or the network failed.
+ */
+export function signInErrorKey(status: number | undefined) {
+  if (status === 401) return 'auth.signIn.failed';
+  if (status === 429) return 'auth.signIn.tooMany';
+  if (status === 403) return 'auth.signIn.origin';
+  return 'auth.signIn.unavailable';
+}
+
 export function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -26,7 +38,7 @@ export function LoginPage() {
     setError(null);
     const { data, error: failed } = await authClient.signIn.email({ email, password });
     if (failed) {
-      setError(t('auth.signIn.failed'));
+      setError(t(signInErrorKey(failed.status)));
       return;
     }
     if ('twoFactorRedirect' in data && data.twoFactorRedirect) setStep('totp');
