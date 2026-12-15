@@ -11,6 +11,8 @@ import {
   formRequest,
   gateTemplate,
   inArray,
+  installationSchedule,
+  isNotNull,
   isNull,
   or,
   site,
@@ -19,6 +21,52 @@ import {
   storedFile,
   type Tx,
 } from '@ocs/db';
+
+export async function savedSchedule(tx: Tx, siteId: string) {
+  return (await tx.select().from(installationSchedule).where(eq(installationSchedule.siteId, siteId)))[0];
+}
+
+export async function reviseSchedule(tx: Tx, siteId: string, revision: string) {
+  await tx.update(installationSchedule).set({ revision }).where(eq(installationSchedule.siteId, siteId));
+}
+
+export async function saveSchedule(
+  tx: Tx,
+  siteId: string,
+  clientId: string,
+  details: Omit<typeof installationSchedule.$inferInsert, 'siteId' | 'clientId'>,
+) {
+  await tx
+    .insert(installationSchedule)
+    .values({ siteId, clientId, ...details })
+    .onConflictDoUpdate({
+      target: installationSchedule.siteId,
+      set: details,
+    });
+}
+
+export async function scheduleSites(tx: Tx) {
+  return tx
+    .select({
+      siteId: site.id,
+      projectId: site.projectId,
+      name: site.name,
+      countryCode: site.countryCode,
+      cityName: site.cityName,
+      planned: site.plannedInstallationDate,
+      agreedOn: site.installationAgreedOn,
+      saved: installationSchedule,
+    })
+    .from(site)
+    .leftJoin(installationSchedule, eq(installationSchedule.siteId, site.id))
+    .where(
+      and(
+        isNull(site.archivedAt),
+        or(isNotNull(site.plannedInstallationDate), isNotNull(installationSchedule.siteId)),
+      ),
+    )
+    .orderBy(site.projectId);
+}
 
 /** The active project, locked until the transaction ends, with what the life cycle needs. */
 export async function lockActiveSite(tx: Tx, id: string) {
@@ -124,7 +172,7 @@ export async function insertStep(tx: Tx, row: typeof siteStep.$inferInsert): Pro
 export async function setPlannedInstallation(
   tx: Tx,
   id: string,
-  date: string,
+  date: string | null,
   changed: boolean,
 ): Promise<void> {
   await tx
@@ -276,7 +324,14 @@ export async function plannedDateChanges(tx: Tx, clientId: string, from: Date, t
     .from(auditEvent)
     .where(
       and(
-        eq(auditEvent.command, 'lifecycle.installation.plan'),
+        or(
+          eq(auditEvent.command, 'lifecycle.installation.plan'),
+          and(
+            eq(auditEvent.command, 'lifecycle.installationSchedule.save'),
+            sql`${auditEvent.after}->>'plannedInstallationDate' IS NOT NULL
+              AND ${auditEvent.before}->>'plannedInstallationDate' IS DISTINCT FROM ${auditEvent.after}->>'plannedInstallationDate'`,
+          ),
+        ),
         eq(auditEvent.clientId, clientId),
         sql`${auditEvent.at} >= ${from} AND ${auditEvent.at} < ${to}`,
       ),

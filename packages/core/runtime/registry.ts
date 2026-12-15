@@ -57,6 +57,7 @@ const NOT_FOR_AGENTS = new Set([
   'identity.agentToken.revoke',
   // Role changes are made by a person on the Admin screen, never by an agent.
   'identity.user.assignRoles',
+  'lifecycle.installationSchedule.save',
 ]);
 
 export interface OperationInfo {

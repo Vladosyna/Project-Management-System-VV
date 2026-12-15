@@ -147,6 +147,23 @@ export const site = pgTable('site', {
 });
 
 /** Migration 0005. Optional level under a client (SOP-DEL-02 §3). Archive, never delete. */
+export const installationSchedule = pgTable('installation_schedule', {
+  siteId: uuid('site_id')
+    .primaryKey()
+    .references(() => site.id),
+  clientId: uuid('client_id')
+    .notNull()
+    .references(() => client.id),
+  revision: uuid('revision').notNull(),
+  status: text('status', { enum: ['confirmed', 'tentative', 'unscheduled', 'blocked'] }).notNull(),
+  date: date('date'),
+  localTime: text('local_time'),
+  owner: text('owner'),
+  installer: text('installer'),
+  nextStep: text('next_step'),
+  source: text('source'),
+});
+
 export const programme = pgTable('programme', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),

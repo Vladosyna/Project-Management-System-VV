@@ -17,3 +17,5 @@ export {
   type ProgrammeTrackerTable,
 } from './queries/programme-tracker-csv.ts';
 export { agreeInstallation } from './commands/agree-installation.ts';
+export { saveInstallationSchedule } from './commands/save-installation-schedule.ts';
+export { installationSchedules } from './queries/installation-schedules.ts';
