@@ -59,10 +59,10 @@ swap_web() { # $1: directory with the new files
 check() {
   local ok=1 i health
   for i in $(seq 1 20); do
-    # /api/health also asks the database. 404: a release from before it, only reached by a rollback.
+    # /api/health also asks the database. 401: a release from before it (the session gate), reached only by a rollback.
     health=$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3020/api/health) || true
     [ "$health" = 200 ] && ok=0 && break
-    if [ "$health" = 404 ]; then curl -fsS http://127.0.0.1:3020/api/auth/ok >/dev/null 2>&1 && ok=0 && break; fi
+    if [ "$health" = 401 ]; then curl -fsS http://127.0.0.1:3020/api/auth/ok >/dev/null 2>&1 && ok=0 && break; fi
     sleep 1
   done
   [ $ok -eq 0 ] || { log "API or database not healthy (last answer $health)"; return 1; }
