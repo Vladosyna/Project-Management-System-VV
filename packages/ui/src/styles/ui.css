@@ -318,6 +318,13 @@ a:hover {
   font-family: var(--ocs-font-display);
 }
 
+.ocs-schedule-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--ocs-space-3);
+}
+
 .ocs-form {
   display: flex;
   flex-direction: column;
