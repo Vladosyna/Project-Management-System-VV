@@ -61,11 +61,11 @@ describe('org.client.create', () => {
     expect(await countRows(testDb.url, `outbox WHERE event_type = 'org.client.created'`)).toBe(1);
   });
 
-  it('refuses a short code that is not 1–8 letters, citing SOP-DEL-02 §3', async () => {
+  it('refuses a short code that is not letters A–Z only, citing SOP-DEL-02 §3', async () => {
     const attempt = t.kernel.execute(
       createClient,
       director,
-      { shortCode: 'CLIENTABC', name: 'Client B' },
+      { shortCode: 'CLIENT-B', name: 'Client B' },
       'test',
     );
     await expect(attempt).rejects.toMatchObject({ code: 'rule_violation', clause: 'SOP-DEL-02 §3' });
@@ -81,5 +81,15 @@ describe('org.client.create', () => {
     );
     await expect(attempt).rejects.toBeInstanceOf(Conflict);
     expect(await clients()).toBe(1);
+  });
+
+  it('accepts a short code longer than 8 letters (SOP-DEL-02 v1.5 has no length cap)', async () => {
+    await t.kernel.execute(
+      createClient,
+      director,
+      { shortCode: 'clientalphabeta', name: 'Client C' },
+      'test',
+    );
+    expect(await clients()).toBe(2);
   });
 });

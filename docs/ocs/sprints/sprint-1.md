@@ -8,7 +8,7 @@ Order follows dependencies: E1 is the base every other epic links to (client, si
 
 | Slice | What | AC | Clause |
 |---|---|---|---|
-| E1.1 | `org` module; **client** table + RLS (a client user sees only its own client); `org.client.create` (short code ≤ 8 letters, unique), `org.client.list` | AC1 (top level) | SOP-DEL-02 §3 |
+| E1.1 | `org` module; **client** table + RLS (a client user sees only its own client); `org.client.create` (short code letters A–Z, unique; the ≤ 8 cap was dropped in SOP-DEL-02 v1.5), `org.client.list` | AC1 (top level) | SOP-DEL-02 §3 |
 | E1.2 | **site** (project/site) table + RLS; `org.site.create` generates the Project ID `CLIENT-CC-CITY-NNN` — running number per client + city, unique, immutable; country = ISO 3166 alpha-2, city = 3-letter code (IATA where one exists) | AC1, AC2 | SOP-DEL-02 §3, D-18 |
 | E1.3 | Standard L/S per site; `org.site.changeStandard` S ↔ L at staff's discretion, Project ID kept | AC3 | SOP-DEL-02 §2.1 as changed by D-25 |
 | E1.4 | Optional **programme** under a client; **partner** with real name (staff only) and per-client label Partner A/B/C; client projection never carries the real name (test) | AC1, AC4 | SOP-DEL-02 §3; CLAUDE.md §3 rule 5 |

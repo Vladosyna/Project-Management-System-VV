@@ -1,5 +1,5 @@
-// SOP-DEL-02 §3 — examples: input → expected decision, with the boundaries (exactly 8 letters, 9, empty,
-// a digit, a non-Latin letter) — ocs-sop-rule §3.
+// SOP-DEL-02 §3 (v1.5) — examples: input → expected decision, with the boundaries (one letter, a long code now that
+// v1.5 has no length cap, empty, a digit, a symbol, a non-Latin letter) — ocs-sop-rule §3.
 import { describe, expect, it } from 'vitest';
 import { RuleViolation } from '../../../kernel/index.ts';
 import { checkClientShortCode } from '../client-short-code.ts';
@@ -9,7 +9,8 @@ const examples = [
   { code: 'CLIENTA', decision: 'allowed' },
   { code: 'A', decision: 'allowed' },
   { code: 'ABCDEFGH', decision: 'allowed' },
-  { code: 'ABCDEFGHI', decision: 'blocked' },
+  { code: 'ABCDEFGHI', decision: 'allowed' },
+  { code: 'CLIENTALPHABETA', decision: 'allowed' },
   { code: '', decision: 'blocked' },
   { code: 'CLIENT1', decision: 'blocked' },
   { code: 'CLIENT-A', decision: 'blocked' },

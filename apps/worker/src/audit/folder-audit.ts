@@ -4,7 +4,7 @@
 // what does not follow the standard; nothing is written anywhere. A PM reviews it before files are linked in OCS.
 import type { WalkedFile } from '../adapters/dingtalk-drive/index.ts';
 
-const PROJECT_ID = /\b([A-Z]{1,8}-[A-Z]{2}-[A-Z]{3}-\d{3})\b/;
+const PROJECT_ID = /\b([A-Z]+-[A-Z]{2}-[A-Z]{3}-\d{3})\b/;
 const SLOT = /^(0\d|1[01])[_ ]/;
 
 export interface AuditSite {

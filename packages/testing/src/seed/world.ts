@@ -11,7 +11,7 @@ export type CaseStatus =
 export interface SeedClient {
   readonly key: 'A' | 'B' | 'C';
   readonly label: string;
-  /** ≤ 8 letters, first segment of the Project ID (SOP-DEL-02 §3). */
+  /** Letters A–Z, first segment of the Project ID (SOP-DEL-02 §3). */
   readonly shortCode: string;
   readonly shape: 'standard-L network-heavy' | 'platform/algorithm-heavy' | 'standard-S programme';
   readonly programme: string | null;
