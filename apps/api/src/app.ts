@@ -145,6 +145,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   const publicUrl = (options.publicUrl ?? rt.baseURL).replace(/\/+$/, '');
   app.onError((err, c) => errorResponse(err, c));
 
+  // Health for the deploy script and monitoring: 503 when the database does not answer. /api/auth/ok does not touch
+  // the database, so it stayed 200 while nobody could sign in (14 Dec, disk full). No detail: the route is public.
+  app.get('/api/health', async (c) => {
+    const ok = await rt.databaseReady();
+    return c.json({ ok }, ok ? 200 : 503);
+  });
+
   // better-auth: sign-in, sign-out, session, TOTP, passkeys. Direct sign-up is refused (invitation only).
   // Sub-path deployment: the proxy strips the mount (/ocs) but better-auth routes on baseURL's path, which keeps it
   // so that the issuer and OAuth endpoints AI clients see are reachable. Put the mount back; no-op at the root.

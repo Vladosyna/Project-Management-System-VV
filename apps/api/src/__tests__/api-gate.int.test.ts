@@ -8,8 +8,14 @@ import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import { createApp } from '../app.ts';
 
 const ORIGIN = 'http://localhost:3000';
-/** Reachable without a session: auth, the DHL hook (token), REST for agents (bearer), invitation accept. */
-const PUBLIC = [/^\/api\/auth\//, /^\/api\/hooks\//, /^\/api\/v1\//, /^\/api\/invitations\/accept$/];
+/** Reachable without a session: health, auth, the DHL hook (token), REST for agents (bearer), invitation accept. */
+const PUBLIC = [
+  /^\/api\/health$/,
+  /^\/api\/auth\//,
+  /^\/api\/hooks\//,
+  /^\/api\/v1\//,
+  /^\/api\/invitations\/accept$/,
+];
 const ID = '01900000-0000-7000-8000-000000000000';
 
 let testDb: TestDatabase;
@@ -48,5 +54,20 @@ describe('the /api gate (audit H2)', () => {
       if (res.status !== 401) open.push(`${r.method} ${r.path} → ${String(res.status)}`);
     }
     expect(open).toEqual([]);
+  });
+});
+
+describe('GET /api/health', () => {
+  it('answers 200 while the database answers and 503 when it does not, without a session or any detail', async () => {
+    const up = await app.request(`${ORIGIN}/api/health`);
+    expect([up.status, await up.json()]).toEqual([200, { ok: true }]);
+
+    const broken = createRuntime({
+      databaseUrl: 'postgres://nobody@127.0.0.1:1/none',
+      auth: { secret: randomBytes(32).toString('hex'), baseURL: ORIGIN },
+    });
+    const down = await createApp(broken).request(`${ORIGIN}/api/health`);
+    expect([down.status, await down.json()]).toEqual([503, { ok: false }]);
+    await broken.close();
   });
 });

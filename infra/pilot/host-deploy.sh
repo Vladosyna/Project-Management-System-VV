@@ -21,6 +21,8 @@ if ! command -v pnpm >/dev/null 2>&1; then pnpm() { corepack pnpm "$@"; }; fi
 command -v pm2 >/dev/null 2>&1 || { log "pm2 not on PATH"; exit 1; }
 
 [ -f "$bundle" ] || { log "missing $bundle"; exit 1; }
+# On a full disk the upload leaves a file of the right size with nothing in it (14 Dec).
+gzip -t "$bundle" 2>/dev/null || { log "bundle is damaged (disk full during the upload?): $(df -h / | tail -n 1)"; exit 1; }
 cd "$app"
 # Tools first, before anything moves: a missing tool must stop the deploy, not trigger a rollback.
 pnpm -v >/dev/null || { log "pnpm not available"; exit 1; }
@@ -55,12 +57,15 @@ swap_web() { # $1: directory with the new files
 }
 
 check() {
-  local ok=1 i
+  local ok=1 i health
   for i in $(seq 1 20); do
-    curl -fsS http://127.0.0.1:3020/api/auth/ok >/dev/null 2>&1 && ok=0 && break
+    # /api/health also asks the database. 404: a release from before it, only reached by a rollback.
+    health=$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3020/api/health) || true
+    [ "$health" = 200 ] && ok=0 && break
+    if [ "$health" = 404 ]; then curl -fsS http://127.0.0.1:3020/api/auth/ok >/dev/null 2>&1 && ok=0 && break; fi
     sleep 1
   done
-  [ $ok -eq 0 ] || { log "API not healthy"; return 1; }
+  [ $ok -eq 0 ] || { log "API or database not healthy (last answer $health)"; return 1; }
   # Read the page first: `curl | grep -q` under pipefail fails when grep exits early.
   local page
   page=$(curl -fsS "$public/") || { log "sign-in page not served"; return 1; }
