@@ -28,6 +28,7 @@ import { IntakeRegisterPage } from './pages/intake-register.tsx';
 import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
+import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
@@ -45,6 +46,7 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.home', href: '/' },
   { label: 'nav.portfolio', href: '/portfolio', group: 'nav.group.projects' },
   { label: 'nav.projects', href: '/projects', group: 'nav.group.projects' },
+  { label: 'schedule.title', href: '/installation-schedule', group: 'nav.group.projects' },
   { label: 'nav.sites', href: '/sites', group: 'nav.group.projects' },
   { label: 'nav.intakeRegister', href: '/intake-register', group: 'nav.group.projects' },
   { label: 'nav.weeklyReport', href: '/weekly-report', group: 'nav.group.projects' },
@@ -72,6 +74,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/agents': AgentsPage,
   '/commercial': CommercialPage,
   '/projects': ProjectsPage,
+  '/installation-schedule': InstallationSchedulePage,
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,
   '/quotation-settings': QuotationSettingsPage,

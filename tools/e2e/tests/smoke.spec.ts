@@ -1074,6 +1074,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/agents', heading: 'AI agents' },
   { path: '/commercial', heading: 'Commercial' },
   { path: '/projects', heading: 'Projects' },
+  { path: '/installation-schedule', heading: 'Installation schedule' },
   { path: '/weekly-report', heading: 'Weekly report' },
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Quotation settings' },
@@ -1231,6 +1232,32 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
   await page.screenshot({ path: 'test-results/client-overview-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '客户概览' })).toBeVisible();
+});
+
+test('a PM adds and edits an installation schedule for an existing store', async ({ browser, page }) => {
+  const pm = await join(browser, page, 'pm.schedule.e2e@example.com', 'Person Schedule', ['pm']);
+  await pm.goto('/installation-schedule');
+  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  const store = pm.getByLabel('Existing store');
+  const label = (await store.locator('option').nth(1).textContent()) ?? '';
+  const projectId = label.split(' · ')[0] ?? '';
+  expect(projectId).not.toBe('');
+  await store.selectOption({ label });
+  await pm.getByLabel('Schedule status', { exact: true }).last().selectOption('tentative');
+  await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-20');
+  await pm.getByLabel('Installer', { exact: true }).fill('Partner Schedule');
+  await pm.getByRole('button', { name: 'Save schedule' }).click();
+  await expect(pm.getByText('Schedule saved.')).toBeVisible();
+  await pm.reload();
+  const row = pm.getByRole('row').filter({ hasText: projectId });
+  await expect(row).toContainText('2027-01-20');
+  await row.getByRole('button', { name: 'Edit schedule' }).click();
+  await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-21');
+  await pm.getByRole('button', { name: 'Save schedule' }).click();
+  await expect(row).toContainText('2027-01-21');
+  await pm.reload();
+  await expect(row).toContainText('2027-01-21');
+  await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
