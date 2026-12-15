@@ -75,7 +75,7 @@ it('a client quote config gets the D-40 / D-42 time standard by default', async 
       clientId: clientA,
       countryCode: 'ES',
       currency: 'EUR',
-      hourlyRate: '160.00',
+      hourlyRate: '543.21',
       taxMode: 'reverse_charge',
       seller: {},
       buyer: {},

@@ -42,13 +42,13 @@ a{color:#005be6}a:hover{color:#0c1b2b}
       <section class="card" style="flex: 2 1 460px; min-width: 0" aria-labelledby="h-qb">
         <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center">
           <h2 id="h-qb" style="margin: 0; font-size: 17px">Quote builder — Bosnia and Herzegovina</h2>
-          <span class="chip" style="background: #fcefd9; color: #9a5b00">Draft v2 · replaces HSC2026100138</span>
+          <span class="chip" style="background: #fcefd9; color: #9a5b00">Draft v2 · replaces Q-0008</span>
         </div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 14px 0; font-size: 13px">
           <div><span style="color: #666666">Bill-to</span><br><span style="font-weight: 700">Philip Morris BH d.o.o., Sarajevo</span></div>
           <div><span style="color: #666666">Tax ID</span><br><span style="font-weight: 700">JIB on file</span></div>
           <div><span style="color: #666666">Incoterm · VAT treatment</span><br><span style="font-weight: 700">DDP · local VAT 17% on separate line</span></div>
-          <div><span style="color: #666666">Hourly rate tier</span><br><span style="font-weight: 700">EUR 160</span></div>
+          <div><span style="color: #666666">Hourly rate tier</span><br><span style="font-weight: 700">EUR 500</span></div>
         </div>
         <div style="overflow-x: auto">
         <table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 460px">
@@ -57,7 +57,7 @@ a{color:#005be6}a:hover{color:#0c1b2b}
             <sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
               <tr style="border-bottom: 1px solid #d9d9d9"><td style="padding: 10px; font-weight: 700">{{l.n}}</td><td style="padding: 10px; color: #666666">{{l.b}}</td><td style="padding: 10px; text-align: right">{{l.q}}</td><td style="padding: 10px; text-align: right">{{l.u}}</td><td style="padding: 10px; text-align: right; font-weight: 700">{{l.a}}</td></tr>
             </sc-for>
-            <tr style="background: #f0f1f6"><td style="padding: 10px; font-weight: 700" colspan="4">Total incl. VAT (was EUR 16,777.80)</td><td style="padding: 10px; text-align: right; font-weight: 700; color: #005be6; font-size: 15px">13,572.00</td></tr>
+            <tr style="background: #f0f1f6"><td style="padding: 10px; font-weight: 700" colspan="4">Total incl. VAT (was EUR 107,640.00)</td><td style="padding: 10px; text-align: right; font-weight: 700; color: #005be6; font-size: 15px">86,580.00</td></tr>
           </tbody>
         </table>
         </div>
@@ -127,10 +127,10 @@ class Component extends DCLogic {
     return {
       nav, tabs, showQ: this.state.tab === 'q', showP: this.state.tab === 'p',
       lines: [
-        { n:'G6 / G6S sensors', b:'Designs 22 Sep: Aria 5 + Banja Luka 3', q:'8', u:'1,050.00', a:'8,400.00' },
-        { n:'Installation incl. cabling', b:'2 h × 8 sensors + 2 h × 2 stores', q:'20 h', u:'160.00', a:'3,200.00' },
-        { n:'Subtotal net', b:'', q:'', u:'', a:'11,600.00' },
-        { n:'Local VAT', b:'17% — DDP, prepaid via courier', q:'', u:'', a:'1,972.00' }
+        { n:'G6 / G6S sensors', b:'Designs 22 Sep: Aria 5 + Banja Luka 3', q:'8', u:'8,000.00', a:'64,000.00' },
+        { n:'Installation incl. cabling', b:'2 h × 8 sensors + 2 h × 2 stores', q:'20 h', u:'500.00', a:'10,000.00' },
+        { n:'Subtotal net', b:'', q:'', u:'', a:'74,000.00' },
+        { n:'Local VAT', b:'17% — DDP, prepaid via courier', q:'', u:'', a:'12,580.00' }
       ],
       checks: [
         { s:'Pass', chip:C.ok, t:'Sensors = current designs (8)' },
@@ -138,26 +138,26 @@ class Component extends DCLogic {
         { s:'Pass', chip:C.ok, t:'No store already in another PO' },
         { s:'Pass', chip:C.ok, t:'VAT on its own line; price columns net' },
         { s:'Pass', chip:C.ok, t:'Arithmetic re-calculated by the system' },
-        { s:'Fixed', chip:C.risk, t:'Old version: hardware subtotal printed 12,885 instead of 12,285' }
+        { s:'Fixed', chip:C.risk, t:'Old version: hardware subtotal printed 94,200 instead of 93,600' }
       ],
       quotes: [
-        { m:'Bulgaria', no:'HSC2026090113', cur:'35,850.00', cor:'18,770.00', why:'Paradise and Vitosha have own POs → 3 stores, 13 sensors', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
-        { m:'Romania', no:'HSC2026090110', cur:'46,720.00', cor:'41,240.00', why:'Designs show 28 sensors, not 32', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
-        { m:'Slovakia', no:'HSC2026090121', cur:'27,640.00', cor:'21,920.00', why:'Designs show 14 sensors, not 18', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
-        { m:'Lithuania', no:'HSC2026090115', cur:'81,110.00', cor:'76,820.00', why:'Panorama 2 sensors, not 5; Akropolis double PO to check', vat:'EU · reverse charge', s:'Check', chip:C.risk },
-        { m:'Spain', no:'HSC2026090119 v2', cur:'47,040.00', cor:'47,130.00 + IVA', why:'Hardware line mis-added; domestic sale', vat:'Spain · IVA 21% added', s:'Sent 22 Oct', chip:C.prog },
-        { m:'Switzerland', no:'HSC2026090116', cur:'31,550.00', cor:'31,550.00', why:'Import VAT 8.1% not included; PO already issued', vat:'Non-EU · DDP', s:'Decide', chip:C.risk },
-        { m:'Serbia', no:'HSC2026090118 v2', cur:'11,208.00', cor:'9,340.00 + 20% VAT', why:'VAT hidden in unit prices', vat:'Non-EU · DDP', s:'Check v2', chip:C.risk },
-        { m:'Estonia', no:'—', cur:'—', cor:'7,530.00', why:'Quote missing — 1 store, 5 sensors', vat:'EU · reverse charge', s:'Overdue', chip:C.p0 }
+        { m:'Bulgaria', no:'Q-0002', cur:'230,000.00', cor:'120,000.00', why:'Paradise and Vitosha have own POs → 3 stores, 13 sensors', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
+        { m:'Romania', no:'Q-0001', cur:'297,000.00', cor:'261,000.00', why:'Designs show 28 sensors, not 32', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
+        { m:'Slovakia', no:'Q-0007', cur:'176,200.00', cor:'138,600.00', why:'Designs show 14 sensors, not 18', vat:'EU · reverse charge', s:'Re-issue', chip:C.p0 },
+        { m:'Lithuania', no:'Q-0003', cur:'517,800.00', cor:'489,600.00', why:'Panorama 2 sensors, not 5; Akropolis double PO to check', vat:'EU · reverse charge', s:'Check', chip:C.risk },
+        { m:'Spain', no:'Q-0006 v2', cur:'302,400.00', cor:'303,000.00 + IVA', why:'Hardware line mis-added; domestic sale', vat:'Spain · IVA 21% added', s:'Sent 22 Oct', chip:C.prog },
+        { m:'Switzerland', no:'Q-0004', cur:'203,000.00', cor:'203,000.00', why:'Import VAT 8.1% not included; PO already issued', vat:'Non-EU · DDP', s:'Decide', chip:C.risk },
+        { m:'Serbia', no:'Q-0005 v2', cur:'71,040.00', cor:'59,200.00 + 20% VAT', why:'VAT hidden in unit prices', vat:'Non-EU · DDP', s:'Check v2', chip:C.risk },
+        { m:'Estonia', no:'—', cur:'—', cor:'48,400.00', why:'Quote missing — 1 store, 5 sensors', vat:'EU · reverse charge', s:'Overdue', chip:C.p0 }
       ],
       pos: [
-        { po:'5702005285', ms:'Portugal · transition, 10 stores', dev:'34 sensors', ins:'23 Nov – 3 Dec', inv:'Not yet', ichip:C.wait, paid:'—', blk:'LPA open' },
-        { po:'5702013749', ms:'Switzerland · transition, 4 stores', dev:'21 sensors', ins:'3–6 Dec', inv:'Not yet', ichip:C.wait, paid:'—', blk:'VAT decision' },
-        { po:'5702008476', ms:'Croatia · Zagreb', dev:'3 sensors', ins:'12 Jan', inv:'Not yet', ichip:C.wait, paid:'—', blk:'—' },
-        { po:'5701829812', ms:'Romania · BTQ Bacău', dev:'3 × G6S', ins:'Done', inv:'Ready', ichip:C.risk, paid:'No', blk:'Invoice after PMI Romania fixes network' },
-        { po:'5702010941', ms:'Bulgaria · Vitosha Sofia', dev:'5 × G6', ins:'Done', inv:'Ready', ichip:C.risk, paid:'No', blk:'Configuration not done' },
-        { po:'5701954601', ms:'Austria · Vienna Mariahilfer', dev:'4 × G6', ins:'Done 17 Oct', inv:'Blocked', ichip:C.p0, paid:'No', blk:'PIA and configuration not done' },
-        { po:'2026060075', ms:'Philippines · Manila MOA', dev:'4 × G6', ins:'Done', inv:'Issued', ichip:C.ok, paid:'Yes', blk:'Prepaid' },
+        { po:'PO-0004', ms:'Portugal · transition, 10 stores', dev:'34 sensors', ins:'23 Nov – 3 Dec', inv:'Not yet', ichip:C.wait, paid:'—', blk:'LPA open' },
+        { po:'PO-0007', ms:'Switzerland · transition, 4 stores', dev:'21 sensors', ins:'3–6 Dec', inv:'Not yet', ichip:C.wait, paid:'—', blk:'VAT decision' },
+        { po:'PO-0005', ms:'Croatia · Zagreb', dev:'3 sensors', ins:'12 Jan', inv:'Not yet', ichip:C.wait, paid:'—', blk:'—' },
+        { po:'PO-0002', ms:'Romania · BTQ Bacău', dev:'3 × G6S', ins:'Done', inv:'Ready', ichip:C.risk, paid:'No', blk:'Invoice after PMI Romania fixes network' },
+        { po:'PO-0006', ms:'Bulgaria · Vitosha Sofia', dev:'5 × G6', ins:'Done', inv:'Ready', ichip:C.risk, paid:'No', blk:'Configuration not done' },
+        { po:'PO-0003', ms:'Austria · Vienna Mariahilfer', dev:'4 × G6', ins:'Done 17 Oct', inv:'Blocked', ichip:C.p0, paid:'No', blk:'PIA and configuration not done' },
+        { po:'PO-0001', ms:'Philippines · Manila MOA', dev:'4 × G6', ins:'Done', inv:'Issued', ichip:C.ok, paid:'Yes', blk:'Prepaid' },
         { po:'Missing', ms:'Spain · Zaragoza', dev:'3 × G6S', ins:'Done', inv:'Blocked', ichip:C.p0, paid:'No', blk:'No PO found — PMI asks for footfall data' }
       ]
     };

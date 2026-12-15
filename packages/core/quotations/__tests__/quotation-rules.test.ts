@@ -1,4 +1,4 @@
-// D-40/D-41/D-42 quotation arithmetic — the Spanish quotation and Vlad's five countries (27 Nov), to the cent.
+// D-40/D-41/D-42 quotation arithmetic — invented prices, rates and counts, to the cent.
 import { describe, expect, it } from 'vitest';
 import { defaultStandard, grossUp, priced, standardHours, type Store } from '../rules/quotation.ts';
 
@@ -37,12 +37,12 @@ describe('time standard (D-40, D-42)', () => {
   });
 
   it.each([
-    ['ES', 33, 7, 80],
-    ['GR', 85, 22, 214],
-    ['CH', 21, 6, 54],
-    ['BG', 25, 5, 60],
-    ['RS', 6, 3, 18],
-    ['SK', 18, 6, 48],
+    ['A', 40, 8, 96],
+    ['B', 90, 20, 220],
+    ['C', 24, 5, 58],
+    ['D', 30, 6, 72],
+    ['E', 10, 4, 28],
+    ['F', 16, 3, 38],
   ])('%s: %i sensors in %i stores, full → %i h', (_cc, sensors, stores, hours) => {
     expect(standardHours(full(sensors, stores))).toBe(hours);
   });
@@ -51,23 +51,23 @@ describe('time standard (D-40, D-42)', () => {
 describe('DDP local VAT grosses up net prices (D-41)', () => {
   it('Spain 21 %, Serbia 20 %; reverse charge stays net', () => {
     expect([
-      grossUp('1050', '21'),
-      grossUp('160', '21'),
-      grossUp('1050', '20'),
-      grossUp('190', '20'),
-    ]).toEqual(['1270.50', '193.60', '1260.00', '228.00']);
-    expect(grossUp('1050', null)).toBe('1050.00');
+      grossUp('8765.43', '21'),
+      grossUp('543.21', '21'),
+      grossUp('8765.43', '20'),
+      grossUp('765.40', '20'),
+    ]).toEqual(['10606.17', '657.28', '10518.52', '918.48']);
+    expect(grossUp('8765.4', null)).toBe('8765.40');
   });
 });
 
 describe('totals to the cent', () => {
   it.each([
-    ['ES (DDP 21 %, 78 h)', grossUp('1050', '21'), 33, grossUp('160', '21'), 78, '57027.30'],
-    ['GR', '1050', 85, '160', 214, '123490.00'],
-    ['CH', '1050', 21, '190', 50, '31550.00'],
-    ['BG', '1050', 25, '160', 60, '35850.00'],
-    ['RS (DDP 20 %)', grossUp('1050', '20'), 6, grossUp('190', '20'), 16, '11208.00'],
-    ['SK', '1050', 18, '190', 46, '27640.00'],
+    ['A (DDP 21 %, 94 h)', grossUp('8765.43', '21'), 40, grossUp('543.21', '21'), 94, '486031.12'],
+    ['B', '8765.43', 90, '543.21', 220, '908394.90'],
+    ['C', '8765.43', 24, '765.40', 55, '252467.32'],
+    ['D', '8765.43', 30, '543.21', 72, '302074.02'],
+    ['E (DDP 20 %)', grossUp('8765.43', '20'), 10, grossUp('765.40', '20'), 25, '128147.20'],
+    ['F', '8765.43', 16, '765.40', 38, '169332.08'],
   ])('%s', (_name, price, sensors, rate, hours, expected) => {
     expect(total(price, sensors, rate, hours)).toBe(expected);
   });
