@@ -1,6 +1,6 @@
-// Client quotations (D-40, E15) — the existing commercial quotation reproduced with anonymised data: 7 stores, 33
-// sensors at net 1050 (1270.50 with 21 % VAT), full installation; standard 2N + 2 per store = 80 h, quoted 78 h with a reason at net 160/h (193.60 with VAT);
-// DDP with local VAT paid by Vionvision → no VAT on the document; total 57 027.30. A draft only.
+// Client quotations (D-40, E15) — an invented quotation: 6 stores, 30 sensors at net 8765.43
+// (10606.17 with 21 % VAT), full installation; standard 2N + 2 per store = 72 h, quoted 70 h with a reason at net
+// 543.21/h (657.28 with VAT); DDP with local VAT paid by Vionvision → no VAT on the document; total 364 194.70. A draft only.
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import {
@@ -66,7 +66,7 @@ beforeAll(async () => {
     { shortCode: 'CLIENTA', name: 'Client A' },
     'test',
   ));
-  for (const [n, sensors] of [5, 5, 5, 5, 5, 4, 4].entries()) {
+  for (const [n, sensors] of [5, 6, 6, 5, 4, 4].entries()) {
     const place = {
       clientId,
       countryCode: 'ES',
@@ -85,7 +85,7 @@ beforeAll(async () => {
       clientId,
       countryCode: 'ES',
       currency: 'EUR',
-      hourlyRate: '160.00',
+      hourlyRate: '543.21',
       taxMode: 'ddp_local_vat',
       vatRate: '21',
       seller: { name: 'Vionvision Entity A' },
@@ -99,7 +99,7 @@ beforeAll(async () => {
   await t.kernel.execute(
     savePrice,
     director,
-    { clientId, model: 'G6', unitPrice: '1050.00', currency: 'EUR' },
+    { clientId, model: 'G6', unitPrice: '8765.43', currency: 'EUR' },
     'test',
   );
 });
@@ -111,22 +111,22 @@ afterAll(async () => {
 
 describe('client quotations (D-40)', () => {
   it('an override of the time standard needs a reason', async () => {
-    await expect(draft({ quotedHours: 78 })).rejects.toBeInstanceOf(RuleViolation);
+    await expect(draft({ quotedHours: 70 })).rejects.toBeInstanceOf(RuleViolation);
   });
 
-  it('reproduces the existing quotation to the cent', async () => {
-    const q = await draft({ quotedHours: 78, hoursReason: 'Agreed with the client' });
+  it('calculates the quotation to the cent', async () => {
+    const q = await draft({ quotedHours: 70, hoursReason: 'Agreed with the client' });
     expect(q).toMatchObject({
       number: 'QA2026102601',
-      standardHours: 80,
-      quotedHours: 78,
-      subtotal: '57027.30',
-      total: '57027.30',
+      standardHours: 72,
+      quotedHours: 70,
+      subtotal: '364194.70',
+      total: '364194.70',
       taxMode: 'ddp_local_vat',
     });
     expect(q.lines.map((l) => [l.kind, l.unitPrice, l.units, l.subtotal])).toEqual([
-      ['device', '1270.50', 33, '41926.50'],
-      ['installation', '193.60', 78, '15100.80'],
+      ['device', '10606.17', 30, '318185.10'],
+      ['installation', '657.28', 70, '46009.60'],
     ]);
   });
 
@@ -155,9 +155,9 @@ describe('client quotations (D-40)', () => {
     });
     expect(q.standardHours).toBe(10);
     expect(q.lines.map((l) => [l.label, l.unitPrice, l.units])).toEqual([
-      ['G6', '1270.50', 4],
+      ['G6', '10606.17', 4],
       ['CBox', '605.00', 1],
-      ['Full on-site installation support and cabling 10 hours', '193.60', 10],
+      ['Full on-site installation support and cabling 10 hours', '657.28', 10],
     ]);
   });
 
@@ -228,11 +228,11 @@ describe('client quotations (D-40)', () => {
       'test',
     );
     const [row] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId] });
-    // 5 × 1270.50 + (2 × 5 + 2) h × 193.60 = 6352.50 + 2323.20 (full; DDP, VAT in the prices).
-    expect(row?.calculated).toMatchObject({ amount: '8675.70', currency: 'EUR', sensors: 5, scope: 'full' });
+    // 5 × 10606.17 + (2 × 5 + 2) h × 657.28 = 53030.85 + 7887.36 (full; DDP, VAT in the prices).
+    expect(row?.calculated).toMatchObject({ amount: '60918.21', currency: 'EUR', sensors: 5, scope: 'full' });
     expect(row?.quotations.length).toBeGreaterThan(0);
     const [hw] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId], part: 'hardware' });
-    expect(hw?.calculated?.amount).toBe('6352.50');
+    expect(hw?.calculated?.amount).toBe('53030.85');
   });
 
   it("a store's own pricing as installed replaces the standard hours and rate (D-63)", async () => {

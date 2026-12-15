@@ -38,7 +38,7 @@ a{color:#005be6}a:hover{color:#0c1b2b}
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px">
           <span class="chip" style="background: #fcefd9; color: #9a5b00">At risk</span>
           <span>Rollout · 17 markets · 113 stores · 448 sensors (current designs)</span>
-          <span style="color: #666666">· PM Steve · Business owner Vlad · Client lead Josephine Schlinz, Francesca Versiglia</span>
+          <span style="color: #666666">· PM Steve · Business owner Vlad · Client lead Contact C Schlinz, Contact A</span>
         </div>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -152,23 +152,23 @@ class Component extends DCLogic {
     const GS = { D:['background:#e3f1e4;color:#1f7a3a','passed'], C:['background:#dce9f5;color:#005be6','current'], X:['background:#0c1b2b;color:#ffffff','blocked'], '-':['background:#ffffff;color:#6e6e6e;border:1px solid #d9d9d9','not started'] };
     const gates = (code) => code.split('').map((c, i) => ({ label: 'G' + (i + 1), style: GS[c][0], title: 'G' + (i + 1) + ' ' + GS[c][1] }));
     const M = [
-      ['Czech Republic',7,32,'EuroTSI','DDDC-','Quote OK','PO to confirm in OCS','19–26 Oct · in progress','Nový Smíchov brackets; remaining stores 4–5 h each'],
-      ['Romania',9,28,'EuroTSI','XDDC-','Quoted 32 — design 28','No PO yet','28 Oct – 6 Nov · tonight','Installing without PO — raise PO; correct quote'],
-      ['Poland',11,47,'EuroTSI','C----','+2 h travel missing','No PO','9–20 Nov · market to confirm','Fix title (11 stores); bill-to ERGO STORE?'],
-      ['Portugal',10,34,'EuroTSI','DC---','Quote OK','PO 5702005285','23 Nov – 3 Dec · nights','LPA subprocessors; PoE ports per store'],
-      ['Switzerland',4,21,'TSI / TVS','DC---','VAT 8.1% open','PO 5702013749','3–6 Dec · assumed','Decide import VAT with Benoit'],
-      ['Spain',7,33,'TSI','C----','v2 EUR 47,130 + IVA','PO pending','10–17 Dec · assumed','Confirm v2 figures; "Tenerife" row has Seville address'],
-      ['Italy',4,27,'Axitea / TSI','C----','Title says 5 stores','No PO','22–28 Dec','Surveys 5, 10, 12 Nov'],
-      ['Lithuania',14,50,'Forus','C----','Panorama 2 vs 5','No PO','From 16 Nov, weekdays','Akropolis double PO check; Forus hours'],
-      ['Latvia',8,31,'Forus','C----','Title says 9 stores','No PO','From 16 Nov, weekdays','Confirm window with Forus'],
-      ['Estonia',1,5,'Forus','X----','Quote missing','—','—','Send quote (due 23 Oct)'],
-      ['Greece',22,85,'TSI / Aikon','C----','Quote OK','No PO','2–23 Jan','Missing store info; Syntagma overlap'],
-      ['Bulgaria',3,13,'TVS / HTS','X----','Double count — 25 → 13','No PO','27–29 Jan','Re-issue at EUR 18,770'],
-      ['Serbia',2,6,'Verifone','C----','VAT label to fix','No PO','4–5 Jan · assumed','Use v2 (Niš entity)'],
-      ['Bosnia and Herzegovina',2,8,'Verifone / TVS','X----','10 → 8, subtotal typo','No PO','8–11 Jan · assumed','Re-issue with VAT line'],
-      ['Croatia',1,3,'TVS','DC---','Quote OK','PO 5702008476','12 Jan · assumed','Entrance on floor plan'],
-      ['Slovenia',3,11,'TVS','C----','Europapark 3 vs 4','No PO','13–15 Jan · assumed','Re-issue at 11 sensors'],
-      ['Slovakia',5,14,'TVS / Verifone','X----','18 → 14','No PO','18–25 Jan · confirmed','Košice move to 23 Jan']
+      ['Czech Republic',7,32,'Partner A','DDDC-','Quote OK','PO to confirm in OCS','19–26 Oct · in progress','Nový Smíchov brackets; remaining stores 4–5 h each'],
+      ['Romania',9,28,'Partner A','XDDC-','Quoted 32 — design 28','No PO yet','28 Oct – 6 Nov · tonight','Installing without PO — raise PO; correct quote'],
+      ['Poland',11,47,'Partner A','C----','+2 h travel missing','No PO','9–20 Nov · market to confirm','Fix title (11 stores); bill-to ERGO STORE?'],
+      ['Portugal',10,34,'Partner A','DC---','Quote OK','PO-0004','23 Nov – 3 Dec · nights','LPA subprocessors; PoE ports per store'],
+      ['Switzerland',4,21,'Partner B / Partner D','DC---','VAT 8.1% open','PO-0007','3–6 Dec · assumed','Decide import VAT with Contact B'],
+      ['Spain',7,33,'Partner B','C----','v2 EUR 303,000 + IVA','PO pending','10–17 Dec · assumed','Confirm v2 figures; "Tenerife" row has Seville address'],
+      ['Italy',4,27,'Partner G / Partner B','C----','Title says 5 stores','No PO','22–28 Dec','Surveys 5, 10, 12 Nov'],
+      ['Lithuania',14,50,'Partner C','C----','Panorama 2 vs 5','No PO','From 16 Nov, weekdays','Akropolis double PO check; Partner C hours'],
+      ['Latvia',8,31,'Partner C','C----','Title says 9 stores','No PO','From 16 Nov, weekdays','Confirm window with Partner C'],
+      ['Estonia',1,5,'Partner C','X----','Quote missing','—','—','Send quote (due 23 Oct)'],
+      ['Greece',22,85,'Partner B / Partner H','C----','Quote OK','No PO','2–23 Jan','Missing store info; Syntagma overlap'],
+      ['Bulgaria',3,13,'Partner D / Partner E','X----','Double count — 25 → 13','No PO','27–29 Jan','Re-issue at EUR 120,000'],
+      ['Serbia',2,6,'Partner F','C----','VAT label to fix','No PO','4–5 Jan · assumed','Use v2 (Niš entity)'],
+      ['Bosnia and Herzegovina',2,8,'Partner F / Partner D','X----','10 → 8, subtotal typo','No PO','8–11 Jan · assumed','Re-issue with VAT line'],
+      ['Croatia',1,3,'Partner D','DC---','Quote OK','PO-0005','12 Jan · assumed','Entrance on floor plan'],
+      ['Slovenia',3,11,'Partner D','C----','Europapark 3 vs 4','No PO','13–15 Jan · assumed','Re-issue at 11 sensors'],
+      ['Slovakia',5,14,'Partner D / Partner F','X----','18 → 14','No PO','18–25 Jan · confirmed','Košice move to 23 Jan']
     ];
     const markets = M.map((m) => ({ name:m[0], stores:m[1] + ' stores', sensors:m[2] + ' sensors', partner:m[3], gates:gates(m[4]), quote:m[5], po:m[6], window:m[7], next:m[8] }));
     const av = (bg, fg) => 'background:' + bg + ';color:' + fg;
@@ -184,14 +184,14 @@ class Component extends DCLogic {
         { k:'Live (G4)', v:'0', s:'first go-live: Czech' }
       ],
       thread: [
-        { ini:'VY', avatar:av('#0066ff','#ffffff'), who:'Vladyslav Yurchyna', when:'28 Oct 10:12', where:'Romania', text:'@Steve EuroTSI packs the devices tonight. Designs show 28 sensors, the quote 32. Confirm with Leon today and send the corrected quote with the PO request.', tag:'Action created · owner Steve · due today' },
+        { ini:'VY', avatar:av('#0066ff','#ffffff'), who:'Vladyslav Yurchyna', when:'28 Oct 10:12', where:'Romania', text:'@Steve Partner A packs the devices tonight. Designs show 28 sensors, the quote 32. Confirm with Leon today and send the corrected quote with the PO request.', tag:'Action created · owner Steve · due today' },
         { ini:'AI', avatar:av('#f0f1f6','#005be6'), who:'OCS assistant', when:'28 Oct 09:40', where:'Romania', text:'No PO is linked to the 9 Romania stores, and installation starts tonight. Rule R14 will fire after the first installation is recorded.', tag:'Proposed alert · approve or dismiss' },
-        { ini:'SY', avatar:av('#dce9f5','#005be6'), who:'System', when:'22 Oct 09:17', where:'Spain', text:'Quote v2 issued: EUR 47,130 net. Spanish IVA 21% to be added on the invoice.', tag:'Linked: quote HSC2026090119 v2' },
-        { ini:'SY', avatar:av('#dce9f5','#005be6'), who:'System', when:'22 Oct 08:39', where:'Slovakia', text:'Market confirmed the January timeline; asks to move IQOS Boutique Košice from 25 to 23 Jan.', tag:'From mail · Dominika Medzihradská' },
+        { ini:'SY', avatar:av('#dce9f5','#005be6'), who:'System', when:'22 Oct 09:17', where:'Spain', text:'Quote v2 issued: EUR 303,000 net. Spanish IVA 21% to be added on the invoice.', tag:'Linked: quote Q-0006 v2' },
+        { ini:'SY', avatar:av('#dce9f5','#005be6'), who:'System', when:'22 Oct 08:39', where:'Slovakia', text:'Market confirmed the January timeline; asks to move IQOS Boutique Košice from 25 to 23 Jan.', tag:'From mail · Contact D' },
         { ini:'VY', avatar:av('#0066ff','#ffffff'), who:'Vladyslav Yurchyna', when:'20 Oct 18:05', where:'Czech Republic', text:'Nový Smíchov stopped on the metal grid ceiling. Keep the store at G3 until PMI confirms the bracket design.', tag:'Status: G3 held' }
       ],
       pins: [
-        { k:'Pricing rule (23 Oct)', v:'Hardware DAP EUR 1,050 per sensor excl. VAT; non-EU DDP with local VAT on a separate line.' },
+        { k:'Pricing rule (23 Oct)', v:'Hardware DAP EUR 8,000 per sensor excl. VAT; non-EU DDP with local VAT on a separate line.' },
         { k:'Weekly meeting', v:'Monday 15:30 Beijing; pack generated 14:00 from live data.' },
         { k:'Calibration', v:'Only after written DPIA and PMI approval; out of store hours; 48-hour access.' },
         { k:'Partners', v:'Never named to PMI — Partner A, B, C… in every client view.' }
@@ -201,7 +201,7 @@ class Component extends DCLogic {
         { n:'Gates and dependencies + diagram', t:'Process', v:'Draft v2', s:'Yes', u:'22 Oct' },
         { n:'Quote register and VAT comparison', t:'Internal analysis', v:'v2', s:'No', u:'23 Oct' },
         { n:'Solution proposals — 55 stores', t:'Designs (Yu / Leon)', v:'per store', s:'Yes', u:'21 Sep – 12 Oct' },
-        { n:'BR Tech × VionVision deployment process', t:'Client process (Josephine)', v:'Draft 20 Oct', s:'Client-owned', u:'20 Oct' },
+        { n:'BR Tech × VionVision deployment process', t:'Client process (Contact C)', v:'Draft 20 Oct', s:'Client-owned', u:'20 Oct' },
         { n:'CVA calibration access request guide', t:'Client guide', v:'V10', s:'Client-owned', u:'22 Oct' }
       ]
     };

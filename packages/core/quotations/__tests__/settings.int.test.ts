@@ -17,7 +17,7 @@ const config = (more: Record<string, unknown> = {}) => ({
   clientId,
   countryCode: 'ES',
   currency: 'EUR',
-  hourlyRate: '193.60',
+  hourlyRate: '657.28',
   taxMode: 'ddp_local_vat',
   vatRate: '21',
   seller: { name: 'Vionvision Entity A' },
@@ -65,7 +65,7 @@ describe('quotation settings and prices', () => {
   it('saving again replaces the active settings and price; the old rows are archived', async () => {
     await t.kernel.execute(saveConfig, director, config(), 'test');
     await t.kernel.execute(saveConfig, director, config({ hourlyRate: '200.00' }), 'test');
-    const price = { clientId, model: 'Sensor model A', unitPrice: '1270.50', currency: 'EUR' };
+    const price = { clientId, model: 'Sensor model A', unitPrice: '10606.17', currency: 'EUR' };
     await t.kernel.execute(savePrice, director, price, 'test');
     await t.kernel.execute(savePrice, director, { ...price, unitPrice: '1300.00' }, 'test');
     expect(

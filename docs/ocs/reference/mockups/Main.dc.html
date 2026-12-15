@@ -161,12 +161,12 @@ class Component extends DCLogic {
     const S = { done:'background:#e3f1e4;color:#1f7a3a', prog:'background:#dce9f5;color:#005be6', risk:'background:#fcefd9;color:#9a5b00', wait:'background:#f2f2f2;color:#000000', p0:'background:#0c1b2b;color:#ffffff', p1:'background:#fcefd9;color:#9a5b00', p2:'background:#f2f2f2;color:#000000' };
     const feedAll = [
       { date:'28 Oct', src:'Plan', project:'PMI · Romania', text:'Installation window opens tonight in Ploiești — 9 stores to 6 Nov, after store closure, Partner A.', meta:'Deployment plan · 1 engineer · 2,425 km route', type:'Delivery' },
-      { date:'23 Oct', src:'Chat', project:'PMI · Pricing', text:'Rule set: hardware DAP EUR 1,050 per sensor excl. VAT; DDP and local VAT where reverse charge is not possible.', meta:'Pasted by Vlad · applies to all quotes', type:'Commercial' },
-      { date:'22 Oct', src:'Mail', project:'PMI · Spain', text:'Quote v2 sent for the agreed EUR 47,130; Francesca forwards to the market for PO.', meta:'Steve → Francesca Versiglia · 09:17 UTC', type:'Commercial' },
-      { date:'22 Oct', src:'Mail', project:'PMI · Kazakhstan', text:'Not legally approved for the moment; cables to be installed for future work.', meta:'Benoit Vial · status: blocked', type:'Delivery' },
+      { date:'23 Oct', src:'Chat', project:'PMI · Pricing', text:'Rule set: hardware DAP EUR 8,000 per sensor excl. VAT; DDP and local VAT where reverse charge is not possible.', meta:'Pasted by Vlad · applies to all quotes', type:'Commercial' },
+      { date:'22 Oct', src:'Mail', project:'PMI · Spain', text:'Quote v2 sent for the agreed EUR 303,000; Contact A forwards to the market for PO.', meta:'Steve → Contact A · 09:17 UTC', type:'Commercial' },
+      { date:'22 Oct', src:'Mail', project:'PMI · Kazakhstan', text:'Not legally approved for the moment; cables to be installed for future work.', meta:'Contact B · status: blocked', type:'Delivery' },
       { date:'22 Oct', src:'Meeting', project:'PMI · BR Tech', text:'Guides to be updated: calibration access, password policy, AnyDesk only out of store hours.', meta:'BR Tech notes · 11 actions created', type:'Platform' },
-      { date:'20 Oct', src:'Mail', project:'PMI · Czech Republic', text:'Nový Smíchov stopped — sensors cannot be fixed to the metal grid ceiling; local brackets being made.', meta:'Marcel Funda (PMI) · EuroTSI', type:'Delivery' },
-      { date:'16 Oct', src:'Report', project:'NEINVER · SSRR', text:'110 sensors online (from 89); about 60% back to normal speed and ready for calibration.', meta:'Weekly update to Sergio', type:'Delivery' },
+      { date:'20 Oct', src:'Mail', project:'PMI · Czech Republic', text:'Nový Smíchov stopped — sensors cannot be fixed to the metal grid ceiling; local brackets being made.', meta:'Contact F (PMI) · Partner A', type:'Delivery' },
+      { date:'16 Oct', src:'Report', project:'NEINVER · SSRR', text:'110 sensors online (from 89); about 60% back to normal speed and ready for calibration.', meta:'Weekly update to Contact E', type:'Delivery' },
       { date:'16 Oct', src:'Report', project:'Heinemann · VIE', text:'Accuracy test handover v4 delivered — 19 zones, ReID journey, queue on previous mapping.', meta:'Handover document', type:'Platform' }
     ];
     const types = ['All','Delivery','Platform','Commercial'];
@@ -185,9 +185,9 @@ class Component extends DCLogic {
       ],
       actions: [
         { title:'Confirm Romania sensor count (28 design vs 32 quoted) before shipping', project:'PMI · Romania', due:'27 Oct', status:'Overdue', chip:S.risk, source:'Design check 23 Oct' },
-        { title:'Send Estonia quotation — 1 store, 5 sensors', project:'PMI · Estonia', due:'23 Oct', status:'Overdue', chip:S.risk, source:'Josephine, mail 22 Oct' },
-        { title:'Decide Swiss import VAT (8.1%) with Benoit — PO already issued', project:'PMI · Switzerland', due:'30 Oct', status:'In progress', chip:S.prog, source:'Quote register v2' },
-        { title:'Answer LPA subprocessor questions', project:'PMI · Portugal', due:'31 Oct', status:'Waiting on Wesley', chip:S.wait, source:'Francesca, mail 21 Oct' },
+        { title:'Send Estonia quotation — 1 store, 5 sensors', project:'PMI · Estonia', due:'23 Oct', status:'Overdue', chip:S.risk, source:'Contact C, mail 22 Oct' },
+        { title:'Decide Swiss import VAT (8.1%) with Contact B — PO already issued', project:'PMI · Switzerland', due:'30 Oct', status:'In progress', chip:S.prog, source:'Quote register v2' },
+        { title:'Answer LPA subprocessor questions', project:'PMI · Portugal', due:'31 Oct', status:'Waiting on Wesley', chip:S.wait, source:'Contact A, mail 21 Oct' },
         { title:'Name OCS tech lead and two developers', project:'OCS', due:'7 Nov', status:'Not started', chip:S.p2, source:'OCS proposal v1' },
         { title:'Switch .196 limit and passwords for .191 / .200', project:'NEINVER · SSRR', due:'30 Oct', status:'Waiting on NEINVER', chip:S.wait, source:'Weekly update 16 Oct' }
       ],
@@ -199,7 +199,7 @@ class Component extends DCLogic {
       ],
       proposals: [
         { text:'New action: check front-end vs API figures for DE, CZ, CH, JP — owner Jamon, due 30 Oct.', src:'From BR Tech meeting notes, 22 Oct' },
-        { text:'Slovakia: move IQOS Boutique Košice from 25 Jan to 23 Jan 2027.', src:'From Dominika Medzihradská, mail 22 Oct' }
+        { text:'Slovakia: move IQOS Boutique Košice from 25 Jan to 23 Jan 2027.', src:'From Contact D, mail 22 Oct' }
       ],
       week: [
         { d:'Wed 28 Oct', t:'Romania — Ploiești (night)' },
