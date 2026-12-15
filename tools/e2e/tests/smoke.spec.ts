@@ -1252,14 +1252,18 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.getByLabel('Installer', { exact: true }).fill('Partner Schedule');
   await pm.getByRole('button', { name: 'Save schedule' }).click();
   await expect(pm.getByText('Schedule saved.')).toBeVisible();
-  await pm.reload();
+  await pm.reload({ waitUntil: 'domcontentloaded' });
   const row = pm.getByRole('row').filter({ hasText: projectId });
   await expect(row).toContainText('2027-01-20');
   await row.getByRole('button', { name: 'Edit schedule' }).click();
   await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-21');
   await pm.getByRole('button', { name: 'Save schedule' }).click();
   await expect(row).toContainText('2027-01-21');
-  await pm.reload();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Installation schedule' })
+    .click();
   await expect(row).toContainText('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
 });
