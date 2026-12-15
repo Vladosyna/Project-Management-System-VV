@@ -27,7 +27,7 @@ describe('seed world (04-testing §7)', () => {
 describe('follows the SOP rules real data must follow', () => {
   it('Project IDs are CLIENT-CC-CITY-NNN, unique, numbered per client and city from 001 (SOP-DEL-02 §3)', () => {
     const ids = world.sites.map((s) => s.projectId);
-    for (const id of ids) expect(id).toMatch(/^[A-Z]{1,8}-[A-Z]{2}-[A-Z]{3}-\d{3}$/);
+    for (const id of ids) expect(id).toMatch(/^[A-Z]+-[A-Z]{2}-[A-Z]{3}-\d{3}$/);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.filter((id) => id.startsWith('CLIENTC-PT-LIS-'))).toEqual([
       'CLIENTC-PT-LIS-001',

@@ -7,7 +7,7 @@ import type { DingtalkDrive, DriveUpload } from './port.ts';
 
 /** Same name, ignoring case and surrounding spaces: "client a" matches "Client A". */
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
-const PROJECT_ID = /\b[A-Z]{1,8}-[A-Z]{2}-[A-Z]{3}-\d{3}\b/;
+const PROJECT_ID = /\b[A-Z]+-[A-Z]{2}-[A-Z]{3}-\d{3}\b/;
 /** How deep below the client folder a project folder is looked for. */
 const SEARCH_DEPTH = 5;
 
