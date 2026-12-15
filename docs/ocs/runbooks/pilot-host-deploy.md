@@ -30,7 +30,18 @@ Secrets in `~/ocs-shared/ocs.env` on the host stay there; the workflow never rea
 
 - Deploy main again: Actions → deploy-pilot → Run workflow (branch `main`).
 - Roll back: revert the commit on `main` (a PR); the revert deploys like any change.
-- Status: `pm2 status`, `curl -s http://127.0.0.1:3020/api/auth/ok`.
+- Status: `pm2 status`, `curl -s http://127.0.0.1:3020/api/health` (503: the database does not answer).
+
+## Disk full
+
+The deploy stops before the upload when the host has less than 2 GB free. A failed deploy is not retried: free the
+space, then run it by hand (above) or merge the next change.
+
+On 14 Dec 2026 the disk was full: PostgreSQL refused connections, sign-in answered 500 and three deploys failed. The
+space was taken by MySQL binary logs (25 GB, kept 30 days by default), which belong to another application on the host.
+They are now kept 3 days (`binlog_expire_logs_seconds = 259200`, persisted in MySQL). To look again, as root:
+`du -xh --max-depth=3 / | sort -rh | head -40`. Never delete files under `/var/lib/mysql` or `/var/lib/postgresql` by
+hand.
 
 ## Sign-in rate limits (audit H1, 14 Dec)
 

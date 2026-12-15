@@ -54,6 +54,15 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/pilot && chmod 600 ~/.ssh/pilot
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      # A full disk stops PostgreSQL and leaves empty uploads (14 Dec): say so instead of failing somewhere later.
+      - name: Check free disk space on the host
+        run: |
+          free=$(ssh -i ~/.ssh/pilot -o BatchMode=yes "$USER_AT_HOST" "df --output=avail -BM / | tail -n 1 | tr -dc 0-9")
+          echo "Free on the pilot host: ${free:-unknown} MB"
+          if [ "${free:-0}" -lt 2048 ]; then
+            echo "::error::Pilot host disk is almost full (${free:-unknown} MB free, 2048 needed). Nothing was deployed. See docs/ocs/runbooks/pilot-host-deploy.md, Disk full."
+            exit 1
+          fi
       - name: Upload the web build
         run: scp -i ~/.ssh/pilot -o BatchMode=yes "web-$SHA.tgz" "$USER_AT_HOST:/home/deploy/ocs-shared/"
       - name: Deploy, check, roll back on failure

@@ -33,11 +33,16 @@ export interface RuntimeConfig {
   readonly clock?: () => Date;
 }
 
+/** A health check answers quickly even when the database hangs. */
+const DATABASE_READY_MS = 3000;
+
 export interface Runtime {
   readonly kernel: Kernel;
   readonly auth: Auth;
   readonly identity: IdentityService;
   readonly baseURL: string;
+  /** True when the database answers a query on the sign-in pool within 3 seconds (GET /api/health). */
+  databaseReady(): Promise<boolean>;
   /** Integrations consume command events: runs the handlers once per pending event, as the system actor. */
   dispatchOutbox(
     via: string,
@@ -66,6 +71,23 @@ export function createRuntime(config: RuntimeConfig): Runtime {
     auth,
     identity: createIdentityService({ kernel, auth, db: database.db, authPool }),
     baseURL: config.auth.baseURL,
+    databaseReady: async () => {
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<false>((resolve) => {
+        timer = setTimeout(() => {
+          resolve(false);
+        }, DATABASE_READY_MS);
+      });
+      const answered = authPool.query('SELECT 1').then(
+        () => true,
+        () => false,
+      );
+      try {
+        return await Promise.race([answered, late]);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
     dispatchOutbox: (via, handlers, options = {}) => {
       const system = systemActor(via);
       return dispatch(
