@@ -1235,8 +1235,12 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
 });
 
 test('a PM adds and edits an installation schedule for an existing store', async ({ browser, page }) => {
+  await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.schedule.e2e@example.com', 'Person Schedule', ['pm']);
-  await pm.goto('/installation-schedule');
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Installation schedule' })
+    .click();
   await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
   const store = pm.getByLabel('Existing store');
   const label = (await store.locator('option').nth(1).textContent()) ?? '';
