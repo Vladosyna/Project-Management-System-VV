@@ -7,6 +7,7 @@ import { proposeCountry } from '../commands/propose-country.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
 import { linkSites } from '../commands/link-sites.ts';
 import { portfolio } from '../queries/portfolio.ts';
+import { saveConfig, saveSitePricing } from '../../quotations/index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -16,6 +17,7 @@ let t: TestKernel;
 let siteA: string;
 let siteB: string;
 let po1: string;
+let clientA: string;
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
@@ -23,6 +25,7 @@ beforeAll(async () => {
   t.grant(pm, createClient.permission, createSite.permission, proposeRecord.permission, portfolio.permission);
   t.grant(pm, setComplianceScope.permission, proposeCountry.permission, linkSites.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
+  clientA = a.id;
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   ({ id: siteA } = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test'));
   ({ id: siteB } = await t.kernel.execute(
@@ -101,11 +104,54 @@ describe('commercial.portfolio.read', () => {
     expect(await lpaOf()).toBe('pending');
   });
 
-  it('a batch PO entered on another store counts on the store it covers; its amount stays where entered (D-44 (3))', async () => {
+  it('a batch PO is split over its stores by our amount per store; without one it stays where entered (D-44 (3))', async () => {
     await t.kernel.execute(linkSites, pm, { recordId: po1, siteIds: [siteB] }, 'test');
-    const rows = await t.kernel.read(portfolio, pm, {});
-    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({ poCount: 1, poEur: '0.00' });
-    expect(rows.find((r) => r.siteId === siteA)).toMatchObject({ poCount: 2, poEur: '1260.00' });
+    let rows = await t.kernel.read(portfolio, pm, {});
+    // No quotation settings yet: no amount per store, so the PO is not split and is marked.
+    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({
+      poCount: 1,
+      poEur: '0.00',
+      poUnsplit: false,
+    });
+    expect(rows.find((r) => r.siteId === siteA)).toMatchObject({
+      poCount: 2,
+      poEur: '1260.00',
+      poUnsplit: true,
+    });
+
+    // Invented figures: GBP settings, own pricing 3 h and 1 h at 100.00 → weights 300 : 100.
+    t.grant(pm, saveConfig.permission, saveSitePricing.permission);
+    await t.kernel.execute(
+      saveConfig,
+      pm,
+      {
+        clientId: clientA,
+        countryCode: 'GB',
+        currency: 'GBP',
+        hourlyRate: '100.00',
+        taxMode: 'reverse_charge',
+        seller: { name: 'Vionvision Entity A' },
+        buyer: { name: 'Client A' },
+        bank: { beneficiary: 'Vionvision Entity A' },
+        terms: ['Example terms.'],
+        numberPrefix: 'QA',
+      },
+      'test',
+    );
+    for (const [siteId, hours] of [
+      [siteA, 3],
+      [siteB, 1],
+    ] as const)
+      await t.kernel.execute(
+        saveSitePricing,
+        pm,
+        { siteId, basis: 'planned', hours, devices: [{ model: 'G6', count: 1 }], reason: 'Example plan' },
+        'test',
+      );
+    rows = await t.kernel.read(portfolio, pm, {});
+    // PO-1: 1160.00 EUR split 3 : 1 → 870.00 on A (plus PO-2, 100.00), 290.00 on B. The total is unchanged.
+    expect(rows.find((r) => r.siteId === siteA)).toMatchObject({ poEur: '970.00', poUnsplit: false });
+    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({ poCount: 1, poEur: '290.00' });
   });
 
   it('only roles that work with the money may read it', async () => {
