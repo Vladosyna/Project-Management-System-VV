@@ -134,6 +134,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `shipments.shipmentList.read` | The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `tickets.platform.recordSyncFailure` | Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65) |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.platform.syncTickets` | Take over one complete read of the platform team's ticket centre (system only, E6 AC7, D-65). Never changes which client or project a ticket is linked to. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |

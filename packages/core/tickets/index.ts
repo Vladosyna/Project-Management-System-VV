@@ -1,0 +1,5 @@
+// tickets — Tickets of the platform team's ticket centre, read into OCS and linked to clients and projects (D-65)
+// Public API: other modules and apps may import only what this file exports (02-architecture §2).
+export { ticketsPermissions } from './permissions.ts';
+export { syncTickets } from './commands/sync-tickets.ts';
+export { recordSyncFailure } from './commands/record-sync-failure.ts';
