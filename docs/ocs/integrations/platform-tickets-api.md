@@ -24,7 +24,8 @@ The gateway address and the appkey come from the secret store, never from code, 
 ## 3. Reading (PR 1)
 
 - `GET …/tickets/ops/list?scope=all&page&pageSize` → `{ records, total, current, size }`. OCS reads all pages every 5 minutes. There is no "changed since" filter.
-- Stored: ticket id, title, description, category, priority, status, platform, account, store (id, name, code), device SN, handler, deadline, created / updated / resolved / closed times, reopen count.
+- Stored: ticket id, title, description, category, priority, status, platform, account, store (id, name, code), device SN, handler, deadline, created / resolved / closed times, reopen count.
+- Not used: `title` and `accountId` are always empty (the title is `ticketTitle`, the account is known by name only); `updatedAt` is marked UTC but runs 2 hours ahead, the other times are correct.
 - **Never stored: contact name, phone, e-mail.** The adapter drops them before anything leaves it. Staff see them on the ticket centre's own site.
 - Statuses: `UNASSIGNED`, `ASSIGNED`, `PROCESSING`, `PENDING_FEEDBACK`, `RESOLVED`, `CLOSED`, `REOPENED`, `OVERDUE`. Priorities: `P0`–`P3`. Categories: `system_data`, `device_fault`, `api`, `platform_func`, `requirement`, `point_adjust`, `other`. An unknown value is kept as text, so a new status on their side does not stop the sync.
 - A failed read changes no ticket. OCS keeps the time of the last good read and the last error, and the screen shows them: old data is never presented as current.
