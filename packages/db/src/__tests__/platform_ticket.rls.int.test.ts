@@ -104,3 +104,8 @@ it('a country or project is linked once while active, and never a project of ano
   await link(staff, { archivedAt: new Date() });
   await link(staff, { countryCode: 'DE' });
 });
+
+it("a link always carries the ticket's own client", async () => {
+  await expect(link(staff, { clientId: clientB, countryCode: 'FR' })).rejects.toThrow();
+  await expect(link(staff, { clientId: clientB, siteId: siteB, countryCode: 'FR' })).rejects.toThrow();
+});
