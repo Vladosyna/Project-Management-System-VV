@@ -9,7 +9,7 @@ Facts below were checked by **read-only** calls on 15 Dec 2026. Points marked **
 |---|---|---|
 | European ticket centre | Client tickets of the European platforms | **Connected** |
 | Domestic ticket centre | Client tickets in China | Not connected |
-| Old maintenance task list | Maintenance tasks, mostly domestic | Not connected |
+| Internal task list (任务管理) | Tasks raised by our own people and by clients, domestic and overseas. Our own tasks stay inside the company, with DingTalk notices | Planned: projects outside China only |
 
 No webhook and no test environment (platform team, 15 Dec). So OCS polls, and tests run against a fake only.
 
@@ -19,7 +19,7 @@ No webhook and no test environment (platform team, 15 Dec). So OCS polls, and te
 2. With that token OCS asks for the list of ticket centres; each comes with its address and its own token (valid 8 hours).
 3. Ticket calls go through the platform gateway with three headers: `Token`, `ticket-authorization: Bearer <centre token>`, `Ticket-Server: <centre address>`.
 
-The gateway address and the appkey come from the secret store, never from code, documents, chat or logs. Today's appkey belongs to a person's account; **writing needs a service account of OCS's own**, otherwise every comment carries that person's name.
+The gateway address and the appkey come from the secret store, never from code, documents, chat or logs. The appkey belongs to Vlad's account, by his decision of 16 Dec: everything OCS writes appears there under his name. OCS therefore records the real author in its own audit and shows it next to the entry. If a new appkey is generated on the platform, the old one stops working and OCS shows the sync as failed until the new one is in the secret store.
 
 ## 3. Reading (PR 1)
 
@@ -57,7 +57,8 @@ Tickets already in OCS when linking goes live go through the same three ways onc
 
 **The client sees ticket messages.** Vlad, 16 Dec: this is accepted; internal discussion stays in DingTalk, tickets carry only updates a client may read.
 
-- **Comment:** `POST …/tickets/ops/{ticketId}/messages`. **Create:** exists in the customer section of their site; the route for staff is **unconfirmed**.
+- **Comment:** `POST …/tickets/ops/{ticketId}/messages`. The client is told by the platform only when the ticket is completed, through WeChat if they subscribed; internal hand-overs are not visible to them (platform team, 16 Dec).
+- **Create:** a person creates an internal task in the task list, never a ticket in the ticket centre. The API route is **unconfirmed**: the platform team advised against creating through the API on 15 Dec.
 - A person writes or edits the text, sees a preview saying that the client will see it, and presses Send. Never automatic, never triggered by a sync, a rule or an AI agent (CLAUDE.md §3 rule 4).
 - Never in a ticket: prices, PO or invoice data, installer names, client contact details, passwords (CLAUDE.md §3 rules 5–7). Existing OCS case comments are never copied to a ticket by themselves.
 - A send is recorded before the call and is not repeated after an unclear answer: a person checks the ticket first, so a client never gets the same message twice.
@@ -65,6 +66,4 @@ Tickets already in OCS when linking goes live go through the same three ways onc
 
 ## 6. Open questions for the platform team
 
-1. A service account and appkey for OCS.
-2. May OCS create tickets through the API, by which route, and is the client notified?
-3. Does a message trigger an e-mail or push to the client?
+1. May OCS create tasks in the task list through the API, by which route and with which required fields? If not, why?
