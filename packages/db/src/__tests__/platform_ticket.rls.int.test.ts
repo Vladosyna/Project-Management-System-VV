@@ -6,6 +6,7 @@ import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   client,
   createDatabase,
+  eq,
   inActorTransaction,
   migrateUp,
   platformTicket,
@@ -108,4 +109,20 @@ it('a country or project is linked once while active, and never a project of ano
 it("a link always carries the ticket's own client", async () => {
   await expect(link(staff, { clientId: clientB, countryCode: 'FR' })).rejects.toThrow();
   await expect(link(staff, { clientId: clientB, siteId: siteB, countryCode: 'FR' })).rejects.toThrow();
+});
+
+it('a ticket moves to another client only after its links are archived', async () => {
+  const move = () =>
+    inActorTransaction(database.db, staff, (tx) =>
+      tx.update(platformTicket).set({ clientId: clientB }).where(eq(platformTicket.id, ticket)),
+    );
+  await expect(move()).rejects.toThrow();
+  await inActorTransaction(database.db, staff, (tx) =>
+    tx
+      .update(platformTicketLink)
+      .set({ archivedAt: new Date() })
+      .where(eq(platformTicketLink.ticketId, ticket)),
+  );
+  await move();
+  await link(staff, { clientId: clientB, siteId: siteB });
 });
