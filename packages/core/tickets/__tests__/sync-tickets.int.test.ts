@@ -69,8 +69,13 @@ describe('tickets.platform.syncTickets', () => {
 
   it('adds new tickets; the same read again changes nothing', async () => {
     expect(await run(ticket('1'), ticket('2'))).toEqual({ added: ['1', '2'], changed: [] });
+    const audits = await countRows(testDb.url, `audit_event WHERE command = 'tickets.platform.syncTickets'`);
     expect(await run(ticket('1'), ticket('2'))).toEqual({ added: [], changed: [] });
     expect(await rows('client_id IS NULL')).toBe(2);
+    // Nothing new: no audit record, but the time of the last good read still moves.
+    expect(await countRows(testDb.url, `audit_event WHERE command = 'tickets.platform.syncTickets'`)).toBe(
+      audits,
+    );
   });
 
   it('updates what changed, accepts an unknown status, keeps our client link and a ticket no longer listed', async () => {

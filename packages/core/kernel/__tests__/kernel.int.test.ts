@@ -52,6 +52,19 @@ const createNote = defineCommand({
   },
 });
 
+// Writes nothing and asks to skip the audit: allowed for the system actor only.
+const noOp = defineCommand({
+  name: 'probe.note.noop',
+  permission: canCreate,
+  input: z.object({ emit: z.boolean() }),
+  describe: () => 'Nothing changed',
+  handle: (ctx, i) => {
+    if (i.emit) ctx.emit('probe.note.noop', {}, null);
+    return Promise.resolve({ result: 'ok', audit: null });
+  },
+});
+const system: Actor = { id: randomUUID(), kind: 'system', clientIds: [], roles: ['system'] };
+
 const listNotes = defineQuery({
   name: 'probe.note.list',
   permission: canRead,
@@ -118,6 +131,15 @@ afterAll(async () => {
 });
 
 describe('execute(command)', () => {
+  it('lets only the system skip the audit, and never with an event', async () => {
+    granted.set(system.id, new Set([canCreate]));
+    expect(await kernel.execute(noOp, system, { emit: false }, 'test')).toBe('ok');
+    await expect(kernel.execute(noOp, staff, { emit: false }, 'test')).rejects.toThrow(/only the system/);
+    await expect(kernel.execute(noOp, system, { emit: true }, 'test')).rejects.toThrow(/without an audit/);
+    expect(await count('audit_event')).toBe(0);
+    expect(await count('outbox')).toBe(0);
+  });
+
   it('writes the change, exactly one audit record and the outbox event in one transaction', async () => {
     const id = await kernel.execute(createNote, staff, { clientId: clientA, body: 'hello' }, 'test');
 
