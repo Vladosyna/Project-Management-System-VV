@@ -384,8 +384,10 @@ export interface CommercialPortfolioRow {
   readonly projectId: string;
   readonly poCount: number;
   readonly poEur: string;
-  /** A batch PO entered here could not be split by our amounts (D-44 (3)). */
-  readonly poUnsplit: boolean;
+  /** A PO covers this store but we have no quotation for it (D-44 (3)). */
+  readonly poNoQuote: boolean;
+  /** POs entered here whose amount differs from our quotations. */
+  readonly poMismatch: readonly { readonly po: string; readonly quoted: string; readonly currency: string }[];
   readonly invoicedEur: string;
   readonly paidEur: string;
   readonly dpia: string | null;

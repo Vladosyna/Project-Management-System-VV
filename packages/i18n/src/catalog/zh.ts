@@ -479,7 +479,8 @@ export const zh = {
   'commercial.overview.paid': '已付款',
   'commercial.overview.proposals': '待确认的 AI 建议',
   'commercial.overview.poLine': '{count} 份 · {eur} 欧元',
-  'commercial.overview.poUnsplit': '整份订单计在此店：有门店没有报价金额',
+  'commercial.overview.poNoQuote': '此店没有报价',
+  'commercial.overview.poMismatch': '订单 {po} {currency} ≠ 我方报价 {quoted} {currency}',
   'commercial.overview.missing': '缺失',
   'projects.intro':
     '项目进度总表：按国家列出每个项目的阶段、计划安装日期、就绪状态和关卡。点击项目编号可更新其生命周期。',

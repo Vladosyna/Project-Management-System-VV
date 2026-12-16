@@ -56,7 +56,13 @@ export function CommercialPage() {
                   </td>
                   <td>
                     {t('commercial.overview.poLine', { count: String(r.poCount), eur: r.poEur })}
-                    {r.poUnsplit ? <small> · {t('commercial.overview.poUnsplit')}</small> : null}
+                    {r.poNoQuote ? <small> · {t('commercial.overview.poNoQuote')}</small> : null}
+                    {r.poMismatch.map((m) => (
+                      <small key={`${m.po}-${m.quoted}`}>
+                        {' · '}
+                        {t('commercial.overview.poMismatch', m)}
+                      </small>
+                    ))}
                   </td>
                   <td>{t('commercial.overview.eur', { eur: r.invoicedEur })}</td>
                   <td>{t('commercial.overview.eur', { eur: r.paidEur })}</td>

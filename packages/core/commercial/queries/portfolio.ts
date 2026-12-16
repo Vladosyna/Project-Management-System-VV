@@ -20,33 +20,35 @@ export const portfolio = defineQuery({
   input: z.object({}),
   handle: async (ctx) => {
     const { sites, records, countries, links } = await sitesWithRecords(ctx.tx);
-    // D-44 (3), Vlad 16 Dec: a confirmed batch PO is split over its stores by our amount per store. A PO that cannot be
-    // split stays whole on the store it was entered on, marked, so totals across stores are never doubled.
+    // D-44 (3), Vlad 16 Dec: a confirmed PO is split over its stores by our quotation per store. A store without our
+    // quotation gets no share and is reported; a PO no store can carry stays on the store it was entered on. A PO
+    // whose quotations add up to another amount is reported on the store it was entered on.
     const visible = new Set(sites.map((s) => s.id));
     const shares = new Map<string, bigint>();
     const split = new Set<string>();
-    const unsplit = new Set<string>();
+    const noQuote = new Set<string>();
+    const mismatch = new Map<string, { po: string; quoted: string; currency: string }[]>();
     for (const po of records) {
       if (po.kind !== 'client_po' || po.confirmedAt === null) continue;
-      const covered = links
-        .filter((l) => l.recordId === po.id && l.siteId !== po.siteId)
-        .map((l) => l.siteId);
-      if (covered.length === 0) continue;
-      const siteIds = [po.siteId, ...new Set(covered)];
-      const parts =
-        po.currency === null || !siteIds.every((id) => visible.has(id))
-          ? null
-          : splitPo({
-              eurCents: cents(po.eurAmount),
-              currency: po.currency,
-              stores: await storeAmounts.handle(ctx, { siteIds, part: po.part }),
-            });
-      if (parts === null) {
-        unsplit.add(po.siteId);
-        continue;
-      }
+      const siteIds = [
+        ...new Set([po.siteId, ...links.filter((l) => l.recordId === po.id).map((l) => l.siteId)]),
+      ];
+      if (po.currency === null || po.amount === null || !siteIds.every((id) => visible.has(id))) continue;
+      const out = splitPo({
+        eurCents: cents(po.eurAmount),
+        amount: po.amount,
+        currency: po.currency,
+        stores: await storeAmounts.handle(ctx, { siteIds, part: po.part }),
+      });
+      for (const id of out.noQuote) noQuote.add(id);
+      if (out.quoted !== null)
+        mismatch.set(po.siteId, [
+          ...(mismatch.get(po.siteId) ?? []),
+          { po: po.amount, quoted: out.quoted, currency: po.currency },
+        ]);
+      if (out.shares.size === 0) continue;
       split.add(po.id);
-      for (const [id, c] of parts) shares.set(id, (shares.get(id) ?? 0n) + c);
+      for (const [id, c] of out.shares) shares.set(id, (shares.get(id) ?? 0n) + c);
     }
     const countryStatus = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
       countries.find((c) => c.clientId === s.clientId && c.countryCode === s.countryCode && c.kind === kind)
@@ -79,8 +81,10 @@ export const portfolio = defineQuery({
         projectId: s.projectId,
         poCount: confirmed.filter((r) => r.kind === 'client_po').length + coveredPos,
         poEur: eurOf(total('client_po') + (shares.get(s.id) ?? 0n)),
-        /** A batch PO entered on this store could not be split (a store without our amount in the PO currency). */
-        poUnsplit: unsplit.has(s.id),
+        /** A PO covers this store, but we have no quotation for it: it gets no share of the PO. */
+        poNoQuote: noQuote.has(s.id),
+        /** POs entered here whose amount differs from our quotations for their stores. */
+        poMismatch: mismatch.get(s.id) ?? [],
         invoicedEur: sum('client_invoice'),
         paidEur: sum('client_invoice', 'paid'),
         // D-62: a store without its own DPIA shows its country's DPIA status.
