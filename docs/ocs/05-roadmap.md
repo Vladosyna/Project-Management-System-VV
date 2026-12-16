@@ -65,7 +65,7 @@ Dates from D-17. Each epic lists acceptance criteria (AC). An epic is done when 
 - AC8 Client Cases screen as a two-way thread (D-53): client comments; delivery replies; R&D replies internal until the delivery owner publishes them under the team name; no notifications sent to the client.
 - AC5 Close requires root cause, category and fix type.
 - AC6 Triage: new case needs required fields (client, site, device SN, firmware/algorithm version, time window, evidence) before it can be assigned to R&D.
-- AC7 Platform ticket centre (D-65, contract `integrations/platform-tickets-api.md`): tickets of the European centre are listed in OCS, at most 5 minutes old, with the time of the last good read; a person links a ticket to a client, then to one or more projects or countries; a person comments on a ticket or creates one, after a preview that says the client will see it.
+- AC7 Platform ticket centre (D-65, contract `integrations/platform-tickets-api.md`): tickets of the European centre are listed in OCS, at most 5 minutes old, with the time of the last good read; a person links a ticket to a client, then to one or more projects or countries; a person comments on a ticket after a preview that says the client will see it, and creates internal tasks in the platform task list, which the client does not see.
 
 ### E7 Mail intake (Aliyun case mailbox)
 - AC1 Poll case mailbox (IMAP); idempotent by Message-ID.
