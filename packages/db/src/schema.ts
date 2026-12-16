@@ -1264,3 +1264,52 @@ export const aiProposal = pgTable('ai_proposal', {
   rejectReason: text('reject_reason'),
   resultId: uuid('result_id'),
 });
+
+/** D-65 (0046): a ticket of the platform team's ticket centre. Internal only; no contact details. */
+export const platformTicket = pgTable('platform_ticket', {
+  id: uuid('id').primaryKey(),
+  center: text('center', { enum: ['eu'] }).notNull(),
+  externalId: text('external_id').notNull(),
+  clientId: uuid('client_id'),
+  title: text('title').notNull(),
+  description: text('description'),
+  category: text('category'),
+  priority: text('priority'),
+  status: text('status').notNull(),
+  platformName: text('platform_name'),
+  accountId: text('account_id'),
+  accountName: text('account_name'),
+  storeRef: text('store_ref'),
+  storeName: text('store_name'),
+  storeCode: text('store_code'),
+  deviceSn: text('device_sn'),
+  handlerName: text('handler_name'),
+  reopenCount: integer('reopen_count').notNull().default(0),
+  deadline: timestamp('deadline', { withTimezone: true }),
+  ticketCreatedAt: timestamp('ticket_created_at', { withTimezone: true }).notNull(),
+  ticketUpdatedAt: timestamp('ticket_updated_at', { withTimezone: true }),
+  ticketResolvedAt: timestamp('ticket_resolved_at', { withTimezone: true }),
+  ticketClosedAt: timestamp('ticket_closed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-65 (0046): the projects or whole countries (site_id empty) a ticket concerns. Set by a person. */
+export const platformTicketLink = pgTable('platform_ticket_link', {
+  id: uuid('id').primaryKey(),
+  ticketId: uuid('ticket_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  siteId: uuid('site_id'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-65 (0046): last full read and last failure per ticket centre. */
+export const platformTicketSync = pgTable('platform_ticket_sync', {
+  center: text('center', { enum: ['eu'] }).primaryKey(),
+  lastOkAt: timestamp('last_ok_at', { withTimezone: true }),
+  failedAt: timestamp('failed_at', { withTimezone: true }),
+  error: text('error'),
+});
