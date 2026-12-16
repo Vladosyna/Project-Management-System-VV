@@ -46,7 +46,7 @@ export const zh = {
   'schedule.outcome.failed': '无法加载或保存安装排期。请刷新查看最新数据。',
   'schedule.outcome.conflict': '排期已被他人修改。请重新打开并编辑最新版本。',
   'schedule.outcome.forbidden': '你的角色无法修改安装排期。',
-  'schedule.outcome.card': '请先在「生命周期」记录「信息卡已完整」，再确认安装日期。',
+  'schedule.outcome.card': '请先在「生命周期」记录「信息卡已完整」，再设定安装日期。',
   'schedule.outcome.invalid': '请检查日期和状态。确认排期时需填写来源，阻塞延期时需填写原因。',
   'nav.sites': '门店',
   'nav.intakeRegister': '接收登记册',

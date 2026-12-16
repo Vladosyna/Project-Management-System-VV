@@ -1246,11 +1246,33 @@ test('a PM adds and edits an installation schedule for an existing store', async
   const label = (await store.locator('option').nth(1).textContent()) ?? '';
   const projectId = label.split(' · ')[0] ?? '';
   expect(projectId).not.toBe('');
-  await store.selectOption({ label });
-  await pm.getByLabel('Schedule status', { exact: true }).last().selectOption('tentative');
-  await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-20');
-  await pm.getByLabel('Installer', { exact: true }).fill('Partner Schedule');
-  await pm.getByRole('button', { name: 'Save schedule' }).click();
+  const siteId = (await store.locator('option').nth(1).getAttribute('value')) ?? '';
+  const fill = async () => {
+    await store.selectOption({ label });
+    await pm.getByLabel('Schedule status', { exact: true }).last().selectOption('tentative');
+    await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-20');
+    await pm.getByLabel('Installer', { exact: true }).fill('Partner Schedule');
+    await pm.getByRole('button', { name: 'Save schedule' }).click();
+  };
+  // SOP-DEL-04 §1: no installation date, tentative included, before the Site Information Card is complete.
+  await fill();
+  await expect(pm.getByText(/^Record Card complete in Lifecycle/)).toBeVisible();
+  await pm.goto(`/sites/${siteId}/lifecycle`);
+  for (const [step, name] of [
+    ['card_received', 'Card received'],
+    ['card_complete', 'Card complete'],
+  ] as const) {
+    await pm.getByLabel('Step', { exact: true }).selectOption(step);
+    await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
+    await pm.getByRole('button', { name: 'Record step' }).click();
+    await expect(pm.getByRole('row', { name: new RegExp(`^${name} 2026-11-16`) })).toBeVisible();
+  }
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Installation schedule' })
+    .click();
+  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  await fill();
   await expect(pm.getByText('Schedule saved.')).toBeVisible();
   await pm.reload({ waitUntil: 'domcontentloaded' });
   const row = pm.getByRole('row').filter({ hasText: projectId });
