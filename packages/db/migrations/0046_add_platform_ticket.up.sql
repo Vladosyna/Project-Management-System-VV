@@ -27,7 +27,9 @@ CREATE TABLE platform_ticket (
   ticket_closed_at   timestamptz,
   created_at         timestamptz NOT NULL DEFAULT now(),
   archived_at        timestamptz,
-  UNIQUE (center, external_id)
+  UNIQUE (center, external_id),
+  -- Target of the link's composite key: a link can only name the ticket's own client.
+  UNIQUE (id, client_id)
 );
 CREATE INDEX platform_ticket_client ON platform_ticket (client_id);
 
@@ -41,7 +43,9 @@ CREATE TABLE platform_ticket_link (
   created_by   uuid NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
   archived_at  timestamptz,
-  FOREIGN KEY (site_id, client_id) REFERENCES site (id, client_id)
+  FOREIGN KEY (site_id, client_id) REFERENCES site (id, client_id),
+  -- The link's client must be the ticket's client (never another client's project).
+  FOREIGN KEY (ticket_id, client_id) REFERENCES platform_ticket (id, client_id)
 );
 CREATE UNIQUE INDEX platform_ticket_link_active ON platform_ticket_link (ticket_id, country_code, site_id)
   NULLS NOT DISTINCT WHERE archived_at IS NULL;
