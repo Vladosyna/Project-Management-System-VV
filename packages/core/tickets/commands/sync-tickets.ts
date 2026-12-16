@@ -27,7 +27,6 @@ const Ticket = z.strictObject({
   priority: text(20),
   status: z.string().trim().min(1).max(50),
   platformName: text(200),
-  accountId: text(100),
   accountName: text(200),
   storeRef: text(100),
   storeName: text(300),
@@ -37,7 +36,6 @@ const Ticket = z.strictObject({
   reopenCount: z.int().min(0),
   deadline: at,
   ticketCreatedAt: z.coerce.date(),
-  ticketUpdatedAt: at,
   ticketResolvedAt: at,
   ticketClosedAt: at,
 }) satisfies z.ZodType<TicketFacts>;
