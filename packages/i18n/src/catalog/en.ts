@@ -44,7 +44,7 @@ export const en = {
     'Could not load or save the installation schedule. Reload to check the latest data.',
   'schedule.outcome.conflict': 'Someone changed this schedule. Reopen it to edit the latest version.',
   'schedule.outcome.forbidden': 'Your role cannot change the installation schedule.',
-  'schedule.outcome.card': 'Record Card complete in Lifecycle before confirming the installation date.',
+  'schedule.outcome.card': 'Record Card complete in Lifecycle before setting an installation date.',
   'schedule.outcome.invalid':
     'Check the date and status. Confirmed dates require a reference, and blocked schedules require a reason.',
   'nav.sites': 'Sites',
