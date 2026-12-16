@@ -69,6 +69,12 @@ export function createKernel(deps: KernelDeps): Kernel {
           },
           data,
         );
+        const audit = outcome.audit;
+        if (audit === null) {
+          if (actor.kind !== 'system') throw new Error(`${command.name}: only the system may skip the audit`);
+          if (events.length > 0) throw new Error(`${command.name}: an event without an audit record`);
+          return outcome.result;
+        }
         await tx.insert(auditEvent).values({
           id: newId(),
           at: now,
@@ -77,11 +83,11 @@ export function createKernel(deps: KernelDeps): Kernel {
           actorVia: actor.via ?? null,
           command: command.name,
           description: command.describe(data),
-          objectType: outcome.audit.objectType,
-          objectId: outcome.audit.objectId,
-          clientId: outcome.audit.clientId,
-          before: outcome.audit.before ?? null,
-          after: outcome.audit.after ?? null,
+          objectType: audit.objectType,
+          objectId: audit.objectId,
+          clientId: audit.clientId,
+          before: audit.before ?? null,
+          after: audit.after ?? null,
           source,
         });
         if (events.length > 0) {

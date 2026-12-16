@@ -34,7 +34,11 @@ export interface AuditEntry {
 
 export interface CommandOutcome<R> {
   readonly result: R;
-  readonly audit: AuditEntry;
+  /**
+   * null only when a system run changed no business data (e.g. a periodic read that found nothing new, D-65);
+   * the kernel refuses null from any other actor.
+   */
+  readonly audit: AuditEntry | null;
 }
 
 export interface CommandDefinition<S extends z.ZodType, R> {
