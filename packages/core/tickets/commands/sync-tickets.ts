@@ -71,6 +71,8 @@ export const syncTickets = defineCommand({
     await saveSyncState(ctx.tx, i.center, { lastOkAt: ctx.now, failedAt: null, error: null });
 
     const result = { added: added.map((x) => x.externalId), changed };
+    // A read that found nothing new leaves no audit record (Vlad, 16 Dec: no 288 empty entries a day).
+    if (added.length === 0 && changed.length === 0) return { result, audit: null };
     return {
       result,
       audit: {

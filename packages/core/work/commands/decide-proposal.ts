@@ -79,6 +79,8 @@ export const decideAiProposal = defineCommand({
       ctx,
       parsed.data,
     );
+    // Only a system run may skip its audit (kernel); a person's accepted proposal always leaves a record.
+    if (outcome.audit === null) throw new Error(`${p.targetCommand}: a proposal must produce a record`);
     const status = i.decision === 'edit' ? ('edited' as const) : ('accepted' as const);
     await markProposal(ctx.tx, p.id, {
       status,
