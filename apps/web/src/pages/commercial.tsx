@@ -54,7 +54,10 @@ export function CommercialPage() {
                       {r.projectId}
                     </Link>
                   </td>
-                  <td>{t('commercial.overview.poLine', { count: String(r.poCount), eur: r.poEur })}</td>
+                  <td>
+                    {t('commercial.overview.poLine', { count: String(r.poCount), eur: r.poEur })}
+                    {r.poUnsplit ? <small> · {t('commercial.overview.poUnsplit')}</small> : null}
+                  </td>
                   <td>{t('commercial.overview.eur', { eur: r.invoicedEur })}</td>
                   <td>{t('commercial.overview.eur', { eur: r.paidEur })}</td>
                   <td>

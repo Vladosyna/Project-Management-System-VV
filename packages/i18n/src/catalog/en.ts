@@ -491,6 +491,7 @@ export const en = {
   'commercial.overview.paid': 'Paid',
   'commercial.overview.proposals': 'AI proposals to confirm',
   'commercial.overview.poLine': '{count} · {eur} EUR',
+  'commercial.overview.poUnsplit': 'whole PO here: a store has no quoted amount',
   'commercial.overview.missing': 'Missing',
   'projects.intro':
     'Programme tracker: every project by country with its stage, planned installation, readiness and gates. Open a Project ID to update its life cycle.',
