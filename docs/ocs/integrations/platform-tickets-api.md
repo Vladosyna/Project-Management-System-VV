@@ -26,19 +26,27 @@ The gateway address and the appkey come from the secret store, never from code, 
 - `GET …/tickets/ops/list?scope=all&page&pageSize` → `{ records, total, current, size }`. OCS reads all pages every 5 minutes. There is no "changed since" filter.
 - Stored: ticket id, title, description, category, priority, status, platform, account, store (id, name, code), device SN, handler, deadline, created / resolved / closed times, reopen count.
 - Not used: `title` and `accountId` are always empty (the title is `ticketTitle`, the account is known by name only); `updatedAt` is marked UTC but runs 2 hours ahead, the other times are correct.
-- **Never stored: contact name, phone, e-mail.** The adapter drops them before anything leaves it. Staff see them on the ticket centre's own site.
+- **Never stored as fields: contact name, phone, e-mail.** The adapter drops those fields before anything leaves it. Staff see them on the ticket centre's own site.
+- **Free text is stored as written.** If the client writes a name, phone or e-mail into the title or description, OCS reads and stores it unchanged; there is no masking (Vlad, 16 Dec). The ticket list is internal only (RLS), and these texts are never copied into anything client-facing or into DingTalk by OCS.
 - Statuses: `UNASSIGNED`, `ASSIGNED`, `PROCESSING`, `PENDING_FEEDBACK`, `RESOLVED`, `CLOSED`, `REOPENED`, `OVERDUE`. Priorities: `P0`–`P3`. Categories: `system_data`, `device_fault`, `api`, `platform_func`, `requirement`, `point_adjust`, `other`. An unknown value is kept as text, so a new status on their side does not stop the sync.
 - A failed read changes no ticket. OCS keeps the time of the last good read and the last error, and the screen shows them: old data is never presented as current.
 - A ticket missing from a complete read is kept; business records are never deleted.
 
 ## 4. Linking to clients and projects (kept in OCS)
 
-The ticket centre knows accounts and its own stores, not OCS Project IDs. The link therefore lives in OCS and is set by a person; OCS may suggest one.
+The ticket centre knows accounts and its own stores, not OCS Project IDs. The link therefore lives in OCS. It is set in one of three ways (Vlad, 16 Dec):
+
+- **Automatically, only when it is unambiguous**: the ticket's account is already linked to exactly one client by an earlier link a person set or confirmed, and the ticket's store code matches exactly one active store of that client. Anything else is not linked automatically. An automatic link is audited as made by the system and can be archived by a person.
+- **By an AI proposal**: an agent may propose a client, country or project from context OCS holds (meeting notes, internal notes, earlier tickets). The proposal goes through the normal approval (D-05): a person accepts or rejects it; nothing is linked before that.
+- **By a person** directly.
+
+Tickets already in OCS when linking goes live go through the same three ways once.
 
 1. **Client first.** A ticket belongs to one client at most. Without a client it waits in the list of unlinked tickets.
 2. **Then country, then project.** A ticket links to any number of countries of that client, and in each country to a project or to the country as a whole.
 3. **Many to many.** One ticket may concern several projects; one project may have many tickets.
-4. A sync never changes or removes a link. A wrong link is archived, not deleted.
+4. The database refuses a link whose client differs from the ticket's client.
+5. A sync never changes or removes a link. A wrong link is archived, not deleted.
 
 ## 5. Writing (PR 3)
 

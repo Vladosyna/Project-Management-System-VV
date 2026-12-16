@@ -45,7 +45,7 @@ Added in `apps/worker/adapters/<system>/` as soon as the system offers an open A
 | Installer portals | Quotes, schedules, invoices | Agent extraction from installer mails, PDF/XLSX, WhatsApp |
 
 ## Platform ticket centre — read, link, comment (D-65)
-OCS reads the platform team's European ticket centre every 5 minutes through the API of their own site (contract: `integrations/platform-tickets-api.md`). Adapter `apps/worker/src/adapters/platform-tickets` (fake first), inbound → commands. No webhook, no test environment. Links to clients, countries and projects are set by a person in OCS. Comments and new tickets are written and sent by a person; the client sees them. Contact details are not stored.
+OCS reads the platform team's European ticket centre every 5 minutes through the API of their own site (contract: `integrations/platform-tickets-api.md`). Adapter `apps/worker/src/adapters/platform-tickets` (fake first), inbound → commands. No webhook, no test environment. Links to clients, countries and projects: automatic only when unambiguous, otherwise by a person or an AI proposal a person accepts. Comments and new tickets are written and sent by a person; the client sees them. Contact fields are not stored; free text is stored as written.
 
 ## Excel trackers and KB — imports (V1)
 Idempotent importers with dry-run diff and PM confirmation; credentials detected and dropped (D-20); sources recorded on every imported record. The knowledge base and Vlad's DingTalk-Archive (chats, minutes, mail, team-files snapshot) are the seed sources; they are personal-account based — production ingestion must use the organisation app, not personal tokens.
