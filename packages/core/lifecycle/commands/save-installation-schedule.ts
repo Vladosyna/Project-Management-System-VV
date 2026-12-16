@@ -1,3 +1,5 @@
+// E3, SOP-DEL-04 §1 and R8: tentative and confirmed use the same guarded site date.
+// Blocked and unscheduled withdraw the active date; blocked keeps the original in the schedule.
 import { InstallationScheduleInput } from '@ocs/contracts';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
@@ -36,27 +38,32 @@ export const saveInstallationSchedule = defineCommand({
     if ((previous?.revision ?? null) !== revision)
       throw new Conflict('The installation schedule has changed');
 
-    // SOP-DEL-04 §1 and R8: candidates stay internal; only a confirmed date becomes the site date.
-    const date = entry.status === 'confirmed' ? entry.date : null;
+    const date = entry.status === 'confirmed' || entry.status === 'tentative' ? entry.date : null;
     if (date) {
       checkInstallationPlan({ reached: (await activeSteps(ctx.tx, siteId)).map((step) => step.step) });
     }
     const changed = site.plannedInstallationDate !== date;
-    const agreedOn = date
-      ? !changed && site.installationAgreedOn
-        ? site.installationAgreedOn
-        : ctx.now.toISOString().slice(0, 10)
-      : null;
-    if (changed) {
+    const agreedOn =
+      entry.status === 'confirmed'
+        ? !changed && site.installationAgreedOn
+          ? site.installationAgreedOn
+          : ctx.now.toISOString().slice(0, 10)
+        : null;
+    if (changed || (site.installationAgreedOn && !agreedOn)) {
       await setPlannedInstallation(ctx.tx, siteId, date, true);
-      if (date) ctx.emit('lifecycle.installation.planned', { siteId, date }, site.clientId);
+      if (changed && date) ctx.emit('lifecycle.installation.planned', { siteId, date }, site.clientId);
     }
     if (agreedOn && (changed || !site.installationAgreedOn)) {
       await setInstallationAgreed(ctx.tx, siteId, agreedOn);
       ctx.emit('lifecycle.installation.agreed', { siteId, date, agreedOn }, site.clientId);
     }
 
-    const next = { ...entry, revision: ctx.newId() };
+    const next = {
+      ...entry,
+      date:
+        entry.status === 'blocked' ? (site.plannedInstallationDate ?? previous?.date ?? entry.date) : date,
+      revision: ctx.newId(),
+    };
     await saveSchedule(ctx.tx, siteId, site.clientId, next);
     return {
       result: { revision: next.revision },
