@@ -1,0 +1,17 @@
+// tickets permissions — one entry per command and query, with the roles that hold it.
+// `pnpm gen:matrix` renders them into docs/ocs/permission-matrix.md.
+import { permission } from '../kernel/index.ts';
+
+export const ticketsPermissions = {
+  syncTickets: permission('tickets.platform.syncTickets', {
+    description:
+      "Take over one complete read of the platform team's ticket centre (system only, E6 AC7, D-65). Never changes which client or project a ticket is linked to.",
+    roles: ['system'],
+  }),
+  recordSyncFailure: permission('tickets.platform.recordSyncFailure', {
+    description:
+      'Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65)',
+    roles: ['system'],
+  }),
+  // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
+};
