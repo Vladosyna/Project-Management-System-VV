@@ -1,4 +1,6 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
+import type { InstallationScheduleInput, InstallationScheduleRow } from '@ocs/contracts';
+
 export interface Me {
   readonly id: string;
   readonly name: string;
@@ -69,6 +71,25 @@ export async function loadPortfolio(): Promise<{ clients: ClientSummary[]; sites
     getJson<SiteSummary[]>('/api/sites'),
   ]);
   return { clients, sites };
+}
+
+export function loadInstallationSchedules() {
+  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>('/api/installation-schedule');
+}
+
+export async function saveInstallationSchedule(input: InstallationScheduleInput) {
+  const res = await fetch(`/api/installation-schedule/${encodeURIComponent(input.siteId)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return 'ok';
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 422) return 'card';
+  if (res.status === 400 || res.status === 404) return 'invalid';
+  return 'failed';
 }
 
 export interface OpenAction {
