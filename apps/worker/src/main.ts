@@ -2,8 +2,10 @@
 // environment / secret store only (CLAUDE.md §3 rule 6); nothing here is a default credential.
 // Scheduling is pg-boss (P-05), one run per tick across all worker instances.
 import { createRuntime, startScheduledJobs } from '@ocs/core/runtime';
+import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
+import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
@@ -16,15 +18,7 @@ import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 import { localObjectReader } from './adapters/object-store/local-read.ts';
 import { runDingtalkUploadJob } from './jobs/dingtalk-upload.ts';
 
-const required = [
-  'OCS_DATABASE_URL',
-  'OCS_AUTH_SECRET',
-  'OCS_PUBLIC_URL',
-  'OCS_PLATFORM_URL',
-  'OCS_PLATFORM_USERNAME',
-  'OCS_PLATFORM_PASSWORD',
-  'OCS_PLATFORM_APPKEY',
-] as const;
+const required = ['OCS_DATABASE_URL', 'OCS_AUTH_SECRET', 'OCS_PUBLIC_URL'] as const;
 const env = (name: string) => process.env[name] ?? '';
 const missing = required.filter((name) => env(name) === '');
 if (missing.length > 0) {
@@ -37,12 +31,55 @@ const runtime = createRuntime({
   databaseUrl: env('OCS_DATABASE_URL'),
   auth: { secret: env('OCS_AUTH_SECRET'), baseURL: env('OCS_PUBLIC_URL') },
 });
-const platform = createDevicePlatform({
-  baseUrl: env('OCS_PLATFORM_URL'),
-  username: env('OCS_PLATFORM_USERNAME'),
-  password: env('OCS_PLATFORM_PASSWORD'),
-  appkey: env('OCS_PLATFORM_APPKEY'),
-});
+const has = (...names: string[]) => names.every((n) => env(n) !== '');
+
+// E4: device platform, only when its read-only account is in the secret store.
+const deviceJobs = has(
+  'OCS_PLATFORM_URL',
+  'OCS_PLATFORM_USERNAME',
+  'OCS_PLATFORM_PASSWORD',
+  'OCS_PLATFORM_APPKEY',
+)
+  ? (() => {
+      const platform = createDevicePlatform({
+        baseUrl: env('OCS_PLATFORM_URL'),
+        username: env('OCS_PLATFORM_USERNAME'),
+        password: env('OCS_PLATFORM_PASSWORD'),
+        appkey: env('OCS_PLATFORM_APPKEY'),
+      });
+      return [
+        {
+          name: 'device-platform',
+          everyMinutes: minutes,
+          run: async () => {
+            const run = await runDevicePlatformJob(runtime.kernel, platform);
+            console.log(JSON.stringify({ job: 'device-platform', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
+// E6 AC7 (D-65): the platform team's ticket centre, read every 5 minutes, only when its access is in the secret store.
+const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CENTER_ID')
+  ? (() => {
+      const center = createPlatformTickets({
+        baseUrl: env('OCS_TICKETS_URL'),
+        appkey: env('OCS_TICKETS_APPKEY'),
+        centerId: Number(env('OCS_TICKETS_CENTER_ID')),
+      });
+      return [
+        {
+          name: 'platform-tickets',
+          everyMinutes: 5,
+          run: async () => {
+            const run = await runPlatformTicketsJob(runtime.kernel, center);
+            console.log(JSON.stringify({ job: 'platform-tickets', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
 
 // E9: DingTalk work notices, only when the organisation app's credentials are in the secret store (Q5). Without them
 // the worker runs as before and events stay pending in the outbox until a notices worker takes them.
@@ -121,14 +158,8 @@ const uploadJobs = driveEnv.every((n) => env(n) !== '')
 
 // A role that may create and own the pgboss schema; defaults to the main URL.
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [
-  {
-    name: 'device-platform',
-    everyMinutes: minutes,
-    run: async () => {
-      const run = await runDevicePlatformJob(runtime.kernel, platform);
-      console.log(JSON.stringify({ job: 'device-platform', ...run }));
-    },
-  },
+  ...deviceJobs,
+  ...ticketJobs,
   {
     // E2 AC3: hourly is enough for day deadlines; a run finds nothing new until the next expiry.
     name: 'intake-conditions',
