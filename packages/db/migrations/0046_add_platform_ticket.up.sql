@@ -43,9 +43,11 @@ CREATE TABLE platform_ticket_link (
   created_by   uuid NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
   archived_at  timestamptz,
+  -- Empty once archived, so a ticket put under the wrong client can be corrected after its links are archived.
+  active_client_id uuid GENERATED ALWAYS AS (CASE WHEN archived_at IS NULL THEN client_id END) STORED,
   FOREIGN KEY (site_id, client_id) REFERENCES site (id, client_id),
-  -- The link's client must be the ticket's client (never another client's project).
-  FOREIGN KEY (ticket_id, client_id) REFERENCES platform_ticket (id, client_id)
+  -- An active link's client must be the ticket's client (never another client's project).
+  FOREIGN KEY (ticket_id, active_client_id) REFERENCES platform_ticket (id, client_id)
 );
 CREATE UNIQUE INDEX platform_ticket_link_active ON platform_ticket_link (ticket_id, country_code, site_id)
   NULLS NOT DISTINCT WHERE archived_at IS NULL;

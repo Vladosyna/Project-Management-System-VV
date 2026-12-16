@@ -1302,6 +1302,9 @@ export const platformTicketLink = pgTable('platform_ticket_link', {
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
+  activeClientId: uuid('active_client_id').generatedAlwaysAs(
+    sql`CASE WHEN archived_at IS NULL THEN client_id END`,
+  ),
 });
 
 /** D-65 (0046): last full read and last failure per ticket centre. */
