@@ -3,8 +3,10 @@ import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { Conflict, Forbidden, openTestKernel, RuleViolation, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { planInstallation } from '../commands/plan-installation.ts';
 import { saveInstallationSchedule } from '../commands/save-installation-schedule.ts';
 import { installationSchedules } from '../queries/installation-schedules.ts';
+import { siteLifecycle } from '../queries/site-lifecycle.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const sales = aStaffActor({ roles: ['sales'] });
@@ -18,6 +20,7 @@ beforeAll(async () => {
     pm,
     createClient.permission,
     createSite.permission,
+    planInstallation.permission,
     installationSchedules.permission,
     saveInstallationSchedule.permission,
   );
@@ -28,7 +31,7 @@ afterAll(async () => {
   await db.drop();
 });
 
-it('persists and updates an existing site schedule, with the lifecycle gate for confirmation', async () => {
+it('keeps a date planned in Lifecycle when the PM edits a tentative schedule', async () => {
   const { id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -62,13 +65,7 @@ it('persists and updates an existing site schedule, with the lifecycle gate for 
   await expect(t.kernel.execute(saveInstallationSchedule, sales, draft, 'test')).rejects.toBeInstanceOf(
     Forbidden,
   );
-  const { revision } = await t.kernel.execute(saveInstallationSchedule, pm, draft, 'test');
-  expect(await t.kernel.read(installationSchedules, pm, {})).toMatchObject([{ ...draft, revision }]);
   await expect(t.kernel.execute(saveInstallationSchedule, pm, draft, 'test')).rejects.toBeInstanceOf(
-    Conflict,
-  );
-  const confirmation = { ...draft, revision, status: 'confirmed' as const, source: 'Market A confirmation' };
-  await expect(t.kernel.execute(saveInstallationSchedule, pm, confirmation, 'test')).rejects.toBeInstanceOf(
     RuleViolation,
   );
   await runAsOwner(
@@ -76,6 +73,27 @@ it('persists and updates an existing site schedule, with the lifecycle gate for 
     "INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'card_complete', '2026-12-01', $4)",
     [randomUUID(), clientId, siteId, pm.id],
   );
+  await t.kernel.execute(planInstallation, pm, { siteId, date: draft.date }, 'test');
+  const [planned] = await t.kernel.read(installationSchedules, pm, {});
+  expect(planned).toMatchObject({ status: 'tentative', date: draft.date });
+  if (!planned) throw new Error('Expected the Lifecycle date in the schedule');
+  const { revision } = await t.kernel.execute(
+    saveInstallationSchedule,
+    pm,
+    { ...planned, owner: 'Person B' },
+    'test',
+  );
+  expect(await t.kernel.read(siteLifecycle, pm, { siteId })).toMatchObject({
+    plannedInstallationDate: draft.date,
+    installationAgreedOn: null,
+  });
+  expect(await t.kernel.read(installationSchedules, pm, {})).toMatchObject([
+    { status: 'tentative', date: draft.date, owner: 'Person B', revision },
+  ]);
+  await expect(t.kernel.execute(saveInstallationSchedule, pm, draft, 'test')).rejects.toBeInstanceOf(
+    Conflict,
+  );
+  const confirmation = { ...draft, revision, status: 'confirmed' as const, source: 'Market A confirmation' };
   const confirmed = await t.kernel.execute(saveInstallationSchedule, pm, confirmation, 'test');
   expect(await t.kernel.read(installationSchedules, pm, {})).toMatchObject([
     { ...confirmation, revision: confirmed.revision },
@@ -87,6 +105,8 @@ it('persists and updates an existing site schedule, with the lifecycle gate for 
       ...draft,
       revision: confirmed.revision,
       status: 'blocked',
+      date: null,
+      localTime: null,
       nextStep: 'Access pending',
     },
     'test',
@@ -94,4 +114,8 @@ it('persists and updates an existing site schedule, with the lifecycle gate for 
   expect(await t.kernel.read(installationSchedules, pm, {})).toMatchObject([
     { status: 'blocked', date: draft.date },
   ]);
+  expect(await t.kernel.read(siteLifecycle, pm, { siteId })).toMatchObject({
+    plannedInstallationDate: null,
+    installationAgreedOn: null,
+  });
 });

@@ -6,7 +6,7 @@
 2. **Bug → failing test first** that reproduces it ("prove it"), then the fix.
 3. **No completion claim without fresh evidence.** Run the command, read the exit code and output, paste the relevant part. "Should work" is not evidence.
 4. **Tests assert the requirement, not the implementation.** Each test name reads as the acceptance criterion: `rejects intake when blocking item A4 is missing (SOP-DEL-01 §8)`. A test that mirrors the code line by line is rejected in review.
-5. **No real client data** in tests. Factories and the anonymised seed only.
+5. **No real client data** in tests, and no real prices, rates or totals: invent the figures. Factories and the anonymised seed only.
 
 ## 2. Pyramid
 

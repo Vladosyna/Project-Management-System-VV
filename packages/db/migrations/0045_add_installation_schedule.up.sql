@@ -1,3 +1,4 @@
+-- E3, SOP-DEL-04 §1: installation schedule details for existing sites. RLS is internal only.
 CREATE TABLE installation_schedule (
   site_id uuid PRIMARY KEY REFERENCES site (id),
   client_id uuid NOT NULL REFERENCES client (id),

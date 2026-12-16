@@ -1,3 +1,4 @@
+// E3, SOP-DEL-04 §1 and R8: use the lifecycle date and market agreement for active schedules.
 import type { InstallationScheduleRow } from '@ocs/contracts';
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';

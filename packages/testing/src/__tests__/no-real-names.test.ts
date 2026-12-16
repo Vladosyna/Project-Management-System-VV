@@ -49,3 +49,17 @@ it('no real client, partner or person name appears in apps/, packages/ or tools/
   }
   expect(hits).toEqual([]);
 });
+
+// Real commercial documents: the number formats of Vionvision quotations and of client POs. Docs are scanned too.
+// Amounts cannot be recognised by a test; CLAUDE.md §3 rule 3 covers them.
+// SOP texts are approved documents, changed only through their own revision, so they are left out.
+const SOP_DIR = path.join(root, 'docs', 'ocs', 'domain', 'sop');
+const DOCUMENT_NUMBER = /\bHSC\d{10}\b|\b570\d{7}\b/;
+
+it('no real quotation or PO numbers in code or docs', () => {
+  const hits = [...SCANNED, 'docs']
+    .flatMap((d) => files(path.join(root, d)))
+    .filter((file) => !file.startsWith(SOP_DIR) && DOCUMENT_NUMBER.test(readFileSync(file, 'utf8')))
+    .map((file) => path.relative(root, file));
+  expect(hits).toEqual([]);
+});

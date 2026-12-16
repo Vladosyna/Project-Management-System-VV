@@ -17,7 +17,7 @@ One internal platform for every Vionvision delivery project: clients, projects a
 
 1. **SOPs are law.** `docs/ocs/domain/sop/` (SOP-DEL-01…04, change management, communication norms). OCS executes and measures them. Every business rule in code or config cites its clause, e.g. `SOP-DEL-01 §8 blocking items A1,A4,A6,C2,D1,F1`. If code and SOP disagree, the SOP wins; raise it with Vlad.
 2. **Decisions are fixed** in `docs/ocs/01-decisions.md`. Do not re-open them silently. A change needs Vlad's explicit OK and a new entry.
-3. **No real client data** in the repo, tests, seeds, fixtures, screenshots or logs. Use the anonymised factories (`Client A`, `Partner A`). Mockups in `docs/ocs/reference/` contain real names: reference only, never copy into code or seeds.
+3. **No real client data** in the repo, tests, seeds, fixtures, screenshots or logs. Use the anonymised factories (`Client A`, `Partner A`). **No real commercial figures either**, docs included: prices, hourly rates, quotation totals, credit limits, PO and quotation numbers. Invent them; do not scale real ones, a common factor gives them all away. Mockups in `docs/ocs/reference/` contain real client names: reference only, never copy into code or seeds.
 4. **Never send anything to a client automatically.** No outbound client email, no client notification, ever, from code or from you. OCS creates drafts; a person sends. Same for you: never send email or messages on Vlad's behalf.
 5. **Partners are anonymous to clients** (Partner A/B/C). Any client-facing output that could expose a partner name is a P0 defect.
 6. **No secrets in code or files.** No passwords in documents, seeds, commits or test data (SOP-DEL-04 §4). Secrets come from the environment / secret manager.
