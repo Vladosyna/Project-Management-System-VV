@@ -36,7 +36,12 @@ The gateway address and the appkey come from the secret store, never from code, 
 
 The ticket centre knows accounts and its own stores, not OCS Project IDs. The link therefore lives in OCS. It is set in one of three ways (Vlad, 16 Dec):
 
-- **Automatically, only when it is unambiguous**: the ticket's account is already linked to exactly one client by an earlier link a person set or confirmed, and the ticket's store code matches exactly one active store of that client. Anything else is not linked automatically. An automatic link is audited as made by the system and can be archived by a person.
+- **Automatically, from history or when it is unambiguous** (Vlad, 16 Dec: do not ask again for what was already approved):
+  - **History first.** An identifier of the ticket — account, store code or device SN — that a person already linked or confirmed for a client (a link that is still active) is linked the same way again, to the same client and the same project or country, without asking.
+  - Otherwise, the ticket's store code matches exactly one active store of the client its account is linked to.
+  - Two historical matches that disagree (e.g. the account points to Client A, the device SN to Client B) are not linked automatically: the ticket goes to a person with both candidates shown.
+  - An automatic link is audited as made by the system, names the earlier link it followed, and can be archived by a person; an archived link is no longer history.
+- **On a new link, the ticket enters the project's feed** (D-57) and a notice reaches the project's PM in OCS. The notice carries the ticket number, title, status and project only — no description, no contact data — and nothing is sent to DingTalk or to the client by this.
 - **By an AI proposal**: an agent may propose a client, country or project from context OCS holds (meeting notes, internal notes, earlier tickets). The proposal goes through the normal approval (D-05): a person accepts or rejects it; nothing is linked before that.
 - **By a person** directly.
 
