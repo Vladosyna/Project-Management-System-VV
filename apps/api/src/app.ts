@@ -28,10 +28,12 @@ import {
   archiveGateTemplate,
   gateTemplates,
   agreeInstallation,
+  installationSchedules,
   planInstallation,
   programmeTracker,
   recordStep,
   saveGateTemplate,
+  saveInstallationSchedule,
   siteLifecycle,
   weeklyReport,
 } from '@ocs/core/lifecycle';
@@ -589,6 +591,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/firmware-issues', async (c) =>
     c.json(await rt.kernel.execute(recordFirmwareIssue, c.get('actor'), await c.req.json(), 'web'), 201),
   );
+
+  api.get('/installation-schedule', async (c) => {
+    const actor = c.get('actor');
+    const rows = await rt.kernel.read(installationSchedules, actor, {});
+    return c.json({ rows, canEdit: actor.roles.some((role) => role === 'pm' || role === 'director') });
+  });
+  api.put('/installation-schedule/:siteId', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveInstallationSchedule, c.get('actor'), input, 'web'));
+  });
 
   // E3 (SOP-DEL-04): life cycle — steps, gates, planned installation, R9 readiness.
   api.get('/sites/:siteId/lifecycle', async (c) =>

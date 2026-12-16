@@ -47,5 +47,10 @@ export const lifecyclePermissions = {
       'Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it.',
     roles: ['director', 'pm'],
   }),
+  saveInstallationSchedule: permission('lifecycle.installationSchedule.save', {
+    description:
+      'Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

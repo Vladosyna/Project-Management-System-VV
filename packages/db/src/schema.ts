@@ -146,6 +146,24 @@ export const site = pgTable('site', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** Migration 0045. Internal installation schedule details (E3, SOP-DEL-04 §1). */
+export const installationSchedule = pgTable('installation_schedule', {
+  siteId: uuid('site_id')
+    .primaryKey()
+    .references(() => site.id),
+  clientId: uuid('client_id')
+    .notNull()
+    .references(() => client.id),
+  revision: uuid('revision').notNull(),
+  status: text('status', { enum: ['confirmed', 'tentative', 'unscheduled', 'blocked'] }).notNull(),
+  date: date('date'),
+  localTime: text('local_time'),
+  owner: text('owner'),
+  installer: text('installer'),
+  nextStep: text('next_step'),
+  source: text('source'),
+});
+
 /** Migration 0005. Optional level under a client (SOP-DEL-02 §3). Archive, never delete. */
 export const programme = pgTable('programme', {
   id: uuid('id').primaryKey(),

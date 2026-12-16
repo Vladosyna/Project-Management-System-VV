@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { defineCommand, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSteps, lockActiveSite, setPlannedInstallation } from '../repository.ts';
+import { activeSteps, lockActiveSite, reviseSchedule, setPlannedInstallation } from '../repository.ts';
 import { checkInstallationPlan } from '../rules/installation-plan.ts';
 
 export const planInstallation = defineCommand({
@@ -17,6 +17,7 @@ export const planInstallation = defineCommand({
     checkInstallationPlan({ reached: (await activeSteps(ctx.tx, project.id)).map((s) => s.step) });
     const changed = project.plannedInstallationDate !== i.date;
     await setPlannedInstallation(ctx.tx, project.id, i.date, changed);
+    if (changed) await reviseSchedule(ctx.tx, project.id, ctx.newId());
     ctx.emit('lifecycle.installation.planned', { siteId: project.id, date: i.date }, project.clientId);
     return {
       result: { date: i.date },

@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { lockActiveSite, setInstallationAgreed } from '../repository.ts';
+import { lockActiveSite, reviseSchedule, setInstallationAgreed } from '../repository.ts';
 import { agreedDateRule } from '../rules/agreed-date.config.ts';
 
 export const agreeInstallation = defineCommand({
@@ -29,6 +29,7 @@ export const agreeInstallation = defineCommand({
       );
     const agreedOn = agreed ?? i.agreedOn ?? today;
     await setInstallationAgreed(ctx.tx, project.id, agreedOn);
+    if (!agreed) await reviseSchedule(ctx.tx, project.id, ctx.newId());
     ctx.emit('lifecycle.installation.agreed', { siteId: project.id, date, agreedOn }, project.clientId);
     return {
       result: { agreedOn, date },
