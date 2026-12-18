@@ -47,6 +47,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R39 | Returned form not corrected | Returned form request not corrected 2 working days after return (D-37) | P1 | V1 |
 | R40 | PO without LPA | A confirmed client PO for a store whose country has no approved LPA, for clients that agree the LPA per country — an alert, never a block: PO and LPA often arrive together (D-45) | P1 | V1 |
 | R41 | PO exceeded | The stores a confirmed client PO covers add up to more than the PO amount — by their calculated amounts (price list × plan or own pricing) or by the sent quotations (each counted once); same currency only. An alert for the PM, never a block (D-62, Vlad 9 Dec) | P1 | V1 |
+| R42 | Installer invoice above quote | A store's share of a confirmed installer invoice exceeds its share of the confirmed installer quote it settles (D-66) | P1 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

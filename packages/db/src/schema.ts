@@ -864,6 +864,7 @@ export const FILE_OWNER_TYPES = [
   'form_answer',
   'drawing',
   'other',
+  'installer_document',
 ] as const;
 
 /**
@@ -1313,4 +1314,58 @@ export const platformTicketSync = pgTable('platform_ticket_sync', {
   lastOkAt: timestamp('last_ok_at', { withTimezone: true }),
   failedAt: timestamp('failed_at', { withTimezone: true }),
   error: text('error'),
+});
+
+/** D-66 (0047): an installer's quote (plan) or invoice (fact) for one client × country and several stores. Internal. */
+export const installerDocument = pgTable('installer_document', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  partnerId: uuid('partner_id').notNull(),
+  kind: text('kind', { enum: ['quote', 'invoice'] }).notNull(),
+  reference: text('reference').notNull(),
+  documentDate: date('document_date', { mode: 'string' }).notNull(),
+  quoteId: uuid('quote_id'),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  currency: text('currency').notNull(),
+  eurAmount: numeric('eur_amount', { precision: 14, scale: 2 }).notNull(),
+  fxRate: numeric('fx_rate', { precision: 14, scale: 6 }).notNull(),
+  fxDate: date('fx_date', { mode: 'string' }).notNull(),
+  fxSource: text('fx_source', { enum: ['manual', 'agent', 'ecb'] }).notNull(),
+  status: text('status', { enum: ['received', 'checked', 'disputed', 'payment_requested'] }),
+  checkNote: text('check_note'),
+  paymentRef: text('payment_ref'),
+  sourceRef: text('source_ref'),
+  proposedBy: uuid('proposed_by').notNull(),
+  proposedVia: text('proposed_via', { enum: ['web', 'ai'] }).notNull(),
+  confirmedBy: uuid('confirmed_by'),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-66 (0047): a store an installer document covers, and what happened there. */
+export const installerDocumentSite = pgTable(
+  'installer_document_site',
+  {
+    documentId: uuid('document_id').notNull(),
+    clientId: uuid('client_id').notNull(),
+    siteId: uuid('site_id').notNull(),
+    outcome: text('outcome', { enum: ['done', 'skipped', 'partial'] }),
+  },
+  (t) => [primaryKey({ columns: [t.documentId, t.siteId] })],
+);
+
+/** D-66 (0047): a line of an installer document; no store = common, split equally over the document's stores. */
+export const installerDocumentLine = pgTable('installer_document_line', {
+  id: uuid('id').primaryKey(),
+  documentId: uuid('document_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id'),
+  kind: text('kind', { enum: ['unit', 'hour', 'travel', 'wasted_visit', 'extra', 'deduction'] }).notNull(),
+  description: text('description').notNull(),
+  quantity: numeric('quantity', { precision: 12, scale: 2 }).notNull(),
+  unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  position: integer('position').notNull(),
 });
