@@ -27,6 +27,7 @@ const userOfA: DbActor = { id: randomUUID(), kind: 'client', clientIds: [clientA
 const partnerOfA: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [clientA] };
 let testDb: TestDatabase;
 let database: Database;
+let position = 0;
 
 const store = (id: string, clientId: string, code: string, no: number) => ({
   id,
@@ -73,7 +74,7 @@ const line = (more: Partial<typeof installerDocumentLine.$inferInsert> = {}) =>
       quantity: '1',
       unitPrice: '100.00',
       amount: '100.00',
-      position: Math.floor(Math.random() * 1e9),
+      position: (position += 1),
       ...more,
     }),
   );
