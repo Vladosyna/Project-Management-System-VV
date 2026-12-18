@@ -1,7 +1,4 @@
-// "My desk" on Home (E5, E6, E8): what the signed-in person owns, at a glance — their open actions (overdue first,
-// then the next 7 days; alerts marked), their projects that need attention (no installation date, readiness at risk,
-// the next gate) and their open cases. Read-only; each line links to where the work is done. Staff only: a client
-// user sees nothing here. Every string is an i18n key.
+// E5, E6, E8, D-58: staff see their work and proposals visible under the existing query permissions.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Card, useI18n } from '@ocs/ui';
@@ -14,6 +11,7 @@ import {
   type OpenAction,
   type ProgrammeTrackerRow,
 } from '../api.ts';
+import { AiProposalList } from './site-ai-proposals.tsx';
 
 const WEEK = 7;
 const plus = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -28,6 +26,7 @@ interface Desk {
 export function MyDesk(props: { userId: string }) {
   const { t } = useI18n();
   const [desk, setDesk] = useState<Desk | null>(null);
+  const [decided, setDecided] = useState(0);
   useEffect(() => {
     void Promise.all([
       loadActions(true).catch(() => []),
@@ -45,7 +44,7 @@ export function MyDesk(props: { userId: string }) {
         cases: (cases ?? []).filter((c) => c.ownerId === props.userId && c.status !== 'closed'),
       });
     });
-  }, [props.userId]);
+  }, [props.userId, decided]);
   if (!desk) return <p>{t('common.loading')}</p>;
 
   const soon = plus(WEEK);
@@ -60,6 +59,11 @@ export function MyDesk(props: { userId: string }) {
   );
   return (
     <>
+      <AiProposalList
+        onDecided={() => {
+          setDecided((n) => n + 1);
+        }}
+      />
       <Card title={t('desk.actions')} titleId="desk-actions">
         <p>{t('desk.actionsSummary', { overdue: String(overdue.length), soon: String(upcoming.length) })}</p>
         {overdue.length === 0 && upcoming.length === 0 ? <p>{t('desk.nothing')}</p> : null}

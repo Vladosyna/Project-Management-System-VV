@@ -297,17 +297,18 @@ type WriteOutcome = 'ok' | 'forbidden' | 'invalid';
 /** D-58: an open AI proposal on a store. */
 export interface AiProposal {
   readonly id: string;
+  readonly siteId: string | null;
+  readonly projectId: string | null;
   readonly targetCommand: string;
   readonly input: Record<string, unknown>;
   readonly source: { kind: string; ref: string; label: string | null };
   readonly agent: string;
   readonly proposedAt: string;
 }
-/** Null when the role may not see proposals (403). */
-export async function loadAiProposals(siteId: string): Promise<AiProposal[] | null> {
-  const res = await fetch(`/api/proposals?siteId=${encodeURIComponent(siteId)}`, {
-    credentials: 'same-origin',
-  });
+/** One store's open proposals, or every store's without a siteId. Null when the role may not see proposals (403). */
+export async function loadAiProposals(siteId?: string): Promise<AiProposal[] | null> {
+  const query = siteId ? `?siteId=${encodeURIComponent(siteId)}` : '';
+  const res = await fetch(`/api/proposals${query}`, { credentials: 'same-origin' });
   if (res.status === 403) return null;
   if (!res.ok) throw new Error(`GET proposals → ${String(res.status)}`);
   return (await res.json()) as AiProposal[];
