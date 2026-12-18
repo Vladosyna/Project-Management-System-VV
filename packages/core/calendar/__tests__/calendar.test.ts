@@ -22,8 +22,61 @@ describe('China (State Council notice for 2026)', () => {
     expect(addWorkingDays('2026-09-30', 5, 'CN')).toBe('2026-10-13');
   });
 
-  it('refuses to compute a year without official data instead of guessing (2027 not yet published)', () => {
-    expect(() => isWorkingDay('2027-02-08', 'CN')).toThrow(CalendarDataMissing);
+  it('refuses to compute a year without official data instead of guessing (2028)', () => {
+    expect(() => isWorkingDay('2028-02-08', 'CN')).toThrow(CalendarDataMissing);
+  });
+});
+
+describe('China (State Council notice for 2027)', () => {
+  it.each([
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+    '2027-02-05',
+    '2027-02-06',
+    '2027-02-07',
+    '2027-02-08',
+    '2027-02-09',
+    '2027-02-10',
+    '2027-02-11',
+    '2027-02-12',
+    '2027-02-13',
+    '2027-04-03',
+    '2027-04-04',
+    '2027-04-05',
+    '2027-05-01',
+    '2027-05-02',
+    '2027-05-03',
+    '2027-05-04',
+    '2027-05-05',
+    '2027-06-09',
+    '2027-09-15',
+    '2027-10-01',
+    '2027-10-02',
+    '2027-10-03',
+    '2027-10-04',
+    '2027-10-05',
+    '2027-10-06',
+    '2027-10-07',
+  ])('%s is a holiday and not a working day', (date) => {
+    expect(isHoliday(date, 'CN')).toBe(true);
+    expect(isWorkingDay(date, 'CN')).toBe(false);
+  });
+
+  it.each(['2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09'])(
+    '%s is a make-up working weekend day and not a holiday',
+    (date) => {
+      expect(isWorkingDay(date, 'CN')).toBe(true);
+      expect(isHoliday(date, 'CN')).toBe(false);
+    },
+  );
+
+  it.each([
+    ['2026-12-31', 1, '2027-01-04'],
+    ['2027-02-04', 1, '2027-02-14'],
+    ['2027-09-30', 3, '2027-10-11'],
+  ] as const)('%s plus %i working days is %s', (from, days, expected) => {
+    expect(addWorkingDays(from, days, 'CN')).toBe(expected);
   });
 });
 
