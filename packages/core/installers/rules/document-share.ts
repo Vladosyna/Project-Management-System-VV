@@ -7,7 +7,7 @@ export interface ShareLine {
   readonly amount: string;
 }
 
-const cents = (v: string): bigint => {
+export const toCents = (v: string): bigint => {
   const neg = v.startsWith('-');
   const [whole = '0', frac = ''] = (neg ? v.slice(1) : v).split('.');
   const c = BigInt(whole + frac.padEnd(2, '0').slice(0, 2));
@@ -26,12 +26,12 @@ export function documentShares(siteIds: readonly string[], lines: readonly Share
   let common = 0n;
   for (const l of lines) {
     if (l.siteId === null) {
-      common += cents(l.amount);
+      common += toCents(l.amount);
       continue;
     }
     const was = out.get(l.siteId);
     if (was === undefined) throw new Error(`line names store ${l.siteId}, which the document does not cover`);
-    out.set(l.siteId, was + cents(l.amount));
+    out.set(l.siteId, was + toCents(l.amount));
   }
   if (siteIds.length === 0) return out;
   const n = BigInt(siteIds.length);

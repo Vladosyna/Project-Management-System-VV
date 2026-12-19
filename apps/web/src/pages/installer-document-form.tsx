@@ -41,7 +41,7 @@ export function InstallerDocumentForm(props: {
 
   const chosen = props.stores.filter((s) => visits.has(s.id));
   const quotes = props.documents.filter(
-    (d) => d.kind === 'quote' && d.confirmed && d.partnerId === partnerId,
+    (d) => d.kind === 'quote' && d.confirmed && !d.fromJob && d.partnerId === partnerId,
   );
   const setLine = (n: number, patch: Partial<Line>) => {
     setLines(lines.map((l, i) => (i === n ? { ...l, ...patch } : l)));

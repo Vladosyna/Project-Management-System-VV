@@ -11,6 +11,11 @@ import {
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { confirmDocument } from '../commands/confirm-document.ts';
+import { createJob } from '../commands/create-job.ts';
+import { proposeQuote } from '../commands/propose-quote.ts';
+import { recordApproval } from '../commands/record-approval.ts';
+import { recordSupplierInvoice } from '../commands/record-supplier-invoice.ts';
+import { setJobStatus } from '../commands/set-job-status.ts';
 import { proposeDocument } from '../commands/propose-document.ts';
 import { marketCosts } from '../queries/market-costs.ts';
 
@@ -159,5 +164,66 @@ describe('installer documents (D-66)', () => {
     await expect(
       t.kernel.execute(proposeDocument, pm, doc({ reference: 'Q-2', quoteId: randomUUID() }), 'test'),
     ).rejects.toBeInstanceOf(ValidationFailed);
+  });
+
+  it('a one-store quote approved on an installer job and its invoice count as documents with one store (D-66)', async () => {
+    t.grant(pm, createJob.permission, proposeQuote.permission, recordApproval.permission);
+    t.grant(pm, recordSupplierInvoice.permission, setJobStatus.permission);
+    const place = { countryCode: 'PT', cityCode: 'LIS', cityName: 'Lisbon', standard: 'S' };
+    const s3 = (await t.kernel.execute(createSite, pm, { clientId, ...place, name: 'Store 3' }, 'test')).id;
+    const job = await t.kernel.execute(
+      createJob,
+      pm,
+      { siteId: s3, scope: 'partial', sensorCount: 2 },
+      'test',
+    );
+    const quote = (unitPrice: string) =>
+      t.kernel.execute(
+        proposeQuote,
+        pm,
+        {
+          jobId: job.id,
+          partnerId: installer,
+          lines: [{ kind: 'unit', description: 'Sensor installation', quantity: 2, unitPrice }],
+          currency: 'EUR',
+          fxDate: '2026-12-01',
+          source: { kind: 'manual' },
+        },
+        'test',
+      );
+    const chosen = await quote('90.00');
+    await quote('120.00');
+    const approval = {
+      jobId: job.id,
+      quoteId: chosen.id,
+      approvalRef: 'OA-0001',
+      approvedOn: '2026-12-02',
+      singleQuoteReason: 'One installer in the market',
+    };
+    await t.kernel.execute(recordApproval, pm, approval, 'test');
+    await t.kernel.execute(
+      setJobStatus,
+      pm,
+      { jobId: job.id, status: 'scheduled', scheduledOn: '2026-12-05' },
+      'test',
+    );
+    await t.kernel.execute(setJobStatus, pm, { jobId: job.id, status: 'done' }, 'test');
+    const inv = { jobId: job.id, partnerId: installer, reference: 'INV-9', invoiceDate: '2026-12-06' };
+    await t.kernel.execute(
+      recordSupplierInvoice,
+      pm,
+      { ...inv, amount: '200.00', currency: 'EUR', fxDate: '2026-12-06' },
+      'test',
+    );
+    const costs = await t.kernel.read(marketCosts, pm, { clientId, countryCode: 'PT' });
+    // Only the approved quote is a plan; the competing one is not counted.
+    expect(costs.stores.find((s) => s.siteId === s3)).toMatchObject({
+      quotedEur: '180.00',
+      invoicedEur: '200.00',
+      differenceEur: '20.00',
+      outcome: 'done',
+      aboveQuote: true,
+    });
+    expect(costs.documents.filter((d) => d.fromJob)).toHaveLength(2);
   });
 });

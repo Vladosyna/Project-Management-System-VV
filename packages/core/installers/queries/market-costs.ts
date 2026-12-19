@@ -4,8 +4,8 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
-import { marketDocuments, marketSites } from '../repository.ts';
-import { documentShares, fmtCents } from '../rules/document-share.ts';
+import { legacyMarketDocuments, marketDocuments, marketSites } from '../repository.ts';
+import { documentShares, fmtCents, toCents } from '../rules/document-share.ts';
 import { invoiceAboveQuote } from '../rules/invoice-above-quote.ts';
 
 /** Cents in the document currency → EUR cents at its rate (6 decimals), rounded half away from zero. */
@@ -37,21 +37,51 @@ export const marketCosts = defineQuery({
       for (const [siteId, c] of shares) into.set(siteId, (into.get(siteId) ?? 0n) + eurCents(c, d.fxRate));
       if (d.kind === 'invoice') for (const s of mine) if (s.outcome) outcome.set(s.siteId, s.outcome);
     }
+    // One-store quotes and invoices of installer jobs, in EUR as recorded (D-66, Vlad 19 Dec).
+    const legacy = await legacyMarketDocuments(ctx.tx, i.clientId, i.countryCode);
+    for (const q of legacy.quotes) quoted.set(q.siteId, (quoted.get(q.siteId) ?? 0n) + toCents(q.eurAmount));
+    for (const v of legacy.invoices) {
+      invoiced.set(v.siteId, (invoiced.get(v.siteId) ?? 0n) + toCents(v.eurAmount));
+      const visit = v.jobStatus === 'done' ? 'done' : v.jobStatus === 'attended_not_ready' ? 'skipped' : null;
+      if (visit && !outcome.has(v.siteId)) outcome.set(v.siteId, visit);
+    }
     return {
-      documents: docs.map((d) => ({
-        id: d.id,
-        kind: d.kind,
-        reference: d.reference,
-        documentDate: d.documentDate,
-        partnerId: d.partnerId,
-        quoteId: d.quoteId,
-        amount: d.amount,
-        currency: d.currency,
-        eurAmount: d.eurAmount,
-        status: d.status,
-        confirmed: d.confirmedAt !== null,
-        stores: sites.filter((s) => s.documentId === d.id).length,
-      })),
+      documents: [
+        ...docs.map((d) => ({
+          id: d.id,
+          kind: d.kind,
+          reference: d.reference,
+          documentDate: d.documentDate,
+          partnerId: d.partnerId,
+          quoteId: d.quoteId,
+          amount: d.amount,
+          currency: d.currency,
+          eurAmount: d.eurAmount,
+          status: d.status,
+          confirmed: d.confirmedAt !== null,
+          stores: sites.filter((s) => s.documentId === d.id).length,
+          fromJob: false,
+        })),
+        ...[
+          ...legacy.quotes.map((q) => ({ ...q, kind: 'quote' as const, status: null })),
+          ...legacy.invoices.map((v) => ({ ...v, kind: 'invoice' as const })),
+        ].map((d) => ({
+          id: d.id,
+          kind: d.kind,
+          reference: d.reference,
+          documentDate: d.documentDate,
+          partnerId: d.partnerId,
+          quoteId: null,
+          amount: d.amount,
+          currency: d.currency,
+          eurAmount: d.eurAmount,
+          status: d.status,
+          confirmed: true,
+          stores: 1,
+          /** Recorded on the store's installer job before D-66; edited there. */
+          fromJob: true,
+        })),
+      ],
       stores: stores
         .filter((s) => quoted.has(s.id) || invoiced.has(s.id))
         .map((s) => {

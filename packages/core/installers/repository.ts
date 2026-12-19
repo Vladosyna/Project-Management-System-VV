@@ -322,3 +322,58 @@ export async function marketDocuments(tx: Tx, clientId: string, countryCode: str
     .orderBy(asc(installerDocumentLine.position));
   return { docs, sites, lines };
 }
+
+/**
+ * D-66 (Vlad, 19 Dec): the one-store quotes and invoices recorded on installer jobs before D-66 count as documents with
+ * one store. The CEO-approved quote of each job (competing quotes are not a plan) and every confirmed invoice.
+ */
+export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCode: string) {
+  const inMarket = and(
+    eq(site.clientId, clientId),
+    eq(site.countryCode, countryCode),
+    isNull(site.archivedAt),
+  );
+  const quotes = await tx
+    .select({
+      id: priceProposal.id,
+      siteId: installerJob.siteId,
+      partnerId: priceProposal.partnerId,
+      reference: quoteApproval.approvalRef,
+      documentDate: quoteApproval.approvedOn,
+      amount: priceProposal.amount,
+      currency: priceProposal.currency,
+      eurAmount: priceProposal.eurAmount,
+    })
+    .from(quoteApproval)
+    .innerJoin(priceProposal, eq(priceProposal.id, quoteApproval.proposalId))
+    .innerJoin(installerJob, eq(installerJob.id, quoteApproval.jobId))
+    .innerJoin(site, eq(site.id, installerJob.siteId))
+    .where(
+      and(
+        inMarket,
+        isNull(quoteApproval.archivedAt),
+        isNull(priceProposal.archivedAt),
+        isNull(installerJob.archivedAt),
+      ),
+    );
+  const invoices = await tx
+    .select({
+      id: supplierInvoice.id,
+      siteId: supplierInvoice.siteId,
+      partnerId: supplierInvoice.partnerId,
+      reference: supplierInvoice.reference,
+      documentDate: supplierInvoice.invoiceDate,
+      amount: supplierInvoice.amount,
+      currency: supplierInvoice.currency,
+      eurAmount: supplierInvoice.eurAmount,
+      status: supplierInvoice.status,
+      jobStatus: installerJob.status,
+    })
+    .from(supplierInvoice)
+    .innerJoin(installerJob, eq(installerJob.id, supplierInvoice.jobId))
+    .innerJoin(site, eq(site.id, supplierInvoice.siteId))
+    .where(
+      and(inMarket, isNull(supplierInvoice.archivedAt), sql`${supplierInvoice.confirmedAt} IS NOT NULL`),
+    );
+  return { quotes, invoices };
+}
