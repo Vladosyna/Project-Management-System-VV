@@ -25,8 +25,8 @@ import {
 } from '@ocs/db';
 
 const {
-  clientId: _clientId,
-  archivedAt: _archivedAt,
+  clientId: pointClientId,
+  archivedAt: pointArchivedAt,
   ...pointColumns
 } = getTableColumns(siteInstallationPoint);
 
@@ -34,7 +34,7 @@ export async function installationPointsOf(tx: Tx, siteId: string) {
   return tx
     .select(pointColumns)
     .from(siteInstallationPoint)
-    .where(and(eq(siteInstallationPoint.siteId, siteId), isNull(siteInstallationPoint.archivedAt)))
+    .where(and(eq(siteInstallationPoint.siteId, siteId), isNull(pointArchivedAt)))
     .orderBy(asc(siteInstallationPoint.pointCode));
 }
 
@@ -52,7 +52,7 @@ export async function savePoint(
         and(
           eq(siteInstallationPoint.id, id),
           eq(siteInstallationPoint.siteId, siteId),
-          eq(siteInstallationPoint.clientId, clientId),
+          eq(pointClientId, clientId),
         ),
       );
   } else {
