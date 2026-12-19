@@ -31,6 +31,7 @@ const LINK = {
   shipment: 'shipment',
   shipment_delivered: 'shipment',
   device_moved: 'device_movement',
+  installation_point: 'installation_point',
   device_linked: 'device',
   supplier_invoice: 'supplier_invoice',
   note_added: 'project_note',

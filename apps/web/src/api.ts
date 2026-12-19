@@ -1,5 +1,12 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
-import type { InstallationScheduleInput, InstallationScheduleRow } from '@ocs/contracts';
+import type {
+  InstallAtPointInput,
+  InstallationPointRevision,
+  InstallationWorkbench,
+  InstallationPointInput,
+  InstallationScheduleInput,
+  InstallationScheduleRow,
+} from '@ocs/contracts';
 
 export interface Me {
   readonly id: string;
@@ -73,8 +80,33 @@ export async function loadPortfolio(): Promise<{ clients: ClientSummary[]; sites
   return { clients, sites };
 }
 
-export function loadInstallationSchedules() {
-  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>('/api/installation-schedule');
+export function loadInstallationSchedules(siteId?: string) {
+  const query = siteId ? `?siteId=${encodeURIComponent(siteId)}` : '';
+  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>(`/api/installation-schedule${query}`);
+}
+
+const installationPointsPath = (siteId: string) =>
+  `/api/sites/${encodeURIComponent(siteId)}/installation-points`;
+
+export const loadInstallationPoints = (siteId: string) =>
+  getOrForbidden<InstallationWorkbench>(installationPointsPath(siteId));
+
+async function writeInstallationPoint(
+  input: InstallationPointInput | InstallationPointRevision | InstallAtPointInput,
+  action?: 'archive' | 'install',
+) {
+  const path = installationPointsPath(input.siteId);
+  const res = await fetch(action ? `${path}/${action}` : path, {
+    method: action ? 'POST' : 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return 'ok';
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 400 || res.status === 422) return 'invalid';
+  return 'failed';
 }
 
 export async function saveInstallationSchedule(input: InstallationScheduleInput) {
@@ -91,6 +123,11 @@ export async function saveInstallationSchedule(input: InstallationScheduleInput)
   if (res.status === 400 || res.status === 404) return 'invalid';
   return 'failed';
 }
+
+export const saveInstallationPoint = (input: InstallationPointInput) => writeInstallationPoint(input);
+export const archiveInstallationPoint = (input: InstallationPointRevision) =>
+  writeInstallationPoint(input, 'archive');
+export const installDeviceAtPoint = (input: InstallAtPointInput) => writeInstallationPoint(input, 'install');
 
 export interface OpenAction {
   readonly id: string;
@@ -117,7 +154,8 @@ type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'alert_clea
 type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
 // Vlad 1 Dec: cases, shipments, device movements, devices on the platform, installer invoices.
 type FeedKindC = 'case_opened' | 'case_closed' | 'shipment' | 'shipment_delivered';
-type FeedKindD = 'device_moved' | 'device_linked' | 'supplier_invoice' | 'note_added' | 'note_edited';
+type FeedKindD =
+  'installation_point' | 'device_moved' | 'device_linked' | 'supplier_invoice' | 'note_added' | 'note_edited';
 export type FeedKind = FeedKindA | FeedKindB | FeedKindC | FeedKindD;
 
 export interface FeedItem {
