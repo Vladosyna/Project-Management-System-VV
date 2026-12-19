@@ -1227,3 +1227,40 @@ export async function loadStoreAmounts(
 }
 export const saveSitePricing = (siteId: string, body: Record<string, unknown>) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/pricing`, body);
+
+/** D-66: one market's installer quotes and invoices and, per store, the quoted and invoiced share in EUR with R42. */
+export interface MarketCosts {
+  readonly documents: readonly {
+    readonly id: string;
+    readonly kind: 'quote' | 'invoice';
+    readonly reference: string;
+    readonly documentDate: string;
+    readonly partnerId: string;
+    readonly amount: string;
+    readonly currency: string;
+    readonly eurAmount: string;
+    readonly confirmed: boolean;
+    readonly stores: number;
+  }[];
+  readonly stores: readonly {
+    readonly siteId: string;
+    readonly projectId: string;
+    readonly quotedEur: string | null;
+    readonly invoicedEur: string | null;
+    readonly differenceEur: string | null;
+    readonly outcome: 'done' | 'skipped' | 'partial' | null;
+    readonly aboveQuote: boolean;
+  }[];
+}
+
+/** D-66: undefined when the role may not see installation costs. */
+export async function loadMarketCosts(
+  clientId: string,
+  countryCode: string,
+): Promise<MarketCosts | undefined> {
+  const q = new URLSearchParams({ clientId, country: countryCode });
+  const res = await fetch(`/api/installation-costs?${q.toString()}`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET installation-costs → ${String(res.status)}`);
+  return (await res.json()) as MarketCosts;
+}

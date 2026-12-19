@@ -28,6 +28,8 @@ export function CommercialPage() {
         <p>{t('commercial.overview.intro')}</p>
         <p>
           <Link to="/country-compliance">{t('commercial.overview.countryCompliance')}</Link>
+          {' · '}
+          <Link to="/installation-costs">{t('installationCosts.title')}</Link>
         </p>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('commercial.noAccess')}</p> : null}
