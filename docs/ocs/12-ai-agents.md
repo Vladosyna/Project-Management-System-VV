@@ -1,6 +1,6 @@
 # 12 — Instructions for AI: using OCS and keeping it current
 
-Two audiences. **Part A** is for any AI agent that works *in* OCS for a person (Claude, ChatGPT, Qwen, DeepSeek… over MCP or the API, D-33). **Part B** is for any AI that works *on* OCS — writing its code and documents (Claude Code and others). The short form of Part A is sent to every MCP client as the server's instructions (`apps/mcp/src/instructions.ts`); keep the two in line.
+Two audiences. **Part A** is for any AI agent that works *in* OCS for a person (Claude, ChatGPT, Qwen, DeepSeek… over MCP or the API, D-33). **Part B** is for any AI that works *on* OCS — writing its code and documents (Claude Code and others). Part A is sent whole to every MCP client as the server's instructions (`apps/mcp/src/agent-guide.ts`, after the short summary in `apps/mcp/src/instructions.ts`); a test fails when the two differ, so an agent outside this repository gets exactly these rules.
 
 ## Part A — Working in OCS (agents acting for a person)
 
@@ -44,7 +44,13 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
-| no row above fits (install budget, payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
+| store details: address, opening hours, network, PoE, access, ceiling, project contacts | `forms_answer_propose` on the store's Market Input form | the PM accepts each answer; contacts only here (rule 5) |
+| planned equipment, sensor models and counts | `quotations_proposal_save` (model × count) | if the model is unclear, an action for the PM |
+| installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
+| installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
+| device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
+| plans, photos, documents | `files_file_store`, then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
+| no row above fits (payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
 
 4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md).
 5. **Never load secrets; load project contacts into their fields only.** Skip passwords, PINs, tokens, keys (SOP-DEL-04 §4, D-20); say what you skipped, not the value. The work contacts the client gave for the project (market, store, finance, network / IT, access: name, role, work e-mail, phone) go into the matching contact fields of the store's Market Input form (`forms_answer_propose`), nowhere else: not into comments, actions, cases or any China-hosted service (rule 7). Vlad, 19 Dec.
@@ -74,7 +80,7 @@ Other AI assistants work on this repository too. Talk to them directly in the pu
 - **Decisions**: a new or changed decision → a new entry in `01-decisions.md` with date and who decided (arch/ branch). Never edit an old entry's meaning; supersede it.
 - **AI surface (D-33)**: new commands and queries come from `pnpm gen:command` / `gen:query`, which register them for AI automatically. Give each permission a **description an AI can act on**: what it does, for whom, with the SOP or epic reference. The registry test fails on weak descriptions — fix the description, never the test.
 - **User guide** (`docs/guide/user-guide.md`, Vlad 21 Nov): every change a person sees or does updates the guide in the same PR — screen, exact button names from the EN catalog, who may use it. Only what is merged and working.
-- **This file and `apps/mcp/src/instructions.ts`**: when a rule for agents changes, update both in the same PR.
+- **Agent guide — after every feature or update (Vlad, 19 Dec)**: a new or changed command, query, form field or screen that an agent could use updates Part A in the same PR: the map in "Loading a knowledge base", the rules, and a removed or renamed tool. Then copy Part A into `apps/mcp/src/agent-guide.ts` (the test shows the difference) and adjust the short summary in `apps/mcp/src/instructions.ts`. A PR that adds a tool without a row here is not done (09-review-protocol.md §2 item 12).
 - **Permission matrix**: `pnpm gen:matrix` after any role change.
 - **Roadmap and open questions**: mark what shipped in `05-roadmap.md`; move answered questions out of the open list in `01-decisions.md` with the answer.
 - **Glossary and data model** (`docs/ocs/domain/`): update when a new term, table or rule appears.

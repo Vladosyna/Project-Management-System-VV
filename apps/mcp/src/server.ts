@@ -9,6 +9,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import type { Actor } from '@ocs/contracts';
 import { DomainError, type Kernel } from '@ocs/core/kernel';
 import { operationsFor, type OperationInfo } from '@ocs/core/runtime';
+import { AGENT_GUIDE } from './agent-guide.ts';
 import { AGENT_INSTRUCTIONS } from './instructions.ts';
 
 export const toolName = (operation: string) => operation.replaceAll('.', '_');
@@ -21,7 +22,7 @@ export function createOcsMcpServer(kernel: Pick<Kernel, 'execute' | 'read'>, act
     { name: 'ocs', version: '1.0.0', title: 'OCS — Vionvision delivery platform' },
     {
       capabilities: { tools: {} },
-      instructions: AGENT_INSTRUCTIONS,
+      instructions: `${AGENT_INSTRUCTIONS}\n\n${AGENT_GUIDE}`,
     },
   );
   // Tools come from the registry with ready JSON Schemas, so they are served by the protocol-level handlers.
