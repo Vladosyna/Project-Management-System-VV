@@ -14,3 +14,7 @@ export { recordSupplierInvoice } from './commands/record-supplier-invoice.ts';
 export { confirmSupplierInvoice } from './commands/confirm-supplier-invoice.ts';
 export { checkSupplierInvoice } from './commands/check-supplier-invoice.ts';
 export { requestSupplierPayment } from './commands/request-supplier-payment.ts';
+export { proposeDocument } from './commands/propose-document.ts';
+export { confirmDocument } from './commands/confirm-document.ts';
+/** D-66 (2): a store's share of an installer document. */
+export { documentShares } from './rules/document-share.ts';

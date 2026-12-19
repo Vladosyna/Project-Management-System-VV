@@ -3,6 +3,10 @@ import {
   and,
   asc,
   eq,
+  inArray,
+  installerDocument,
+  installerDocumentLine,
+  installerDocumentSite,
   installerJob,
   isNull,
   partner,
@@ -244,4 +248,50 @@ export async function approvedQuoteOf(tx: Tx, jobId: string) {
       .innerJoin(priceProposal, eq(priceProposal.id, quoteApproval.proposalId))
       .where(and(eq(quoteApproval.jobId, jobId), isNull(quoteApproval.archivedAt)))
   )[0];
+}
+
+/** D-66: the active stores of a client in one country among `ids`. */
+export async function marketSites(tx: Tx, clientId: string, countryCode: string, ids?: readonly string[]) {
+  return tx
+    .select({ id: site.id, projectId: site.projectId })
+    .from(site)
+    .where(
+      and(
+        eq(site.clientId, clientId),
+        eq(site.countryCode, countryCode),
+        isNull(site.archivedAt),
+        ids ? inArray(site.id, [...ids]) : undefined,
+      ),
+    )
+    .orderBy(asc(site.projectId));
+}
+
+export type InstallerDocumentRow = typeof installerDocument.$inferSelect;
+
+export async function insertDocument(
+  tx: Tx,
+  doc: typeof installerDocument.$inferInsert,
+  sites: (typeof installerDocumentSite.$inferInsert)[],
+  lines: (typeof installerDocumentLine.$inferInsert)[],
+): Promise<void> {
+  await tx.insert(installerDocument).values(doc);
+  await tx.insert(installerDocumentSite).values(sites);
+  await tx.insert(installerDocumentLine).values(lines);
+}
+
+export async function lockActiveDocument(tx: Tx, id: string): Promise<InstallerDocumentRow | undefined> {
+  return (
+    await tx
+      .select()
+      .from(installerDocument)
+      .where(and(eq(installerDocument.id, id), isNull(installerDocument.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+export async function confirmDocumentRow(tx: Tx, id: string, by: string, at: Date): Promise<void> {
+  await tx
+    .update(installerDocument)
+    .set({ confirmedBy: by, confirmedAt: at })
+    .where(eq(installerDocument.id, id));
 }
