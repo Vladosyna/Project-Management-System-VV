@@ -1,11 +1,18 @@
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
-import { registerDevice } from '../../devices/index.ts';
+import {
+  aStaffActor,
+  createFakeClock,
+  createTestDatabase,
+  runAsOwner,
+  type TestDatabase,
+} from '@ocs/testing';
+import { registerDevice, syncDevices } from '../../devices/index.ts';
 import {
   Conflict,
   Forbidden,
   NotFound,
   openTestKernel,
+  systemActor,
   RuleViolation,
   type TestKernel,
 } from '../../kernel/index.ts';
@@ -21,12 +28,15 @@ import {
 const pm = aStaffActor({ roles: ['pm'] });
 const rnd = aStaffActor({ roles: ['rnd'] });
 const sales = aStaffActor({ roles: ['sales'] });
+const sync = systemActor('device-platform');
+const clock = createFakeClock(new Date('2027-01-20T10:00:00Z'));
 let db: TestDatabase;
 let test: TestKernel;
 
 beforeAll(async () => {
   db = await createTestDatabase(inject('postgresUrl'));
-  test = await openTestKernel(db.url);
+  test = await openTestKernel(db.url, { clock: clock.now });
+  test.grant(sync, syncDevices.permission);
   test.grant(
     pm,
     createClient.permission,
@@ -92,12 +102,49 @@ it('links registered devices to numbered proposals and carries a matching versio
   expect((await read(rnd)).devices).toEqual([]);
   expect((await read(pm, otherSite)).points).toEqual([]);
   expect((await read()).points[0]).toMatchObject({ device: null, shipped: false, online: false });
+  await runAsOwner(db.url, `UPDATE site SET platform_ref = id::text WHERE id IN ($1, $2)`, [
+    siteId,
+    otherSite,
+  ]);
+  await runAsOwner(
+    db.url,
+    `
+    WITH saved AS (
+      INSERT INTO shipment (id, client_id, country_code, carrier, awb, consignee, proposed_by, proposed_via)
+      VALUES (gen_random_uuid(), $1, 'JP', 'Test', 'TEST-AWB', 'Test consignee', $2, 'web')
+      RETURNING id
+    ), item AS (
+      INSERT INTO shipment_item (id, client_id, shipment_id, site_id, sn, model)
+      SELECT gen_random_uuid(), $1, id, $3, 'TEST-SN-001', 'G6S' FROM saved
+    )
+    INSERT INTO device_movement (id, sn, purpose, client_id, shipment_id, recorded_by, recorded_via, recorded_at)
+    SELECT gen_random_uuid(), 'TEST-SN-001', 'shipment', $1, id, $2, 'web', '2027-01-19' FROM saved
+  `,
+    [clientId, pm.id, siteId],
+  );
+  expect((await read()).points[0]).toMatchObject({ device: null, shipped: true, online: false });
   const install = (deviceId: string) =>
     test.kernel.execute(installAtPoint, pm, { ...point, deviceId, note: null }, 'test');
   await expect(install(foreign.id)).rejects.toBeInstanceOf(NotFound);
   await install(device.id);
   await expect(install(device.id)).rejects.toBeInstanceOf(Conflict);
-  expect((await read()).points[0]).toMatchObject({ device: { sn: 'TEST-SN-001' }, flags: ['notShipped'] });
+  expect((await read()).points[0]).toMatchObject({
+    device: { sn: 'TEST-SN-001' },
+    shipped: true,
+    online: false,
+    flags: [],
+  });
+  const snapshot = [{ sn: 'TEST-SN-001', model: 'G6S', ip: '192.0.2.11', status: 'online' }];
+  const platform = (siteId: string, devices = snapshot) =>
+    test.kernel.execute(syncDevices, sync, { siteId, devices }, 'system');
+  await platform(siteId);
+  expect((await read()).points[0]).toMatchObject({ device: { ip: '192.0.2.11' }, online: true });
+  clock.advance({ minutes: 1 });
+  await platform(otherSite);
+  expect((await read()).points[0]).toMatchObject({ online: false, flags: ['otherSite'] });
+  clock.advance({ minutes: 1 });
+  await platform(siteId);
+  expect((await read()).points[0]).toMatchObject({ online: true, flags: [] });
 
   const next = await propose('G6S-W');
   expect((await read()).points[0]).toMatchObject({ proposalId: next.id, device: { id: device.id } });
