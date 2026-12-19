@@ -325,7 +325,8 @@ export async function marketDocuments(tx: Tx, clientId: string, countryCode: str
 
 /**
  * D-66 (Vlad, 19 Dec): the one-store quotes and invoices recorded on installer jobs before D-66 count as documents with
- * one store. The CEO-approved quote of each job (competing quotes are not a plan) and every confirmed invoice.
+ * one store. The CEO-approved quote of each job (competing quotes are not a plan) and every confirmed invoice that is
+ * not disputed (a disputed invoice is not a cost we accept).
  */
 export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCode: string) {
   const inMarket = and(
@@ -373,7 +374,12 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
     .innerJoin(installerJob, eq(installerJob.id, supplierInvoice.jobId))
     .innerJoin(site, eq(site.id, supplierInvoice.siteId))
     .where(
-      and(inMarket, isNull(supplierInvoice.archivedAt), sql`${supplierInvoice.confirmedAt} IS NOT NULL`),
+      and(
+        inMarket,
+        isNull(supplierInvoice.archivedAt),
+        sql`${supplierInvoice.confirmedAt} IS NOT NULL`,
+        sql`${supplierInvoice.status} <> 'disputed'`,
+      ),
     );
   return { quotes, invoices };
 }

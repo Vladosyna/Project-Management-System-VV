@@ -1702,7 +1702,11 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await pm.getByRole('link', { name: 'Installation costs' }).click();
   await pm.getByLabel('Client').selectOption({ label: 'Client A' });
   await pm.getByLabel('Market').selectOption('ES');
-  await expect(pm.getByText('Nothing recorded yet.').first()).toBeVisible();
+  // The installer job of CLIENTA-ES-MAD-001 (E12 test above): approved quote 320.00, invoice 336.00; the disputed
+  // 400.00 invoice is not a cost.
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 320\.00 336\.00 16\.00 · above quote \(R42\) Done/ }),
+  ).toBeVisible();
 
   const record = async (kind: 'Quote' | 'Invoice', reference: string, perSensor: string) => {
     await pm.getByLabel('Type', { exact: true }).selectOption({ label: kind });
@@ -1726,14 +1730,14 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
     await pm.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(pm.getByRole('cell', { name: new RegExp(`^${reference} · `) })).toBeVisible();
   };
-  // Quote: store 1 = 300 + half of the 50 travel = 325; store 2 = 25.
-  await record('Quote', 'Q-E2E-1', '100');
-  await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 325\.00/ })).toBeVisible();
+  // Quote: store 1 = 300 + half of the 50 travel = 325 (+ 320 from its job); store 2 = 25.
+  await record('Quote', 'Q-E2E-M1', '100');
+  await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 645\.00/ })).toBeVisible();
   await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00/ })).toBeVisible();
-  // Invoice: store 1 = 330 + 25 = 355, above its 325 quoted → R42; store 2 skipped, 25.
-  await record('Invoice', 'INV-E2E-1', '110');
+  // Invoice: store 1 = 330 + 25 = 355 (+ 336 from its job) = 691 against 645 → R42; store 2 skipped, 25.
+  await record('Invoice', 'INV-E2E-M1', '110');
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 325\.00 355\.00 30\.00 · above quote \(R42\) Done/ }),
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 645\.00 691\.00 46\.00 · above quote \(R42\) Done/ }),
   ).toBeVisible();
   await expect(
     pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
