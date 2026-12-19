@@ -166,9 +166,9 @@ export const installationSchedule = pgTable('installation_schedule', {
 
 export const siteInstallationPoint = pgTable('site_installation_point', {
   id: uuid('id').primaryKey(),
-  siteId: uuid('site_id')
-    .notNull()
-    .references(() => site.id),
+  siteId: uuid('site_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   revision: uuid('revision').notNull(),
   pointCode: text('point_code').notNull(),
   location: text('location'),

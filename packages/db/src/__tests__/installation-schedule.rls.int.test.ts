@@ -6,6 +6,7 @@ import {
   createDatabase,
   inActorTransaction,
   installationSchedule,
+  siteInstallationPoint,
   migrateUp,
   site,
   type DbActor,
@@ -34,6 +35,14 @@ it('keeps schedule details internal, including the installer and source', async 
         name: 'Site A',
         standard: 'S',
       });
+      await tx.insert(siteInstallationPoint).values({
+        id: randomUUID(),
+        siteId,
+        clientId,
+        revision: randomUUID(),
+        pointCode: 'P-01',
+        model: 'G6S',
+      });
       await tx.insert(installationSchedule).values({
         siteId,
         clientId,
@@ -48,6 +57,24 @@ it('keeps schedule details internal, including the installer and source', async 
     expect(await read(staff)).toHaveLength(1);
     expect(await read(customer)).toEqual([]);
     expect(await read(partner)).toEqual([]);
+    const readPoints = (actor: DbActor) =>
+      inActorTransaction(db.db, actor, (tx) => tx.select().from(siteInstallationPoint));
+    expect(await readPoints(staff)).toHaveLength(1);
+    expect(await readPoints(customer)).toEqual([]);
+    expect(await readPoints({ ...customer, clientIds: [randomUUID()] })).toEqual([]);
+    expect(await readPoints(partner)).toEqual([]);
+    await expect(
+      inActorTransaction(db.db, customer, (tx) =>
+        tx.insert(siteInstallationPoint).values({
+          id: randomUUID(),
+          siteId,
+          clientId,
+          revision: randomUUID(),
+          pointCode: 'P-02',
+          model: 'G6W',
+        }),
+      ),
+    ).rejects.toThrow();
   } finally {
     await db.close();
     await testDb.drop();
