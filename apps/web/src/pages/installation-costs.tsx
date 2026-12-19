@@ -13,6 +13,7 @@ import {
   type MarketCosts,
   type SiteSummary,
 } from '../api.ts';
+import { InstallerDocumentForm } from './installer-document-form.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 
@@ -20,7 +21,8 @@ export function InstallationCostsPage() {
   const { t } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [sites, setSites] = useState<SiteSummary[]>([]);
-  const [partners, setPartners] = useState<Map<string, string>>(new Map());
+  const [partnerList, setPartnerList] = useState<{ id: string; name: string; countryCode: string }[]>([]);
+  const partners = useMemo(() => new Map(partnerList.map((p) => [p.id, p.name])), [partnerList]);
   const [clientId, setClientId] = useState('');
   const [country, setCountry] = useState('');
   const [costs, setCosts] = useState<MarketCosts | 'forbidden' | 'failed' | null>(null);
@@ -40,7 +42,7 @@ export function InstallationCostsPage() {
     );
     loadInstallerPartners().then(
       (ps) => {
-        setPartners(new Map(ps.map((p) => [p.id, p.name])));
+        setPartnerList(ps);
       },
       () => undefined,
     );
@@ -154,6 +156,17 @@ export function InstallationCostsPage() {
                 </tbody>
               </table>
             ) : null}
+            <InstallerDocumentForm
+              key={`${clientId}-${country}`}
+              clientId={clientId}
+              countryCode={country}
+              stores={sites.filter((s) => s.clientId === clientId && s.countryCode === country)}
+              partners={partnerList.filter((p) => p.countryCode === country)}
+              documents={costs.documents}
+              onDone={() => {
+                setTick((n) => n + 1);
+              }}
+            />
             <h2>{t('installationCosts.perStore')}</h2>
             {costs.stores.length === 0 ? <p>{t('installationCosts.none')}</p> : null}
             {costs.stores.length > 0 ? (
