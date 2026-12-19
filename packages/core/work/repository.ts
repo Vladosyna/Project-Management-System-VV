@@ -197,6 +197,13 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
     FROM project_note_version v JOIN project_note n ON n.id = v.note_id WHERE n.site_id = ${s}`,
 ];
 
+export const INSTALLATION_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT 'installation_point', a.id, a.at, a.actor_id, '#' || (a.after->>'pointNo'), 'manual',
+    NULL, 'internal', jsonb_build_object('pointId', a.object_id, 'command', a.command)
+    FROM audit_event a JOIN site_installation_point p ON p.id::text = a.object_id
+    WHERE a.object_type = 'installation_point' AND p.site_id = ${s} AND p.client_id = a.client_id`,
+];
+
 /** Client-only sources: what staff see through the history, a client sees as the note's current text (D-57). */
 export const CLIENT_ONLY_FEED_PARTS: readonly FeedPart[] = [
   (s) => sql`SELECT 'note_added', id, updated_at, NULL::uuid, body, 'manual', NULL, visibility,

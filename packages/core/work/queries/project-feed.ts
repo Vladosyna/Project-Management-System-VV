@@ -8,6 +8,7 @@ import {
   CLIENT_FEED_PARTS,
   CLIENT_ONLY_FEED_PARTS,
   INTERNAL_FEED_PARTS,
+  INSTALLATION_FEED_PARTS,
   feedRows,
   type FeedPart,
   type Tx,
@@ -31,6 +32,7 @@ const LINK = {
   shipment: 'shipment',
   shipment_delivered: 'shipment',
   device_moved: 'device_movement',
+  installation_point: 'installation_point',
   device_linked: 'device',
   supplier_invoice: 'supplier_invoice',
   note_added: 'project_note',
@@ -100,14 +102,15 @@ const source = (kind: string): FeedSource =>
 
 /** One page of the feed of these sites, as this actor may see it (shared by the project and the company feed). */
 export async function feedPage(
-  ctx: { tx: Tx; actor: { kind: string } },
+  ctx: { tx: Tx; actor: { kind: string; roles: readonly string[] } },
   siteIds: readonly string[],
   cursor: { at: string; key: string } | undefined,
   limit: number,
 ): Promise<FeedPage> {
   const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
+  const installation = ctx.actor.roles.some((role) => role === 'director' || role === 'pm' || role === 'rnd');
   const parts: FeedPart[] = internal
-    ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS]
+    ? [...CLIENT_FEED_PARTS, ...INTERNAL_FEED_PARTS, ...(installation ? INSTALLATION_FEED_PARTS : [])]
     : [...CLIENT_FEED_PARTS, ...CLIENT_ONLY_FEED_PARTS];
   const rows = await feedRows(ctx.tx, {
     siteIds,

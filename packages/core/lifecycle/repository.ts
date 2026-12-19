@@ -45,7 +45,7 @@ export async function saveSchedule(
     });
 }
 
-export async function scheduleSites(tx: Tx) {
+export async function scheduleSites(tx: Tx, siteId?: string) {
   return tx
     .select({
       siteId: site.id,
@@ -62,6 +62,7 @@ export async function scheduleSites(tx: Tx) {
     .where(
       and(
         isNull(site.archivedAt),
+        siteId ? eq(site.id, siteId) : undefined,
         or(isNotNull(site.plannedInstallationDate), isNotNull(installationSchedule.siteId)),
       ),
     )
