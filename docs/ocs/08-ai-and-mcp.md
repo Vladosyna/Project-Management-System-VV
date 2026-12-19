@@ -34,7 +34,7 @@ Money data (PO, quotes, invoices, payments) is never applied without a PM's conf
 Start: everything except exact-match attach is a proposal. Promote a proposal type to automatic only when its accept-without-edit rate stays above ~90% for 4 weeks, by decision-log entry.
 
 ## Data handling
-- MCP returns data per role and strips personal data not needed for the task.
+- MCP returns only what the person's roles may read: the same permission check and row-level security as the screens (D-07). It does not filter fields further; a tool's result is what the person would see.
 - Restricted notes (D-28): never available to the central agent. Through MCP only to their readers, since a personal agent has the user's rights (D-07); which model providers may receive them is part of the Q4 policy.
 - Policy needed (Q4): which model providers may be connected to projects with client data.
 - Idempotency: two agents proposing the same case from the same Message-ID produce one proposal.

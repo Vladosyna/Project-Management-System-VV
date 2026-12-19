@@ -24,7 +24,7 @@ You are the first reviewer of every change — your own and the PM-developers'. 
 9. **Security**: inputs validated; no secrets; no `dangerouslySetInnerHTML`; no new dependency outside `arch/`.
 10. **Integrations**: idempotency key; fake for tests; no client-facing send.
 11. **Size**: ≤ 400 lines; otherwise ask to split.
-12. **Docs**: decisions/docs updated when behaviour or rules changed.
+12. **Docs**: decisions/docs updated when behaviour or rules changed; a new or changed command, query, form field or screen an agent could use updates the agent guide (12-ai-agents.md Part A and `apps/mcp/src/agent-guide.ts`).
 
 Also run the vetted review plugins (`code-review`, `pr-review-toolkit`, `/security-review`) and reconcile their findings — confirm each before reporting; drop false positives.
 
