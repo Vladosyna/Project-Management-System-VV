@@ -63,7 +63,7 @@ import {
 import {
   createTemplate,
   decideProposal,
-  marketInputV1,
+  marketInputV2,
   openProposals,
   openRequest,
   requestForm,
@@ -267,7 +267,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // MI-1 (Vlad on #221): a director or the sponsor loads the Market Input template v1 (forms.template.create).
   api.post('/forms/templates/market-input-v1', async (c) =>
-    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), marketInputV1, 'web'), 201),
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), marketInputV2, 'web'), 201),
   );
   // MI-2 (D-37): a store's Market Input forms for staff — its requests and the templates it can still open; one
   // request with its fields, progress, what is missing and what is TBC; saving answers; opening a request.
