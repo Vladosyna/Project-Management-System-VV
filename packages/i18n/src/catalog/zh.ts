@@ -504,6 +504,8 @@ export const zh = {
   'installationCosts.line.wasted_visit': '白跑',
   'installationCosts.line.extra': '额外',
   'installationCosts.line.deduction': '扣款',
+  'installationCosts.store.title': '本店安装费用（欧元）',
+  'installationCosts.store.line': '报价 {quoted} · 发票 {invoiced} · 差额 {difference}',
   'installationCosts.title': '安装费用',
   'installationCosts.intro':
     '一个市场的安装商报价和发票，以及每家店的欧元分摊。公共条目（差旅、白跑）在文件的各店之间平均分摊。只计算已确认的文件。',
