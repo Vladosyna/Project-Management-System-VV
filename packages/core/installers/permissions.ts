@@ -71,5 +71,14 @@ export const installersPermissions = {
       "D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person.",
     roles: ['director', 'pm', 'finance'],
   }),
+  confirmDocument: permission('installers.document.confirm', {
+    description: 'D-66: confirm an installer quote or invoice an AI agent proposed (a person only).',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  marketCosts: permission('installers.marketCosts.read', {
+    description:
+      "D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

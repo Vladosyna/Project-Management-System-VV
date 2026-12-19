@@ -15,4 +15,9 @@ export { confirmSupplierInvoice } from './commands/confirm-supplier-invoice.ts';
 export { checkSupplierInvoice } from './commands/check-supplier-invoice.ts';
 export { requestSupplierPayment } from './commands/request-supplier-payment.ts';
 export { proposeDocument } from './commands/propose-document.ts';
-/** D-66 (2): a store's share of an installer document. */
+export { confirmDocument } from './commands/confirm-document.ts';
+export { marketCosts } from './queries/market-costs.ts';
+/** D-66 (2): a store's share of an installer document; R42. */
+export { documentShares } from './rules/document-share.ts';
+export { invoiceAboveQuote } from './rules/invoice-above-quote.ts';
+export { invoiceAboveQuoteRule } from './rules/invoice-above-quote.config.ts';
