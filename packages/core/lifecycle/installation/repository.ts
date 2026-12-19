@@ -10,6 +10,8 @@ import {
   inArray,
   installerJob,
   isNull,
+  or,
+  shipment,
   partnerAssignment,
   shipmentItem,
   siteInstallationPoint as point,
@@ -104,11 +106,13 @@ export function siteShipments(tx: Tx, siteId: string) {
       model: sql<string | null>`coalesce(${shipmentItem.model}, ${deviceCode.model}, ${device.model})`,
     })
     .from(deviceMovement)
+    .innerJoin(shipment, and(eq(shipment.id, deviceMovement.shipmentId), isNull(shipment.archivedAt)))
     .leftJoin(
       shipmentItem,
       and(
         eq(shipmentItem.shipmentId, deviceMovement.shipmentId),
-        eq(shipmentItem.siteId, deviceMovement.siteId),
+        eq(shipmentItem.siteId, siteId),
+        isNull(shipmentItem.archivedAt),
         sql`upper(${shipmentItem.sn}) = ${sn}`,
       ),
     )
@@ -121,7 +125,12 @@ export function siteShipments(tx: Tx, siteId: string) {
         isNull(device.archivedAt),
       ),
     )
-    .where(and(eq(deviceMovement.siteId, siteId), eq(deviceMovement.purpose, 'shipment')))
+    .where(
+      and(
+        or(eq(deviceMovement.siteId, siteId), eq(shipmentItem.siteId, siteId)),
+        eq(deviceMovement.purpose, 'shipment'),
+      ),
+    )
     .orderBy(sn, desc(deviceMovement.recordedAt));
 }
 

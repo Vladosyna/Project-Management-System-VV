@@ -52,7 +52,7 @@ export const saveProposal = defineCommand({
         row.id,
         ctx.now,
         proposedSensorModels(i.items),
-        ctx.newId,
+        () => ctx.newId(),
         ctx.actor.id,
       );
     ctx.emit('quotations.proposal.saved', { siteId: store.id, version: row.version }, store.clientId);
