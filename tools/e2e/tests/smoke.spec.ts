@@ -1691,3 +1691,51 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await expect(director.getByText('E2E delayed proposal')).toBeHidden();
   await director.unroute(pattern);
 });
+
+test('Installation costs: a PM records an installer quote and invoice for a market; each store gets its share, R42 flags the store above quote (D-66)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.costs.e2e@example.com', 'Person 31', ['pm']);
+  await pm.getByRole('link', { name: 'Commercial', exact: true }).click();
+  await pm.getByRole('link', { name: 'Installation costs' }).click();
+  await pm.getByLabel('Client').selectOption({ label: 'Client A' });
+  await pm.getByLabel('Market').selectOption('ES');
+  await expect(pm.getByText('Nothing recorded yet.').first()).toBeVisible();
+
+  const record = async (kind: 'Quote' | 'Invoice', reference: string, perSensor: string) => {
+    await pm.getByLabel('Type', { exact: true }).selectOption({ label: kind });
+    await pm.getByLabel('Installer').selectOption({ label: 'Installer Company 01' });
+    await pm.getByLabel('Reference (number on the document)').fill(reference);
+    await pm.getByLabel('Document date').fill('2026-12-01');
+    await pm.getByLabel(/CLIENTA-ES-MAD-001 · /).check();
+    await pm.getByLabel(/CLIENTA-ES-MAD-002 · /).check();
+    if (kind === 'Invoice') {
+      await pm.getByLabel('Quote it settles').selectOption({ index: 1 });
+      await pm.getByLabel('Visit · CLIENTA-ES-MAD-002').selectOption({ label: 'Skipped' });
+    }
+    await pm.getByLabel('Store, line 1').selectOption({ label: 'CLIENTA-ES-MAD-001' });
+    await pm.getByLabel('Description, line 1').fill('Mount a sensor');
+    await pm.getByLabel('Quantity, line 1').fill('3');
+    await pm.getByLabel('Unit price, line 1').fill(perSensor);
+    await pm.getByRole('button', { name: 'Add line' }).click();
+    await pm.getByLabel('Type, line 2').selectOption({ label: 'Travel' });
+    await pm.getByLabel('Description, line 2').fill('Trip');
+    await pm.getByLabel('Unit price, line 2').fill('50');
+    await pm.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(pm.getByRole('cell', { name: new RegExp(`^${reference} · `) })).toBeVisible();
+  };
+  // Quote: store 1 = 300 + half of the 50 travel = 325; store 2 = 25.
+  await record('Quote', 'Q-E2E-1', '100');
+  await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 325\.00/ })).toBeVisible();
+  await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00/ })).toBeVisible();
+  // Invoice: store 1 = 330 + 25 = 355, above its 325 quoted → R42; store 2 skipped, 25.
+  await record('Invoice', 'INV-E2E-1', '110');
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 325\.00 355\.00 30\.00 · above quote \(R42\) Done/ }),
+  ).toBeVisible();
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
+  ).toBeVisible();
+});
