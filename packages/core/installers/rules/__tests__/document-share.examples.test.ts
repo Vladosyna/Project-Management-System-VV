@@ -1,6 +1,7 @@
-// D-66 (2) — examples: a store's share, common lines split equally, cents exact. Invented figures only.
+// D-66 (2) and R42 — examples: a store's share, common lines split equally, cents exact. Invented figures only.
 import { describe, expect, it } from 'vitest';
 import { documentShares, fmtCents } from '../document-share.ts';
+import { invoiceAboveQuote } from '../invoice-above-quote.ts';
 
 const shares = (ids: string[], lines: { siteId: string | null; amount: string }[]) =>
   Object.fromEntries([...documentShares(ids, lines)].map(([k, v]) => [k, fmtCents(v)]));
@@ -42,5 +43,14 @@ describe('documentShares (D-66 (2))', () => {
 
   it('refuses a line for a store the document does not cover', () => {
     expect(() => documentShares(['a'], [{ siteId: 'x', amount: '1.00' }])).toThrow('does not cover');
+  });
+});
+
+describe('R42 invoiceAboveQuote', () => {
+  it('fires only above the quoted share; equal is fine; no quote counts as zero', () => {
+    expect(invoiceAboveQuote({ quotedCents: 10000n, invoicedCents: 10000n })).toBe(false);
+    expect(invoiceAboveQuote({ quotedCents: 10000n, invoicedCents: 10001n })).toBe(true);
+    expect(invoiceAboveQuote({ quotedCents: null, invoicedCents: 1n })).toBe(true);
+    expect(invoiceAboveQuote({ quotedCents: 10000n, invoicedCents: 9000n })).toBe(false);
   });
 });

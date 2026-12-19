@@ -1,4 +1,4 @@
-// D-66 — installer quote and invoice per market, line by line per store or common. Invented figures and names only.
+// D-66 — installer quote and invoice per market, split per store; R42. Invented figures and names only.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
@@ -12,6 +12,7 @@ import {
 import { createClient, createSite } from '../../org/index.ts';
 import { confirmDocument } from '../commands/confirm-document.ts';
 import { proposeDocument } from '../commands/propose-document.ts';
+import { marketCosts } from '../queries/market-costs.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -45,7 +46,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeDocument.permission);
-  t.grant(pm, confirmDocument.permission);
+  t.grant(pm, confirmDocument.permission, marketCosts.permission);
   ({ id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -91,7 +92,7 @@ describe('installer documents (D-66)', () => {
     ).rejects.toBeInstanceOf(ValidationFailed);
   });
 
-  it('records a quote and an invoice line by line; an AI entry names its source and waits for a person', async () => {
+  it('splits per store with common lines equally; an invoice above the quote raises R42 for that store', async () => {
     const q = await t.kernel.execute(proposeDocument, pm, doc({}), 'test');
     expect(q).toMatchObject({ amount: '450.00', confirmed: true });
     // An AI agent's invoice waits for a person and must name its source.
@@ -122,6 +123,13 @@ describe('installer documents (D-66)', () => {
     );
     expect(inv).toMatchObject({ amount: '440.00', confirmed: false });
 
+    // Before confirmation only the quote counts.
+    let costs = await t.kernel.read(marketCosts, pm, { clientId, countryCode: 'PT' });
+    expect(costs.stores.find((s) => s.siteId === s1)).toMatchObject({
+      quotedEur: '325.00',
+      invoicedEur: null,
+    });
+
     await expect(
       t.kernel.execute(confirmDocument, agent, { documentId: inv.id }, 'test'),
     ).rejects.toBeInstanceOf(Forbidden);
@@ -129,6 +137,22 @@ describe('installer documents (D-66)', () => {
     await expect(
       t.kernel.execute(confirmDocument, pm, { documentId: inv.id }, 'test'),
     ).rejects.toBeInstanceOf(Conflict);
+    costs = await t.kernel.read(marketCosts, pm, { clientId, countryCode: 'PT' });
+    // Store 1: 300 + 40 − 10 + 25 = 355 against 325 quoted → R42. Store 2: 60 + 25 = 85 against 125 → fine, skipped.
+    expect(costs.stores.find((s) => s.siteId === s1)).toMatchObject({
+      quotedEur: '325.00',
+      invoicedEur: '355.00',
+      differenceEur: '30.00',
+      outcome: 'done',
+      aboveQuote: true,
+    });
+    expect(costs.stores.find((s) => s.siteId === s2)).toMatchObject({
+      invoicedEur: '85.00',
+      differenceEur: '-40.00',
+      outcome: 'skipped',
+      aboveQuote: false,
+    });
+    expect(costs.documents).toHaveLength(2);
   });
 
   it('an invoice settles only a confirmed quote of the same installer; a quote settles nothing', async () => {

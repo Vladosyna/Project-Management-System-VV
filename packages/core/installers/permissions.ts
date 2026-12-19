@@ -75,5 +75,10 @@ export const installersPermissions = {
     description: 'D-66: confirm an installer quote or invoice an AI agent proposed (a person only).',
     roles: ['director', 'pm', 'finance'],
   }),
+  marketCosts: permission('installers.marketCosts.read', {
+    description:
+      "D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

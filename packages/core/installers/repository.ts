@@ -295,3 +295,30 @@ export async function confirmDocumentRow(tx: Tx, id: string, by: string, at: Dat
     .set({ confirmedBy: by, confirmedAt: at })
     .where(eq(installerDocument.id, id));
 }
+
+/** D-66: the active documents of one market, with their stores and lines. */
+export async function marketDocuments(tx: Tx, clientId: string, countryCode: string) {
+  const docs = await tx
+    .select()
+    .from(installerDocument)
+    .where(
+      and(
+        eq(installerDocument.clientId, clientId),
+        eq(installerDocument.countryCode, countryCode),
+        isNull(installerDocument.archivedAt),
+      ),
+    )
+    .orderBy(asc(installerDocument.documentDate));
+  const ids = docs.map((d) => d.id);
+  if (ids.length === 0) return { docs, sites: [], lines: [] };
+  const sites = await tx
+    .select()
+    .from(installerDocumentSite)
+    .where(inArray(installerDocumentSite.documentId, ids));
+  const lines = await tx
+    .select()
+    .from(installerDocumentLine)
+    .where(inArray(installerDocumentLine.documentId, ids))
+    .orderBy(asc(installerDocumentLine.position));
+  return { docs, sites, lines };
+}
