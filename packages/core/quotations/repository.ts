@@ -10,6 +10,7 @@ import {
   sensorPrice,
   site,
   siteProposal,
+  siteInstallationPoint,
   sitePricing,
   sql,
   type Tx,
@@ -159,6 +160,52 @@ export async function activeSettingsOf(tx: Tx, clientId: string) {
   return { configs, prices };
 }
 /** P1 (D-43): the store's active proposal, locked until the transaction ends. */
+export async function lockProposalStore(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ id: site.id, clientId: site.clientId })
+      .from(site)
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+export async function moveProposalPoints(
+  tx: Tx,
+  previousId: string,
+  proposalId: string,
+  at: Date,
+  modelCounts: Map<string, number>,
+  newId: () => string,
+  createdBy: string,
+) {
+  const points = await tx
+    .update(siteInstallationPoint)
+    .set({ archivedAt: at })
+    .where(and(eq(siteInstallationPoint.proposalId, previousId), isNull(siteInstallationPoint.archivedAt)))
+    .returning();
+  const transferred = points
+    .sort((a, b) => a.pointNo - b.pointNo)
+    .filter((point) => {
+      const count = modelCounts.get(point.model) ?? 0;
+      if (!count) return false;
+      modelCounts.set(point.model, count - 1);
+      return true;
+    });
+  if (transferred.length)
+    await tx.insert(siteInstallationPoint).values(
+      transferred.map((point) => ({
+        ...point,
+        id: newId(),
+        revision: newId(),
+        proposalId,
+        archivedAt: null,
+        createdAt: at,
+        createdBy,
+      })),
+    );
+}
+
 export async function lockActiveProposal(tx: Tx, siteId: string) {
   return (
     await tx

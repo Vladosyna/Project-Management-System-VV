@@ -26,7 +26,7 @@ import {
 import { sourceLabel } from '../source.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
-import { SiteAiProposals } from './site-ai-proposals.tsx';
+import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { SiteIntake } from './site-intake.tsx';
 import { SiteLifecycle } from './site-lifecycle.tsx';
@@ -50,8 +50,9 @@ type State =
   | { kind: 'missing' }
   | { kind: 'loaded'; site: SiteSummary; client: ClientSummary | undefined; feed: FeedItem[] };
 
-export function SitePage(props: { siteId: string; tab?: SiteTab }) {
+export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly string[] }) {
   const tab = props.tab ?? 'overview';
+  const showInstallation = props.roles.some((role) => role === 'director' || role === 'pm' || role === 'rnd');
   const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
@@ -106,7 +107,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         title={`${site.name} · ${t('site.standard', { standard: site.standard })}`}
       />
       <nav className="ocs-tabs" aria-label={t('site.tabs')}>
-        {SITE_SECTIONS.map((key) => (
+        {SITE_SECTIONS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
           <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
         ))}
         <span className="ocs-tabs__more" aria-label={t('site.more')}>
@@ -118,17 +119,35 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
       </nav>
       <div className="ocs-stack">
         {tab === 'overview' ? (
+          <AiProposalList
+            key={props.siteId}
+            siteId={props.siteId}
+            onDecided={() => {
+              setDecided((n) => n + 1);
+              reload();
+            }}
+          />
+        ) : null}
+        {tab === 'overview' ? (
           <Card title={t('notes.title')} titleId="site-notes">
             <SiteNotes siteId={props.siteId} onChange={reload} />
           </Card>
         ) : null}
-        {tab === 'overview' ? <SiteOverview site={site} feed={feed} /> : null}
+        {tab === 'overview' ? (
+          <SiteOverview key={`${props.siteId}-${String(decided)}`} site={site} feed={feed} />
+        ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
             <SiteIntake siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'installation' ? <SiteInstallation key={props.siteId} site={site} /> : null}
+        {tab === 'installation' ? (
+          showInstallation ? (
+            <SiteInstallation key={props.siteId} site={site} />
+          ) : (
+            <FormMessage tone="error">{t('workbench.forbidden')}</FormMessage>
+          )
+        ) : null}
         {tab === 'forms' ? (
           <Card title={t('site.tab.forms')} titleId="site-forms">
             <SiteForms siteId={props.siteId} />
@@ -140,7 +159,8 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
           </Card>
         ) : null}
         {tab === 'technical' ? (
-          <SiteAiProposals
+          <AiProposalList
+            key={props.siteId}
             siteId={props.siteId}
             onDecided={() => {
               setDecided((n) => n + 1);

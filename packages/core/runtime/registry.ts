@@ -62,6 +62,8 @@ const NOT_FOR_AGENTS = new Set([
   'lifecycle.installationSchedule.save',
   'lifecycle.installationPoints.read',
   'lifecycle.installationPoint.save',
+  'lifecycle.installationPoint.archive',
+  'devices.device.installAtPoint',
 ]);
 
 export interface OperationInfo {

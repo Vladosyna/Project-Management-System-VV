@@ -1,7 +1,7 @@
 // D-60: a store's installation plan — catalogue lines (code × count). Versions saved before D-60 hold free-text lines
 // (model × count, D-43) and are read as they are. A quotation prices the sensors and edge devices only, by their model
 // (D-40, D-42); accessories are planned and stocked (D-59) but not quoted.
-import { catalogueItem } from './catalogue.config.ts';
+import { catalogue, catalogueItem } from './catalogue.config.ts';
 import type { Devices } from './quotation.ts';
 
 export type PlanLine =
@@ -26,4 +26,18 @@ export function planChanges(before: readonly PlanLine[], after: readonly PlanLin
   return keys
     .map((item) => ({ item, from: was.get(item) ?? 0, to: now.get(item) ?? 0 }))
     .filter((c) => c.from !== c.to);
+}
+
+/** Numbered installation points may use the sensor models in the active proposal. */
+export function proposedSensorModels(items: unknown): Map<string, number> {
+  const modelCounts = new Map<string, number>();
+  for (const line of items as PlanLine[]) {
+    const sensor =
+      'code' in line
+        ? catalogueItem(line.code)
+        : catalogue.find((item) => item.kind === 'sensor' && item.model === line.model);
+    if (sensor?.kind === 'sensor' && sensor.model)
+      modelCounts.set(sensor.model, (modelCounts.get(sensor.model) ?? 0) + line.count);
+  }
+  return modelCounts;
 }

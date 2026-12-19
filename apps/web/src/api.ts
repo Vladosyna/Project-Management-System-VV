@@ -1,6 +1,8 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
 import type {
-  InstallationPoint,
+  InstallAtPointInput,
+  InstallationPointRevision,
+  InstallationWorkbench,
   InstallationPointInput,
   InstallationScheduleInput,
   InstallationScheduleRow,
@@ -87,20 +89,24 @@ const installationPointsPath = (siteId: string) =>
   `/api/sites/${encodeURIComponent(siteId)}/installation-points`;
 
 export const loadInstallationPoints = (siteId: string) =>
-  getOrForbidden<InstallationPoint[]>(installationPointsPath(siteId));
+  getOrForbidden<InstallationWorkbench>(installationPointsPath(siteId));
 
-export async function saveInstallationPoint(input: InstallationPointInput) {
-  const res = await fetch(installationPointsPath(input.siteId), {
-    method: 'PUT',
+async function writeInstallationPoint(
+  input: InstallationPointInput | InstallationPointRevision | InstallAtPointInput,
+  action?: 'archive' | 'install',
+) {
+  const path = installationPointsPath(input.siteId);
+  const res = await fetch(action ? `${path}/${action}` : path, {
+    method: action ? 'POST' : 'PUT',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (res.ok) return { status: 'ok', point: (await res.json()) as InstallationPoint } as const;
-  if (res.status === 403) return { status: 'forbidden' } as const;
-  if (res.status === 409) return { status: 'conflict' } as const;
-  if (res.status === 400 || res.status === 422) return { status: 'invalid' } as const;
-  return { status: 'failed' } as const;
+  if (res.ok) return 'ok';
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 400 || res.status === 422) return 'invalid';
+  return 'failed';
 }
 
 export async function saveInstallationSchedule(input: InstallationScheduleInput) {
@@ -117,6 +123,11 @@ export async function saveInstallationSchedule(input: InstallationScheduleInput)
   if (res.status === 400 || res.status === 404) return 'invalid';
   return 'failed';
 }
+
+export const saveInstallationPoint = (input: InstallationPointInput) => writeInstallationPoint(input);
+export const archiveInstallationPoint = (input: InstallationPointRevision) =>
+  writeInstallationPoint(input, 'archive');
+export const installDeviceAtPoint = (input: InstallAtPointInput) => writeInstallationPoint(input, 'install');
 
 export interface OpenAction {
   readonly id: string;
@@ -143,7 +154,8 @@ type FeedKindA = 'action_created' | 'action_done' | 'alert_raised' | 'alert_clea
 type FeedKindB = 'step' | 'file_confirmed' | 'file_filed' | 'commercial' | 'installer_job';
 // Vlad 1 Dec: cases, shipments, device movements, devices on the platform, installer invoices.
 type FeedKindC = 'case_opened' | 'case_closed' | 'shipment' | 'shipment_delivered';
-type FeedKindD = 'device_moved' | 'device_linked' | 'supplier_invoice' | 'note_added' | 'note_edited';
+type FeedKindD =
+  'installation_point' | 'device_moved' | 'device_linked' | 'supplier_invoice' | 'note_added' | 'note_edited';
 export type FeedKind = FeedKindA | FeedKindB | FeedKindC | FeedKindD;
 
 export interface FeedItem {
@@ -323,17 +335,18 @@ type WriteOutcome = 'ok' | 'forbidden' | 'invalid';
 /** D-58: an open AI proposal on a store. */
 export interface AiProposal {
   readonly id: string;
+  readonly siteId: string | null;
+  readonly projectId: string | null;
   readonly targetCommand: string;
   readonly input: Record<string, unknown>;
   readonly source: { kind: string; ref: string; label: string | null };
   readonly agent: string;
   readonly proposedAt: string;
 }
-/** Null when the role may not see proposals (403). */
-export async function loadAiProposals(siteId: string): Promise<AiProposal[] | null> {
-  const res = await fetch(`/api/proposals?siteId=${encodeURIComponent(siteId)}`, {
-    credentials: 'same-origin',
-  });
+/** One store's open proposals, or every store's without a siteId. Null when the role may not see proposals (403). */
+export async function loadAiProposals(siteId?: string): Promise<AiProposal[] | null> {
+  const query = siteId ? `?siteId=${encodeURIComponent(siteId)}` : '';
+  const res = await fetch(`/api/proposals${query}`, { credentials: 'same-origin' });
   if (res.status === 403) return null;
   if (!res.ok) throw new Error(`GET proposals → ${String(res.status)}`);
   return (await res.json()) as AiProposal[];

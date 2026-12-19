@@ -1288,40 +1288,40 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .click();
   await expect(row).toContainText('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
-  await row.getByRole('link', { name: projectId }).click();
-  await pm.getByRole('link', { name: 'Installation workbench' }).click();
-  await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
-  await expect(pm.getByRole('row').filter({ hasText: projectId })).toContainText('2027-01-21');
-  await pm.getByRole('button', { name: 'Add device point' }).click();
-  await pm.getByLabel('Point code').fill('ENTRY-01');
-  await pm.getByLabel('Mounting location').fill('Front entrance');
-  await pm.getByLabel('Model', { exact: true }).selectOption('G6S');
-  await pm.getByLabel('Network mode').selectOption('static');
-  await pm.getByLabel('Planned IP').fill('192.0.2.11');
-  const points = pm.getByRole('region', { name: 'Device installation points' });
-  await points.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(points.getByText('Device point saved.')).toBeVisible();
-  await pm.reload({ waitUntil: 'domcontentloaded' });
-  await points.getByRole('button', { name: 'Edit device point' }).click();
-  await expect(pm.getByLabel('Planned IP')).toHaveValue('192.0.2.11');
-  await pm.getByLabel('Actual serial number (SN)').fill('TEST-SN-001');
-  await pm.getByLabel('Actual IP').fill('192.0.2.12');
-  await points.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(points.getByText('Device point saved.')).toBeVisible();
-
-  const acceptance = pm.getByRole('region', { name: 'Acceptance and handover' });
-  await acceptance.locator('input[type=file]').setInputFiles({
-    name: 'acceptance-demo.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
+    data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
   });
-  await acceptance.getByRole('button', { name: 'Attach file', exact: true }).click();
-  await expect(acceptance.getByRole('row').filter({ hasText: 'acceptance-demo.pdf' })).toContainText('08');
+  expect(proposal.ok()).toBeTruthy();
+  const register = await pm.request.post(`/api/sites/${siteId}/devices`, {
+    data: { sn: 'POINT-E2E-SN-001', model: 'G6S', ip: '192.0.2.11' },
+  });
+  expect(register.ok()).toBeTruthy();
+  await row.getByRole('link', { name: projectId }).click();
+  await pm.getByRole('link', { name: 'Installation', exact: true }).click();
+  await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
+  const points = pm.getByRole('region', { name: 'Installation points' });
+  await expect(points.getByText('2027-01-21', { exact: false })).toBeVisible();
+  for (const [number, location] of [
+    [1, 'Entrance'],
+    [2, 'Checkout'],
+    [3, 'Rear door'],
+  ] as const) {
+    await points.getByRole('button', { name: 'Add device point' }).click();
+    await points.getByLabel('Point no.').fill(String(number));
+    await points.getByLabel('Location').fill(location);
+    await points.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(points.getByRole('row').filter({ hasText: location })).toBeVisible();
+  }
+  const entrance = points.getByRole('row').filter({ hasText: 'Entrance' });
+  await entrance.getByRole('button', { name: 'Link device' }).click();
+  await points.getByLabel('Registered device / SN').selectOption({ label: 'POINT-E2E-SN-001 · G6S' });
+  await points.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(entrance).toContainText('POINT-E2E-SN-001');
+  await expect(entrance).toContainText('Device was not shipped to this store');
   await pm.reload({ waitUntil: 'domcontentloaded' });
-  await expect(acceptance.getByRole('row').filter({ hasText: 'acceptance-demo.pdf' })).toContainText('08');
-  await points.getByRole('button', { name: 'Edit device point' }).click();
-  await expect(pm.getByLabel('Actual IP')).toHaveValue('192.0.2.12');
-  await expect(pm.getByLabel('Actual serial number (SN)')).toHaveValue('TEST-SN-001');
+  await expect(entrance).toContainText('192.0.2.11');
+  await expect(points.getByRole('row')).toHaveCount(4);
+  await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
@@ -1581,4 +1581,147 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
   ).toBeVisible();
+});
+
+test('My desk and Overview: a director rejects one AI proposal on Home and accepts another on the store (D-58, issue 295)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.desk.e2e@example.com', 'Person 33', ['director']);
+  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(director.url()).pathname)?.[1] ?? '';
+  const made = await director.request.post('/api/agent-tokens', {
+    data: { name: 'E2E desk agent', days: 1 },
+  });
+  const { token } = (await made.json()) as { token: string };
+  for (const [n, title] of [
+    [1, 'E2E AI action to reject'],
+    [2, 'E2E AI action to accept'],
+  ] as const) {
+    const call = await director.request.post('/mcp', {
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        cookie: '',
+      },
+      data: {
+        jsonrpc: '2.0',
+        id: n,
+        method: 'tools/call',
+        params: {
+          name: 'work_proposal_create',
+          arguments: {
+            siteId,
+            targetCommand: 'work.action.create',
+            input: {
+              siteId,
+              title,
+              owner: { name: 'Person A' },
+              due: '2027-01-15',
+              source: { kind: 'mail' },
+            },
+            source: { kind: 'mail', ref: `<e2e-desk-${String(n)}@example.com>`, label: 'Client A mail' },
+          },
+        },
+      },
+    });
+    expect(call.status()).toBe(200);
+    expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  }
+
+  await director
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+  const desk = director.getByRole('region', { name: /^AI proposals to decide/ });
+  const toReject = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to reject' });
+  await expect(toReject.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  await director.screenshot({ path: 'test-results/proposals-desk-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(director.getByRole('region', { name: /^待决定的 AI 建议/ })).toBeVisible();
+  await director.screenshot({ path: 'test-results/proposals-desk-zh.png', fullPage: true });
+  await director.getByRole('button', { name: '切换为英文' }).click();
+  await toReject.getByRole('button', { name: 'Reject: Action' }).click();
+  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(toReject.getByText('Type a reason to reject.')).toBeVisible();
+  await toReject.getByLabel('Reason to reject').fill('Already agreed by phone');
+  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(desk.getByText('E2E AI action to reject')).toBeHidden();
+
+  const toAccept = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to accept' });
+  await toAccept.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const overview = director.getByRole('region', { name: /^AI proposals to decide/ });
+  await expect(overview.getByText('E2E AI action to reject')).toBeHidden();
+  const actionTile = director.getByRole('link', { name: /^Open actions/ });
+  const actionResponse = await director.request.get(`/api/actions?siteId=${siteId}`);
+  expect(actionResponse.status()).toBe(200);
+  const before = ((await actionResponse.json()) as unknown[]).length;
+  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before));
+  await overview
+    .getByRole('listitem')
+    .filter({ hasText: 'E2E AI action to accept' })
+    .getByRole('button', { name: 'Accept: Action' })
+    .click();
+  await expect(overview.getByText('E2E AI action to accept')).toBeHidden();
+  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before + 1));
+  await director.getByRole('link', { name: 'Open items', exact: true }).click();
+  await expect(director.getByText('E2E AI action to accept').first()).toBeVisible();
+
+  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  const other = director
+    .getByRole('link', { name: /^CLIENTA-/ })
+    .filter({ hasNotText: 'CLIENTA-ES-MAD-001' })
+    .first();
+  const otherProject = await other.textContent();
+  expect(otherProject).toBeTruthy();
+  let release: () => void = () => undefined;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requested: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    requested = resolve;
+  });
+  const pattern = `**/api/proposals?siteId=${siteId}`;
+  await director.route(pattern, async (route) => {
+    requested();
+    await delayed;
+    await route.fulfill({
+      json: [
+        {
+          id: 'late-proposal',
+          siteId,
+          projectId: 'CLIENTA-ES-MAD-001',
+          targetCommand: 'work.action.create',
+          input: { title: 'E2E delayed proposal' },
+          source: { kind: 'mail', ref: '<e2e-late@example.com>', label: 'Client A mail' },
+          agent: 'E2E desk agent',
+          proposedAt: '2026-12-18T12:00:00Z',
+        },
+      ],
+    });
+  });
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pending;
+  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  await director.getByRole('link', { name: otherProject ?? '', exact: true }).click();
+  const lateResponse = director.waitForResponse((response) =>
+    response.url().endsWith(`/api/proposals?siteId=${siteId}`),
+  );
+  release();
+  await lateResponse;
+  await director.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
+  await expect(director.getByText('E2E delayed proposal')).toBeHidden();
+  await director.unroute(pattern);
 });

@@ -1,31 +1,44 @@
 import { z } from 'zod';
 
-export const installationModels = ['G6', 'G6S', 'G6W'] as const;
-export const installationNetworkModes = ['dhcp', 'static', 'reservation'] as const;
-
-const ip = z.union([z.ipv4(), z.ipv6()]).nullable();
-const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable();
-
-export const InstallationPointInput = z
-  .object({
-    siteId: z.uuid(),
+const pointKey = z.object({ siteId: z.uuid(), proposalId: z.uuid() });
+export const InstallationPointInput = pointKey
+  .extend({
     id: z.uuid().nullable(),
     revision: z.uuid().nullable(),
-    pointCode: z.string().trim().min(1).max(60),
-    location: optionalText(200),
-    model: z.enum(installationModels),
-    networkMode: z.enum(installationNetworkModes).nullable(),
-    plannedIp: ip,
-    plannedPort: optionalText(100),
-    notes: optionalText(4000),
-    actualSn: optionalText(100),
-    actualIp: ip,
-    actualPort: optionalText(100),
+    pointNo: z.number().int().min(1).max(10000),
+    model: z.string().trim().min(1).max(100),
+    location: z.string().trim().min(1).max(200).nullable(),
   })
   .refine(({ id, revision }) => (id === null) === (revision === null));
+export const InstallationPointRevision = pointKey.extend({ id: z.uuid(), revision: z.uuid() });
+export const InstallAtPointInput = InstallationPointRevision.extend({
+  deviceId: z.uuid(),
+  note: z.string().trim().min(1).max(500).nullable(),
+});
 
 export type InstallationPointInput = z.infer<typeof InstallationPointInput>;
-export type InstallationPoint = Omit<InstallationPointInput, 'id' | 'revision'> & {
+export type InstallAtPointInput = z.infer<typeof InstallAtPointInput>;
+export type InstallationPointRevision = z.infer<typeof InstallationPointRevision>;
+export interface InstallationPointDevice {
+  id: string;
+  sn: string;
+  model: string;
+  ip: string | null;
+  switchName: string | null;
+  switchPort: string | null;
+}
+export interface InstallationPoint extends Omit<InstallationPointInput, 'id' | 'revision'> {
   id: string;
   revision: string;
-};
+  device: InstallationPointDevice | null;
+  shipped: boolean;
+  online: boolean;
+  flags: ('notShipped' | 'modelMismatch' | 'otherSite' | 'missingDevice' | 'proposalChanged')[];
+}
+export interface InstallationWorkbench {
+  proposal: { id: string; version: number; models: string[] } | null;
+  points: InstallationPoint[];
+  devices: Pick<InstallationPointDevice, 'id' | 'sn' | 'model'>[];
+  canEdit: boolean;
+  job: { status: string; partnerLabel: string | null } | null;
+}

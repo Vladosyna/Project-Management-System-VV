@@ -10,7 +10,6 @@ import {
   formFieldOverride,
   formRequest,
   gateTemplate,
-  getTableColumns,
   inArray,
   installationSchedule,
   isNotNull,
@@ -18,47 +17,10 @@ import {
   or,
   site,
   siteStep,
-  siteInstallationPoint,
   sql,
   storedFile,
   type Tx,
 } from '@ocs/db';
-
-const {
-  clientId: pointClientId,
-  archivedAt: pointArchivedAt,
-  ...pointColumns
-} = getTableColumns(siteInstallationPoint);
-
-export async function installationPointsOf(tx: Tx, siteId: string) {
-  return tx
-    .select(pointColumns)
-    .from(siteInstallationPoint)
-    .where(and(eq(siteInstallationPoint.siteId, siteId), isNull(pointArchivedAt)))
-    .orderBy(asc(siteInstallationPoint.pointCode));
-}
-
-export async function savePoint(
-  tx: Tx,
-  point: Omit<typeof siteInstallationPoint.$inferSelect, 'archivedAt'>,
-  exists: boolean,
-) {
-  if (exists) {
-    const { id, siteId, clientId, ...values } = point;
-    await tx
-      .update(siteInstallationPoint)
-      .set(values)
-      .where(
-        and(
-          eq(siteInstallationPoint.id, id),
-          eq(siteInstallationPoint.siteId, siteId),
-          eq(pointClientId, clientId),
-        ),
-      );
-  } else {
-    await tx.insert(siteInstallationPoint).values(point);
-  }
-}
 
 export async function savedSchedule(tx: Tx, siteId: string) {
   return (await tx.select().from(installationSchedule).where(eq(installationSchedule.siteId, siteId)))[0];

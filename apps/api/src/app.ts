@@ -29,6 +29,8 @@ import {
   gateTemplates,
   agreeInstallation,
   installationSchedules,
+  archiveInstallationPoint,
+  installAtPoint,
   installationPoints,
   saveInstallationPoint,
   planInstallation,
@@ -610,6 +612,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.put('/sites/:siteId/installation-points', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(saveInstallationPoint, c.get('actor'), input, 'web'));
+  });
+
+  api.post('/sites/:siteId/installation-points/archive', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(archiveInstallationPoint, c.get('actor'), input, 'web'));
+  });
+  api.post('/sites/:siteId/installation-points/install', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(installAtPoint, c.get('actor'), input, 'web'));
   });
 
   // E3 (SOP-DEL-04): life cycle — steps, gates, planned installation, R9 readiness.

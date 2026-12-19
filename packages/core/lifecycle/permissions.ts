@@ -53,11 +53,19 @@ export const lifecyclePermissions = {
     roles: ['director', 'pm'],
   }),
   readInstallationPoints: permission('lifecycle.installationPoints.read', {
-    description: 'View the planned and actual configurations of site installation points.',
-    roles: ['director', 'pm'],
+    description: 'See proposal points, installation movements and platform status.',
+    roles: ['director', 'pm', 'rnd'],
   }),
   saveInstallationPoint: permission('lifecycle.installationPoint.save', {
-    description: 'Save the planned and actual configuration of a site installation point.',
+    description: 'Save a numbered sensor point of an active proposal.',
+    roles: ['director', 'pm'],
+  }),
+  archiveInstallationPoint: permission('lifecycle.installationPoint.archive', {
+    description: 'Archive a numbered sensor point of an active proposal.',
+    roles: ['director', 'pm'],
+  }),
+  installAtPoint: permission('devices.device.installAtPoint', {
+    description: 'Record a device installation movement at a proposal point.',
     roles: ['director', 'pm'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.

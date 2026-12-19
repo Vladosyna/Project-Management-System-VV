@@ -38,10 +38,6 @@ type Outcome = Awaited<ReturnType<typeof saveInstallationSchedule>>;
 type ScheduleData = Awaited<ReturnType<typeof loadInstallationSchedules>> & { sites: SiteSummary[] };
 
 export function InstallationSchedulePage() {
-  return <InstallationSchedule />;
-}
-
-export function InstallationSchedule({ site }: { site?: SiteSummary }) {
   const { t } = useI18n();
   const [data, setData] = useState<ScheduleData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,10 +53,7 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
   const formHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      loadInstallationSchedules(site?.id),
-      site ? Promise.resolve({ sites: [site] }) : loadPortfolio(),
-    ]).then(
+    void Promise.all([loadInstallationSchedules(), loadPortfolio()]).then(
       ([schedule, portfolio]) => {
         if (active) setData({ ...schedule, sites: portfolio.sites });
       },
@@ -71,7 +64,7 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
     return () => {
       active = false;
     };
-  }, [site]);
+  }, []);
   const editorOpen = draft !== null;
   useEffect(() => {
     if (editorOpen) formHeading.current?.focus();
@@ -113,7 +106,7 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
   const open = (row?: InstallationScheduleRow) => {
     setEditing(row !== undefined);
     setOutcome(null);
-    setDraft(row ?? { ...blank, siteId: site?.id ?? '' });
+    setDraft(row ?? blank);
   };
   const edit = <K extends keyof InstallationScheduleInput>(key: K, value: InstallationScheduleInput[K]) => {
     setDraft((current) => current && { ...current, [key]: value });
@@ -125,7 +118,7 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
     try {
       const result = await saveInstallationSchedule(draft);
       if (result === 'ok' || result === 'conflict') {
-        const fresh = await loadInstallationSchedules(site?.id);
+        const fresh = await loadInstallationSchedules();
         setData((current) => current && { ...current, ...fresh });
       }
       if (result === 'ok' || result === 'conflict') setDraft(null);
@@ -166,13 +159,13 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
 
   return (
     <div className="ocs-stack">
-      {site ? null : <PageHeader eyebrow={`/ ${t('nav.projects')}`} title={t('schedule.title')} />}
+      <PageHeader eyebrow={`/ ${t('nav.projects')}`} title={t('schedule.title')} />
       {failed ? <FormMessage tone="error">{t('schedule.outcome.failed')}</FormMessage> : null}
       {!data && !failed ? <p>{t('common.loading')}</p> : null}
       {data ? (
         <>
           <Card title={t('schedule.table')} titleId="installation-schedule-table">
-            <div className={site ? undefined : 'ocs-schedule-fields'} hidden={site !== undefined}>
+            <div className="ocs-schedule-fields">
               <TextField
                 id="schedule-search"
                 label={t('schedule.search')}
@@ -247,7 +240,7 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
                   id="schedule-site"
                   label={t('schedule.site')}
                   value={draft.siteId}
-                  disabled={editing || site !== undefined}
+                  disabled={editing}
                   options={
                     editing
                       ? rows
@@ -343,21 +336,19 @@ export function InstallationSchedule({ site }: { site?: SiteSummary }) {
               </table>
             )}
           </Card>
-          {site ? null : (
-            <Card title={t('schedule.followUp')} titleId="schedule-follow-up">
-              {followUps.length ? (
-                <ul>
-                  {followUps.map((row) => (
-                    <li key={row.siteId}>
-                      {row.name} · {label(row.status)} · {row.nextStep ?? '—'} {editButton(row)}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{t('schedule.empty')}</p>
-              )}
-            </Card>
-          )}
+          <Card title={t('schedule.followUp')} titleId="schedule-follow-up">
+            {followUps.length ? (
+              <ul>
+                {followUps.map((row) => (
+                  <li key={row.siteId}>
+                    {row.name} · {label(row.status)} · {row.nextStep ?? '—'} {editButton(row)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t('schedule.empty')}</p>
+            )}
+          </Card>
         </>
       ) : null}
     </div>
