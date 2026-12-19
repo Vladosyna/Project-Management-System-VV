@@ -6,9 +6,15 @@ import { z } from 'zod';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
 import { CATALOGUE_CODES } from '../rules/catalogue.config.ts';
-import { quotedDevices } from '../rules/plan.ts';
+import { proposedSensorModels, quotedDevices } from '../rules/plan.ts';
 import { sensorsOf } from '../rules/quotation.ts';
-import { archiveProposal, insertProposal, lockActiveProposal, sitesOf } from '../repository.ts';
+import {
+  archiveProposal,
+  insertProposal,
+  lockActiveProposal,
+  lockProposalStore,
+  moveProposalPoints,
+} from '../repository.ts';
 
 const items = z
   .array(z.object({ code: z.enum(CATALOGUE_CODES), count: z.number().int().min(1).max(1000) }))
@@ -23,7 +29,7 @@ export const saveProposal = defineCommand({
   input: z.object({ siteId: z.uuid(), proposalRef: z.string().trim().min(1).max(100), items }),
   describe: (i) => `Save the proposal ${i.proposalRef} of store ${i.siteId}`,
   handle: async (ctx, i) => {
-    const store = (await sitesOf(ctx.tx, [i.siteId]))[0];
+    const store = await lockProposalStore(ctx.tx, i.siteId);
     if (!store) throw new NotFound('site', i.siteId);
     const current = await lockActiveProposal(ctx.tx, store.id);
     if (current) await archiveProposal(ctx.tx, current.id, ctx.now);
@@ -39,6 +45,16 @@ export const saveProposal = defineCommand({
     };
     if (!(await insertProposal(ctx.tx, row)))
       throw new Conflict('someone else saved a proposal for this store; reload');
+    if (current)
+      await moveProposalPoints(
+        ctx.tx,
+        current.id,
+        row.id,
+        ctx.now,
+        proposedSensorModels(i.items),
+        ctx.newId,
+        ctx.actor.id,
+      );
     ctx.emit('quotations.proposal.saved', { siteId: store.id, version: row.version }, store.clientId);
     return {
       result: { id: row.id, version: row.version },

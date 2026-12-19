@@ -95,8 +95,6 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.gateTemplates.read` | See the gate templates and their scopes (D-32) | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |
 | `lifecycle.installation.agree` | Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.installation.plan` | Set the planned installation date, only once the site card is complete (SOP-DEL-04 §1) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoint.save` | Save the planned and actual configuration of a site installation point. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoints.read` | View the planned and actual configurations of site installation points. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.installationSchedule.save` | Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  | ✓ |

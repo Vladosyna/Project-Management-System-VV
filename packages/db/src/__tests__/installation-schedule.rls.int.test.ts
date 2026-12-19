@@ -7,6 +7,7 @@ import {
   inActorTransaction,
   installationSchedule,
   siteInstallationPoint,
+  siteProposal,
   migrateUp,
   site,
   type DbActor,
@@ -17,6 +18,7 @@ it('keeps schedule details internal, including the installer and source', async 
   const db = createDatabase(testDb.url);
   const clientId = randomUUID();
   const siteId = randomUUID();
+  const proposalId = randomUUID();
   const staff: DbActor = { id: randomUUID(), kind: 'staff', clientIds: [], roles: ['director'] };
   const customer: DbActor = { id: randomUUID(), kind: 'client', clientIds: [clientId] };
   const partner: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [clientId] };
@@ -35,12 +37,23 @@ it('keeps schedule details internal, including the installer and source', async 
         name: 'Site A',
         standard: 'S',
       });
+      await tx.insert(siteProposal).values({
+        id: proposalId,
+        siteId,
+        clientId,
+        version: 1,
+        items: [{ code: 'G6S-W', count: 1 }],
+        proposalRef: 'TEST-PROPOSAL',
+        createdBy: staff.id,
+      });
       await tx.insert(siteInstallationPoint).values({
         id: randomUUID(),
         siteId,
         clientId,
         revision: randomUUID(),
-        pointCode: 'P-01',
+        proposalId,
+        pointNo: 1,
+        createdBy: staff.id,
         model: 'G6S',
       });
       await tx.insert(installationSchedule).values({
@@ -70,7 +83,9 @@ it('keeps schedule details internal, including the installer and source', async 
           siteId,
           clientId,
           revision: randomUUID(),
-          pointCode: 'P-02',
+          proposalId,
+          pointNo: 2,
+          createdBy: customer.id,
           model: 'G6W',
         }),
       ),

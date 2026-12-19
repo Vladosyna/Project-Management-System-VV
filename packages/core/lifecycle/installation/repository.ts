@@ -1,0 +1,175 @@
+import {
+  and,
+  asc,
+  auditEvent,
+  desc,
+  device,
+  deviceCode,
+  deviceMovement,
+  eq,
+  inArray,
+  installerJob,
+  isNull,
+  partnerAssignment,
+  shipmentItem,
+  siteInstallationPoint as point,
+  siteProposal,
+  sql,
+  type Tx,
+} from '@ocs/db';
+
+export type PointRow = typeof point.$inferSelect;
+
+export async function activeProposal(tx: Tx, siteId: string, locked = false) {
+  const query = tx
+    .select()
+    .from(siteProposal)
+    .where(and(eq(siteProposal.siteId, siteId), isNull(siteProposal.archivedAt)));
+  return (await (locked ? query.for('update') : query))[0];
+}
+
+export function allPoints(tx: Tx, siteId: string) {
+  return tx
+    .select({ point, version: siteProposal.version })
+    .from(point)
+    .innerJoin(siteProposal, eq(siteProposal.id, point.proposalId))
+    .where(eq(point.siteId, siteId))
+    .orderBy(desc(siteProposal.version), asc(point.pointNo), desc(point.createdAt));
+}
+
+export async function savePoint(tx: Tx, next: PointRow, exists: boolean) {
+  if (exists) {
+    const { id, revision, pointNo, model, location, archivedAt } = next;
+    await tx.update(point).set({ revision, pointNo, model, location, archivedAt }).where(eq(point.id, id));
+  } else {
+    await tx.insert(point).values(next);
+  }
+}
+
+export function clientDevices(tx: Tx, clientId: string) {
+  return tx
+    .select({
+      id: device.id,
+      sn: device.sn,
+      model: device.model,
+      ip: device.ip,
+      switchName: device.switchName,
+      switchPort: device.switchPort,
+      siteId: device.siteId,
+      platformStatus: device.platformStatus,
+      syncedAt: device.syncedAt,
+    })
+    .from(device)
+    .where(and(eq(device.clientId, clientId), isNull(device.archivedAt)))
+    .orderBy(asc(device.sn));
+}
+
+export async function lockDevice(tx: Tx, clientId: string, id: string) {
+  return (
+    await tx
+      .select({ sn: device.sn })
+      .from(device)
+      .where(and(eq(device.clientId, clientId), eq(device.id, id), isNull(device.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+export function pointMovements(tx: Tx, pointIds: string[]) {
+  return tx
+    .select({ pointId: deviceMovement.pointId, sn: deviceMovement.sn, id: deviceMovement.id })
+    .from(deviceMovement)
+    .where(inArray(deviceMovement.pointId, pointIds))
+    .orderBy(desc(deviceMovement.recordedAt), desc(deviceMovement.id));
+}
+
+export function latestMovements(tx: Tx, serials: string[]) {
+  const sn = sql<string>`upper(${deviceMovement.sn})`;
+  return tx
+    .selectDistinctOn([sn], { sn, id: deviceMovement.id })
+    .from(deviceMovement)
+    .where(
+      inArray(
+        sn,
+        serials.map((serial) => serial.toUpperCase()),
+      ),
+    )
+    .orderBy(sn, desc(deviceMovement.recordedAt), desc(deviceMovement.id));
+}
+
+export function siteShipments(tx: Tx, siteId: string) {
+  const sn = sql<string>`upper(${deviceMovement.sn})`;
+  return tx
+    .selectDistinctOn([sn], {
+      sn,
+      model: sql<string | null>`coalesce(${shipmentItem.model}, ${deviceCode.model}, ${device.model})`,
+    })
+    .from(deviceMovement)
+    .leftJoin(
+      shipmentItem,
+      and(
+        eq(shipmentItem.shipmentId, deviceMovement.shipmentId),
+        eq(shipmentItem.siteId, deviceMovement.siteId),
+        sql`upper(${shipmentItem.sn}) = ${sn}`,
+      ),
+    )
+    .leftJoin(deviceCode, and(sql`upper(${deviceCode.sn}) = ${sn}`, isNull(deviceCode.archivedAt)))
+    .leftJoin(
+      device,
+      and(
+        sql`upper(${device.sn}) = ${sn}`,
+        eq(device.clientId, deviceMovement.clientId),
+        isNull(device.archivedAt),
+      ),
+    )
+    .where(and(eq(deviceMovement.siteId, siteId), eq(deviceMovement.purpose, 'shipment')))
+    .orderBy(sn, desc(deviceMovement.recordedAt));
+}
+
+export async function platformExceptions(tx: Tx, clientId: string, siteId: string) {
+  const snapshots = await tx
+    .selectDistinctOn([auditEvent.objectId], {
+      siteId: auditEvent.objectId,
+      at: auditEvent.at,
+      result: auditEvent.after,
+    })
+    .from(auditEvent)
+    .where(and(eq(auditEvent.command, 'devices.platform.syncDevices'), eq(auditEvent.clientId, clientId)))
+    .orderBy(auditEvent.objectId, desc(auditEvent.at), desc(auditEvent.id));
+  const elsewhere = new Map<string, Date>();
+  const omitted = new Map<string, Date>();
+  for (const snapshot of snapshots) {
+    const result = snapshot.result as { elsewhere?: { sn: string }[]; notOnPlatform?: string[] } | null;
+    if (snapshot.siteId === siteId) {
+      for (const sn of result?.notOnPlatform ?? []) omitted.set(sn.toUpperCase(), snapshot.at);
+    } else {
+      for (const { sn } of result?.elsewhere ?? []) {
+        const key = sn.toUpperCase();
+        const previous = elsewhere.get(key);
+        if (!previous || previous < snapshot.at) elsewhere.set(key, snapshot.at);
+      }
+    }
+  }
+  return { elsewhere, omitted };
+}
+
+export async function installationJob(tx: Tx, siteId: string) {
+  const result = (
+    await tx
+      .select({ status: installerJob.status, letter: partnerAssignment.letter })
+      .from(installerJob)
+      .leftJoin(
+        partnerAssignment,
+        and(
+          eq(partnerAssignment.partnerId, installerJob.partnerId),
+          eq(partnerAssignment.clientId, installerJob.clientId),
+          isNull(partnerAssignment.archivedAt),
+        ),
+      )
+      .where(and(eq(installerJob.siteId, siteId), isNull(installerJob.archivedAt)))
+      .orderBy(desc(installerJob.createdAt), desc(installerJob.id))
+      .limit(1)
+  )[0];
+  return result
+    ? { status: result.status, partnerLabel: result.letter ? `Partner ${result.letter}` : null }
+    : null;
+}

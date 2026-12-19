@@ -52,13 +52,5 @@ export const lifecyclePermissions = {
       'Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04.',
     roles: ['director', 'pm'],
   }),
-  readInstallationPoints: permission('lifecycle.installationPoints.read', {
-    description: 'View the planned and actual configurations of site installation points.',
-    roles: ['director', 'pm'],
-  }),
-  saveInstallationPoint: permission('lifecycle.installationPoint.save', {
-    description: 'Save the planned and actual configuration of a site installation point.',
-    roles: ['director', 'pm'],
-  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
