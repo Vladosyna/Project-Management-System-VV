@@ -254,19 +254,6 @@ export function InstallerDocumentForm(props: {
                 setLine(n, { unitPrice: e.currentTarget.value });
               }}
             />
-            {lines.length > 1 ? (
-              <div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    setLines(lines.filter((_, i) => i !== n));
-                  }}
-                >
-                  {t('installationCosts.form.removeLine')}
-                </Button>
-              </div>
-            ) : null}
           </div>
         ))}
         <div>

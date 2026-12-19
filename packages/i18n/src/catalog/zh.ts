@@ -497,7 +497,6 @@ export const zh = {
   'installationCosts.form.lineQuantity': '数量，第',
   'installationCosts.form.linePrice': '单价，第',
   'installationCosts.form.addLine': '添加一行',
-  'installationCosts.form.removeLine': '删除此行',
   'installationCosts.form.save': '保存',
   'installationCosts.line.unit': '按传感器',
   'installationCosts.line.hour': '按小时',

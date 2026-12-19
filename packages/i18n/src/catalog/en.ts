@@ -509,7 +509,6 @@ export const en = {
   'installationCosts.form.lineQuantity': 'Quantity, line',
   'installationCosts.form.linePrice': 'Unit price, line',
   'installationCosts.form.addLine': 'Add line',
-  'installationCosts.form.removeLine': 'Remove line',
   'installationCosts.form.save': 'Save',
   'installationCosts.line.unit': 'Per sensor',
   'installationCosts.line.hour': 'Per hour',
