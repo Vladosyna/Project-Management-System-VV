@@ -60,6 +60,8 @@ const NOT_FOR_AGENTS = new Set([
   // Role changes are made by a person on the Admin screen, never by an agent.
   'identity.user.assignRoles',
   'lifecycle.installationSchedule.save',
+  'lifecycle.installationPoints.read',
+  'lifecycle.installationPoint.save',
 ]);
 
 export interface OperationInfo {

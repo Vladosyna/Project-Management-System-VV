@@ -164,6 +164,24 @@ export const installationSchedule = pgTable('installation_schedule', {
   source: text('source'),
 });
 
+export const siteInstallationPoint = pgTable('site_installation_point', {
+  id: uuid('id').primaryKey(),
+  siteId: uuid('site_id')
+    .notNull()
+    .references(() => site.id),
+  revision: uuid('revision').notNull(),
+  pointCode: text('point_code').notNull(),
+  location: text('location'),
+  model: text('model', { enum: ['G6', 'G6S', 'G6W'] }).notNull(),
+  networkMode: text('network_mode', { enum: ['dhcp', 'static', 'reservation'] }),
+  plannedIp: text('planned_ip'),
+  plannedPort: text('planned_port'),
+  notes: text('notes'),
+  actualSn: text('actual_sn'),
+  actualIp: text('actual_ip'),
+  actualPort: text('actual_port'),
+});
+
 /** Migration 0005. Optional level under a client (SOP-DEL-02 §3). Archive, never delete. */
 export const programme = pgTable('programme', {
   id: uuid('id').primaryKey(),

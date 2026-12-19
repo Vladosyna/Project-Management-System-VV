@@ -17,10 +17,31 @@ import {
   or,
   site,
   siteStep,
+  siteInstallationPoint,
   sql,
   storedFile,
   type Tx,
 } from '@ocs/db';
+
+export async function installationPointsOf(tx: Tx, siteId: string) {
+  return tx
+    .select()
+    .from(siteInstallationPoint)
+    .where(eq(siteInstallationPoint.siteId, siteId))
+    .orderBy(asc(siteInstallationPoint.pointCode));
+}
+
+export async function savePoint(tx: Tx, point: typeof siteInstallationPoint.$inferSelect, exists: boolean) {
+  if (exists) {
+    const { id, siteId, ...values } = point;
+    await tx
+      .update(siteInstallationPoint)
+      .set(values)
+      .where(and(eq(siteInstallationPoint.id, id), eq(siteInstallationPoint.siteId, siteId)));
+  } else {
+    await tx.insert(siteInstallationPoint).values(point);
+  }
+}
 
 export async function savedSchedule(tx: Tx, siteId: string) {
   return (await tx.select().from(installationSchedule).where(eq(installationSchedule.siteId, siteId)))[0];
@@ -45,7 +66,7 @@ export async function saveSchedule(
     });
 }
 
-export async function scheduleSites(tx: Tx) {
+export async function scheduleSites(tx: Tx, siteId?: string) {
   return tx
     .select({
       siteId: site.id,
@@ -62,6 +83,7 @@ export async function scheduleSites(tx: Tx) {
     .where(
       and(
         isNull(site.archivedAt),
+        siteId ? eq(site.id, siteId) : undefined,
         or(isNotNull(site.plannedInstallationDate), isNotNull(installationSchedule.siteId)),
       ),
     )

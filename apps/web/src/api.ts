@@ -1,5 +1,10 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
-import type { InstallationScheduleInput, InstallationScheduleRow } from '@ocs/contracts';
+import type {
+  InstallationPoint,
+  InstallationPointInput,
+  InstallationScheduleInput,
+  InstallationScheduleRow,
+} from '@ocs/contracts';
 
 export interface Me {
   readonly id: string;
@@ -73,8 +78,29 @@ export async function loadPortfolio(): Promise<{ clients: ClientSummary[]; sites
   return { clients, sites };
 }
 
-export function loadInstallationSchedules() {
-  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>('/api/installation-schedule');
+export function loadInstallationSchedules(siteId?: string) {
+  const query = siteId ? `?siteId=${encodeURIComponent(siteId)}` : '';
+  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>(`/api/installation-schedule${query}`);
+}
+
+const installationPointsPath = (siteId: string) =>
+  `/api/sites/${encodeURIComponent(siteId)}/installation-points`;
+
+export const loadInstallationPoints = (siteId: string) =>
+  getOrForbidden<InstallationPoint[]>(installationPointsPath(siteId));
+
+export async function saveInstallationPoint(input: InstallationPointInput) {
+  const res = await fetch(installationPointsPath(input.siteId), {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return { status: 'ok', point: (await res.json()) as InstallationPoint } as const;
+  if (res.status === 403) return { status: 'forbidden' } as const;
+  if (res.status === 409) return { status: 'conflict' } as const;
+  if (res.status === 400 || res.status === 422) return { status: 'invalid' } as const;
+  return { status: 'failed' } as const;
 }
 
 export async function saveInstallationSchedule(input: InstallationScheduleInput) {
