@@ -1,6 +1,5 @@
-// D-58 (Vlad, 8 Dec): on a store's Devices tab, the records an AI agent proposed — devices, firmware problems, the
-// installation plan, installer jobs, actions, cases. A person accepts, edits then accepts, or rejects each one (the reason
-// field opens only on Reject). Accepting creates the record as that person. The same list feeds My desk (#295).
+// D-58: AI proposals require a person's decision on My desk or the project's Overview and Technical sections.
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
@@ -12,7 +11,7 @@ const plain = (v: unknown) => typeof v === 'string' || typeof v === 'number' || 
 const shown = (input: Fields) => Object.entries(input).filter(([k]) => k !== 'siteId');
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
-function Row(props: { p: AiProposal; onDone: () => void }) {
+function Row(props: { p: AiProposal; showStore: boolean; onDone: () => void }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<'view' | 'edit' | 'reject'>('view');
   const [fields, setFields] = useState<Fields>(props.p.input);
@@ -35,6 +34,14 @@ function Row(props: { p: AiProposal; onDone: () => void }) {
   };
   return (
     <li>
+      {props.showStore && props.p.siteId ? (
+        <>
+          <Link to="/sites/$siteId" params={{ siteId: props.p.siteId }}>
+            {props.p.projectId}
+          </Link>{' '}
+          ·{' '}
+        </>
+      ) : null}
       <strong>{what}</strong>:{' '}
       {shown(props.p.input)
         .map(([k, v]) => `${k}: ${text(v)}`)
@@ -124,15 +131,24 @@ function Row(props: { p: AiProposal; onDone: () => void }) {
   );
 }
 
-/** Nothing when there is nothing to decide or the role may not see proposals. */
-export function SiteAiProposals(props: { siteId: string; onDecided: () => void }) {
+/** Without a siteId, the query returns all proposals visible under the person's existing permissions. */
+export function AiProposalList(props: { siteId?: string; onDecided: () => void }) {
   const { t } = useI18n();
   const [list, setList] = useState<AiProposal[] | null>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
-    loadAiProposals(props.siteId).then(setList, () => {
-      setList(null);
-    });
+    let active = true;
+    loadAiProposals(props.siteId).then(
+      (rows) => {
+        if (active) setList(rows);
+      },
+      () => {
+        if (active) setList(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [props.siteId, version]);
   if (!list || list.length === 0) return null;
   const title = t('aiProposals.title', { n: String(list.length) });
@@ -144,6 +160,7 @@ export function SiteAiProposals(props: { siteId: string; onDecided: () => void }
           <Row
             key={p.id}
             p={p}
+            showStore={props.siteId === undefined}
             onDone={() => {
               setVersion((n) => n + 1);
               props.onDecided();
