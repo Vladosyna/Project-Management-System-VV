@@ -10,6 +10,7 @@ import {
   formFieldOverride,
   formRequest,
   gateTemplate,
+  getTableColumns,
   inArray,
   installationSchedule,
   isNotNull,
@@ -23,21 +24,37 @@ import {
   type Tx,
 } from '@ocs/db';
 
+const {
+  clientId: _clientId,
+  archivedAt: _archivedAt,
+  ...pointColumns
+} = getTableColumns(siteInstallationPoint);
+
 export async function installationPointsOf(tx: Tx, siteId: string) {
   return tx
-    .select()
+    .select(pointColumns)
     .from(siteInstallationPoint)
-    .where(eq(siteInstallationPoint.siteId, siteId))
+    .where(and(eq(siteInstallationPoint.siteId, siteId), isNull(siteInstallationPoint.archivedAt)))
     .orderBy(asc(siteInstallationPoint.pointCode));
 }
 
-export async function savePoint(tx: Tx, point: typeof siteInstallationPoint.$inferSelect, exists: boolean) {
+export async function savePoint(
+  tx: Tx,
+  point: Omit<typeof siteInstallationPoint.$inferSelect, 'archivedAt'>,
+  exists: boolean,
+) {
   if (exists) {
-    const { id, siteId, ...values } = point;
+    const { id, siteId, clientId, ...values } = point;
     await tx
       .update(siteInstallationPoint)
       .set(values)
-      .where(and(eq(siteInstallationPoint.id, id), eq(siteInstallationPoint.siteId, siteId)));
+      .where(
+        and(
+          eq(siteInstallationPoint.id, id),
+          eq(siteInstallationPoint.siteId, siteId),
+          eq(siteInstallationPoint.clientId, clientId),
+        ),
+      );
   } else {
     await tx.insert(siteInstallationPoint).values(point);
   }

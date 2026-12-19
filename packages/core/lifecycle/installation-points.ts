@@ -37,7 +37,7 @@ export const saveInstallationPoint = defineCommand({
       throw new Conflict('Point code and actual serial number must be unique within this site');
 
     const next = { ...details, id: id ?? ctx.newId(), siteId, revision: ctx.newId() };
-    await savePoint(ctx.tx, next, previous !== undefined);
+    await savePoint(ctx.tx, { ...next, clientId: site.clientId }, previous !== undefined);
     return {
       result: next,
       audit: {
