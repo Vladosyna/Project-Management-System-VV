@@ -56,7 +56,7 @@ export function installationPointView(input: Inputs): InstallationPoint[] {
     const omitted = linked && input.platform.omitted.get(linked.sn.toUpperCase());
     const otherStore = Boolean(
       linked &&
-      ((linked.syncedAt && linked.siteId !== input.siteId) ||
+      ((linked.syncedAt !== null && linked.siteId !== input.siteId) ||
         (observedElsewhere && (!linked.syncedAt || observedElsewhere > linked.syncedAt))),
     );
     if (linked) {
