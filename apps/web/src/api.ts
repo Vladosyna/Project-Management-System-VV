@@ -1241,6 +1241,8 @@ export interface MarketCosts {
     readonly eurAmount: string;
     readonly confirmed: boolean;
     readonly stores: number;
+    /** Recorded on the store's installer job before D-66. */
+    readonly fromJob: boolean;
   }[];
   readonly stores: readonly {
     readonly siteId: string;

@@ -141,7 +141,10 @@ export function InstallationCostsPage() {
                         {d.amount} {d.currency}
                         {d.currency === 'EUR' ? '' : ` · ${d.eurAmount} EUR`}
                       </td>
-                      <td>{String(d.stores)}</td>
+                      <td>
+                        {String(d.stores)}
+                        {d.fromJob ? ` · ${t('installationCosts.fromJob')}` : ''}
+                      </td>
                       <td>
                         {d.confirmed ? (
                           t('installationCosts.confirmed')
