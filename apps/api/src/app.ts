@@ -81,10 +81,13 @@ import {
 } from '@ocs/core/quotations';
 import {
   checkSupplierInvoice,
+  confirmDocument as confirmInstallerDocument,
   confirmQuote,
   confirmSupplierInvoice,
   createJob,
+  marketCosts as installerMarketCosts,
   partners as installerPartners,
+  proposeDocument as proposeInstallerDocument,
   proposeQuote,
   recordApproval,
   recordSupplierInvoice,
@@ -543,6 +546,37 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
     return c.json(await rt.kernel.execute(requestSupplierPayment, c.get('actor'), input, 'web'));
   });
+
+  // D-66: installer quotes and invoices per market, split per store; R42.
+  api.get('/installation-costs', async (c) =>
+    c.json(
+      await rt.kernel.read(installerMarketCosts, c.get('actor'), {
+        clientId: c.req.query('clientId'),
+        countryCode: c.req.query('country'),
+      }),
+    ),
+  );
+  api.post('/installer-documents', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        proposeInstallerDocument,
+        c.get('actor'),
+        await c.req.json<Record<string, unknown>>(),
+        'web',
+      ),
+      201,
+    ),
+  );
+  api.post('/installer-documents/:documentId/confirm', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        confirmInstallerDocument,
+        c.get('actor'),
+        { documentId: c.req.param('documentId') },
+        'web',
+      ),
+    ),
+  );
 
   // D-36: a task in a project for a specific person (owner, due); the owner or a director/PM marks it done.
   api.post('/sites/:siteId/actions', async (c) => {
