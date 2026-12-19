@@ -41,7 +41,7 @@ it('loads 3 clients and 12 sites with the Project IDs of the seed world, every w
       .sort(),
   );
   expect(await countRows(testDb.url, 'audit_event WHERE actor_id = $1', [SEED_ACTOR.id])).toBe(
-    3 + 1 + 12 + 2 + 3 + 3 + 1, // + the Market Input template v1 (MI-1)
+    3 + 1 + 12 + 2 + 3 + 3 + 2, // + the Market Input templates v1 (MI-1) and v2
   );
 });
 
