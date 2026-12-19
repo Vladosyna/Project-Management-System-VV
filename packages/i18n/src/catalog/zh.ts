@@ -1162,10 +1162,10 @@ export const zh = {
   'clientOverview.none': '暂无事项。',
   'admin.marketInput.title': 'Market Input 模板',
   'admin.marketInput.intro':
-    'Vionvision Market Input 模板 v1：市场按门店填写的字段（门店信息、技术准备、准备度检查清单）。只需加载一次；客户的定制模板另起名称，例如“Vionvision Market Input — Client A — RO — Island”。',
-  'admin.marketInput.load': '加载模板 v1',
-  'admin.marketInput.outcome.ok': '模板 v1 已加载。',
-  'admin.marketInput.outcome.conflict': '模板 v1 已经加载过。',
+    'Vionvision Market Input 模板 v2：市场按门店填写的字段（门店信息、技术准备、准备度检查清单）。只需加载一次；客户的定制模板另起名称，例如“Vionvision Market Input — Client A — RO — Island”。',
+  'admin.marketInput.load': '加载模板 v2',
+  'admin.marketInput.outcome.ok': '模板 v2 已加载。',
+  'admin.marketInput.outcome.conflict': '模板 v2 已经加载过。',
   'admin.marketInput.outcome.forbidden': '只有总监或发起人可以加载模板。',
   'admin.marketInput.outcome.failed': '无法加载，请重试。',
   'companyFeed.intro':

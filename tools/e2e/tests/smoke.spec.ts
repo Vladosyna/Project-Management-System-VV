@@ -321,9 +321,9 @@ test('a director sets the gates of a client and a country; an admin may not see 
   const director = await join(browser, page, 'director.e2e@example.com', 'Person 03', ['director']);
   await director.getByRole('link', { name: 'Admin' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
-  // MI-1: the seed loaded the Market Input template v1, so a second load is refused.
-  await director.getByRole('button', { name: 'Load template v1' }).click();
-  await expect(director.getByText('Template v1 is already loaded.')).toBeVisible();
+  // MI-1: the seed loaded the Market Input template v2, so a second load is refused.
+  await director.getByRole('button', { name: 'Load template v2' }).click();
+  await expect(director.getByText('Template v2 is already loaded.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
   await director.getByLabel('Template name').fill('Standard');
   await director.getByLabel('Gate 1', { exact: true }).fill('Training done');
@@ -1422,12 +1422,12 @@ test('Market input: a director opens the form for a store and edits an answer in
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.mi.e2e@example.com', 'Person 30', ['director']);
-  // The seed loads the Market Input template v1 (tools/seed), so the store can open it.
+  // The seed loads the Market Input templates v1 and v2 (tools/seed), so the store can open it.
   await director.getByRole('link', { name: 'Sites' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
-  await director.getByLabel('Open a form').selectOption({ label: 'Vionvision Market Input v1' });
+  await director.getByLabel('Open a form').selectOption({ label: 'Vionvision Market Input v2' });
   await director.getByRole('button', { name: 'Open form' }).click();
   const storeId = director.getByLabel(/^Store ID/);
   await expect(storeId).toHaveValue('');

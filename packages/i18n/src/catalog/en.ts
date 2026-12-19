@@ -1180,10 +1180,10 @@ export const en = {
   'clientOverview.none': 'Nothing to report.',
   'admin.marketInput.title': 'Market Input template',
   'admin.marketInput.intro':
-    'The Vionvision Market Input template v1: the fields the market fills per store (store information, technical readiness, readiness checklist). Load it once; a client’s adapted template gets its own name, e.g. “Vionvision Market Input — Client A — RO — Island”.',
-  'admin.marketInput.load': 'Load template v1',
-  'admin.marketInput.outcome.ok': 'Template v1 is loaded.',
-  'admin.marketInput.outcome.conflict': 'Template v1 is already loaded.',
+    'The Vionvision Market Input template v2: the fields the market fills per store (store information, technical readiness, readiness checklist). Load it once; a client’s adapted template gets its own name, e.g. “Vionvision Market Input — Client A — RO — Island”.',
+  'admin.marketInput.load': 'Load template v2',
+  'admin.marketInput.outcome.ok': 'Template v2 is loaded.',
+  'admin.marketInput.outcome.conflict': 'Template v2 is already loaded.',
   'admin.marketInput.outcome.forbidden': 'Only a director or the sponsor loads templates.',
   'admin.marketInput.outcome.failed': 'Could not load. Try again.',
   'companyFeed.intro':
