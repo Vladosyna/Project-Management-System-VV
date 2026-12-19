@@ -1288,6 +1288,40 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .click();
   await expect(row).toContainText('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
+  await row.getByRole('link', { name: projectId }).click();
+  await pm.getByRole('link', { name: 'Installation workbench' }).click();
+  await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
+  await expect(pm.getByRole('row').filter({ hasText: projectId })).toContainText('2027-01-21');
+  await pm.getByRole('button', { name: 'Add device point' }).click();
+  await pm.getByLabel('Point code').fill('ENTRY-01');
+  await pm.getByLabel('Mounting location').fill('Front entrance');
+  await pm.getByLabel('Model', { exact: true }).selectOption('G6S');
+  await pm.getByLabel('Network mode').selectOption('static');
+  await pm.getByLabel('Planned IP').fill('192.0.2.11');
+  const points = pm.getByRole('region', { name: 'Device installation points' });
+  await points.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(points.getByText('Device point saved.')).toBeVisible();
+  await pm.reload({ waitUntil: 'domcontentloaded' });
+  await points.getByRole('button', { name: 'Edit device point' }).click();
+  await expect(pm.getByLabel('Planned IP')).toHaveValue('192.0.2.11');
+  await pm.getByLabel('Actual serial number (SN)').fill('TEST-SN-001');
+  await pm.getByLabel('Actual IP').fill('192.0.2.12');
+  await points.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(points.getByText('Device point saved.')).toBeVisible();
+
+  const acceptance = pm.getByRole('region', { name: 'Acceptance and handover' });
+  await acceptance.locator('input[type=file]').setInputFiles({
+    name: 'acceptance-demo.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  });
+  await acceptance.getByRole('button', { name: 'Attach file', exact: true }).click();
+  await expect(acceptance.getByRole('row').filter({ hasText: 'acceptance-demo.pdf' })).toContainText('08');
+  await pm.reload({ waitUntil: 'domcontentloaded' });
+  await expect(acceptance.getByRole('row').filter({ hasText: 'acceptance-demo.pdf' })).toContainText('08');
+  await points.getByRole('button', { name: 'Edit device point' }).click();
+  await expect(pm.getByLabel('Actual IP')).toHaveValue('192.0.2.12');
+  await expect(pm.getByLabel('Actual serial number (SN)')).toHaveValue('TEST-SN-001');
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {

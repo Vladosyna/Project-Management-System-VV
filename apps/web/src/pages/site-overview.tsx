@@ -23,7 +23,14 @@ import { openCasesOf } from './site-open-cases.tsx';
  * D-60 §5 (Vlad, 5 Dec): five sections instead of eleven tabs, plus a "More" row for the rarely used ones.
  * The old tab names stay valid URLs and open the section that now holds them (LEGACY_TABS).
  */
-export const SITE_SECTIONS = ['overview', 'technical', 'commercial', 'open', 'discussion'] as const;
+export const SITE_SECTIONS = [
+  'overview',
+  'installation',
+  'technical',
+  'commercial',
+  'open',
+  'discussion',
+] as const;
 export const SITE_MORE = ['intake', 'forms', 'lifecycle', 'files', 'settings'] as const;
 export const SITE_TABS = [...SITE_SECTIONS, ...SITE_MORE] as const;
 export const LEGACY_TABS: Readonly<Record<string, SiteTab>> = {

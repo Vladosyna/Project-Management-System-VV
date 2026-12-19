@@ -10,25 +10,25 @@ const FOLDERS = ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10
 const OWNERS = ['commercial_record', 'site_proposal', 'client_quotation', 'drawing', 'other'] as const;
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
-export function SiteFiles(props: { siteId: string }) {
+export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS)[number] }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<SiteFile[] | 'forbidden' | null>(null);
   const [version, setVersion] = useState(0);
-  const [folder, setFolder] = useState<string>('01');
-  const [owner, setOwner] = useState<string>('commercial_record');
+  const [folder, setFolder] = useState<string>(props.fixedFolder ?? '01');
+  const [owner, setOwner] = useState<string>(props.fixedFolder ? 'other' : 'commercial_record');
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
     loadFiles(props.siteId).then(
       (r) => {
-        setRows(r ?? 'forbidden');
+        setRows(r?.filter((row) => !props.fixedFolder || row.sopFolder === props.fixedFolder) ?? 'forbidden');
       },
       () => {
         setRows([]);
       },
     );
-  }, [props.siteId, version]);
+  }, [props.siteId, props.fixedFolder, version]);
 
   const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {
     setOutcome(null);
@@ -44,7 +44,7 @@ export function SiteFiles(props: { siteId: string }) {
     if (!file) return Promise.resolve();
     const form = new FormData();
     form.set('file', file);
-    form.set('sopFolder', folder);
+    form.set('sopFolder', props.fixedFolder ?? folder);
     form.set('ownerType', owner);
     return run(() => attachFile(props.siteId, form));
   };
@@ -118,6 +118,7 @@ export function SiteFiles(props: { siteId: string }) {
           id="file-folder"
           label={t('files.folder')}
           value={folder}
+          disabled={props.fixedFolder !== undefined}
           options={FOLDERS.map((n) => ({ value: n, label: t(`files.sopFolder.${n}`) }))}
           onChange={(e) => {
             setFolder(e.currentTarget.value);

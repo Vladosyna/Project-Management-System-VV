@@ -36,6 +36,7 @@ import { SiteCommercial } from './site-commercial.tsx';
 import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
+import { SiteInstallation } from './site-installation.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
@@ -127,6 +128,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
             <SiteIntake siteId={props.siteId} />
           </Card>
         ) : null}
+        {tab === 'installation' ? <SiteInstallation key={props.siteId} site={site} /> : null}
         {tab === 'forms' ? (
           <Card title={t('site.tab.forms')} titleId="site-forms">
             <SiteForms siteId={props.siteId} />
