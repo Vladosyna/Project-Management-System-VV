@@ -6,6 +6,7 @@ import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@
 import { openTestKernel, type TestKernel } from '../../kernel/index.ts';
 import { createTemplate } from '../commands/create-template.ts';
 import { marketInputV1 } from '../templates/market-input-v1.ts';
+import { marketInputV2 } from '../templates/market-input-v2.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 let testDb: TestDatabase;
@@ -66,5 +67,22 @@ describe('Market Input template v1', () => {
     const due = (d: string) => c.filter((f) => f.dueOffset === d).length;
     expect([c.length, due('d_minus_20'), due('d_minus_2'), due('before_calibration')]).toEqual([11, 2, 8, 1]);
     expect(c.find((f) => f.key === 'c_cables_ready')?.requirement).toBe('optional');
+  });
+});
+
+describe('Market Input template v2', () => {
+  it('is v1 plus the ceiling height as a number after the ceiling constraints, and is accepted next to v1', async () => {
+    const keys = marketInputV2.fields.map((f) => f.key);
+    expect(keys.filter((k) => k !== 'ceiling_height_m')).toEqual(marketInputV1.fields.map((f) => f.key));
+    expect(keys.indexOf('ceiling_height_m')).toBe(keys.indexOf('ceiling_constraints') - 1);
+    expect(marketInputV2.fields.find((f) => f.key === 'ceiling_height_m')).toMatchObject({
+      type: 'number',
+      section: 'A4',
+      requirement: 'optional',
+    });
+    const { id } = await t.kernel.execute(createTemplate, director, marketInputV2, 'test');
+    expect(await countRows(testDb.url, 'form_field WHERE template_id = $1', [id])).toBe(
+      marketInputV2.fields.length,
+    );
   });
 });
