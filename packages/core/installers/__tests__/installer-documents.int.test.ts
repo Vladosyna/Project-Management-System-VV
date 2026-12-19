@@ -2,15 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
-import {
-  Conflict,
-  Forbidden,
-  openTestKernel,
-  ValidationFailed,
-  type TestKernel,
-} from '../../kernel/index.ts';
+import { openTestKernel, ValidationFailed, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
-import { confirmDocument } from '../commands/confirm-document.ts';
 import { proposeDocument } from '../commands/propose-document.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -45,7 +38,6 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeDocument.permission);
-  t.grant(pm, confirmDocument.permission);
   ({ id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -91,7 +83,7 @@ describe('installer documents (D-66)', () => {
     ).rejects.toBeInstanceOf(ValidationFailed);
   });
 
-  it('records a quote and an invoice line by line; an AI entry names its source and waits for a person', async () => {
+  it('records a quote and an invoice line by line; an AI entry names its source and stays unconfirmed', async () => {
     const q = await t.kernel.execute(proposeDocument, pm, doc({}), 'test');
     expect(q).toMatchObject({ amount: '450.00', confirmed: true });
     // An AI agent's invoice waits for a person and must name its source.
@@ -121,14 +113,6 @@ describe('installer documents (D-66)', () => {
       'test',
     );
     expect(inv).toMatchObject({ amount: '440.00', confirmed: false });
-
-    await expect(
-      t.kernel.execute(confirmDocument, agent, { documentId: inv.id }, 'test'),
-    ).rejects.toBeInstanceOf(Forbidden);
-    await t.kernel.execute(confirmDocument, pm, { documentId: inv.id }, 'test');
-    await expect(
-      t.kernel.execute(confirmDocument, pm, { documentId: inv.id }, 'test'),
-    ).rejects.toBeInstanceOf(Conflict);
   });
 
   it('an invoice settles only a confirmed quote of the same installer; a quote settles nothing', async () => {

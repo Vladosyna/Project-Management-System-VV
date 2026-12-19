@@ -288,10 +288,3 @@ export async function lockActiveDocument(tx: Tx, id: string): Promise<InstallerD
       .for('update')
   )[0];
 }
-
-export async function confirmDocumentRow(tx: Tx, id: string, by: string, at: Date): Promise<void> {
-  await tx
-    .update(installerDocument)
-    .set({ confirmedBy: by, confirmedAt: at })
-    .where(eq(installerDocument.id, id));
-}
