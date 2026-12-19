@@ -2,9 +2,17 @@
 // comparison), Confirm for quotes an AI agent proposed, the CEO's approval of the chosen quote (P-11: reference; P-12:
 // a reason when there is only one comparable quote), the job status and, once approved, its invoices
 // (installer-invoices.tsx). The API decides who may do what. Staff only.
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
-import { installerWrite, loadInstallerJobs, loadInstallerPartners, type InstallerJob } from '../api.ts';
+import {
+  installerWrite,
+  loadInstallerJobs,
+  loadInstallerPartners,
+  loadMarketCosts,
+  type InstallerJob,
+  type MarketCosts,
+} from '../api.ts';
 import { NewJob, NewQuote } from './installer-forms.tsx';
 import { JobInvoices } from './installer-invoices.tsx';
 
@@ -212,7 +220,43 @@ function JobCard(props: {
   );
 }
 
-export function SiteInstallers(props: { siteId: string }) {
+/** D-66 (5): this store's share of the market's installer quotes and invoices, in EUR, with R42. Hidden without access. */
+function StoreShare(props: { siteId: string; clientId: string; countryCode: string }) {
+  const { t } = useI18n();
+  const [row, setRow] = useState<MarketCosts['stores'][number] | 'none' | null>(null);
+  useEffect(() => {
+    loadMarketCosts(props.clientId, props.countryCode).then(
+      (c) => {
+        setRow(c?.stores.find((s) => s.siteId === props.siteId) ?? (c ? 'none' : null));
+      },
+      () => {
+        setRow(null);
+      },
+    );
+  }, [props.siteId, props.clientId, props.countryCode]);
+  if (row === null) return null;
+  return (
+    <section aria-label={t('installationCosts.store.title')}>
+      <h3>{t('installationCosts.store.title')}</h3>
+      {row === 'none' ? (
+        <p>{t('installationCosts.none')}</p>
+      ) : (
+        <p>
+          {t('installationCosts.store.line', {
+            quoted: row.quotedEur ?? '—',
+            invoiced: row.invoicedEur ?? '—',
+            difference: row.differenceEur ?? '—',
+          })}
+          {row.outcome ? ` · ${t(`installationCosts.outcome.${row.outcome}`)}` : ''}
+          {row.aboveQuote ? <strong> · {t('installationCosts.aboveQuote')}</strong> : null}
+        </p>
+      )}
+      <Link to="/installation-costs">{t('installationCosts.title')}</Link>
+    </section>
+  );
+}
+
+export function SiteInstallers(props: { siteId: string; clientId: string; countryCode: string }) {
   const { t } = useI18n();
   const [jobs, setJobs] = useState<InstallerJob[] | 'forbidden' | null>(null);
   const [version, setVersion] = useState(0);
@@ -239,6 +283,7 @@ export function SiteInstallers(props: { siteId: string }) {
   };
   return (
     <>
+      <StoreShare siteId={props.siteId} clientId={props.clientId} countryCode={props.countryCode} />
       {jobs.length === 0 ? <p>{t('installers.none')}</p> : null}
       {jobs.map((j) => (
         <JobCard key={j.id} job={j} partners={partners} onDone={reload} />

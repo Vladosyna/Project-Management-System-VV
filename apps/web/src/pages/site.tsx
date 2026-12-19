@@ -190,7 +190,12 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.tab.installers')} titleId="site-installers">
-            <SiteInstallers key={decided} siteId={props.siteId} />
+            <SiteInstallers
+              key={decided}
+              siteId={props.siteId}
+              clientId={site.clientId}
+              countryCode={site.countryCode}
+            />
           </Card>
         ) : null}
         {tab === 'files' ? (

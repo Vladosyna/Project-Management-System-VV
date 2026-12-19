@@ -516,6 +516,8 @@ export const en = {
   'installationCosts.line.wasted_visit': 'Wasted visit',
   'installationCosts.line.extra': 'Extra',
   'installationCosts.line.deduction': 'Deduction',
+  'installationCosts.store.title': 'Installation costs of this store (EUR)',
+  'installationCosts.store.line': 'Quoted {quoted} · invoiced {invoiced} · difference {difference}',
   'installationCosts.title': 'Installation costs',
   'installationCosts.intro':
     "Installer quotes and invoices of one market and each store's share in EUR. Common lines (travel, wasted visits) are split equally over the document's stores. Only confirmed documents count.",
