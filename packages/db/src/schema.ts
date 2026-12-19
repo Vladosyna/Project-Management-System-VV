@@ -164,6 +164,21 @@ export const installationSchedule = pgTable('installation_schedule', {
   source: text('source'),
 });
 
+/** D-67 proposal (0048): a numbered sensor on a versioned site proposal. */
+export const siteInstallationPoint = pgTable('site_installation_point', {
+  id: uuid('id').primaryKey(),
+  siteId: uuid('site_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  proposalId: uuid('proposal_id').notNull(),
+  revision: uuid('revision').notNull(),
+  pointNo: integer('point_no').notNull(),
+  model: text('model').notNull(),
+  location: text('location'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** Migration 0005. Optional level under a client (SOP-DEL-02 §3). Archive, never delete. */
 export const programme = pgTable('programme', {
   id: uuid('id').primaryKey(),
@@ -1077,6 +1092,7 @@ export const deviceMovement = pgTable('device_movement', {
   clientId: uuid('client_id'),
   siteId: uuid('site_id'),
   shipmentId: uuid('shipment_id'),
+  pointId: uuid('point_id'),
   note: text('note'),
   recordedBy: uuid('recorded_by').notNull(),
   recordedVia: text('recorded_via', { enum: ['scan', 'web', 'import', 'ai'] }).notNull(),

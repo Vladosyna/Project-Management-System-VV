@@ -15,3 +15,4 @@ export { saveSitePricing } from './commands/save-site-pricing.ts';
 /** R41 (D-62): a client PO exceeded by its stores' calculated or quoted amounts. */
 export { poOverrun } from './rules/po-overrun.ts';
 export { poOverrunRule } from './rules/po-overrun.config.ts';
+export { proposedSensorModels } from './rules/plan.ts';
