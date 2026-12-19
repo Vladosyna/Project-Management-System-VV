@@ -190,15 +190,18 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
   ) => sql`SELECT 'supplier_invoice', id, created_at, proposed_by, reference, 'system', source_ref, 'internal',
     jsonb_build_object('status', status, 'eurAmount', eur_amount::text)
     FROM supplier_invoice WHERE site_id = ${s} AND archived_at IS NULL`,
-  (s) => sql`SELECT 'installation_point', a.id, a.at, a.actor_id, '#' || (a.after->>'pointNo'), 'manual',
-    NULL, 'internal', jsonb_build_object('pointId', a.object_id, 'command', a.command)
-    FROM audit_event a JOIN site_installation_point p ON p.id::text = a.object_id
-    WHERE a.object_type = 'installation_point' AND p.site_id = ${s} AND p.client_id = a.client_id`,
   // D-57 (2): every save of a project note, in time order (staff see the history).
   (s) => sql`SELECT CASE WHEN v.edited_at = n.created_at THEN 'note_added' ELSE 'note_edited' END, v.id,
     v.edited_at, v.edited_by, v.body, 'manual', NULL, 'internal',
     jsonb_build_object('noteId', n.id, 'visibility', v.visibility)
     FROM project_note_version v JOIN project_note n ON n.id = v.note_id WHERE n.site_id = ${s}`,
+];
+
+export const INSTALLATION_FEED_PARTS: readonly FeedPart[] = [
+  (s) => sql`SELECT 'installation_point', a.id, a.at, a.actor_id, '#' || (a.after->>'pointNo'), 'manual',
+    NULL, 'internal', jsonb_build_object('pointId', a.object_id, 'command', a.command)
+    FROM audit_event a JOIN site_installation_point p ON p.id::text = a.object_id
+    WHERE a.object_type = 'installation_point' AND p.site_id = ${s} AND p.client_id = a.client_id`,
 ];
 
 /** Client-only sources: what staff see through the history, a client sees as the note's current text (D-57). */
