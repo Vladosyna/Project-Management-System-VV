@@ -1548,3 +1548,146 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
     pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
   ).toBeVisible();
 });
+
+test('My desk and Overview: a director rejects one AI proposal on Home and accepts another on the store (D-58, issue 295)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.desk.e2e@example.com', 'Person 33', ['director']);
+  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(director.url()).pathname)?.[1] ?? '';
+  const made = await director.request.post('/api/agent-tokens', {
+    data: { name: 'E2E desk agent', days: 1 },
+  });
+  const { token } = (await made.json()) as { token: string };
+  for (const [n, title] of [
+    [1, 'E2E AI action to reject'],
+    [2, 'E2E AI action to accept'],
+  ] as const) {
+    const call = await director.request.post('/mcp', {
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        cookie: '',
+      },
+      data: {
+        jsonrpc: '2.0',
+        id: n,
+        method: 'tools/call',
+        params: {
+          name: 'work_proposal_create',
+          arguments: {
+            siteId,
+            targetCommand: 'work.action.create',
+            input: {
+              siteId,
+              title,
+              owner: { name: 'Person A' },
+              due: '2027-01-15',
+              source: { kind: 'mail' },
+            },
+            source: { kind: 'mail', ref: `<e2e-desk-${String(n)}@example.com>`, label: 'Client A mail' },
+          },
+        },
+      },
+    });
+    expect(call.status()).toBe(200);
+    expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  }
+
+  await director
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+  const desk = director.getByRole('region', { name: /^AI proposals to decide/ });
+  const toReject = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to reject' });
+  await expect(toReject.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  await director.screenshot({ path: 'test-results/proposals-desk-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Switch to Chinese' }).click();
+  await expect(director.getByRole('region', { name: /^待决定的 AI 建议/ })).toBeVisible();
+  await director.screenshot({ path: 'test-results/proposals-desk-zh.png', fullPage: true });
+  await director.getByRole('button', { name: '切换为英文' }).click();
+  await toReject.getByRole('button', { name: 'Reject: Action' }).click();
+  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(toReject.getByText('Type a reason to reject.')).toBeVisible();
+  await toReject.getByLabel('Reason to reject').fill('Already agreed by phone');
+  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(desk.getByText('E2E AI action to reject')).toBeHidden();
+
+  const toAccept = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to accept' });
+  await toAccept.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const overview = director.getByRole('region', { name: /^AI proposals to decide/ });
+  await expect(overview.getByText('E2E AI action to reject')).toBeHidden();
+  const actionTile = director.getByRole('link', { name: /^Open actions/ });
+  const actionResponse = await director.request.get(`/api/actions?siteId=${siteId}`);
+  expect(actionResponse.status()).toBe(200);
+  const before = ((await actionResponse.json()) as unknown[]).length;
+  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before));
+  await overview
+    .getByRole('listitem')
+    .filter({ hasText: 'E2E AI action to accept' })
+    .getByRole('button', { name: 'Accept: Action' })
+    .click();
+  await expect(overview.getByText('E2E AI action to accept')).toBeHidden();
+  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before + 1));
+  await director.getByRole('link', { name: 'Open items', exact: true }).click();
+  await expect(director.getByText('E2E AI action to accept').first()).toBeVisible();
+
+  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  const other = director
+    .getByRole('link', { name: /^CLIENTA-/ })
+    .filter({ hasNotText: 'CLIENTA-ES-MAD-001' })
+    .first();
+  const otherProject = await other.textContent();
+  expect(otherProject).toBeTruthy();
+  let release: () => void = () => undefined;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requested: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    requested = resolve;
+  });
+  const pattern = `**/api/proposals?siteId=${siteId}`;
+  await director.route(pattern, async (route) => {
+    requested();
+    await delayed;
+    await route.fulfill({
+      json: [
+        {
+          id: 'late-proposal',
+          siteId,
+          projectId: 'CLIENTA-ES-MAD-001',
+          targetCommand: 'work.action.create',
+          input: { title: 'E2E delayed proposal' },
+          source: { kind: 'mail', ref: '<e2e-late@example.com>', label: 'Client A mail' },
+          agent: 'E2E desk agent',
+          proposedAt: '2026-12-18T12:00:00Z',
+        },
+      ],
+    });
+  });
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pending;
+  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  await director.getByRole('link', { name: otherProject ?? '', exact: true }).click();
+  const lateResponse = director.waitForResponse((response) =>
+    response.url().endsWith(`/api/proposals?siteId=${siteId}`),
+  );
+  release();
+  await lateResponse;
+  await director.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
+  await expect(director.getByText('E2E delayed proposal')).toBeHidden();
+  await director.unroute(pattern);
+});
