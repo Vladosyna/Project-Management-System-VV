@@ -18,4 +18,10 @@ export {
 } from './queries/programme-tracker-csv.ts';
 export { agreeInstallation } from './commands/agree-installation.ts';
 export { saveInstallationSchedule } from './commands/save-installation-schedule.ts';
+export {
+  archiveInstallationPoint,
+  installAtPoint,
+  installationPoints,
+  saveInstallationPoint,
+} from './installation-points.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';
