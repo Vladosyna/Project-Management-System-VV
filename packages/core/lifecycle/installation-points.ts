@@ -44,11 +44,8 @@ export const installationPoints = defineQuery({
     if (!site) throw new NotFound('site', siteId);
     const proposal = await activeProposal(ctx.tx, siteId);
     const job = await installationJob(ctx.tx, siteId);
-    const canEdit =
-      ctx.actor.via === undefined &&
-      ctx.actor.roles.some((role) =>
-        grantOf(lifecyclePermissions.saveInstallationPoint)?.roles.includes(role),
-      );
+    const editRoles = grantOf(lifecyclePermissions.saveInstallationPoint)?.roles ?? [];
+    const canEdit = ctx.actor.via === undefined && ctx.actor.roles.some((role) => editRoles.includes(role));
     if (!proposal) return { proposal: null, points: [], devices: [], canEdit, job };
     const rows = await activePoints(ctx.tx, proposal.id);
     const movements = await pointMovements(
