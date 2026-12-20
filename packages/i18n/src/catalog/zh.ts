@@ -1201,6 +1201,7 @@ export const zh = {
   'proposal.outcome.ok': '已保存。',
   'proposal.outcome.forbidden': '你的角色无权执行此操作。',
   'proposal.outcome.invalid': '请检查填写：需要方案编号，至少一个传感器，数量 1 到 1000。',
+  'proposal.outcome.points': '新版提案会移除安装点位 {points}。请核对这些点位后再减少设备数量。',
   'proposal.outcome.failed': '无法保存，请刷新后重试。',
   'catalogue.G6-W': 'G6 传感器（白色）',
   'catalogue.G6-B': 'G6 传感器（黑色）',

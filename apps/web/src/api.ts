@@ -375,6 +375,10 @@ async function send(method: string, path: string, body: unknown): Promise<WriteO
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+  return writeOutcome(res, method, path);
+}
+
+function writeOutcome(res: Response, method: string, path: string): WriteOutcome {
   if (res.status === 403) return 'forbidden';
   if (res.status === 400 || res.status === 404) return 'invalid';
   if (!res.ok) throw new Error(`${method} ${path} → ${String(res.status)}`);
@@ -499,8 +503,23 @@ export async function loadProposal(siteId: string): Promise<SiteProposal | undef
   if (!res.ok) throw new Error(`GET proposal → ${String(res.status)}`);
   return (await res.json()) as SiteProposal;
 }
-export const saveProposal = (siteId: string, input: Record<string, unknown>) =>
-  send('POST', `/api/sites/${encodeURIComponent(siteId)}/proposal`, input);
+export async function saveProposal(
+  siteId: string,
+  input: Record<string, unknown>,
+): Promise<WriteOutcome | number[]> {
+  const path = `/api/sites/${encodeURIComponent(siteId)}/proposal`;
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.status === 422) {
+    const body = (await res.json()) as { pointNos?: number[] };
+    if (body.pointNos?.length) return body.pointNos;
+  }
+  return writeOutcome(res, 'POST', path);
+}
 
 export function addCommercial(siteId: string, input: Record<string, unknown>): Promise<WriteOutcome> {
   return send('POST', `/api/sites/${encodeURIComponent(siteId)}/commercial`, input);

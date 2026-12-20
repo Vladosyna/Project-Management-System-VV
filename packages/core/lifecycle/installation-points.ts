@@ -10,20 +10,22 @@ import {
   defineCommand,
   defineQuery,
   Forbidden,
+  grantOf,
   NotFound,
   RuleViolation,
   type CommandContext,
 } from '../kernel/index.ts';
 import { proposedSensorModels } from '../quotations/index.ts';
-import { insertMovement } from '../shipments/index.ts';
+import { recordPointInstallation } from '../shipments/index.ts';
 import { lifecyclePermissions } from './permissions.ts';
 import { findActiveSite, lockActiveSite } from './repository.ts';
 import { installationPointView } from './installation/point-view.ts';
 import {
   activeProposal,
-  allPoints,
+  activePoints,
   clientDevices,
   installationJob,
+  latestDeviceMovement,
   latestMovements,
   lockDevice,
   pointMovements,
@@ -42,20 +44,19 @@ export const installationPoints = defineQuery({
     if (!site) throw new NotFound('site', siteId);
     const proposal = await activeProposal(ctx.tx, siteId);
     const job = await installationJob(ctx.tx, siteId);
-    const canEdit =
-      ctx.actor.via === undefined && ctx.actor.roles.some((role) => role === 'director' || role === 'pm');
+    const editRoles = grantOf(lifecyclePermissions.saveInstallationPoint)?.roles ?? [];
+    const canEdit = ctx.actor.via === undefined && ctx.actor.roles.some((role) => editRoles.includes(role));
     if (!proposal) return { proposal: null, points: [], devices: [], canEdit, job };
-    const rows = await allPoints(ctx.tx, siteId);
+    const rows = await activePoints(ctx.tx, proposal.id);
     const movements = await pointMovements(
       ctx.tx,
-      rows.map(({ point }) => point.id),
+      rows.map(({ id }) => id),
     );
     const devices = await clientDevices(ctx.tx, site.clientId);
     const points = installationPointView({
       rows,
       movements,
       devices,
-      proposalId: proposal.id,
       siteId,
       latest: await latestMovements(
         ctx.tx,
@@ -87,14 +88,7 @@ async function lockPlan(ctx: CommandContext, siteId: string, proposalId: string)
   if (!site) throw new NotFound('site', siteId);
   const proposal = await activeProposal(ctx.tx, siteId, true);
   if (proposal?.id !== proposalId) throw new Conflict('The proposal has changed');
-  const rows = await allPoints(ctx.tx, siteId);
-  return {
-    site,
-    proposal,
-    points: rows
-      .filter(({ point }) => point.proposalId === proposalId && !point.archivedAt)
-      .map(({ point }) => point),
-  };
+  return { site, proposal, points: await activePoints(ctx.tx, proposalId) };
 }
 function requirePoint(points: PointRow[], id: string, revision: string) {
   const point = points.find((row) => row.id === id);
@@ -153,7 +147,7 @@ export const archiveInstallationPoint = defineCommand({
 });
 
 export const installAtPoint = defineCommand({
-  name: 'devices.device.installAtPoint',
+  name: 'lifecycle.installationPoint.install',
   permission: lifecyclePermissions.installAtPoint,
   input: InstallAtPointInput,
   describe: ({ id, deviceId }) => `Link device ${deviceId} to installation point ${id}`,
@@ -162,21 +156,25 @@ export const installAtPoint = defineCommand({
     const point = requirePoint(points, id, revision);
     const selected = await lockDevice(ctx.tx, site.clientId, deviceId);
     if (!selected) throw new NotFound('device', deviceId);
-    const row = {
-      id: ctx.newId(),
+    if (selected.model !== point.model)
+      throw new RuleViolation('D-67', 'The device model does not match the point model');
+    const latest = await latestDeviceMovement(ctx.tx, selected.sn);
+    const installedElsewhere =
+      selected.siteId !== siteId &&
+      (selected.syncedAt !== null || ['installed', 'online', 'calibrated'].includes(selected.status));
+    const alreadyLinked =
+      (latest?.purpose === 'installation' || latest?.purpose === 'replacement_in') &&
+      (latest.siteId !== siteId || points.some(({ id }) => id === latest.pointId));
+    if (installedElsewhere || alreadyLinked)
+      throw new RuleViolation('D-67', 'The device is already installed at an active point or another store');
+    const row = await recordPointInstallation(ctx, {
       sn: selected.sn,
-      purpose: 'installation' as const,
-      clientId: site.clientId,
       siteId,
+      clientId: site.clientId,
       pointId: id,
       note,
-      recordedBy: ctx.actor.id,
-      recordedVia: 'web' as const,
-      recordedAt: ctx.now,
-    };
-    await insertMovement(ctx.tx, row);
+    });
     await savePoint(ctx.tx, { ...point, revision: ctx.newId() }, true);
-    ctx.emit('shipments.device.moved', { sn: selected.sn, purpose: row.purpose, siteId }, site.clientId);
     return { result: { id }, audit: pointAudit(point, null, { ...row, pointNo: point.pointNo, deviceId }) };
   },
 });

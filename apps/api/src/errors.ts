@@ -1,5 +1,6 @@
 // Maps errors to HTTP. Domain errors keep their message and SOP clause; anything else becomes a bare 500
 // (details stay in the server log, never in the response).
+import { ProposalPointsExceeded } from '@ocs/core/quotations';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { DomainError, RuleViolation, ValidationFailed } from '@ocs/core/kernel';
@@ -19,6 +20,7 @@ export function errorResponse(err: unknown, c: Context): Response {
         error: err.code,
         message: err.message,
         ...(err instanceof RuleViolation ? { clause: err.clause } : {}),
+        ...(err instanceof ProposalPointsExceeded ? { pointNos: err.pointNos } : {}),
         ...(err instanceof ValidationFailed ? { issues: err.issues } : {}),
       },
       statusOf[err.code],

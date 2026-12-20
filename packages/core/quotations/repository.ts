@@ -170,40 +170,23 @@ export async function lockProposalStore(tx: Tx, id: string) {
   )[0];
 }
 
-export async function moveProposalPoints(
-  tx: Tx,
-  previousId: string,
-  proposalId: string,
-  at: Date,
-  modelCounts: Map<string, number>,
-  newId: () => string,
-  createdBy: string,
-) {
-  const points = await tx
+const activeProposalPointFilter = (proposalId: string) =>
+  and(eq(siteInstallationPoint.proposalId, proposalId), isNull(siteInstallationPoint.archivedAt));
+
+export function proposalPoints(tx: Tx, proposalId: string) {
+  return tx
+    .select({ pointNo: siteInstallationPoint.pointNo, model: siteInstallationPoint.model })
+    .from(siteInstallationPoint)
+    .where(activeProposalPointFilter(proposalId))
+    .orderBy(siteInstallationPoint.pointNo);
+}
+
+/** The point id also identifies its installation movements. Keep it through proposal revisions. */
+export async function moveProposalPoints(tx: Tx, previousId: string, proposalId: string, revision: string) {
+  await tx
     .update(siteInstallationPoint)
-    .set({ archivedAt: at })
-    .where(and(eq(siteInstallationPoint.proposalId, previousId), isNull(siteInstallationPoint.archivedAt)))
-    .returning();
-  const transferred = points
-    .sort((a, b) => a.pointNo - b.pointNo)
-    .filter((point) => {
-      const count = modelCounts.get(point.model) ?? 0;
-      if (!count) return false;
-      modelCounts.set(point.model, count - 1);
-      return true;
-    });
-  if (transferred.length)
-    await tx.insert(siteInstallationPoint).values(
-      transferred.map((point) => ({
-        ...point,
-        id: newId(),
-        revision: newId(),
-        proposalId,
-        archivedAt: null,
-        createdAt: at,
-        createdBy,
-      })),
-    );
+    .set({ proposalId, revision })
+    .where(activeProposalPointFilter(previousId));
 }
 
 export async function lockActiveProposal(tx: Tx, siteId: string) {
