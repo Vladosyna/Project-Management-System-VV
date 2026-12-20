@@ -236,6 +236,10 @@ a:hover {
 }
 
 /* Data tables: header row muted, rows separated by the rule colour */
+.ocs-table-scroll {
+  overflow-x: auto;
+}
+
 .ocs-table {
   width: 100%;
   border-collapse: collapse;

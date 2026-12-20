@@ -36,6 +36,7 @@ import { SiteCommercial } from './site-commercial.tsx';
 import { SiteProposalBlock } from './site-proposal.tsx';
 import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
+import { SiteInstallation } from './site-installation.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
@@ -49,8 +50,9 @@ type State =
   | { kind: 'missing' }
   | { kind: 'loaded'; site: SiteSummary; client: ClientSummary | undefined; feed: FeedItem[] };
 
-export function SitePage(props: { siteId: string; tab?: SiteTab }) {
+export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly string[] }) {
   const tab = props.tab ?? 'overview';
+  const showInstallation = props.roles.some((role) => role === 'director' || role === 'pm' || role === 'rnd');
   const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
@@ -105,7 +107,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
         title={`${site.name} · ${t('site.standard', { standard: site.standard })}`}
       />
       <nav className="ocs-tabs" aria-label={t('site.tabs')}>
-        {SITE_SECTIONS.map((key) => (
+        {SITE_SECTIONS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
           <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
         ))}
         <span className="ocs-tabs__more" aria-label={t('site.more')}>
@@ -138,6 +140,13 @@ export function SitePage(props: { siteId: string; tab?: SiteTab }) {
           <Card title={t('intake.title')} titleId="site-intake">
             <SiteIntake siteId={props.siteId} />
           </Card>
+        ) : null}
+        {tab === 'installation' ? (
+          showInstallation ? (
+            <SiteInstallation key={props.siteId} site={site} />
+          ) : (
+            <FormMessage tone="error">{t('workbench.forbidden')}</FormMessage>
+          )
         ) : null}
         {tab === 'forms' ? (
           <Card title={t('site.tab.forms')} titleId="site-forms">

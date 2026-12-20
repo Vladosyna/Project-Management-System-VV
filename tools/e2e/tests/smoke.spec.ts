@@ -1288,6 +1288,40 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .click();
   await expect(row).toContainText('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
+  const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
+    data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
+  });
+  expect(proposal.ok()).toBeTruthy();
+  const register = await pm.request.post(`/api/sites/${siteId}/devices`, {
+    data: { sn: 'POINT-E2E-SN-001', model: 'G6S', ip: '192.0.2.11' },
+  });
+  expect(register.ok()).toBeTruthy();
+  await row.getByRole('link', { name: projectId }).click();
+  await pm.getByRole('link', { name: 'Installation', exact: true }).click();
+  await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
+  const points = pm.getByRole('region', { name: 'Installation points' });
+  await expect(points.getByText('2027-01-21', { exact: false })).toBeVisible();
+  for (const [number, location] of [
+    [1, 'Entrance'],
+    [2, 'Checkout'],
+    [3, 'Rear door'],
+  ] as const) {
+    await points.getByRole('button', { name: 'Add device point' }).click();
+    await points.getByLabel('Point no.').fill(String(number));
+    await points.getByLabel('Location').fill(location);
+    await points.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(points.getByRole('row').filter({ hasText: location })).toBeVisible();
+  }
+  const entrance = points.getByRole('row').filter({ hasText: 'Entrance' });
+  await entrance.getByRole('button', { name: 'Link device' }).click();
+  await points.getByLabel('Registered device / SN').selectOption({ label: 'POINT-E2E-SN-001 · G6S' });
+  await points.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(entrance).toContainText('POINT-E2E-SN-001');
+  await expect(entrance).toContainText('Device was not shipped to this store');
+  await pm.reload({ waitUntil: 'domcontentloaded' });
+  await expect(entrance).toContainText('192.0.2.11');
+  await expect(points.getByRole('row')).toHaveCount(4);
+  await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {

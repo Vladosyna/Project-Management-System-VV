@@ -145,7 +145,7 @@ const siteRoute = createRoute({
   component: function Site() {
     // Typed via select: the router's registered type is circular here (as for useMe above).
     const siteId = siteRoute.useParams({ select: (p: { siteId: string }) => p.siteId });
-    return <SitePage siteId={siteId} />;
+    return <SitePage siteId={siteId} roles={useMe().roles} />;
   },
 });
 
@@ -158,7 +158,7 @@ const siteTabRoute = createRoute({
     const tab = (SITE_TABS as readonly string[]).includes(p.tab)
       ? (p.tab as SiteTab)
       : (LEGACY_TABS[p.tab] ?? 'overview');
-    return <SitePage siteId={p.siteId} tab={tab} />;
+    return <SitePage siteId={p.siteId} tab={tab} roles={useMe().roles} />;
   },
 });
 
