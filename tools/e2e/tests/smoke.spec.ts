@@ -1081,6 +1081,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
+  { path: '/proposals', heading: 'Proposals to decide' },
   { path: '/client-overview', heading: 'Client overview' },
   { path: '/company-feed', heading: 'Company feed' },
   // gen:screens
@@ -1776,4 +1777,48 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await expect(
     pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
   ).toBeVisible();
+});
+
+test('Proposals: an AI-proposed client PO waits under Records to confirm and links to its store (issue 295)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.inbox.e2e@example.com', 'Person 41', ['director']);
+  const sites = (await (await director.request.get('/api/sites')).json()) as {
+    id: string;
+    projectId: string;
+  }[];
+  const siteId = sites.find((s) => s.projectId === 'CLIENTC-PT-LIS-003')?.id ?? '';
+  const made = await director.request.post('/api/agent-tokens', {
+    data: { name: 'E2E inbox agent', days: 1 },
+  });
+  const { token } = (await made.json()) as { token: string };
+  const call = await director.request.post('/mcp', {
+    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'commercial_record_propose',
+        arguments: {
+          siteId,
+          kind: 'client_po',
+          reference: 'PO-E2E-INBOX',
+          recordDate: '2026-12-01',
+          sourceRef: 'Message 0041',
+        },
+      },
+    },
+  });
+  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Proposals' }).click();
+  await expect(director.getByRole('heading', { level: 1, name: 'Proposals to decide' })).toBeVisible();
+  const list = director.getByRole('list', { name: 'Records to confirm' });
+  const row = list.getByRole('listitem').filter({ hasText: 'commercial record(s)' });
+  await expect(row).toContainText('1 commercial record(s)');
+  await row.getByRole('link', { name: 'CLIENTC-PT-LIS-003' }).click();
+  await expect(director).toHaveURL(/\/commercial$/);
 });

@@ -38,6 +38,7 @@ import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
 import { CompanyFeedPage } from './pages/company-feed.tsx';
+import { ProposalsPage } from './pages/proposals.tsx';
 // gen:screen-imports
 
 /** Navigation, grouped by purpose (Vlad, 7 Dec): Home on top, then Projects, Daily work, Commercial & logistics,
@@ -53,6 +54,7 @@ const NAV: readonly Omit<NavItem, 'active'>[] = [
   { label: 'nav.weeklyReport', href: '/weekly-report', group: 'nav.group.projects' },
   { label: 'nav.actions', href: '/actions', group: 'nav.group.work' },
   { label: 'nav.blockers', href: '/blockers', group: 'nav.group.work' },
+  { label: 'nav.proposals', href: '/proposals', group: 'nav.group.work' },
   { label: 'nav.cases', href: '/cases', group: 'nav.group.work' },
   { label: 'nav.companyFeed', href: '/company-feed', group: 'nav.group.work' },
   { label: 'nav.commercial', href: '/commercial', group: 'nav.group.commercial' },
@@ -85,6 +87,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
   '/company-feed': CompanyFeedPage,
+  '/proposals': ProposalsPage,
   // gen:screens
 };
 

@@ -383,3 +383,48 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
     );
   return { quotes, invoices };
 }
+
+export async function pendingInstallerQuotes(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: priceProposal.clientId,
+      siteId: sql<string | null>`null`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(priceProposal)
+    .where(and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)))
+    .groupBy(priceProposal.clientId);
+  return rows.map((r) => ({ kind: 'installerQuote', ...r }));
+}
+
+export async function pendingSupplierInvoices(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: supplierInvoice.clientId,
+      siteId: supplierInvoice.siteId,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(supplierInvoice)
+    .where(and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)))
+    .groupBy(supplierInvoice.clientId, supplierInvoice.siteId);
+  return rows.map((r) => ({ kind: 'supplierInvoice', ...r }));
+}
+
+export async function pendingInstallerDocuments(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: installerDocument.clientId,
+      siteId: sql<string | null>`null`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(installerDocument)
+    .where(and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)))
+    .groupBy(installerDocument.clientId);
+  return rows.map((r) => ({ kind: 'installerDocument', ...r }));
+}

@@ -15,6 +15,7 @@ import {
   programme,
   site,
   type Tx,
+  sql,
 } from '@ocs/db';
 
 export async function templateNamed(tx: Tx, name: string, version: number) {
@@ -221,4 +222,19 @@ export async function decideProposalRow(
   >,
 ): Promise<void> {
   await tx.update(formAnswerProposal).set(set).where(eq(formAnswerProposal.id, id));
+}
+
+export async function pendingFormAnswers(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: formAnswerProposal.clientId,
+      siteId: sql<string | null>`null`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(formAnswerProposal)
+    .where(isNull(formAnswerProposal.decidedAt))
+    .groupBy(formAnswerProposal.clientId);
+  return rows.map((r) => ({ kind: 'formAnswer', ...r }));
 }

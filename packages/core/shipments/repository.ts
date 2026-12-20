@@ -148,3 +148,14 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
     .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));
 }
+
+export async function pendingShipments(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({ clientId: shipment.clientId, siteId: sql<string | null>`null`, n: sql<number>`count(*)::int` })
+    .from(shipment)
+    .where(and(isNull(shipment.confirmedAt), isNull(shipment.archivedAt)))
+    .groupBy(shipment.clientId);
+  return rows.map((r) => ({ kind: 'shipment', ...r }));
+}

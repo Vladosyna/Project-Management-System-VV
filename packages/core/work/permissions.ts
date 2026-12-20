@@ -96,5 +96,10 @@ export const workPermissions = {
     description: 'See the open proposals of a store or of all stores (D-58)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  confirmations: permission('work.confirmation.list', {
+    description:
+      'Count, per client and store, the records waiting for a person to confirm; each kind only for roles that may confirm it (issue 295)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
