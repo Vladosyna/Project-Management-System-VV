@@ -25,11 +25,10 @@ const items = z
   .refine((list) => sensorsOf(quotedDevices(list)) > 0, 'at least one sensor');
 
 export class ProposalPointsExceeded extends RuleViolation {
-  constructor(readonly pointNos: readonly number[]) {
-    super(
-      'D-67',
-      `Proposal would drop installation points ${pointNos.map((number) => `#${String(number)}`).join(', ')}`,
-    );
+  readonly pointNos: readonly number[];
+  constructor(pointNos: readonly number[]) {
+    super('D-67', `Proposal would remove installation points #${pointNos.join(', #')}`);
+    this.pointNos = pointNos;
   }
 }
 
