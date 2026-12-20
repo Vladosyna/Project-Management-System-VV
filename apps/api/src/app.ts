@@ -29,6 +29,10 @@ import {
   gateTemplates,
   agreeInstallation,
   installationSchedules,
+  archiveInstallationPoint,
+  installAtPoint,
+  installationPoints,
+  saveInstallationPoint,
   planInstallation,
   programmeTracker,
   recordStep,
@@ -628,12 +632,29 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   api.get('/installation-schedule', async (c) => {
     const actor = c.get('actor');
-    const rows = await rt.kernel.read(installationSchedules, actor, {});
+    const rows = await rt.kernel.read(installationSchedules, actor, { siteId: c.req.query('siteId') });
     return c.json({ rows, canEdit: actor.roles.some((role) => role === 'pm' || role === 'director') });
   });
   api.put('/installation-schedule/:siteId', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(saveInstallationSchedule, c.get('actor'), input, 'web'));
+  });
+
+  api.get('/sites/:siteId/installation-points', async (c) =>
+    c.json(await rt.kernel.read(installationPoints, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.put('/sites/:siteId/installation-points', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(saveInstallationPoint, c.get('actor'), input, 'web'));
+  });
+
+  api.post('/sites/:siteId/installation-points/archive', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(archiveInstallationPoint, c.get('actor'), input, 'web'));
+  });
+  api.post('/sites/:siteId/installation-points/install', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(installAtPoint, c.get('actor'), input, 'web'));
   });
 
   // E3 (SOP-DEL-04): life cycle — steps, gates, planned installation, R9 readiness.

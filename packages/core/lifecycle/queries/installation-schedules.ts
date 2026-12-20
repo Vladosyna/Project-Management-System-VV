@@ -8,9 +8,9 @@ import { scheduleSites } from '../repository.ts';
 export const installationSchedules = defineQuery({
   name: 'lifecycle.installationSchedules.read',
   permission: lifecyclePermissions.siteLifecycle,
-  input: z.object({}),
-  handle: async (ctx): Promise<InstallationScheduleRow[]> =>
-    (await scheduleSites(ctx.tx)).map(({ planned, agreedOn, saved, ...site }) => {
+  input: z.object({ siteId: z.uuid().optional() }),
+  handle: async (ctx, { siteId }): Promise<InstallationScheduleRow[]> =>
+    (await scheduleSites(ctx.tx, siteId)).map(({ planned, agreedOn, saved, ...site }) => {
       const date = planned ?? saved?.date ?? null;
       const status = planned ? (agreedOn ? 'confirmed' : 'tentative') : (saved?.status ?? 'unscheduled');
       const sameDate = saved?.date === date;
