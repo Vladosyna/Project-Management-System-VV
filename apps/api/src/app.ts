@@ -105,6 +105,7 @@ import {
   companyFeed,
   decideAiProposal,
   openAiProposals,
+  openConfirmations,
   hideFeedItem,
   unhideFeedItem,
   archiveNote,
@@ -825,6 +826,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const siteId = c.req.query('siteId');
     return c.json(await rt.kernel.read(openAiProposals, c.get('actor'), siteId ? { siteId } : {}));
   });
+  // Issue #295: records waiting for a person to confirm, counted per client and store (Proposals page).
+  api.get('/confirmations', async (c) => c.json(await rt.kernel.read(openConfirmations, c.get('actor'), {})));
   api.post('/proposals/:proposalId/decide', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
     return c.json(await rt.kernel.execute(decideAiProposal, c.get('actor'), input, 'web'));

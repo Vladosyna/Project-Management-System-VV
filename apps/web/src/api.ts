@@ -351,6 +351,19 @@ export async function loadAiProposals(siteId?: string): Promise<AiProposal[] | n
   if (!res.ok) throw new Error(`GET proposals → ${String(res.status)}`);
   return (await res.json()) as AiProposal[];
 }
+/** Issue #295: records waiting for a person to confirm, per kind, client and store. Null when the role may not (403). */
+export interface Confirmation {
+  readonly kind: string;
+  readonly clientId: string;
+  readonly siteId: string | null;
+  readonly n: number;
+}
+export async function loadConfirmations(): Promise<Confirmation[] | null> {
+  const res = await fetch('/api/confirmations', { credentials: 'same-origin' });
+  if (res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET confirmations → ${String(res.status)}`);
+  return (await res.json()) as Confirmation[];
+}
 export async function decideAiProposal(
   id: string,
   body: Record<string, unknown>,

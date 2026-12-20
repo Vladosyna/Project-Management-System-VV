@@ -342,3 +342,35 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
     .where(isNull(staffLeaver.withdrawnAt));
   return new Set(rows.map((r) => r.id));
 }
+
+/** Inbox (issue 295): commercial rows still waiting for a person, counted per client and store. */
+export async function pendingCommercial(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: commercialRecord.clientId,
+      siteId: commercialRecord.siteId,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(commercialRecord)
+    .where(and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)))
+    .groupBy(commercialRecord.clientId, commercialRecord.siteId);
+  return rows.map((r) => ({ kind: 'commercial', ...r }));
+}
+
+/** Inbox (issue 295): countryCompliance rows still waiting for a person, counted per client. */
+export async function pendingCountryCompliance(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({
+      clientId: countryCompliance.clientId,
+      siteId: sql<string | null>`null`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(countryCompliance)
+    .where(and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)))
+    .groupBy(countryCompliance.clientId);
+  return rows.map((r) => ({ kind: 'countryCompliance', ...r }));
+}

@@ -11,3 +11,4 @@ export { recordMovement } from './commands/record-movement.ts';
 export { shipmentList } from './queries/shipment-list.ts';
 
 export { recordPointInstallation } from './point-installation.ts';
+export { pendingShipments } from './repository.ts';

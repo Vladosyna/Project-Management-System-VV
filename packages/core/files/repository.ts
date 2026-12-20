@@ -12,6 +12,7 @@ import {
   site,
   storedFile,
   type Tx,
+  sql,
 } from '@ocs/db';
 
 export { FILE_OWNER_TYPES };
@@ -122,4 +123,16 @@ export async function activeSitesOf(tx: Tx, ids: readonly string[]) {
     .select({ id: site.id, clientId: site.clientId })
     .from(site)
     .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
+}
+
+/** Inbox (issue 295): file rows still waiting for a person, counted per client and store. */
+export async function pendingFiles(
+  tx: Tx,
+): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+  const rows = await tx
+    .select({ clientId: storedFile.clientId, siteId: storedFile.siteId, n: sql<number>`count(*)::int` })
+    .from(storedFile)
+    .where(and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)))
+    .groupBy(storedFile.clientId, storedFile.siteId);
+  return rows.map((r) => ({ kind: 'file', ...r }));
 }
