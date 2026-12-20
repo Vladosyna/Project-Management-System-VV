@@ -52,5 +52,21 @@ export const lifecyclePermissions = {
       'Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04.',
     roles: ['director', 'pm'],
   }),
+  readInstallationPoints: permission('lifecycle.installationPoints.read', {
+    description: 'See proposal points, installation movements and platform status.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  saveInstallationPoint: permission('lifecycle.installationPoint.save', {
+    description: 'Save a numbered sensor point of an active proposal.',
+    roles: ['director', 'pm'],
+  }),
+  archiveInstallationPoint: permission('lifecycle.installationPoint.archive', {
+    description: 'Archive a numbered sensor point of an active proposal.',
+    roles: ['director', 'pm'],
+  }),
+  installAtPoint: permission('lifecycle.installationPoint.install', {
+    description: 'Record a device installation movement at a proposal point.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

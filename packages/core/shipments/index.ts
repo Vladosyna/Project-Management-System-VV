@@ -9,3 +9,5 @@ export { alerts } from './queries/alerts.ts';
 export { importDeviceCodes } from './commands/import-device-codes.ts';
 export { recordMovement } from './commands/record-movement.ts';
 export { shipmentList } from './queries/shipment-list.ts';
+
+export { recordPointInstallation } from './point-installation.ts';

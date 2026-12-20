@@ -68,10 +68,31 @@ export function clientDevices(tx: Tx, clientId: string) {
 export async function lockDevice(tx: Tx, clientId: string, id: string) {
   return (
     await tx
-      .select({ sn: device.sn })
+      .select({
+        sn: device.sn,
+        model: device.model,
+        siteId: device.siteId,
+        status: device.status,
+        syncedAt: device.syncedAt,
+      })
       .from(device)
       .where(and(eq(device.clientId, clientId), eq(device.id, id), isNull(device.archivedAt)))
       .for('update')
+  )[0];
+}
+
+export async function latestDeviceMovement(tx: Tx, sn: string) {
+  return (
+    await tx
+      .select({
+        siteId: deviceMovement.siteId,
+        purpose: deviceMovement.purpose,
+        pointId: deviceMovement.pointId,
+      })
+      .from(deviceMovement)
+      .where(sql`upper(${deviceMovement.sn}) = ${sn.toUpperCase()}`)
+      .orderBy(desc(deviceMovement.recordedAt), desc(deviceMovement.id))
+      .limit(1)
   )[0];
 }
 
