@@ -1273,6 +1273,8 @@ export const en = {
   'proposal.outcome.forbidden': 'Your role may not do this.',
   'proposal.outcome.invalid':
     'Check the form: a proposal reference, at least one sensor, counts from 1 to 1000.',
+  'proposal.outcome.points':
+    'The new plan would remove installation points {points}. Review the points before reducing device counts.',
   'proposal.outcome.failed': 'Could not save. Reload and try again.',
   'catalogue.G6-W': 'Sensor G6, white',
   'catalogue.G6-B': 'Sensor G6, black',

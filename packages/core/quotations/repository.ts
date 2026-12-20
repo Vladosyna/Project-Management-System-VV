@@ -10,6 +10,7 @@ import {
   sensorPrice,
   site,
   siteProposal,
+  siteInstallationPoint,
   sitePricing,
   sql,
   type Tx,
@@ -159,6 +160,35 @@ export async function activeSettingsOf(tx: Tx, clientId: string) {
   return { configs, prices };
 }
 /** P1 (D-43): the store's active proposal, locked until the transaction ends. */
+export async function lockProposalStore(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ id: site.id, clientId: site.clientId })
+      .from(site)
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+      .for('update')
+  )[0];
+}
+
+const activeProposalPointFilter = (proposalId: string) =>
+  and(eq(siteInstallationPoint.proposalId, proposalId), isNull(siteInstallationPoint.archivedAt));
+
+export function proposalPoints(tx: Tx, proposalId: string) {
+  return tx
+    .select({ pointNo: siteInstallationPoint.pointNo, model: siteInstallationPoint.model })
+    .from(siteInstallationPoint)
+    .where(activeProposalPointFilter(proposalId))
+    .orderBy(siteInstallationPoint.pointNo);
+}
+
+/** The point id also identifies its installation movements. Keep it through proposal revisions. */
+export async function moveProposalPoints(tx: Tx, previousId: string, proposalId: string, revision: string) {
+  await tx
+    .update(siteInstallationPoint)
+    .set({ proposalId, revision })
+    .where(activeProposalPointFilter(previousId));
+}
+
 export async function lockActiveProposal(tx: Tx, siteId: string) {
   return (
     await tx

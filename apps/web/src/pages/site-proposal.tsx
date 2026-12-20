@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { loadProposal, loadStaff, saveProposal, type PlanLine, type SiteProposal } from '../api.ts';
 
-type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
+type Outcome = Awaited<ReturnType<typeof saveProposal>> | 'failed';
 const KINDS = ['sensor', 'edge', 'accessory'] as const;
 
 export function SiteProposalBlock(props: { siteId: string }) {
@@ -150,7 +150,11 @@ export function SiteProposalBlock(props: { siteId: string }) {
         </div>
       </Form>
       {outcome ? (
-        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`proposal.outcome.${outcome}`)}</FormMessage>
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+          {Array.isArray(outcome)
+            ? t('proposal.outcome.points', { points: outcome.map(String).join(', ') })
+            : t(`proposal.outcome.${outcome}`)}
+        </FormMessage>
       ) : null}
       {active ? (
         <>

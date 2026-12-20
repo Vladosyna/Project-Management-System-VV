@@ -1,8 +1,15 @@
 // D-60: a store's installation plan — catalogue lines (code × count). Versions saved before D-60 hold free-text lines
 // (model × count, D-43) and are read as they are. A quotation prices the sensors and edge devices only, by their model
 // (D-40, D-42); accessories are planned and stocked (D-59) but not quoted.
-import { catalogueItem } from './catalogue.config.ts';
+import { z } from 'zod';
+import { catalogue, catalogueItem, CATALOGUE_CODES } from './catalogue.config.ts';
 import type { Devices } from './quotation.ts';
+
+const planCount = z.number().int().min(1).max(1000);
+export const cataloguePlanLine = z.object({ code: z.enum(CATALOGUE_CODES), count: planCount });
+const storedPlan = z.array(
+  z.union([cataloguePlanLine, z.object({ model: z.string().min(1), count: planCount })]),
+);
 
 export type PlanLine =
   { readonly code: string; readonly count: number } | { readonly model: string; readonly count: number };
@@ -26,4 +33,18 @@ export function planChanges(before: readonly PlanLine[], after: readonly PlanLin
   return keys
     .map((item) => ({ item, from: was.get(item) ?? 0, to: now.get(item) ?? 0 }))
     .filter((c) => c.from !== c.to);
+}
+
+/** Numbered installation points may use the sensor models in the active proposal. */
+export function proposedSensorModels(items: unknown): Map<string, number> {
+  const modelCounts = new Map<string, number>();
+  for (const line of storedPlan.parse(items)) {
+    const sensor =
+      'code' in line
+        ? catalogueItem(line.code)
+        : catalogue.find((item) => item.kind === 'sensor' && item.model === line.model);
+    if (sensor?.kind === 'sensor' && sensor.model)
+      modelCounts.set(sensor.model, (modelCounts.get(sensor.model) ?? 0) + line.count);
+  }
+  return modelCounts;
 }
