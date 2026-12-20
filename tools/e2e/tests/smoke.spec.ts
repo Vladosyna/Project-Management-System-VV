@@ -1819,7 +1819,6 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm and lin
   const list = director.getByRole('list', { name: 'Records to confirm' });
   const row = list.getByRole('listitem').filter({ hasText: 'commercial record(s)' });
   await expect(row).toContainText('1 commercial record(s)');
-  await director.screenshot({ path: 'test-results/proposals-page-en.png', fullPage: true });
   await row.getByRole('link', { name: 'CLIENTC-PT-LIS-003' }).click();
   await expect(director).toHaveURL(/\/commercial$/);
 });
