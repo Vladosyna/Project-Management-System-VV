@@ -2,11 +2,8 @@
 // counted per client (and store where the record has one), for the Proposals page. A kind is listed only when the
 // person holds the permission that confirms it; row-level security limits the rows to the clients they may see.
 import { z } from 'zod';
-import {
-  commercialPermissions,
-  pendingCommercial,
-  pendingCountryCompliance,
-} from '../../commercial/index.ts';
+import { commercialPermissions as commercial } from '../../commercial/index.ts';
+import { pendingCommercial, pendingCountryCompliance } from '../../commercial/index.ts';
 import { filesPermissions, pendingFiles } from '../../files/index.ts';
 import { formsPermissions, pendingFormAnswers } from '../../forms/index.ts';
 import {
@@ -28,8 +25,8 @@ export interface Confirmation {
 
 type Loader = (tx: Parameters<typeof pendingFiles>[0]) => Promise<Confirmation[]>;
 const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
-  [commercialPermissions.confirmRecord, pendingCommercial],
-  [commercialPermissions.confirmCountry, pendingCountryCompliance],
+  [commercial.confirmRecord, pendingCommercial],
+  [commercial.confirmCountry, pendingCountryCompliance],
   [installersPermissions.confirmQuote, pendingInstallerQuotes],
   [installersPermissions.confirmSupplierInvoice, pendingSupplierInvoices],
   [installersPermissions.confirmDocument, pendingInstallerDocuments],
