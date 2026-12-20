@@ -1221,6 +1221,8 @@ export const en = {
   'proposal.outcome.forbidden': 'Your role may not do this.',
   'proposal.outcome.invalid':
     'Check the form: a proposal reference, at least one sensor, counts from 1 to 1000.',
+  'proposal.outcome.points':
+    'The new plan would remove installation points {points}. Review the points before reducing device counts.',
   'proposal.outcome.failed': 'Could not save. Reload and try again.',
   'catalogue.G6-W': 'Sensor G6, white',
   'catalogue.G6-B': 'Sensor G6, black',
@@ -1284,7 +1286,7 @@ export const en = {
   'workbench.save': 'Save',
   'workbench.yes': 'Yes',
   'workbench.ok': 'Installation point saved.',
-  'workbench.invalid': 'Check the point number and the model and quantity in the active proposal.',
+  'workbench.invalid': 'Check the point number, proposal quantity, device model and existing device links.',
   'workbench.conflict': 'The proposal or point changed. Open the latest record and try again.',
   'workbench.forbidden':
     'Installation points are restricted to delivery directors, project managers and R&D.',
@@ -1296,7 +1298,6 @@ export const en = {
   'workbench.flag.modelMismatch': 'Model differs from the proposal',
   'workbench.flag.otherSite': 'Platform reports another store',
   'workbench.flag.missingDevice': 'Installation date passed without a linked device',
-  'workbench.flag.proposalChanged': 'Previous device does not carry over to this proposal',
   'site.tab.forms': 'Market input',
   'mi.none': 'No Market Input form is open for this store yet.',
   'mi.request': '{name} v{version}',

@@ -30,13 +30,12 @@ export async function activeProposal(tx: Tx, siteId: string, locked = false) {
   return (await (locked ? query.for('update') : query))[0];
 }
 
-export function allPoints(tx: Tx, siteId: string) {
+export function activePoints(tx: Tx, proposalId: string) {
   return tx
-    .select({ point, version: siteProposal.version })
+    .select()
     .from(point)
-    .innerJoin(siteProposal, eq(siteProposal.id, point.proposalId))
-    .where(eq(point.siteId, siteId))
-    .orderBy(desc(siteProposal.version), asc(point.pointNo), desc(point.createdAt));
+    .where(and(eq(point.proposalId, proposalId), isNull(point.archivedAt)))
+    .orderBy(asc(point.pointNo));
 }
 
 export async function savePoint(tx: Tx, next: PointRow, exists: boolean) {
@@ -69,10 +68,31 @@ export function clientDevices(tx: Tx, clientId: string) {
 export async function lockDevice(tx: Tx, clientId: string, id: string) {
   return (
     await tx
-      .select({ sn: device.sn })
+      .select({
+        sn: device.sn,
+        model: device.model,
+        siteId: device.siteId,
+        status: device.status,
+        syncedAt: device.syncedAt,
+      })
       .from(device)
       .where(and(eq(device.clientId, clientId), eq(device.id, id), isNull(device.archivedAt)))
       .for('update')
+  )[0];
+}
+
+export async function latestDeviceMovement(tx: Tx, sn: string) {
+  return (
+    await tx
+      .select({
+        siteId: deviceMovement.siteId,
+        purpose: deviceMovement.purpose,
+        pointId: deviceMovement.pointId,
+      })
+      .from(deviceMovement)
+      .where(sql`upper(${deviceMovement.sn}) = ${sn.toUpperCase()}`)
+      .orderBy(desc(deviceMovement.recordedAt), desc(deviceMovement.id))
+      .limit(1)
   )[0];
 }
 

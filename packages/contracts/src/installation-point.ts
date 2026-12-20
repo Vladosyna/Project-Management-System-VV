@@ -33,7 +33,7 @@ export interface InstallationPoint extends Omit<InstallationPointInput, 'id' | '
   device: InstallationPointDevice | null;
   shipped: boolean;
   online: boolean;
-  flags: ('notShipped' | 'modelMismatch' | 'otherSite' | 'missingDevice' | 'proposalChanged')[];
+  flags: ('notShipped' | 'modelMismatch' | 'otherSite' | 'missingDevice')[];
 }
 export interface InstallationWorkbench {
   proposal: { id: string; version: number; models: string[] } | null;

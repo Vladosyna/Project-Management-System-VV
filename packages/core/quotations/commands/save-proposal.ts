@@ -3,10 +3,10 @@
 // technical part); each version records who saved it. The first save is version 1; a revision becomes the next version and archives the previous
 // one (never deleted). The quotation draft reads the active version.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
 import { CATALOGUE_CODES } from '../rules/catalogue.config.ts';
-import { proposedSensorModels, quotedDevices } from '../rules/plan.ts';
+import { cataloguePlanLine, proposedSensorModels, quotedDevices } from '../rules/plan.ts';
 import { sensorsOf } from '../rules/quotation.ts';
 import {
   archiveProposal,
@@ -14,14 +14,24 @@ import {
   lockActiveProposal,
   lockProposalStore,
   moveProposalPoints,
+  proposalPoints,
 } from '../repository.ts';
 
 const items = z
-  .array(z.object({ code: z.enum(CATALOGUE_CODES), count: z.number().int().min(1).max(1000) }))
+  .array(cataloguePlanLine)
   .min(1)
   .max(CATALOGUE_CODES.length)
   .refine((list) => new Set(list.map((d) => d.code)).size === list.length, 'each item once')
   .refine((list) => sensorsOf(quotedDevices(list)) > 0, 'at least one sensor');
+
+export class ProposalPointsExceeded extends RuleViolation {
+  constructor(readonly pointNos: readonly number[]) {
+    super(
+      'D-67',
+      `Proposal would drop installation points ${pointNos.map((number) => `#${String(number)}`).join(', ')}`,
+    );
+  }
+}
 
 export const saveProposal = defineCommand({
   name: 'quotations.proposal.save',
@@ -32,7 +42,16 @@ export const saveProposal = defineCommand({
     const store = await lockProposalStore(ctx.tx, i.siteId);
     if (!store) throw new NotFound('site', i.siteId);
     const current = await lockActiveProposal(ctx.tx, store.id);
-    if (current) await archiveProposal(ctx.tx, current.id, ctx.now);
+    if (current) {
+      const remaining = proposedSensorModels(i.items);
+      const excess = (await proposalPoints(ctx.tx, current.id)).filter(({ model }) => {
+        const quantity = remaining.get(model) ?? 0;
+        remaining.set(model, quantity - 1);
+        return quantity <= 0;
+      });
+      if (excess.length) throw new ProposalPointsExceeded(excess.map(({ pointNo }) => pointNo));
+      await archiveProposal(ctx.tx, current.id, ctx.now);
+    }
     const row = {
       id: ctx.newId(),
       clientId: store.clientId,
@@ -45,16 +64,7 @@ export const saveProposal = defineCommand({
     };
     if (!(await insertProposal(ctx.tx, row)))
       throw new Conflict('someone else saved a proposal for this store; reload');
-    if (current)
-      await moveProposalPoints(
-        ctx.tx,
-        current.id,
-        row.id,
-        ctx.now,
-        proposedSensorModels(i.items),
-        () => ctx.newId(),
-        ctx.actor.id,
-      );
+    if (current) await moveProposalPoints(ctx.tx, current.id, row.id, ctx.newId());
     ctx.emit('quotations.proposal.saved', { siteId: store.id, version: row.version }, store.clientId);
     return {
       result: { id: row.id, version: row.version },
