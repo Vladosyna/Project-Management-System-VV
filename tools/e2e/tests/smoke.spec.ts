@@ -1081,6 +1081,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
+  { path: '/proposals', heading: 'Proposals to decide' },
   { path: '/client-overview', heading: 'Client overview' },
   { path: '/company-feed', heading: 'Company feed' },
   // gen:screens

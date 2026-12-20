@@ -52,7 +52,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | plans, photos, documents | `files_file_store`, then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
 | no row above fits (payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
 
-4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md).
+4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md). Tell the person where to decide: the **Proposals** page in OCS lists every open proposal.
 5. **Never load secrets; load project contacts into their fields only.** Skip passwords, PINs, tokens, keys (SOP-DEL-04 §4, D-20); say what you skipped, not the value. The work contacts the client gave for the project (market, store, finance, network / IT, access: name, role, work e-mail, phone) go into the matching contact fields of the store's Market Input form (`forms_answer_propose`), nowhere else: not into comments, actions, cases or any China-hosted service (rule 7). Vlad, 19 Dec.
    - **Sensor count** belongs to the store's proposal (`quotations_proposal_save`, model × count), never to a comment. If you cannot tell the model, add an action for the PM.
    - **Ceiling height** goes into `ceiling_height_m` (Market Input v2, metres). On a store still on v1, write it into `ceiling_constraints` ("Ceiling height 4.2 m"), not into `vionvision_comments`.

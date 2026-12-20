@@ -12,6 +12,13 @@ export const en = {
   'nav.home': 'Home',
   'nav.portfolio': 'Portfolio',
   'nav.companyFeed': 'Company feed',
+  'nav.proposals': 'Proposals',
+  'proposals.title': 'Proposals to decide',
+  'proposals.intro':
+    'Everything an AI agent proposed that waits for a person. Nothing is recorded until someone accepts it.',
+  'proposals.commercial': 'Commercial records to confirm',
+  'proposals.none': 'No commercial records waiting.',
+  'proposals.waiting': '{n} to confirm on the Commercial tab',
   'nav.projects': 'Projects',
   'schedule.title': 'Installation schedule',
   'schedule.table': 'Cross-market schedule',
