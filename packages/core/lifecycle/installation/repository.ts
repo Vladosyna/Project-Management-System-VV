@@ -30,13 +30,12 @@ export async function activeProposal(tx: Tx, siteId: string, locked = false) {
   return (await (locked ? query.for('update') : query))[0];
 }
 
-export function allPoints(tx: Tx, siteId: string) {
+export function activePoints(tx: Tx, proposalId: string) {
   return tx
-    .select({ point, version: siteProposal.version })
+    .select()
     .from(point)
-    .innerJoin(siteProposal, eq(siteProposal.id, point.proposalId))
-    .where(eq(point.siteId, siteId))
-    .orderBy(desc(siteProposal.version), asc(point.pointNo), desc(point.createdAt));
+    .where(and(eq(point.proposalId, proposalId), isNull(point.archivedAt)))
+    .orderBy(asc(point.pointNo));
 }
 
 export async function savePoint(tx: Tx, next: PointRow, exists: boolean) {
