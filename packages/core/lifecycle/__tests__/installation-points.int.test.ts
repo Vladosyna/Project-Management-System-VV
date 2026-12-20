@@ -147,9 +147,87 @@ it('links registered devices to numbered proposals and carries a matching versio
   expect((await read()).points[0]).toMatchObject({ online: true, flags: [] });
 
   const next = await propose('G6S-W');
-  expect((await read()).points[0]).toMatchObject({ proposalId: next.id, device: { id: device.id } });
-  const changed = await propose('G6-W');
-  expect((await read()).points).toEqual([]);
-  await save({ ...draft, proposalId: changed.id, model: 'G6' });
-  expect((await read()).points[0]).toMatchObject({ device: null, flags: ['proposalChanged'] });
+  const current = (await read()).points[0];
+  expect(current).toMatchObject({
+    id: point.id,
+    proposalId: next.id,
+    device: { id: device.id },
+    online: true,
+  });
+  await expect(propose('G6-W')).rejects.toThrow(/D-67.*#1/);
+  expect((await read()).proposal).toMatchObject({ id: next.id });
+  expect((await read()).points[0]).toEqual(current);
+});
+
+it('rejects the wrong model and an SN already linked even when writes overlap', async () => {
+  const { id: clientId } = await test.kernel.execute(
+    createClient,
+    pm,
+    { shortCode: 'LINKS', name: 'Links' },
+    'test',
+  );
+  const makeStore = (name: string) =>
+    test.kernel.execute(
+      createSite,
+      pm,
+      {
+        clientId,
+        countryCode: 'JP',
+        cityCode: 'OSA',
+        cityName: 'Osaka',
+        name,
+        standard: 'S',
+      },
+      'test',
+    );
+  const { id: siteId } = await makeStore('Link store A');
+  const { id: otherSite } = await makeStore('Link store B');
+  const makeProposal = (siteId: string) =>
+    test.kernel.execute(
+      saveProposal,
+      pm,
+      {
+        siteId,
+        proposalRef: 'TEST-LINKS',
+        items: [{ code: 'G6S-W', count: 2 }],
+      },
+      'test',
+    );
+  const proposal = await makeProposal(siteId);
+  const otherProposal = await makeProposal(otherSite);
+  const makePoint = async (siteId: string, proposalId: string, pointNo: number) => {
+    const saved = await test.kernel.execute(
+      saveInstallationPoint,
+      pm,
+      {
+        siteId,
+        proposalId,
+        id: null,
+        revision: null,
+        pointNo,
+        model: 'G6S',
+        location: null,
+      },
+      'test',
+    );
+    return { siteId, proposalId, ...saved };
+  };
+  const first = await makePoint(siteId, proposal.id, 1);
+  const second = await makePoint(siteId, proposal.id, 2);
+  const elsewhere = await makePoint(otherSite, otherProposal.id, 1);
+  const register = (sn: string, model: string) =>
+    test.kernel.execute(registerDevice, pm, { siteId, sn, model }, 'test');
+  const wrong = await register('TEST-LINK-WRONG', 'G6');
+  const matching = await register('TEST-LINK-MATCH', 'G6S');
+  const link = (point: typeof first, deviceId: string) =>
+    test.kernel.execute(installAtPoint, pm, { ...point, deviceId, note: null }, 'test');
+  await expect(link(first, wrong.id)).rejects.toThrow(/model/i);
+  const attempts = await Promise.allSettled([link(first, matching.id), link(second, matching.id)]);
+  expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(1);
+  expect(attempts.find((attempt) => attempt.status === 'rejected')).toMatchObject({
+    reason: expect.any(RuleViolation),
+  });
+  await expect(link(elsewhere, matching.id)).rejects.toThrow(/already installed/i);
+  const { points } = await test.kernel.read(installationPoints, pm, { siteId });
+  expect(points.filter((point) => point.device?.id === matching.id)).toHaveLength(1);
 });
