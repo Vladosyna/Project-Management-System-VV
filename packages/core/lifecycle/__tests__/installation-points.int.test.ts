@@ -222,9 +222,8 @@ it('rejects the wrong model and an SN already linked even when writes overlap', 
   await expect(link(first, wrong.id)).rejects.toThrow(/model/i);
   const attempts = await Promise.allSettled([link(first, matching.id), link(second, matching.id)]);
   expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(1);
-  expect(attempts.find((attempt) => attempt.status === 'rejected')).toMatchObject({
-    reason: expect.any(RuleViolation),
-  });
+  const rejected = attempts.find((attempt) => attempt.status === 'rejected');
+  expect(rejected?.reason as unknown).toBeInstanceOf(RuleViolation);
   await expect(link(elsewhere, matching.id)).rejects.toThrow(/already installed/i);
   const { points } = await test.kernel.read(installationPoints, pm, { siteId });
   expect(points.filter((point) => point.device?.id === matching.id)).toHaveLength(1);
