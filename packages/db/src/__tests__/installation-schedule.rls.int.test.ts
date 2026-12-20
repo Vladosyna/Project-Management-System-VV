@@ -22,6 +22,16 @@ it('keeps schedule details internal, including the installer and source', async 
   const staff: DbActor = { id: randomUUID(), kind: 'staff', clientIds: [], roles: ['director'] };
   const customer: DbActor = { id: randomUUID(), kind: 'client', clientIds: [clientId] };
   const partner: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [clientId] };
+  const point = (pointNo: number) => ({
+    id: randomUUID(),
+    siteId,
+    clientId,
+    revision: randomUUID(),
+    proposalId,
+    pointNo,
+    createdBy: staff.id,
+    model: 'G6S',
+  });
   try {
     await migrateUp(db.pool);
     await inActorTransaction(db.db, staff, async (tx) => {
@@ -46,16 +56,7 @@ it('keeps schedule details internal, including the installer and source', async 
         proposalRef: 'TEST-PROPOSAL',
         createdBy: staff.id,
       });
-      await tx.insert(siteInstallationPoint).values({
-        id: randomUUID(),
-        siteId,
-        clientId,
-        revision: randomUUID(),
-        proposalId,
-        pointNo: 1,
-        createdBy: staff.id,
-        model: 'G6S',
-      });
+      await tx.insert(siteInstallationPoint).values(point(1));
       await tx.insert(installationSchedule).values({
         siteId,
         clientId,
@@ -73,22 +74,10 @@ it('keeps schedule details internal, including the installer and source', async 
     const readPoints = (actor: DbActor) =>
       inActorTransaction(db.db, actor, (tx) => tx.select().from(siteInstallationPoint));
     expect(await readPoints(staff)).toHaveLength(1);
-    expect(await readPoints(customer)).toEqual([]);
-    expect(await readPoints({ ...customer, clientIds: [randomUUID()] })).toEqual([]);
-    expect(await readPoints(partner)).toEqual([]);
+    for (const actor of [customer, { ...customer, clientIds: [randomUUID()] }, partner])
+      expect(await readPoints(actor)).toEqual([]);
     await expect(
-      inActorTransaction(db.db, customer, (tx) =>
-        tx.insert(siteInstallationPoint).values({
-          id: randomUUID(),
-          siteId,
-          clientId,
-          revision: randomUUID(),
-          proposalId,
-          pointNo: 2,
-          createdBy: customer.id,
-          model: 'G6W',
-        }),
-      ),
+      inActorTransaction(db.db, customer, (tx) => tx.insert(siteInstallationPoint).values(point(2))),
     ).rejects.toThrow();
   } finally {
     await db.close();
