@@ -64,7 +64,7 @@ export const lifecyclePermissions = {
     description: 'Archive a numbered sensor point of an active proposal.',
     roles: ['director', 'pm'],
   }),
-  installAtPoint: permission('devices.device.installAtPoint', {
+  installAtPoint: permission('lifecycle.installationPoint.install', {
     description: 'Record a device installation movement at a proposal point.',
     roles: ['director', 'pm'],
   }),

@@ -1,6 +1,6 @@
 import type { InstallationPoint } from '@ocs/contracts';
 import type {
-  allPoints,
+  activePoints,
   clientDevices,
   latestMovements,
   pointMovements,
@@ -10,21 +10,17 @@ import type {
 
 type Result<T extends (...args: never[]) => unknown> = Awaited<ReturnType<T>>;
 interface Inputs {
-  rows: Result<typeof allPoints>;
+  rows: Result<typeof activePoints>;
   devices: Result<typeof clientDevices>;
   movements: Result<typeof pointMovements>;
   latest: Result<typeof latestMovements>;
   shipments: Result<typeof siteShipments>;
-  proposalId: string;
   siteId: string;
   overdue: boolean;
   platform: Result<typeof platformExceptions>;
 }
 
 export function installationPointView(input: Inputs): InstallationPoint[] {
-  const current = input.rows.filter(
-    ({ point }) => point.proposalId === input.proposalId && !point.archivedAt,
-  );
   const devices = new Map(input.devices.map((row) => [row.sn.toUpperCase(), row]));
   const shipments = new Map(input.shipments.map((row) => [row.sn, row.model]));
   const latest = new Map(input.latest.map((row) => [row.sn, row.id]));
@@ -34,20 +30,8 @@ export function installationPointView(input: Inputs): InstallationPoint[] {
     if (model) available.set(model, (available.get(model) ?? 0) + 1);
   }
 
-  const result = current.map(({ point, version }): InstallationPoint => {
-    const previous = input.rows.filter((row) => row.version < version && row.point.pointNo === point.pointNo);
-    let move = movesByPoint.get(point.id);
-    let proposalChanged = false;
-    let predecessor = version - 1;
-    for (const old of previous) {
-      if (move || predecessor !== old.version) break;
-      if (old.point.model !== point.model) {
-        proposalChanged = previous.some(({ point }) => movesByPoint.has(point.id));
-        break;
-      }
-      move = movesByPoint.get(old.point.id);
-      predecessor--;
-    }
+  const result = input.rows.map((point): InstallationPoint => {
+    const move = movesByPoint.get(point.id);
     const serial = move?.sn.toUpperCase();
     const linked = serial && latest.get(serial) === move?.id ? devices.get(serial) : undefined;
     const flags: InstallationPoint['flags'] = [];
@@ -65,10 +49,7 @@ export function installationPointView(input: Inputs): InstallationPoint[] {
       if (otherStore) flags.push('otherSite');
       const shippedModel = shipments.get(linked.sn.toUpperCase());
       if (shippedModel) available.set(shippedModel, (available.get(shippedModel) ?? 0) - 1);
-    } else {
-      if (proposalChanged) flags.push('proposalChanged');
-      if (input.overdue) flags.push('missingDevice');
-    }
+    } else if (input.overdue) flags.push('missingDevice');
     return {
       id: point.id,
       siteId: point.siteId,
