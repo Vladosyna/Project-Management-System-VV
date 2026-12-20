@@ -343,7 +343,6 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
-/** Inbox (issue 295): commercial rows still waiting for a person, counted per client and store. */
 export async function pendingCommercial(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
@@ -359,7 +358,6 @@ export async function pendingCommercial(
   return rows.map((r) => ({ kind: 'commercial', ...r }));
 }
 
-/** Inbox (issue 295): countryCompliance rows still waiting for a person, counted per client. */
 export async function pendingCountryCompliance(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {

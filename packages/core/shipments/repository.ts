@@ -149,7 +149,6 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
     .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));
 }
 
-/** Inbox (issue 295): shipment rows still waiting for a person, counted per client. */
 export async function pendingShipments(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {

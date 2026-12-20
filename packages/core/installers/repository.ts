@@ -384,7 +384,6 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
   return { quotes, invoices };
 }
 
-/** Inbox (issue 295): installerQuote rows still waiting for a person, counted per client. */
 export async function pendingInstallerQuotes(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
@@ -400,7 +399,6 @@ export async function pendingInstallerQuotes(
   return rows.map((r) => ({ kind: 'installerQuote', ...r }));
 }
 
-/** Inbox (issue 295): supplierInvoice rows still waiting for a person, counted per client and store. */
 export async function pendingSupplierInvoices(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
@@ -416,7 +414,6 @@ export async function pendingSupplierInvoices(
   return rows.map((r) => ({ kind: 'supplierInvoice', ...r }));
 }
 
-/** Inbox (issue 295): installerDocument rows still waiting for a person, counted per client. */
 export async function pendingInstallerDocuments(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {

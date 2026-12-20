@@ -224,7 +224,6 @@ export async function decideProposalRow(
   await tx.update(formAnswerProposal).set(set).where(eq(formAnswerProposal.id, id));
 }
 
-/** Inbox (issue 295): formAnswer rows still waiting for a person, counted per client. */
 export async function pendingFormAnswers(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {

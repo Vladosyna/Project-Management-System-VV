@@ -125,7 +125,6 @@ export async function activeSitesOf(tx: Tx, ids: readonly string[]) {
     .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
 }
 
-/** Inbox (issue 295): file rows still waiting for a person, counted per client and store. */
 export async function pendingFiles(
   tx: Tx,
 ): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
