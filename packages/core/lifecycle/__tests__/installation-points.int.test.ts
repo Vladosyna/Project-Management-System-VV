@@ -18,12 +18,7 @@ import {
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { saveProposal } from '../../quotations/index.ts';
-import {
-  archiveInstallationPoint,
-  installationPoints,
-  installAtPoint,
-  saveInstallationPoint,
-} from '../installation-points.ts';
+import { installationPoints, installAtPoint, saveInstallationPoint } from '../installation-points.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const rnd = aStaffActor({ roles: ['rnd'] });
@@ -45,7 +40,6 @@ beforeAll(async () => {
     registerDevice.permission,
     installationPoints.permission,
     saveInstallationPoint.permission,
-    archiveInstallationPoint.permission,
     installAtPoint.permission,
   );
   test.grant(rnd, installationPoints.permission);
@@ -56,26 +50,34 @@ afterAll(async () => {
   await db.drop();
 });
 
+const store = (name: string, clientId: string) =>
+  test.kernel.execute(
+    createSite,
+    pm,
+    {
+      clientId,
+      name,
+      countryCode: 'JP',
+      cityCode: 'TYO',
+      cityName: 'Tokyo',
+      standard: 'S',
+    },
+    'test',
+  );
+
 it('links registered devices to numbered proposals and carries a matching version forward', async () => {
   const client = (shortCode: string) =>
     test.kernel.execute(createClient, pm, { shortCode, name: shortCode }, 'test');
   const { id: clientId } = await client('POINT');
   const { id: foreignClient } = await client('OTHER');
-  const store = (name: string, owner: string) =>
-    test.kernel.execute(
-      createSite,
-      pm,
-      { clientId: owner, name, countryCode: 'JP', cityCode: 'TYO', cityName: 'Tokyo', standard: 'S' },
-      'test',
-    );
   const { id: siteId } = await store('Test site', clientId);
   const { id: otherSite } = await store('Other site', clientId);
   const { id: foreignSite } = await store('Foreign site', foreignClient);
-  const propose = (code: 'G6S-W' | 'G6-W') =>
+  const propose = (code: 'G6S-W' | 'G6-W', count = 2) =>
     test.kernel.execute(
       saveProposal,
       pm,
-      { siteId, proposalRef: 'TEST-PROPOSAL', items: [{ code, count: 1 }] },
+      { siteId, proposalRef: 'TEST-PROPOSAL', items: [{ code, count }] },
       'test',
     );
   const proposal = await propose('G6S-W');
@@ -147,16 +149,26 @@ it('links registered devices to numbered proposals and carries a matching versio
   expect((await read()).points[0]).toMatchObject({ online: true, flags: [] });
 
   const next = await propose('G6S-W');
-  const current = (await read()).points[0];
-  expect(current).toMatchObject({
+  const current = {
     id: point.id,
     proposalId: next.id,
     device: { id: device.id },
     online: true,
-  });
-  await expect(propose('G6-W')).rejects.toThrow(/D-67.*#1/);
+  };
+  expect((await read()).points[0]).toMatchObject(current);
+  const extra = { ...draft, proposalId: next.id, pointNo: 2 };
+  const second = await save(extra);
+  const secondDevice = await register(siteId, 'TEST-SN-002');
+  await test.kernel.execute(
+    installAtPoint,
+    pm,
+    { ...extra, ...second, deviceId: secondDevice.id, note: null },
+    'test',
+  );
+  await expect(propose('G6S-W', 1)).rejects.toThrow(/D-67.*#2/);
+  await expect(propose('G6-W')).rejects.toThrow(/D-67.*#1.*#2/);
   expect((await read()).proposal).toMatchObject({ id: next.id });
-  expect((await read()).points[0]).toEqual(current);
+  expect((await read()).points).toMatchObject([current, { id: second.id, device: { id: secondDevice.id } }]);
 });
 
 it('rejects the wrong model and an SN already linked even when writes overlap', async () => {
@@ -166,22 +178,8 @@ it('rejects the wrong model and an SN already linked even when writes overlap', 
     { shortCode: 'LINKS', name: 'Links' },
     'test',
   );
-  const makeStore = (name: string) =>
-    test.kernel.execute(
-      createSite,
-      pm,
-      {
-        clientId,
-        countryCode: 'JP',
-        cityCode: 'OSA',
-        cityName: 'Osaka',
-        name,
-        standard: 'S',
-      },
-      'test',
-    );
-  const { id: siteId } = await makeStore('Link store A');
-  const { id: otherSite } = await makeStore('Link store B');
+  const { id: siteId } = await store('Link store A', clientId);
+  const { id: otherSite } = await store('Link store B', clientId);
   const makeProposal = (siteId: string) =>
     test.kernel.execute(
       saveProposal,
