@@ -345,30 +345,30 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
 
 export async function pendingCommercial(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: commercialRecord.id,
       clientId: commercialRecord.clientId,
       siteId: commercialRecord.siteId,
-      n: sql<number>`count(*)::int`,
+      label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
     })
     .from(commercialRecord)
-    .where(and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)))
-    .groupBy(commercialRecord.clientId, commercialRecord.siteId);
+    .where(and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)));
   return rows.map((r) => ({ kind: 'commercial', ...r }));
 }
 
 export async function pendingCountryCompliance(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: countryCompliance.id,
       clientId: countryCompliance.clientId,
       siteId: sql<string | null>`null`,
-      n: sql<number>`count(*)::int`,
+      label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.reference})`,
     })
     .from(countryCompliance)
-    .where(and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)))
-    .groupBy(countryCompliance.clientId);
+    .where(and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)));
   return rows.map((r) => ({ kind: 'countryCompliance', ...r }));
 }

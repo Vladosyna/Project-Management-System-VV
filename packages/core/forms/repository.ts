@@ -226,15 +226,16 @@ export async function decideProposalRow(
 
 export async function pendingFormAnswers(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: formAnswerProposal.id,
       clientId: formAnswerProposal.clientId,
-      siteId: sql<string | null>`null`,
-      n: sql<number>`count(*)::int`,
+      siteId: formRequest.siteId,
+      label: sql<string>`${formAnswerProposal.agent}`,
     })
     .from(formAnswerProposal)
-    .where(isNull(formAnswerProposal.decidedAt))
-    .groupBy(formAnswerProposal.clientId);
+    .innerJoin(formRequest, eq(formRequest.id, formAnswerProposal.requestId))
+    .where(isNull(formAnswerProposal.decidedAt));
   return rows.map((r) => ({ kind: 'formAnswer', ...r }));
 }

@@ -127,11 +127,15 @@ export async function activeSitesOf(tx: Tx, ids: readonly string[]) {
 
 export async function pendingFiles(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
-    .select({ clientId: storedFile.clientId, siteId: storedFile.siteId, n: sql<number>`count(*)::int` })
+    .select({
+      id: storedFile.id,
+      clientId: storedFile.clientId,
+      siteId: storedFile.siteId,
+      label: sql<string>`${storedFile.originalName}`,
+    })
     .from(storedFile)
-    .where(and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)))
-    .groupBy(storedFile.clientId, storedFile.siteId);
+    .where(and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)));
   return rows.map((r) => ({ kind: 'file', ...r }));
 }
