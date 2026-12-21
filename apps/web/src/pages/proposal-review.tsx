@@ -2,7 +2,7 @@
 // Each shows the field, the proposed value next to the current answer, the agent, the source message and when.
 // Accept makes it the current answer (the old one is kept); Reject opens a reason field (Vlad, 8 Dec) and needs a reason. A person decides; the API checks
 // who may. i18n keys only; labels in EN / 中文.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import { decideMarketProposal, loadMarketProposals, type MarketProposal } from '../api.ts';
@@ -108,6 +108,7 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
 export function ProposalReview(props: { requestId: string; onDone: () => void }) {
   const { t } = useI18n();
   const [list, setList] = useState<readonly MarketProposal[]>([]);
+  const headingId = useId(); // several requests can be on one page (Proposals)
   const reload = useCallback(() => {
     loadMarketProposals(props.requestId).then(
       (l) => {
@@ -121,8 +122,8 @@ export function ProposalReview(props: { requestId: string; onDone: () => void })
   useEffect(reload, [reload]);
   if (list.length === 0) return null;
   return (
-    <section aria-labelledby="mi-proposals">
-      <h3 id="mi-proposals">{t('mi.proposal.title', { count: String(list.length) })}</h3>
+    <section aria-labelledby={headingId}>
+      <h3 id={headingId}>{t('mi.proposal.title', { count: String(list.length) })}</h3>
       <ul className="ocs-board__list">
         {list.map((p) => (
           <ProposalRow

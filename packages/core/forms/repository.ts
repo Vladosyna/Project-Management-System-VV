@@ -232,7 +232,8 @@ export async function pendingFormAnswers(
       id: formAnswerProposal.id,
       clientId: formAnswerProposal.clientId,
       siteId: formRequest.siteId,
-      label: sql<string>`${formAnswerProposal.agent}`,
+      // The Proposals page opens the request's own review block with it (decided field by field).
+      label: sql<string>`${formAnswerProposal.requestId}`,
     })
     .from(formAnswerProposal)
     .innerJoin(formRequest, eq(formRequest.id, formAnswerProposal.requestId))
