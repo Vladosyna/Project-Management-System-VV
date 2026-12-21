@@ -1,4 +1,4 @@
-// Issue 295: the Proposals page counts every record that waits for a person, per kind, client and store; a kind
+// Issue 295: the Proposals page lists every record that waits for a person, per kind, client and store; a kind
 // shows only to roles that may confirm it. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
@@ -30,10 +30,12 @@ afterAll(async () => {
 });
 
 describe('work.confirmation.list', () => {
-  it('counts unconfirmed commercial records per store for a role that confirms them', async () => {
+  it('lists each unconfirmed commercial record with its store for a role that confirms them', async () => {
     const rows = await w.t.kernel.read(openConfirmations, pm, {});
-    expect(rows.filter((r) => r.kind === 'commercial')).toEqual([
-      { kind: 'commercial', clientId: w.clientId, siteId: w.siteId, n: 2 },
+    const commercial = rows.filter((r) => r.kind === 'commercial');
+    expect(commercial.map((r) => [r.clientId, r.siteId, r.label]).sort()).toEqual([
+      [w.clientId, w.siteId, 'client_po PO-1 2026-11-20'],
+      [w.clientId, w.siteId, 'client_po PO-2 2026-11-20'],
     ]);
   });
 

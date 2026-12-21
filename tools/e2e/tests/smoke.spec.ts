@@ -1779,7 +1779,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   ).toBeVisible();
 });
 
-test('Proposals: an AI-proposed client PO waits under Records to confirm and links to its store (issue 295)', async ({
+test('Proposals: an AI-proposed client PO waits under Records to confirm, links to its store and is confirmed there (issue 295)', async ({
   page,
   browser,
 }) => {
@@ -1817,8 +1817,12 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm and lin
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Proposals' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'Proposals to decide' })).toBeVisible();
   const list = director.getByRole('list', { name: 'Records to confirm' });
-  const row = list.getByRole('listitem').filter({ hasText: 'commercial record(s)' });
-  await expect(row).toContainText('1 commercial record(s)');
+  const row = list.getByRole('listitem').filter({ hasText: 'PO-E2E-INBOX' });
+  await expect(row).toContainText('Commercial record: client_po PO-E2E-INBOX');
+  await director.screenshot({ path: 'test-results/proposals-page-en.png', fullPage: true });
   await row.getByRole('link', { name: 'CLIENTC-PT-LIS-003' }).click();
   await expect(director).toHaveURL(/\/commercial$/);
+  await director.goBack();
+  await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
+  await expect(row).toBeHidden();
 });

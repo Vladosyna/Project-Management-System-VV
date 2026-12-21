@@ -386,45 +386,45 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
 
 export async function pendingInstallerQuotes(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: priceProposal.id,
       clientId: priceProposal.clientId,
       siteId: sql<string | null>`null`,
-      n: sql<number>`count(*)::int`,
+      label: sql<string>`concat_ws(' ', ${priceProposal.amount}, ${priceProposal.currency}, ${priceProposal.sourceRef})`,
     })
     .from(priceProposal)
-    .where(and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)))
-    .groupBy(priceProposal.clientId);
+    .where(and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)));
   return rows.map((r) => ({ kind: 'installerQuote', ...r }));
 }
 
 export async function pendingSupplierInvoices(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: supplierInvoice.id,
       clientId: supplierInvoice.clientId,
       siteId: supplierInvoice.siteId,
-      n: sql<number>`count(*)::int`,
+      label: sql<string>`concat_ws(' ', ${supplierInvoice.reference}, ${supplierInvoice.amount}, ${supplierInvoice.currency})`,
     })
     .from(supplierInvoice)
-    .where(and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)))
-    .groupBy(supplierInvoice.clientId, supplierInvoice.siteId);
+    .where(and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)));
   return rows.map((r) => ({ kind: 'supplierInvoice', ...r }));
 }
 
 export async function pendingInstallerDocuments(
   tx: Tx,
-): Promise<{ kind: string; clientId: string; siteId: string | null; n: number }[]> {
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
+      id: installerDocument.id,
       clientId: installerDocument.clientId,
       siteId: sql<string | null>`null`,
-      n: sql<number>`count(*)::int`,
+      label: sql<string>`concat_ws(' ', ${installerDocument.countryCode}, ${installerDocument.kind}, ${installerDocument.reference}, ${installerDocument.amount}, ${installerDocument.currency})`,
     })
     .from(installerDocument)
-    .where(and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)))
-    .groupBy(installerDocument.clientId);
+    .where(and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)));
   return rows.map((r) => ({ kind: 'installerDocument', ...r }));
 }

@@ -1,5 +1,5 @@
 // work.confirmation.list — issue 295 (D-58 steps 3–4): every kind of record that waits for a person to confirm it,
-// counted per client (and store where the record has one), for the Proposals page. A kind is listed only when the
+// one row each with its client (and store where it has one), for the Proposals page. A kind is listed only when the
 // person holds the permission that confirms it; row-level security limits the rows to the clients they may see.
 import { z } from 'zod';
 import { commercialPermissions as commercial } from '../../commercial/index.ts';
@@ -20,7 +20,9 @@ export interface Confirmation {
   readonly kind: string;
   readonly clientId: string;
   readonly siteId: string | null;
-  readonly n: number;
+  readonly id: string;
+  /** Reference, amount or name to recognise the record by. */
+  readonly label: string;
 }
 
 type Loader = (tx: Parameters<typeof pendingFiles>[0]) => Promise<Confirmation[]>;

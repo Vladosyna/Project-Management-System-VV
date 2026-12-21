@@ -98,7 +98,7 @@ export const workPermissions = {
   }),
   confirmations: permission('work.confirmation.list', {
     description:
-      'Count, per client and store, the records waiting for a person to confirm; each kind only for roles that may confirm it (issue 295)',
+      'List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.

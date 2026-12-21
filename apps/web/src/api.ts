@@ -356,8 +356,23 @@ export interface Confirmation {
   readonly kind: string;
   readonly clientId: string;
   readonly siteId: string | null;
-  readonly n: number;
+  readonly id: string;
+  /** Reference, amount or name to recognise the record by. */
+  readonly label: string;
 }
+/** Where each kind is confirmed (the same endpoints its own page uses); form answers are decided on the Forms tab. */
+const CONFIRM_PATH: Record<string, string> = {
+  commercial: 'commercial',
+  countryCompliance: 'country-compliance',
+  installerQuote: 'installer-quotes',
+  supplierInvoice: 'installer-invoices',
+  installerDocument: 'installer-documents',
+  file: 'files',
+  shipment: 'shipments',
+};
+export const canConfirmHere = (kind: string) => kind in CONFIRM_PATH;
+export const confirmPending = (kind: string, id: string) =>
+  send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/confirm`, {});
 export async function loadConfirmations(): Promise<Confirmation[] | null> {
   const res = await fetch('/api/confirmations', { credentials: 'same-origin' });
   if (res.status === 403) return null;
