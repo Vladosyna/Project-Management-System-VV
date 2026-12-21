@@ -2,7 +2,7 @@
 // programme at a glance — countries, stores and how far they are, the next installation, readiness at risk and open
 // actions. The store list itself is on Sites; Projects has the per-store tracker (Vlad, 9 Dec: no copies). i18n only.
 import { useEffect, useState } from 'react';
-import { Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
+import { Card, FormMessage, useI18n } from '@ocs/ui';
 import {
   loadActions,
   loadPortfolio,
@@ -42,7 +42,8 @@ export function clientRow(client: ClientSummary, d: Data, today: string) {
   };
 }
 
-export function PortfolioPage() {
+/** Clients at a glance, on top of Projects (interface revision, Vlad 21 Dec). */
+export function PortfolioClients() {
   const { t } = useI18n();
   const [data, setData] = useState<Data | 'failed' | null>(null);
   useEffect(() => {
@@ -62,7 +63,6 @@ export function PortfolioPage() {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('portfolio.title')}`} title={t('portfolio.title')} />
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'failed' ? <FormMessage tone="error">{t('portfolio.failed')}</FormMessage> : null}
       {data && data !== 'failed' ? (

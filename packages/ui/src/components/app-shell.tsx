@@ -76,6 +76,8 @@ export function AppShell(props: {
   nav: readonly NavItem[];
   user: ShellUser;
   renderLink?: LinkRenderer;
+  /** The signed-in user's own links and buttons (AI agents, passkey, sign out), under their name. */
+  userMenu?: ReactNode;
   children: ReactNode;
 }) {
   const { t, language, setLanguage } = useI18n();
@@ -130,6 +132,7 @@ export function AppShell(props: {
           {t('shell.signedInAs', { name: props.user.name })}
           <br />
           {props.user.roles.map((r) => t(roleKey(r))).join(' · ')}
+          {props.userMenu ? <div className="ocs-nav__user-menu">{props.userMenu}</div> : null}
         </div>
       </nav>
       <main className="ocs-main">

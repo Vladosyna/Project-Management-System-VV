@@ -1,7 +1,4 @@
-import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
-import { authClient } from '../auth-client.ts';
+import { Card, PageHeader, useI18n } from '@ocs/ui';
 import type { Me } from '../api.ts';
 import { MyDesk } from './my-desk.tsx';
 
@@ -14,25 +11,9 @@ function greetingKey(hour: number) {
 /** "My desk": the person's own actions, alerts, projects that need attention and cases (E5, E6, E8). */
 export function HomePage(props: { me: Me }) {
   const { t, language } = useI18n();
-  const navigate = useNavigate();
-  const [passkeyAdded, setPasskeyAdded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const today = new Intl.DateTimeFormat(language === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'full' }).format(
     new Date(),
   );
-
-  async function addPasskey() {
-    setError(null);
-    const result = await authClient.passkey.addPasskey();
-    if (result.error) setError(t('auth.error.generic'));
-    else setPasskeyAdded(true);
-  }
-
-  async function signOut() {
-    await authClient.signOut();
-    await navigate({ to: '/login' });
-  }
-
   return (
     <>
       <PageHeader
@@ -40,18 +21,6 @@ export function HomePage(props: { me: Me }) {
         title={t(greetingKey(new Date().getHours()), { name: props.me.name })}
       />
       <MyDesk userId={props.me.id} />
-      <Card title={t('home.security.title')} titleId="security-title">
-        <div className="ocs-page-header__actions">
-          <Button variant="secondary" onClick={() => void addPasskey()}>
-            {t('home.security.addPasskey')}
-          </Button>
-          <Button variant="secondary" onClick={() => void signOut()}>
-            {t('home.security.signOut')}
-          </Button>
-        </div>
-        {passkeyAdded ? <FormMessage tone="ok">{t('home.security.passkeyAdded')}</FormMessage> : null}
-        {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      </Card>
     </>
   );
 }

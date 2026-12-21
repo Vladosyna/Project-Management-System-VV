@@ -72,7 +72,8 @@ function PartyFields(props: {
   );
 }
 
-export function QuotationSettingsPage() {
+/** Also a tab of Admin (interface revision, 21 Dec): there without its own page header. */
+export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
   const { t } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
@@ -197,7 +198,9 @@ export function QuotationSettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('quotationSettings.title')}`} title={t('quotationSettings.title')} />
+      {props.embedded ? null : (
+        <PageHeader eyebrow={`/ ${t('quotationSettings.title')}`} title={t('quotationSettings.title')} />
+      )}
       <Card>
         <p>{t('quoteSettings.intro')}</p>
         <SelectField

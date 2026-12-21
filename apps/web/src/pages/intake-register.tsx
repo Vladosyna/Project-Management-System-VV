@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, PageHeader, TextField, useI18n } from '@ocs/ui';
 import { loadIntakeRegister, type IntakeRegisterRow } from '../api.ts';
+import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 const COLUMNS = [
   'projectId',
@@ -47,6 +48,7 @@ export function IntakeRegisterPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('intakeRegister.title')}`} title={t('intakeRegister.title')} />
+      <SectionTabs tabs={REPORT_TABS} section="reports" />
       <Card>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('intakeRegister.noAccess')}</p> : null}

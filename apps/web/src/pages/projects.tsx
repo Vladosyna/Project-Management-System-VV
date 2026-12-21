@@ -1,10 +1,11 @@
 // /projects — E11 AC3 (D-34 C5): the programme tracker that replaces the hand-kept Excel tracker, laid out as the
 // "Markets & gates" tab of the Project mockup — projects grouped by country, each with stage, planned installation,
 // R9 readiness, its gates and, for roles that see commercial data, client PO and DPIA (E13). Filters: client and
-// country. Each Project ID opens that project's Lifecycle tab; "Export CSV" downloads what is shown, for the people
+// country. Each Project ID opens the project (Overview); the client summary from Portfolio sits on top (Vlad, 21 Dec); "Export CSV" downloads what is shown, for the people
 // who still keep the Excel tracker until it is retired (D-19). Every string is an i18n key (ocs-ui-screen).
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { PortfolioClients } from './portfolio.tsx';
 import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import {
   loadCommercialPortfolio,
@@ -121,6 +122,7 @@ export function ProjectsPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('projects.title')}`} title={t('projects.title')} />
+      <PortfolioClients />
       <Card>
         <p>{t('projects.intro')}</p>
         {data === null ? <p>{t('common.loading')}</p> : null}
@@ -210,7 +212,7 @@ export function ProjectsPage() {
                       return (
                         <tr key={r.siteId}>
                           <td>
-                            <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'lifecycle' }}>
+                            <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
                               {r.projectId}
                             </Link>
                           </td>

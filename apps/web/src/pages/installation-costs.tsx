@@ -14,6 +14,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { InstallerDocumentForm } from './installer-document-form.tsx';
+import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 
@@ -83,6 +84,7 @@ export function InstallationCostsPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('commercial.title')}`} title={t('installationCosts.title')} />
+      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <Card>
         <p>{t('installationCosts.intro')}</p>
         <div className="ocs-stack">

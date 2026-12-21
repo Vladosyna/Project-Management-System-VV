@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { loadCommercialPortfolio, type CommercialPortfolioRow } from '../api.ts';
+import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Dpia = 'pending' | 'approved' | 'rejected';
 
@@ -24,13 +25,9 @@ export function CommercialPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('commercial.title')}`} title={t('commercial.title')} />
+      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <Card>
         <p>{t('commercial.overview.intro')}</p>
-        <p>
-          <Link to="/country-compliance">{t('commercial.overview.countryCompliance')}</Link>
-          {' · '}
-          <Link to="/installation-costs">{t('installationCosts.title')}</Link>
-        </p>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('commercial.noAccess')}</p> : null}
         {rows === 'failed' ? <FormMessage tone="error">{t('commercial.overview.failed')}</FormMessage> : null}
