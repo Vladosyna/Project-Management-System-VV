@@ -15,6 +15,7 @@ import {
   type Confirmation,
   type SiteSummary,
 } from '../api.ts';
+import { ProposalReview } from './proposal-review.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 
 /** Where each kind lives: a store tab when the record has a store, otherwise a list page. */
@@ -30,6 +31,25 @@ const PAGE: Record<string, string> = {
   installerDocument: '/installation-costs',
   shipment: '/shipments',
 };
+
+/** Suggested form answers are decided field by field on the Forms tab: one line per store, with their number. */
+export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: number }[] {
+  const out: { r: Confirmation; n: number }[] = [];
+  const forms = new Map<string, { r: Confirmation; n: number }>();
+  for (const r of rows) {
+    if (r.kind !== 'formAnswer') out.push({ r, n: 1 });
+    else {
+      const key = r.siteId ?? r.clientId;
+      const g = forms.get(key) ?? { r, n: 0 };
+      g.n += 1;
+      if (!forms.has(key)) {
+        forms.set(key, g);
+        out.push(g);
+      }
+    }
+  }
+  return out;
+}
 
 export function ProposalsPage() {
   const { t } = useI18n();
@@ -83,12 +103,13 @@ export function ProposalsPage() {
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows?.length === 0 ? <p>{t('proposals.none')}</p> : null}
         <ul aria-label={t('proposals.confirm')}>
-          {(rows ?? []).map((r) => {
+          {grouped(rows ?? []).map(({ r, n }) => {
             const what = t(`proposals.kind.${r.kind}` as MessageKey);
             const error = failed[r.id];
             return (
               <li key={`${r.kind}:${r.id}`}>
-                {target(r)} — {what}: {r.label}{' '}
+                {target(r)} — {what}:{' '}
+                {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}{' '}
                 {canConfirmHere(r.kind) ? (
                   <Button
                     aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
@@ -97,7 +118,12 @@ export function ProposalsPage() {
                     {t('proposals.confirmOne')}
                   </Button>
                 ) : (
-                  t('proposals.decideThere')
+                  <ProposalReview
+                    requestId={r.label}
+                    onDone={() => {
+                      setVersion((v) => v + 1);
+                    }}
+                  />
                 )}
                 {error ? <span role="alert"> {t(error)}</span> : null}
               </li>
