@@ -13,6 +13,7 @@ import {
   type ClientSummary,
   type ProgrammeTrackerRow,
 } from '../api.ts';
+import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 const HORIZON_DAYS = 60;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -66,6 +67,7 @@ export function ClientOverviewPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('clientOverview.title')}`} title={t('clientOverview.title')} />
+      <SectionTabs tabs={REPORT_TABS} section="reports" />
       <Card>
         <p>{t('clientOverview.intro')}</p>
         <SelectField

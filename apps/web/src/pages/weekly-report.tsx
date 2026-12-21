@@ -13,6 +13,7 @@ import {
   type WeeklyProject,
 } from '../api.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
+import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
 type Kind = 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
@@ -83,9 +84,7 @@ export function WeeklyReportPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('weeklyReport.title')}`} title={t('weeklyReport.title')} />
-      <p>
-        <Link to="/client-overview">{t('weeklyReport.toOverview')}</Link>
-      </p>
+      <SectionTabs tabs={REPORT_TABS} section="reports" />
       {/* Printed or saved as PDF on Fridays: the pickers stay on screen, the summary line goes on paper. */}
       <div className="ocs-no-print">
         <Card>

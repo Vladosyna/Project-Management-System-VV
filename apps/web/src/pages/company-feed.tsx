@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Card, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import { loadCompanyFeed, loadPortfolio, type ClientSummary, type FeedItem } from '../api.ts';
 import { sourceLabel } from '../source.ts';
+import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 export function CompanyFeedPage() {
   const { t } = useI18n();
@@ -29,6 +30,7 @@ export function CompanyFeedPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('companyFeed.title')}`} title={t('companyFeed.title')} />
+      <SectionTabs tabs={REPORT_TABS} section="reports" />
       <Card>
         <p>{t('companyFeed.intro')}</p>
         <SelectField

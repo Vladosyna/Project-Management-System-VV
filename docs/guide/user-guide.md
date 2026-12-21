@@ -2,7 +2,7 @@
 
 How to use OCS today: what is there, where to click, who may do what. Button and menu names are exactly as on screen (English UI; switch to 中文 with the language button top right).
 
-> Kept current with every new feature — see "Keeping this guide current" at the end. Last updated: 26 Nov 2026.
+> Kept current with every new feature — see "Keeping this guide current" at the end. Last updated: 21 Dec 2026.
 
 ---
 
@@ -17,6 +17,13 @@ How to use OCS today: what is there, where to click, who may do what. Button and
 Your name and role are shown bottom left. **中文** (top right) switches the language.
 
 ## 2. The left menu
+
+Since 21 Dec the menu has one item per area (Vlad: less clutter, no copies): **Home**, **Projects**, **Installation schedule**, **Actions & alerts**, **Blockers**, **Proposals**, **Cases**, **Commercial**, **Reports**, **Admin**. Under your name at the bottom: **AI agents**, **Add a passkey**, **Sign out**.
+- **Projects** = the client summary on top (was *Portfolio*) and the tracker below (was *Projects* and *Sites*); a Project ID opens the project.
+- **Commercial** has tabs: **Overview** · **DPIA / LPA by country** · **Installation costs** · **Shipments**.
+- **Reports** has tabs: **Weekly report** · **Client overview** · **Company feed** · **Intake Register**.
+- **Admin** has tabs: **Users & roles** · **Gate templates** · **Market Input template** · **Quotation settings** · **DingTalk** · **AI connections**.
+- Old addresses (/portfolio, /sites, /quotation-settings) open the new place. The rows below describe each screen under its old name.
 
 | Menu | What it is |
 |---|---|

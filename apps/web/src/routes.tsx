@@ -5,6 +5,7 @@ import {
   createRoute,
   createRouter,
   Link,
+  Navigate,
   Outlet,
   redirect,
   useRouterState,
@@ -18,11 +19,9 @@ import { HomePage, NotYetPage } from './pages/home.tsx';
 import { LoginPage } from './pages/login.tsx';
 import { OAuthConsentPage } from './pages/oauth-consent.tsx';
 import { SetupMfaPage } from './pages/setup-mfa.tsx';
-import { PortfolioPage } from './pages/portfolio.tsx';
 import { ActionsPage } from './pages/actions.tsx';
 import { SitePage } from './pages/site.tsx';
 import { LEGACY_TABS, SITE_TABS, type SiteTab } from './pages/site-overview.tsx';
-import { SitesPage } from './pages/sites.tsx';
 import { AdminPage } from './pages/admin.tsx';
 import { IntakeRegisterPage } from './pages/intake-register.tsx';
 import { AgentsPage } from './pages/agents.tsx';
@@ -32,46 +31,50 @@ import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
-import { QuotationSettingsPage } from './pages/quotation-settings.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
 import { CompanyFeedPage } from './pages/company-feed.tsx';
 import { ProposalsPage } from './pages/proposals.tsx';
+import { UserMenu } from './user-menu.tsx';
 // gen:screen-imports
 
-/** Navigation, grouped by purpose (Vlad, 7 Dec): Home on top, then Projects, Daily work, Commercial & logistics,
- *  Clients & partners, Knowledge & settings. Company feed: D-57 (1); weekly report: E11 AC1; intake register: E2 AC6;
- *  blockers: Vlad 30 Nov; shipments: E14; quotation settings: E15 AC1; AI agents: D-33. */
-const NAV: readonly Omit<NavItem, 'active'>[] = [
+/** Navigation (interface revision, Vlad 21 Dec): one item per area, no copies, no empty screens. Projects holds the
+ *  client summary and the tracker (was Portfolio, Projects, Sites); Commercial and Reports hold their screens as tabs
+ *  (SectionTabs); Quotation settings is on Admin; AI agents, passkey and sign out are under the person's name. Old
+ *  addresses still work. Client portal, Partner app and Knowledge return with their epics. */
+const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] = [
   { label: 'nav.home', href: '/' },
-  { label: 'nav.portfolio', href: '/portfolio', group: 'nav.group.projects' },
-  { label: 'nav.projects', href: '/projects', group: 'nav.group.projects' },
-  { label: 'schedule.title', href: '/installation-schedule', group: 'nav.group.projects' },
-  { label: 'nav.sites', href: '/sites', group: 'nav.group.projects' },
-  { label: 'nav.intakeRegister', href: '/intake-register', group: 'nav.group.projects' },
-  { label: 'nav.weeklyReport', href: '/weekly-report', group: 'nav.group.projects' },
-  { label: 'nav.actions', href: '/actions', group: 'nav.group.work' },
-  { label: 'nav.blockers', href: '/blockers', group: 'nav.group.work' },
-  { label: 'nav.proposals', href: '/proposals', group: 'nav.group.work' },
-  { label: 'nav.cases', href: '/cases', group: 'nav.group.work' },
-  { label: 'nav.companyFeed', href: '/company-feed', group: 'nav.group.work' },
-  { label: 'nav.commercial', href: '/commercial', group: 'nav.group.commercial' },
-  { label: 'nav.quotationSettings', href: '/quotation-settings', group: 'nav.group.commercial' },
-  { label: 'nav.shipments', href: '/shipments', group: 'nav.group.commercial' },
-  { label: 'nav.clientPortal', href: '/client-portal', group: 'nav.group.external' },
-  { label: 'nav.partnerApp', href: '/partner-app', group: 'nav.group.external' },
-  { label: 'nav.knowledge', href: '/knowledge', group: 'nav.group.system' },
-  { label: 'nav.agents', href: '/agents', group: 'nav.group.system' },
-  { label: 'nav.admin', href: '/admin', group: 'nav.group.system' },
+  { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
+  { label: 'schedule.title', href: '/installation-schedule' },
+  { label: 'nav.actions', href: '/actions' },
+  { label: 'nav.blockers', href: '/blockers' },
+  { label: 'nav.proposals', href: '/proposals' },
+  { label: 'nav.cases', href: '/cases' },
+  {
+    label: 'nav.commercial',
+    href: '/commercial',
+    also: ['/country-compliance', '/installation-costs', '/shipments'],
+  },
+  {
+    label: 'nav.reports',
+    href: '/weekly-report',
+    also: ['/client-overview', '/company-feed', '/intake-register'],
+  },
+  { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
+
+/** Old addresses of the store lists (bookmarks, links in mail) open Projects. */
+function ToProjects() {
+  return <Navigate to="/projects" replace />;
+}
 
 /** Screens built so far, by path (`pnpm gen:screen` adds entries). Other NAV entries show NotYetPage. */
 const SCREENS: Record<string, RouteComponent> = {
-  '/portfolio': PortfolioPage,
+  '/portfolio': ToProjects,
   '/actions': ActionsPage,
-  '/sites': SitesPage,
+  '/sites': ToProjects,
   '/admin': AdminPage,
   '/intake-register': IntakeRegisterPage,
   '/agents': AgentsPage,
@@ -81,7 +84,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,
   '/installation-costs': InstallationCostsPage,
-  '/quotation-settings': QuotationSettingsPage,
+  '/quotation-settings': () => <Navigate to="/admin" replace />,
   '/cases': CasesPage,
   '/shipments': ShipmentsPage,
   '/blockers': BlockersPage,
@@ -118,11 +121,12 @@ function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <AppShell
-      nav={NAV.map((n) => ({
+      nav={NAV.map(({ also, ...n }) => ({
         ...n,
-        active: n.href === path || (n.href !== '/' && path.startsWith(`${n.href}/`)),
+        active: [n.href, ...(also ?? [])].some((h) => h === path || (h !== '/' && path.startsWith(`${h}/`))),
       }))}
       user={{ name: me.name, roles: me.roles }}
+      userMenu={<UserMenu />}
       renderLink={routerLink}
     >
       <Outlet />

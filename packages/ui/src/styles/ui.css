@@ -479,6 +479,25 @@ a:hover {
   border-bottom-color: currentColor;
   font-weight: 600;
 }
+/* Less-used tabs of a store after "More:", spaced like the others (interface revision, 21 Dec) */
+.ocs-tabs__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 8px 0;
+  color: var(--ocs-ink-muted);
+}
+.ocs-tabs__more a {
+  padding: 0;
+}
+/* Signed-in user's own menu at the foot of the sidebar: AI agents, passkey, sign out */
+.ocs-nav__user-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 
 /* Print (E11 AC1: the Friday report is printed or saved as PDF): the page content only — no menu, top bar or
    controls; a card is not split across pages. */

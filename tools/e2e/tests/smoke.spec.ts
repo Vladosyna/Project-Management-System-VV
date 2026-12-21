@@ -80,9 +80,25 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
   await page.getByRole('button', { name: '切换为英文' }).click();
 
-  await page.getByRole('link', { name: 'Knowledge' }).click();
-  await expect(page.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByText('This screen arrives with its epic')).toBeVisible();
+  // Interface revision (21 Dec): one menu item per area; it stays marked on every tab of its area.
+  const main = page.getByRole('navigation', { name: 'Main' });
+  await expect(main.getByRole('link')).toHaveText([
+    'Home',
+    'Projects',
+    'Installation schedule',
+    'Actions & alerts',
+    'Blockers',
+    'Proposals',
+    'Cases',
+    'Commercial',
+    'Reports',
+    'Admin',
+    'AI agents',
+  ]);
+  await main.getByRole('link', { name: 'Reports' }).click();
+  await page.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Company feed' }).click();
+  await expect(main.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Company feed' })).toBeVisible();
 });
 
 test('a passkey can be added and then used to sign in', async ({ page }) => {
@@ -109,11 +125,11 @@ test('a passkey can be added and then used to sign in', async ({ page }) => {
   await expectShell(page);
 });
 
-test('Portfolio: one row per client with its countries and stores; the stores themselves are on Sites (Vlad, 9 Dec)', async ({
+test('Projects: the client summary (was Portfolio) on top, one row per client (Vlad, 9 and 21 Dec)', async ({
   page,
 }) => {
   await signInWithPassword(page);
-  await page.getByRole('link', { name: 'Portfolio' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
@@ -140,7 +156,7 @@ test('Actions shows open actions in columns with owner, date and source (E5)', a
 
 test('a Site page shows its timeline with the source on every item (E5 AC4)', async ({ page }) => {
   await signInWithPassword(page);
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   // Overview first (Vlad, 13 Nov): a tile per topic, each opening its tab.
   await expect(page.getByRole('link', { name: /^Open actions/ })).toBeVisible();
@@ -150,7 +166,9 @@ test('a Site page shows its timeline with the source on every item (E5 AC4)', as
   await expect(page.getByText('Provide the floor plan')).toBeVisible();
   await expect(page.getByText('Source: Mail · Message 0001')).toBeVisible();
   await expect(page.getByText('Source: Site visit')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sites' })).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }),
+  ).toHaveAttribute('aria-current', 'page');
   await page.screenshot({ path: 'test-results/site-en.png', fullPage: true });
 });
 
@@ -159,7 +177,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   browser,
 }) => {
   await signInWithPassword(page);
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
   await page.getByRole('link', { name: 'Discussion', exact: true }).click();
   await page.getByLabel('Comment', { exact: true }).fill('Admins do not comment');
@@ -189,7 +207,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByRole('button', { name: 'Confirm' }).click();
   await expect(pm.getByRole('heading', { level: 1 })).toContainText('Person 02');
 
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
   await pm.getByRole('link', { name: 'Discussion', exact: true }).click();
   await pm.getByLabel('Comment', { exact: true }).fill('Ceiling height checked — 4.2 m');
@@ -218,7 +236,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
 
   // Record a visit (SOP-DEL-03 §5.1): a shortfall without a reason is refused; with it, the record and its
   // action item land on the timeline.
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
   await pm.getByRole('link', { name: 'Discussion', exact: true }).click();
   await pm.getByRole('button', { name: 'Record a visit' }).click();
@@ -312,18 +330,22 @@ test('a director sets the gates of a client and a country; an admin may not see 
 }) => {
   await signInWithPassword(page);
   await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Gate templates' }).click();
   await expect(page.getByText('Only a director or sponsor can see gate templates.')).toBeVisible();
   // D-33: the admin sets up the token-check client once; the secret is shown once for the secret store.
+  await page.getByRole('tab', { name: 'AI connections' }).click();
   await page.getByRole('button', { name: 'Create the token-check client' }).click();
   await expect(page.getByTestId('agent-client-id')).not.toBeEmpty();
   await expect(page.getByText(/^Shown only now/)).toBeVisible();
 
   const director = await join(browser, page, 'director.e2e@example.com', 'Person 03', ['director']);
   await director.getByRole('link', { name: 'Admin' }).click();
-  await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // MI-1: the seed loaded the Market Input template v2, so a second load is refused.
+  await director.getByRole('tab', { name: 'Market Input template' }).click();
   await director.getByRole('button', { name: 'Load template v2' }).click();
   await expect(director.getByText('Template v2 is already loaded.')).toBeVisible();
+  await director.getByRole('tab', { name: 'Gate templates' }).click();
+  await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
   await director.getByLabel('Template name').fill('Standard');
   await director.getByLabel('Gate 1', { exact: true }).fill('Training done');
@@ -356,7 +378,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
 }) => {
   await signInWithPassword(page);
   const sales = await join(browser, page, 'sales.e2e@example.com', 'Person 04', ['sales']);
-  await sales.getByRole('link', { name: 'Sites' }).click();
+  await sales.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await sales.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await sales.getByRole('link', { name: 'Intake', exact: true }).click();
   await expect(sales.getByText(/^No Handover Card yet/)).toBeVisible();
@@ -391,7 +413,7 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   await signInWithPassword(page);
   // SOP-DEL-01 §9: before the decision, the sponsor authorises a Conditional Start; the director may not.
   const sponsor = await join(browser, page, 'sponsor.e2e@example.com', 'Person 06', ['sponsor']);
-  await sponsor.getByRole('link', { name: 'Sites' }).click();
+  await sponsor.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await sponsor.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await sponsor.getByRole('link', { name: 'Intake', exact: true }).click();
   await sponsor.getByRole('checkbox', { name: 'C3' }).check();
@@ -400,7 +422,7 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   await sponsor.getByRole('button', { name: 'Authorise Conditional Start' }).click();
   await expect(sponsor.getByText(/^Conditional Start authorised: C3 missing/)).toBeVisible();
   const director = await join(browser, page, 'director2.e2e@example.com', 'Person 05', ['director']);
-  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Intake', exact: true }).click();
   await director.getByLabel('Decision').selectOption('accepted_with_conditions');
@@ -418,7 +440,11 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   await expect(director.getByText(`B2: Secondary contact — by ${today} (open)`)).toBeVisible();
   await director.screenshot({ path: 'test-results/intake-decided-en.png', fullPage: true });
   // SOP-DEL-01 §12: the submission is in the Intake Register.
-  await director.getByRole('link', { name: 'Intake Register' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await director
+    .getByRole('navigation', { name: 'Reports' })
+    .getByRole('link', { name: 'Intake Register' })
+    .click();
   await expect(
     director.getByRole('row', { name: /^CLIENTA-ES-MAD-001 1 .* Accepted with conditions/ }),
   ).toBeVisible();
@@ -431,7 +457,7 @@ test('Sales disputes a returned card and the sponsor upholds the return (SOP-DEL
 }) => {
   await signInWithPassword(page);
   const open = async (p: Page) => {
-    await p.getByRole('link', { name: 'Sites' }).click();
+    await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
     await p.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
     await p.getByRole('link', { name: 'Intake', exact: true }).click();
   };
@@ -476,7 +502,7 @@ test('a director leaves a task in a project for a PM; the PM sees it in Mine and
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.tasks.e2e@example.com', 'Person 10', ['pm']);
   const director = await join(browser, page, 'director.tasks.e2e@example.com', 'Person 11', ['director']);
-  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Open items', exact: true }).click();
   await director.getByLabel('Task', { exact: true }).fill('Enter the client PO and DPIA status');
@@ -497,7 +523,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.commercial.e2e@example.com', 'Person 12', ['pm']);
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   // The left menu has a "Commercial" entry too; the tab is in the project's own sections.
   await pm
@@ -602,7 +628,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.proposal.e2e@example.com', 'Person 16', ['pm']);
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm
     .getByRole('navigation', { name: 'Project sections' })
@@ -649,7 +675,7 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.batch.e2e@example.com', 'Person 17', ['pm']);
   const commercialOf = async (projectId: string) => {
-    await pm.getByRole('link', { name: 'Sites' }).click();
+    await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
     await pm.getByRole('link', { name: projectId }).click();
     await pm
       .getByRole('navigation', { name: 'Project sections' })
@@ -693,7 +719,7 @@ test('a PM attaches a file on the Files tab and puts it in the DingTalk folder (
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.files.e2e@example.com', 'Person 14', ['pm']);
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Files' }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Files' })).toBeVisible();
@@ -731,7 +757,7 @@ test('Projects is the programme tracker: projects by country with stage, dates a
     const p = new URL(r.url()).pathname;
     if (p === '/api/clients' || p === '/api/commercial') refetched.push(p);
   });
-  await pm.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeHidden();
   await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
   await pm.getByLabel('Country').selectOption('ES'); // a select of the client's countries (review of #133)
@@ -769,9 +795,9 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(strings).toContain('<t>cardReceived</t>');
   expect(strings).toContain('<t>CLIENTA-ES-MAD-001</t>');
   expect(strings).not.toContain('CLIENTC-');
-  // Each Project ID opens that project's Lifecycle tab.
+  // Each Project ID opens the project (Overview), as the Sites list did (interface revision, 21 Dec).
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
-  await expect(pm.getByRole('heading', { level: 2, name: 'Lifecycle' })).toBeVisible();
+  await expect(pm).toHaveURL(/\/overview$/);
   await pm.goBack();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '项目' })).toBeVisible();
@@ -784,7 +810,8 @@ test('Weekly report: what changed this week for one client — projects and comm
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.weekly.e2e@example.com', 'Person 14', ['pm']);
-  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await pm.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Weekly report' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Weekly report' })).toBeVisible();
   await pm.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
@@ -817,6 +844,7 @@ test('an admin links a staff member to DingTalk for work notices, then unlinks (
 }) => {
   await signInWithPassword(page);
   await page.goto('/admin');
+  await page.getByRole('tab', { name: 'DingTalk' }).click();
   const card = page.getByRole('region', { name: 'DingTalk work notices' });
   await card.getByLabel('DingTalk user id of Person 01').fill('staff01');
   await card
@@ -843,11 +871,8 @@ test('Quotation settings: a director sets a client’s settings for a country (E
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.quote.e2e@example.com', 'Person 15', ['director']);
-  await director
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Quotation settings' })
-    .click();
-  await expect(director.getByRole('heading', { level: 1, name: 'Quotation settings' })).toBeVisible();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Admin' }).click();
+  await director.getByRole('tab', { name: 'Quotation settings' }).click();
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await expect(director.getByText('No settings yet.')).toBeVisible();
   // Settings for Spain: names only (no account numbers in tests).
@@ -885,7 +910,7 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeHidden();
   await director.screenshot({ path: 'test-results/quotation-settings-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
-  await expect(director.getByRole('heading', { level: 1, name: '报价设置' })).toBeVisible();
+  await expect(director.getByRole('tab', { name: '报价设置' })).toBeVisible();
 });
 
 test('an AI client signs in as the person with OAuth: login with TOTP, consent, code, token (D-33)', async ({
@@ -1066,9 +1091,9 @@ test('Admin: an admin grants themselves a role and takes it back; the last admin
 
 /** Screens built with `pnpm gen:screen` — each must open for a signed-in user and show its title. */
 const SCREENS: { path: string; heading: string }[] = [
-  { path: '/portfolio', heading: 'Portfolio' },
+  { path: '/portfolio', heading: 'Projects' },
   { path: '/actions', heading: 'Every open action, with an owner and a date' },
-  { path: '/sites', heading: 'Sites' },
+  { path: '/sites', heading: 'Projects' },
   { path: '/admin', heading: 'Admin' },
   { path: '/intake-register', heading: 'Intake Register' },
   { path: '/agents', heading: 'AI agents' },
@@ -1077,7 +1102,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/installation-schedule', heading: 'Installation schedule' },
   { path: '/weekly-report', heading: 'Weekly report' },
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
-  { path: '/quotation-settings', heading: 'Quotation settings' },
+  { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
@@ -1094,7 +1119,7 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.dpia.e2e@example.com', 'Person 18', ['director']);
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Commercial' }).click();
-  await director.getByRole('link', { name: 'DPIA / LPA by country →' }).click();
+  await director.getByRole('link', { name: 'DPIA / LPA by country' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'DPIA / LPA by country' })).toBeVisible();
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   const scope = director.getByLabel('This client agrees DPIA and LPA');
@@ -1167,7 +1192,11 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.shipments.e2e@example.com', 'Person 20', ['pm']);
-  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Shipments' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Commercial' }).click();
+  await pm
+    .getByRole('navigation', { name: 'Commercial sections' })
+    .getByRole('link', { name: 'Shipments' })
+    .click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Shipments' })).toBeVisible();
   const form = pm.getByRole('region', { name: 'New shipment' });
   await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
@@ -1221,8 +1250,15 @@ test('Blockers: every project blocker in one list, filtered by client (Vlad, 30 
 
 test('Client overview: a director prepares the Friday overview for Client A (D-54)', async ({ page }) => {
   await signInWithPassword(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Weekly report' }).click();
-  await page.getByRole('link', { name: 'Client overview for the Friday report (D-54) →' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await page
+    .getByRole('navigation', { name: 'Reports' })
+    .getByRole('link', { name: 'Weekly report' })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Reports' })
+    .getByRole('link', { name: 'Client overview' })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Client overview' })).toBeVisible();
   await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   for (const name of ['Where each store stands', 'Needs attention', 'Open tickets'])
@@ -1334,25 +1370,23 @@ test('every built screen opens and shows its title', async ({ page }) => {
   }
 });
 
-test('the side navigation is grouped by purpose; sections fold, the current one stays open (Vlad, 7 Dec)', async ({
-  browser,
+test('the side navigation is one flat list of areas, no folding sections (interface revision, Vlad 21 Dec)', async ({
+  page,
 }) => {
-  const page = await (await browser.newContext()).newPage();
   await signInWithPassword(page);
   const nav = page.getByRole('navigation', { name: 'Main', exact: true });
-  for (const section of [
-    'Projects',
-    'Daily work',
-    'Commercial & logistics',
-    'Clients & partners',
-    'Knowledge & settings',
-  ])
-    await expect(nav.locator('summary').getByText(section, { exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Blockers' })).toBeHidden();
-  await nav.locator('summary').getByText('Daily work', { exact: true }).click();
-  await nav.getByRole('link', { name: 'Blockers' }).click();
-  await expect(nav.getByRole('link', { name: 'Blockers' })).toHaveAttribute('aria-current', 'page');
-  await page.screenshot({ path: 'test-results/nav-groups-en.png' });
+  await expect(nav.locator('summary')).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Commercial' }).click();
+  const tabs = page.getByRole('navigation', { name: 'Commercial sections' });
+  await expect(tabs.getByRole('link')).toHaveText([
+    'Overview',
+    'DPIA / LPA by country',
+    'Installation costs',
+    'Shipments',
+  ]);
+  await tabs.getByRole('link', { name: 'Shipments' }).click();
+  await expect(nav.getByRole('link', { name: 'Commercial' })).toHaveAttribute('aria-current', 'page');
+  await page.screenshot({ path: 'test-results/nav-revision-en.png', fullPage: true });
 });
 
 async function signInWithPassword(page: Page) {
@@ -1396,7 +1430,7 @@ test('Project notes: add, mark for the client, edit with history; each save in t
 }) => {
   await signInWithPassword(admin);
   const page = await join(browser, admin, 'pm.notes.e2e@example.com', 'Person 21', ['pm']);
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const notes = page.getByRole('region', { name: 'Project notes' });
   await notes.getByLabel('New note').fill('Ceiling access only after 20:00');
@@ -1423,7 +1457,7 @@ test('Timeline: a PM hides a client-visible item from the client and shows it ag
 }) => {
   await signInWithPassword(admin);
   const page = await join(browser, admin, 'pm.hide.e2e@example.com', 'Person 22', ['pm']);
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await page.getByRole('link', { name: 'Discussion' }).click();
   const item = page.getByRole('listitem').filter({ hasText: 'Provide the floor plan' }).first();
@@ -1439,7 +1473,8 @@ test('Company feed: the latest updates of all projects of Client A, each with it
   page,
 }) => {
   await signInWithPassword(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Company feed' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await page.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Company feed' }).click();
   await page.getByLabel('Company').selectOption({ label: 'CLIENTA — Client A' });
   const latest = page.getByRole('region', { name: 'Latest updates' });
   await expect(latest.getByText('Provide the floor plan')).toBeVisible();
@@ -1458,7 +1493,7 @@ test('Market input: a director opens the form for a store and edits an answer in
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.mi.e2e@example.com', 'Person 30', ['director']);
   // The seed loads the Market Input templates v1 and v2 (tools/seed), so the store can open it.
-  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
@@ -1479,7 +1514,7 @@ test('Market input: an AI agent suggests answers through MCP; the director rejec
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.proposals.e2e@example.com', 'Person 31', ['director']);
-  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   // The form opened by the test above; the agent acts as this director with a personal token (D-61).
@@ -1545,7 +1580,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
 }) => {
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.aiproposals.e2e@example.com', 'Person 32', ['pm']);
-  await pm.getByRole('link', { name: 'Sites' }).click();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   const siteId = /\/sites\/([^/]+)/.exec(new URL(pm.url()).pathname)?.[1] ?? '';
@@ -1590,7 +1625,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.desk.e2e@example.com', 'Person 33', ['director']);
-  await director.getByRole('link', { name: 'Sites' }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const siteId = /\/sites\/([^/]+)/.exec(new URL(director.url()).pathname)?.[1] ?? '';
   const made = await director.request.post('/api/agent-tokens', {
@@ -1670,7 +1705,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await director.getByRole('link', { name: 'Open items', exact: true }).click();
   await expect(director.getByText('E2E AI action to accept').first()).toBeVisible();
 
-  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   const other = director
     .getByRole('link', { name: /^CLIENTA-/ })
     .filter({ hasNotText: 'CLIENTA-ES-MAD-001' })
@@ -1706,7 +1741,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   });
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pending;
-  await director.getByRole('link', { name: 'Sites', exact: true }).click();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: otherProject ?? '', exact: true }).click();
   const lateResponse = director.waitForResponse((response) =>
     response.url().endsWith(`/api/proposals?siteId=${siteId}`),

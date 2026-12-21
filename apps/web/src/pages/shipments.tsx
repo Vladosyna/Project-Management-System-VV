@@ -23,6 +23,7 @@ import {
   type ShipmentRow,
   type SiteSummary,
 } from '../api.ts';
+import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const EMPTY = {
@@ -106,6 +107,7 @@ export function ShipmentsPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('shipments.title')}`} title={t('shipments.title')} />
+      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <Card title={t('shipments.list')} titleId="sh-list">
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('shipments.noAccess')}</p> : null}

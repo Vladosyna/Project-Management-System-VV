@@ -13,6 +13,7 @@ import {
   type ClientSummary,
   type CountryCompliance,
 } from '../api.ts';
+import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const STATUSES = ['pending', 'approved', 'rejected'] as const;
@@ -100,6 +101,7 @@ export function CountryCompliancePage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('countryCompliance.title')}`} title={t('countryCompliance.title')} />
+      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <Card>
         <p>{t('countryCompliance.intro')}</p>
         <SelectField
