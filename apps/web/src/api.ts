@@ -1650,3 +1650,29 @@ export async function savePmBulk(
   });
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }
+
+/** I12 (D-58): a question somebody has to decide. */
+export interface DecisionQuestion {
+  readonly id: string;
+  readonly question: string;
+  readonly context: string | null;
+  readonly options: readonly string[];
+  readonly clientCode: string | null;
+  readonly siteId: string | null;
+  readonly projectId: string | null;
+  readonly decider: { readonly userId: string; readonly name: string | null };
+  readonly forMe: boolean;
+  readonly askedBy: { readonly userId: string; readonly name: string | null };
+  readonly due: string;
+  readonly overdue: boolean;
+  readonly status: 'open' | 'decided' | 'withdrawn';
+  readonly answer: string | null;
+  readonly reason: string | null;
+  readonly closedOn: string | null;
+}
+export const loadQuestions = () => getJson<DecisionQuestion[]>('/api/decisions');
+export const askQuestion = (input: Record<string, unknown>) => send('POST', '/api/decisions', input);
+export const answerQuestion = (id: string, answer: string, reason: string) =>
+  send('POST', `/api/decisions/${encodeURIComponent(id)}/decide`, { answer, reason });
+export const withdrawQuestion = (id: string, reason: string) =>
+  send('POST', `/api/decisions/${encodeURIComponent(id)}/withdraw`, { reason });

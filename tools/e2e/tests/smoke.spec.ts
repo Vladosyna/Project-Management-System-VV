@@ -2126,6 +2126,27 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await expect(done).toContainText('Confirmed');
   await expect(done).toContainText('Person 41');
   await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
+
+  // I12 (D-58): a question with options goes to the person who decides, and stays with its answer.
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Questions/ })
+    .click();
+  await expect(director.getByText('No question waits for a decision.')).toBeVisible();
+  await director.getByLabel('Question').fill('Go on without the PO?');
+  await director.getByLabel('Options, one per line (2 to 6)').fill('Yes\nNo');
+  await director.getByLabel('Who decides').selectOption({ label: 'Person 41' });
+  await director.getByLabel('Decide by').fill('2030-01-15');
+  await director.getByRole('button', { name: 'Ask for a decision' }).click();
+  const question = director.getByRole('region', { name: 'Go on without the PO?' });
+  await expect(question).toContainText('You decide');
+  await director.screenshot({ path: 'test-results/questions-en.png', fullPage: true });
+  await question.getByLabel('No', { exact: true }).check();
+  await question.getByLabel('Reason').fill('Wait for the order');
+  await question.getByRole('button', { name: 'Decide' }).click();
+  await expect(
+    director.getByRole('region', { name: 'Decided and withdrawn' }).getByRole('listitem'),
+  ).toContainText('Wait for the order');
 });
 
 test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 Dec)', async ({ page }) => {

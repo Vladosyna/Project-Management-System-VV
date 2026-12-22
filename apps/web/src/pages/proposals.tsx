@@ -35,11 +35,12 @@ import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { proposalTitle } from '../proposal-text.ts';
 import { useAddress } from '../use-address.ts';
+import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import { StoreProposalReview } from './store-proposal.tsx';
 
-const TABS = ['ai', 'records', 'decided'] as const;
+const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 
 /** Where each kind lives: a store tab when the record has a store, otherwise a list page. */
 const STORE_TAB: Record<string, string> = {
@@ -259,6 +260,7 @@ export function ProposalsPage() {
   const counts = {
     ai: Array.isArray(open) ? shown.length : null,
     records: Array.isArray(rows) ? records.length : null,
+    questions: null,
     decided: Array.isArray(decided) ? past.length : null,
   };
   return (
@@ -283,28 +285,31 @@ export function ProposalsPage() {
           </Link>
         ))}
       </nav>
-      <FilterBar
-        value={{ client: clientId, type: tab === 'records' ? '' : type }}
-        onChange={address.set}
-        filters={[
-          {
-            key: 'client',
-            label: t('cases.col.client'),
-            options: names.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-          },
-          ...(tab === 'records'
-            ? []
-            : [
-                {
-                  key: 'type',
-                  label: t('decisions.type'),
-                  options: [...types]
-                    .sort(([, a], [, b]) => a.localeCompare(b))
-                    .map(([value, label]) => ({ value, label })),
-                },
-              ]),
-        ]}
-      />
+      {tab === 'questions' ? <DecisionQuestions {...names} staff={staff} /> : null}
+      {tab === 'questions' ? null : (
+        <FilterBar
+          value={{ client: clientId, type: tab === 'records' ? '' : type }}
+          onChange={address.set}
+          filters={[
+            {
+              key: 'client',
+              label: t('cases.col.client'),
+              options: names.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+            },
+            ...(tab === 'records'
+              ? []
+              : [
+                  {
+                    key: 'type',
+                    label: t('decisions.type'),
+                    options: [...types]
+                      .sort(([, a], [, b]) => a.localeCompare(b))
+                      .map(([value, label]) => ({ value, label })),
+                  },
+                ]),
+          ]}
+        />
+      )}
       {tab === 'ai' ? (
         open === 'failed' ? (
           <LoadFailed onRetry={reload} />
