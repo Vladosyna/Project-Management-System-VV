@@ -343,6 +343,12 @@ a:hover {
   flex-direction: column;
   gap: 14px;
 }
+.ocs-form > .ocs-button {
+  align-self: flex-start;
+}
+.ocs-auth__card .ocs-form > .ocs-button {
+  align-self: stretch;
+}
 .ocs-field {
   display: flex;
   flex-direction: column;

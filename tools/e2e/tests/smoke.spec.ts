@@ -1247,7 +1247,7 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await card.getByLabel('Root cause').fill('Sensor height set wrong');
   await card.getByLabel('Category').fill('Configuration');
   await move('Closed');
-  await card.getByRole('button', { name: 'Close this case view' }).click();
+  await card.getByRole('button', { name: 'Back to the list' }).click();
   await expect(card).toBeHidden();
   await pm.goBack();
   await expect(card).toBeVisible();

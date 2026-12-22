@@ -88,7 +88,6 @@ export function OpenCase(props: { onOpened: () => void }) {
   };
   return (
     <Form onSubmit={save}>
-      <h3>{t('cases.open.heading')}</h3>
       {pick(
         'clientId',
         clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),

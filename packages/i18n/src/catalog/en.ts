@@ -1257,7 +1257,7 @@ export const en = {
   'cases.col.priority': 'Priority',
   'cases.col.status': 'Status',
   'cases.col.visibility': 'Visible to',
-  'cases.backToList': 'Close this case view',
+  'cases.backToList': 'Back to the list',
   'cases.moveTo': 'Move to',
   'cases.saveStatus': 'Save status',
   'cases.waitingOn': 'Waiting on',

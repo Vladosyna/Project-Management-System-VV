@@ -1235,7 +1235,7 @@ export const zh = {
   'cases.col.priority': '优先级',
   'cases.col.status': '状态',
   'cases.col.visibility': '可见范围',
-  'cases.backToList': '关闭此案件视图',
+  'cases.backToList': '返回列表',
   'cases.moveTo': '变更为',
   'cases.saveStatus': '保存状态',
   'cases.waitingOn': '等待对象',
