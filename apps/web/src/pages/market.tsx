@@ -1,0 +1,286 @@
+// The market's own page (MI-5, D-37 decisions 1 and 3): opened from the link of one client and country, without an OCS
+// account. A person signs in with a one-time code (D-73), sees every store with what is missing, and fills each store's
+// form. In English: the market's language (market-input-in-ocs.md §3). Nothing of the staff's screens is loaded here.
+import { useCallback, useEffect, useState } from 'react';
+import { AuthLayout, Button, Card, DataTable, Form, FormMessage, I18nProvider, LoadFailed } from '@ocs/ui';
+import { PageHeader, PublicPage, TextField, useI18n } from '@ocs/ui';
+import type { MessageKey } from '@ocs/i18n';
+import { shownFields } from '../market-input.ts';
+import {
+  askMarketCode,
+  enterMarketCode,
+  loadMarketStores,
+  saveMarketAnswers,
+  storeProgress,
+  type MarketPageForm,
+  type MarketStore,
+} from '../market-page.ts';
+import { useAddress } from '../use-address.ts';
+import { FillForAll } from './market-fill.tsx';
+import { MarketFieldInput } from './market-field.tsx';
+
+function SignIn(props: { token: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(props.token === '' ? 'market.error.noLink' : null);
+  const [pending, setPending] = useState(false);
+  const run = async (step: () => Promise<MessageKey | null>) => {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    setError(await step().catch(() => 'market.error.failed' as const));
+    setPending(false);
+  };
+  const ask = () =>
+    run(async () => {
+      const r = await askMarketCode({ token: props.token, name, email });
+      setSent(r === 'sent');
+      return r === 'sent' ? null : `market.error.${r}`;
+    });
+  const enter = () =>
+    run(async () => {
+      const r = await enterMarketCode({ token: props.token, email, code: code.trim() });
+      if (r === 'ok') props.onDone();
+      return r === 'ok' ? null : `market.error.${r}`;
+    });
+  return (
+    <AuthLayout title={t('market.title')}>
+      <p>{t(sent ? 'market.codeSent' : 'market.signInIntro', { email })}</p>
+      <Form onSubmit={sent ? enter : ask}>
+        {sent ? (
+          <TextField
+            key="code"
+            id="market-code"
+            label={t('market.code')}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            value={code}
+            onChange={(e) => {
+              setCode(e.currentTarget.value);
+            }}
+          />
+        ) : (
+          <>
+            <TextField
+              id="market-name"
+              label={t('market.name')}
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.currentTarget.value);
+              }}
+            />
+            <TextField
+              id="market-email"
+              label={t('market.email')}
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.currentTarget.value);
+              }}
+            />
+          </>
+        )}
+        {error ? <FormMessage tone="error">{t(error)}</FormMessage> : null}
+        <Button type="submit" disabled={pending || props.token === ''}>
+          {t(sent ? 'market.enter' : 'market.sendCode')}
+        </Button>
+        {sent ? (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setSent(false);
+              setCode('');
+              setError(null);
+            }}
+          >
+            {t('market.again')}
+          </Button>
+        ) : null}
+      </Form>
+    </AuthLayout>
+  );
+}
+
+function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) => void }) {
+  const { t } = useI18n();
+  return (
+    <DataTable
+      caption={t('market.all')}
+      rows={props.stores}
+      rowId={(s) => s.id}
+      onOpen={(s) => {
+        props.onOpen(s.id);
+      }}
+      columns={[
+        {
+          key: 'store',
+          label: t('market.store'),
+          phone: 'title',
+          sortValue: (s) => s.name,
+          render: (s) => (
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => {
+                props.onOpen(s.id);
+              }}
+            >
+              {s.name}
+            </Button>
+          ),
+        },
+        { key: 'city', label: t('market.city'), sortValue: (s) => s.city, render: (s) => s.city },
+        {
+          key: 'done',
+          label: t('market.done'),
+          sortValue: (s) => storeProgress(s).missing.length,
+          render: (s) => {
+            const p = storeProgress(s);
+            return s.forms.length === 0
+              ? t('market.noForm')
+              : t('market.doneOf', { answered: String(p.answered), required: String(p.required) });
+          },
+        },
+        {
+          key: 'due',
+          label: t('market.due'),
+          sortValue: (s) => storeProgress(s).due ?? '9999',
+          render: (s) => storeProgress(s).due ?? '—',
+        },
+        {
+          key: 'missing',
+          label: t('market.missing'),
+          render: (s) => {
+            const { missing } = storeProgress(s);
+            const more = missing.length - 3;
+            return `${missing.slice(0, 3).join('; ')}${more > 0 ? ` ${t('market.more', { count: String(more) })}` : ''}`;
+          },
+        },
+      ]}
+    />
+  );
+}
+
+function StoreForm(props: {
+  stores: readonly MarketStore[];
+  form: MarketPageForm;
+  reload: () => void;
+  onSignedOut: () => void;
+}) {
+  const { t } = useI18n();
+  const { form } = props;
+  return (
+    <Card title={form.name} titleId={`form-${form.requestId}`}>
+      <p>
+        <strong>
+          {t('mi.progress', {
+            answered: String(form.progress.answered),
+            required: String(form.progress.required),
+            tbc: String(form.progress.tbc),
+          })}
+        </strong>
+        {form.dueOn ? ` · ${t('mi.due', { date: form.dueOn })}` : ''}
+      </p>
+      <ul className="ocs-board__list">
+        {shownFields(form).map(({ field, missing }) => (
+          <MarketFieldInput
+            key={field.key}
+            field={field}
+            missing={missing}
+            setup={<FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />}
+            onSave={async (value) => {
+              const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }]);
+              if (r === 'signed_out') props.onSignedOut();
+              if (r === 'saved') props.reload();
+              return r === 'saved' || r === 'invalid' ? r : 'failed';
+            }}
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Stores(props: { stores: readonly MarketStore[]; reload: () => void; onSignedOut: () => void }) {
+  const { t } = useI18n();
+  const address = useAddress();
+  const store = props.stores.find((s) => s.id === address.get('store'));
+  const open = (id: string) => {
+    address.open({ store: id });
+  };
+  return (
+    <PublicPage>
+      <PageHeader
+        eyebrow={t('market.title')}
+        title={store ? `${store.name} · ${store.city}` : t('market.all')}
+        actions={
+          store ? (
+            <Button
+              onClick={() => {
+                open('');
+              }}
+            >
+              {t('market.back')}
+            </Button>
+          ) : null
+        }
+      />
+      {store ? null : <p>{t('market.intro')}</p>}
+      {store ? (
+        store.forms.map((form) => <StoreForm key={form.requestId} {...props} form={form} />)
+      ) : (
+        <Overview stores={props.stores} onOpen={open} />
+      )}
+      {store?.forms.length === 0 ? <p>{t('market.noForm')}</p> : null}
+    </PublicPage>
+  );
+}
+
+function Market() {
+  const { t } = useI18n();
+  // The link's token stays in the address fragment, which never reaches a server log.
+  const [token] = useState(() => window.location.hash.slice(1));
+  const [stores, setStores] = useState<readonly MarketStore[] | 'signed_out' | 'failed' | null>(null);
+  const reload = useCallback(() => {
+    loadMarketStores().then(
+      (s) => {
+        setStores(s ?? 'signed_out');
+      },
+      () => {
+        setStores('failed');
+      },
+    );
+  }, []);
+  useEffect(reload, [reload]);
+  if (stores === null) return <PublicPage>{t('common.loading')}</PublicPage>;
+  if (stores === 'failed')
+    return (
+      <PublicPage>
+        <LoadFailed onRetry={reload} />
+      </PublicPage>
+    );
+  if (stores === 'signed_out') return <SignIn token={token} onDone={reload} />;
+  return (
+    <Stores
+      stores={stores}
+      reload={reload}
+      onSignedOut={() => {
+        setStores('signed_out');
+      }}
+    />
+  );
+}
+
+export function MarketPage() {
+  return (
+    <I18nProvider language="en" onLanguageChange={() => undefined}>
+      <Market />
+    </I18nProvider>
+  );
+}
