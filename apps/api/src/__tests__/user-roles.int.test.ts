@@ -12,6 +12,7 @@ const O = 'http://localhost:3000';
 let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
+const mailed: string[][] = [];
 const jar = new Map<string, string>();
 
 const request = async (
@@ -42,7 +43,15 @@ beforeAll(async () => {
     databaseUrl: testDb.url,
     auth: { secret: randomBytes(32).toString('hex'), baseURL: O },
   });
-  app = createApp(rt);
+  // D-73: the mail server takes the reset link and refuses the invitation.
+  app = createApp(rt, {
+    mailer: {
+      sendLink: (kind, to, link) => {
+        mailed.push([kind, to, link]);
+        return Promise.resolve(kind === 'reset');
+      },
+    },
+  });
   const inv = await rt.kernel.execute(
     bootstrapAdmin,
     systemActor('install'),
@@ -134,6 +143,8 @@ describe('an admin resets the access of a staff user who cannot sign in (Vlad, 8
       email: 'person02@example.test',
       roles: ['pm'],
     });
+    // The invitation stands and the link is still shown when the mail did not go out.
+    expect(inv.json?.emailed).toBe(false);
     const token = String(inv.json?.link).split('#')[1];
     const joined = await asOther('/api/invitations/accept', {
       token,
@@ -149,7 +160,11 @@ describe('an admin resets the access of a staff user who cannot sign in (Vlad, 8
     expect(r.status).toBe(201);
     link = String(r.json?.link);
     expect(link).toMatch(/\/accept-invitation#/);
+    expect(r.json?.emailed).toBe(true);
+    expect(mailed.at(-1)).toEqual(['reset', 'person02@example.test', link]);
     expect((await request(app, 'POST', `/api/admin/users/${userId}/reset`)).status).toBe(409);
+    // A refused command mails nothing: one invitation, one reset.
+    expect(mailed).toHaveLength(2);
     expect(
       await countRows(
         testDb.url,

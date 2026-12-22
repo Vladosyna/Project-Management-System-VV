@@ -8,7 +8,7 @@ How to use OCS today: what is there, where to click, who may do what. Button and
 
 ## 1. Getting in
 
-**First time (invitation only).** There is no self sign-up. An admin or director invites you; you get a link.
+**First time (invitation only).** There is no self sign-up. An admin or director invites you; you get a link, by e-mail or from them.
 1. Open the link → enter **Your name** and a **Password** (at least 12 characters) → **Create account**.
 2. **Set up two-factor authentication**: enter your password → **Continue** → scan the QR code with an authenticator app (Google/Microsoft Authenticator, 1Password…) → type the 6-digit **Code from your authenticator app** → **Confirm**.
 
@@ -131,7 +131,7 @@ One row per submitted card version: Project ID, submitted, decision, decided, re
 
 ## 6. Admin
 - **Gate templates** (director, sponsor): which gates projects pass. Pick the scope — all projects, a client, or a client in one country — add, name, reorder (↑ ↓) and remove gates → **Save template**. **Edit** / **Archive** existing ones. The most specific template applies; steps already recorded never change.
-- **Users & roles**: **Invite a person** (admin, director; only an admin gives the Admin or Sponsor role) → email, roles → **Create invitation link** → copy the link and send it yourself; it works for 7 days and is shown once. OCS does not email it. Below: each person's roles and access reset (admin).
+- **Users & roles**: **Invite a person** (admin, director; only an admin gives the Admin or Sponsor role) → email, roles → **Create invitation link** → OCS emails the link to the person if e-mail is set up, and says so; otherwise copy it and send it yourself. It works for 7 days and is shown once. Below: each person's roles and access reset (admin).
 - **Project manager of a store** (director): **Projects** → the store → **More: Settings** → **Project manager** → choose → **Save project manager**. Only active staff who are not flagged as leaving; everyone else sees the name.
 - **One project manager for many stores** (director): **Projects** → filter by **Client** / **Country** → **Assign a project manager** → choose the person → **Assign to N projects**. It covers every project shown. Projects that already have a project manager stay as they are, unless you tick **Replace the current project manager too**. The table shows each project's manager.
 - **AI connections** (admin, once per installation): **Create the token-check client** → copy the two values shown once into the secret store, restart the API. Then OCS checks every AI agent token strictly and the audit names the agent.

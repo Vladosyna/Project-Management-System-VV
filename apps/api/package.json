@@ -2,7 +2,7 @@
   "name": "@ocs/api",
   "private": true,
   "type": "module",
-  "description": "HTTP API (Hono + zod-openapi). Thin: auth session \u2192 core \u2192 error mapping",
+  "description": "HTTP API (Hono + zod-openapi). Thin: auth session → core → error mapping",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -23,10 +23,12 @@
     "@ocs/core": "workspace:*",
     "@ocs/mcp": "workspace:*",
     "hono": "4.13.23",
+    "nodemailer": "10.6.7",
     "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@ocs/testing": "workspace:*",
+    "@types/nodemailer": "8.0.2",
     "otpauth": "9.5.2"
   }
 }

@@ -23,7 +23,7 @@ You build OCS features together with Claude. Claude writes, explains, tests and 
 ### Rules you cannot break
 - SOPs are law: every business rule cites its clause (`SOP-DEL-01 §8`).
 - No real client names, emails or data anywhere in the repository — use `Client A`, `Partner A`, `Site 001`.
-- Never send anything to a client automatically. OCS makes drafts; a person sends.
+- Never send anything to a client automatically. OCS makes drafts; a person sends. Only sign-in codes and registration or access links go out by themselves (D-73).
 - Partners are anonymous to clients (Partner A/B/C).
 - No passwords or keys in code, documents or tests.
 - Never delete business records — archive them.

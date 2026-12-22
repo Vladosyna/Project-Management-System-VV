@@ -139,6 +139,7 @@ import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtim
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
+import type { Mailer } from './mailer.ts';
 import { receiveFile } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
@@ -163,6 +164,8 @@ export interface AppOptions {
    * not at the auth paths better-auth matches, so they must keep the sub-path even when baseURL is the origin.
    */
   readonly publicUrl?: string;
+  /** D-73: technical e-mail (registration and access links); without it, the person passes the link on. */
+  readonly mailer?: Mailer;
 }
 
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
@@ -170,6 +173,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Sub-path deployments: pages live under /ocs, the API and MCP are matched on the origin (see server.ts).
   const publicUrl = (options.publicUrl ?? rt.baseURL).replace(/\/+$/, '');
   app.onError((err, c) => errorResponse(err, c));
+  // D-73: after the command has committed; false when mail is off or refused, and the person passes the link on.
+  const mailLink = async (...mail: Parameters<Mailer['sendLink']>) =>
+    (await options.mailer?.sendLink(...mail)) ?? false;
 
   // Health for the deploy script and monitoring: 503 when the database does not answer. /api/auth/ok does not touch
   // the database, so it stayed 200 while nobody could sign in (14 Dec, disk full). No detail: the route is public.
@@ -280,10 +286,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/me', async (c) => c.json(await rt.kernel.read(me, c.get('actor'), {})));
 
   api.post('/users/invitations', async (c) => {
-    const result = await rt.kernel.execute(inviteUser, c.get('actor'), await c.req.json(), 'web');
+    const input = await c.req.json<{ email: string }>();
+    const result = await rt.kernel.execute(inviteUser, c.get('actor'), input, 'web');
     // The token travels in the URL fragment, so it never reaches server or proxy logs.
     const link = `${publicUrl}/accept-invitation#${result.token}`;
-    return c.json({ invitationId: result.invitationId, expiresAt: result.expiresAt, link }, 201);
+    const emailed = await mailLink('invitation', input.email, link, result.expiresAt);
+    return c.json({ invitationId: result.invitationId, expiresAt: result.expiresAt, link, emailed }, 201);
   });
 
   // MI-1 (Vlad on #221): a director or the sponsor loads the Market Input template v1 (forms.template.create).
@@ -927,7 +935,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { userId: c.req.param('userId') };
     const result = await rt.kernel.execute(resetAccess, c.get('actor'), input, 'web');
     const link = `${publicUrl}/accept-invitation#${result.token}`;
-    return c.json({ expiresAt: result.expiresAt, link }, 201);
+    const emailed = await mailLink('reset', result.email, link, result.expiresAt);
+    return c.json({ expiresAt: result.expiresAt, link, emailed }, 201);
   });
   api.post('/admin/users/:userId/roles', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };

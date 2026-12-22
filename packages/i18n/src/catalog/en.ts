@@ -544,7 +544,9 @@ export const en = {
   'users.inviteEmail': 'Email',
   'users.inviteSend': 'Create invitation link',
   'users.inviteLink':
-    'Send this link to the person yourself (valid 7 days, shown once). OCS does not email it.',
+    'Send this link to the person yourself (valid 7 days, shown once). OCS did not email it.',
+  'users.linkEmailed':
+    'OCS emailed this link to the person (valid 7 days). If it does not arrive, send it yourself: it is shown only once.',
   'users.inviteForbidden':
     'Only an admin or the Delivery Director can invite; only an admin can give the Admin or Sponsor role.',
   'site.pm.failed': 'Could not save the project manager. The person must be active staff and not leaving.',
