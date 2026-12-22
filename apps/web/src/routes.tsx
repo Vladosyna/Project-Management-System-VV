@@ -16,6 +16,7 @@ import { BASE_PATH } from './base-path.ts';
 import { loadSession, type Me } from './api.ts';
 import { AcceptInvitationPage } from './pages/accept-invitation.tsx';
 import { HomePage, NotYetPage } from './pages/home.tsx';
+import { MarketPage } from './pages/market.tsx';
 import { LoginPage } from './pages/login.tsx';
 import { OAuthConsentPage } from './pages/oauth-consent.tsx';
 import { SetupMfaPage } from './pages/setup-mfa.tsx';
@@ -216,6 +217,8 @@ const routeTree = rootRoute.addChildren([
     path: '/accept-invitation',
     component: AcceptInvitationPage,
   }),
+  // MI-5: the market's own page, from its link; it never enters the shell.
+  createRoute({ getParentRoute: () => rootRoute, path: '/market', component: MarketPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/setup-mfa', component: SetupMfaPage }),
 ]);
 
