@@ -2,6 +2,7 @@
 import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from './app.ts';
+import { smtpMailer } from './mailer.ts';
 import { localObjectStore } from './object-store.ts';
 import { s3ObjectStore } from './s3-object-store.ts';
 import { createDhlPush } from '../../worker/src/index.ts';
@@ -62,7 +63,10 @@ const dhlHook = {
   header: process.env.OCS_DHL_HOOK_HEADER ?? 'X-Ocs-Hook-Token',
   ...(dhlApiKey ? { push: createDhlPush({ apiKey: dhlApiKey }) } : {}),
 };
+// D-73: the mail account for registration and access links; without it, the inviter passes the link on.
+const mailer = smtpMailer(process.env);
 const options = {
+  ...(mailer ? { mailer } : {}),
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
   dhlHook,

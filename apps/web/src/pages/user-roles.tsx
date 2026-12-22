@@ -4,13 +4,20 @@ import { useEffect, useState } from 'react';
 import { staffRoles } from '@ocs/contracts';
 import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { inviteStaff, loadUsers, resetUserAccess, saveUserRoles, type UserWithRoles } from '../api.ts';
+import {
+  inviteStaff,
+  loadUsers,
+  resetUserAccess,
+  saveUserRoles,
+  type IssuedLink,
+  type UserWithRoles,
+} from '../api.ts';
 
 function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   const { t } = useI18n();
   const [roles, setRoles] = useState<string[]>(props.user.roles);
   const [error, setError] = useState(false);
-  const [reset, setReset] = useState<{ link: string } | 'failed' | null>(null);
+  const [reset, setReset] = useState<IssuedLink | 'failed' | null>(null);
   const changed = [...roles].sort().join() !== [...props.user.roles].sort().join();
   return (
     <tr>
@@ -59,7 +66,7 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
           aria-label={`${t('users.reset')}: ${props.user.name}`}
           onClick={() => {
             void resetUserAccess(props.user.id).then((r) => {
-              setReset(r ? { link: r.link } : 'failed');
+              setReset(r ?? 'failed');
             });
           }}
         >
@@ -68,7 +75,9 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
         {reset === 'failed' ? <FormMessage tone="error">{t('users.resetFailed')}</FormMessage> : null}
         {reset && reset !== 'failed' ? (
           <div>
-            <div className="ocs-board__meta">{t('users.resetLink')}</div>
+            <div className="ocs-board__meta">
+              {t(reset.emailed ? 'users.linkEmailed' : 'users.resetLink')}
+            </div>
             <div className="ocs-secret" data-testid="reset-link">
               {reset.link}
             </div>
@@ -79,12 +88,12 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   );
 }
 
-/** Vlad (22 Dec): invite a person by email and roles; OCS shows the link once and never sends it itself. */
+/** Vlad (22 Dec): invite a person by email and roles; OCS shows the link once and e-mails it when mail is set up (D-73). */
 function InviteForm(props: { onDone: () => void }) {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState<string[]>(['pm']);
-  const [result, setResult] = useState<{ link: string } | 'forbidden' | 'invalid' | null>(null);
+  const [result, setResult] = useState<IssuedLink | 'forbidden' | 'invalid' | null>(null);
   return (
     <form
       aria-labelledby="invite-title"
@@ -135,7 +144,9 @@ function InviteForm(props: { onDone: () => void }) {
       {result === 'invalid' ? <FormMessage tone="error">{t('users.inviteFailed')}</FormMessage> : null}
       {result && typeof result === 'object' ? (
         <div>
-          <div className="ocs-board__meta">{t('users.inviteLink')}</div>
+          <div className="ocs-board__meta">
+            {t(result.emailed ? 'users.linkEmailed' : 'users.inviteLink')}
+          </div>
           <div className="ocs-secret" data-testid="invite-link">
             {result.link}
           </div>
