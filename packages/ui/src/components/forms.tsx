@@ -24,6 +24,17 @@ export function AuthLayout(props: { title: string; children: ReactNode }) {
   );
 }
 
+/** A full-width page outside the shell, for a person without an OCS account: the wordmark, then the content. */
+export function PublicPage(props: { children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <main className="ocs-public ocs-stack">
+      <img className="ocs-auth__logo" src={logoBlue} alt={t('brand.name')} />
+      {props.children}
+    </main>
+  );
+}
+
 export function Form(props: { onSubmit: () => void | Promise<void>; children: ReactNode }) {
   return (
     <form

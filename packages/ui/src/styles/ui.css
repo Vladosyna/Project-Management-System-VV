@@ -342,6 +342,16 @@ a:hover {
   padding: 24px 16px;
   box-sizing: border-box;
 }
+/* A page outside the shell: no top bar, so a table head sticks to the window itself */
+.ocs-public {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--ocs-space-6) var(--ocs-space-4);
+  box-sizing: border-box;
+}
+.ocs-public .ocs-table-wrap .ocs-table thead th {
+  top: 0;
+}
 .ocs-auth__card {
   width: 100%;
   max-width: 420px;

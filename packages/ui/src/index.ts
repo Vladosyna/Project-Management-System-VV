@@ -34,6 +34,7 @@ export {
   CheckboxGroup,
   Form,
   FormMessage,
+  PublicPage,
   SelectField,
   TextArea,
   TextField,
