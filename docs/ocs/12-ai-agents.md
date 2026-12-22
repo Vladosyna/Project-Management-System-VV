@@ -37,6 +37,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | KB item | OCS tool | Note |
 |---|---|---|
 | customer PO, PO from client, customer order | `commercial_record_propose` (client PO) | money: a proposal the PM confirms |
+| work goes on under a letter of commitment, the client PO comes later | `commercial_poException_request` (where the letter is, day the PO is due) | read `commercial_poException_read` first; only the sponsor accepts it, in person; never quote amounts from the letter |
 | quotation or quote we sent to the client | `commercial_record_propose` (`client_quote`, status `issued`) | money; number and amount required; not the installer's quote |
 | a new client quotation to prepare | `quotations_quotation_draft`, then `quotations_quotation_read` to check it | a draft; devices from the store plans, a store's own planned pricing first (D-63); only a person sends it and records it as sent; a wrong draft: `quotations_quotation_archive` with the reason, when the person asks |
 | client invoice, pro forma | `commercial_record_propose` (client invoice) | money |

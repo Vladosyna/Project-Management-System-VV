@@ -2105,6 +2105,35 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await director.unroute(pattern);
 });
 
+test('Letter of commitment: a PM asks, the sponsor finds it in Decisions and accepts it (I3)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.letter.e2e@example.com', 'Person 62', ['pm']);
+  await pm.goto('/projects');
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pm
+    .getByRole('navigation', { name: 'Project sections' })
+    .getByRole('link', { name: 'Commercial' })
+    .click();
+  const card = pm.getByRole('region', { name: /^Letter of commitment/ });
+  await card.getByLabel('Where the letter is (file, message)').fill('Letter in 02_Commercial');
+  await card.getByLabel('Client PO due on').fill('2099-01-15');
+  await card.getByRole('button', { name: 'Ask the sponsor' }).click();
+  await expect(card.getByText('Waits for the sponsor')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Accept the letter' })).toHaveCount(0);
+
+  const sponsor = await join(browser, page, 'sponsor.letter.e2e@example.com', 'Person 63', ['sponsor']);
+  await sponsor.goto('/proposals?tab=records');
+  await expect(sponsor.getByText('Letter in 02_Commercial 2099-01-15')).toBeVisible();
+  await sponsor.goto(new URL(pm.url()).pathname);
+  const same = sponsor.getByRole('region', { name: /^Letter of commitment/ });
+  await same.getByRole('button', { name: 'Accept the letter' }).click();
+  await expect(same.getByText('Accepted', { exact: true })).toBeVisible();
+  await same.screenshot({ path: 'test-results/po-letter-en.png' });
+});
+
 test('Installation costs: a PM records an installer quote and invoice for a market; each store gets its share, R42 flags the store above quote (D-66)', async ({
   page,
   browser,

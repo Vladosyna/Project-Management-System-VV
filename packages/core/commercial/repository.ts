@@ -485,3 +485,23 @@ export async function poExceptionOf(tx: Tx, siteId: string) {
       .where(and(eq(poException.siteId, siteId), isNull(poException.archivedAt)))
   )[0];
 }
+/** I3: letters of commitment that wait for the sponsor (Decisions page). */
+export async function pendingPoExceptions(
+  tx: Tx,
+  ids?: readonly string[],
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+  const rows = await tx
+    .select({
+      id: poException.id,
+      clientId: poException.clientId,
+      siteId: poException.siteId,
+      label: sql<string>`concat_ws(' ', ${poException.letterRef}, ${poException.poDue})`,
+    })
+    .from(poException)
+    .where(
+      ids
+        ? inArray(poException.id, [...ids])
+        : and(isNull(poException.approvedAt), isNull(poException.archivedAt)),
+    );
+  return rows.map((r) => ({ kind: 'poLetter', ...r }));
+}

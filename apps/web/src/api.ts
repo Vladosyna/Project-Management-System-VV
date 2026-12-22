@@ -1789,3 +1789,23 @@ export async function loadInstallerTerms(): Promise<InstallerTerms[] | 'forbidde
   if (!res.ok) throw new Error(`GET installer-terms → ${String(res.status)}`);
   return (await res.json()) as InstallerTerms[];
 }
+
+/** I3: the letter of commitment a store goes on with until its client PO is due. */
+export interface PoLetter {
+  readonly letterRef: string;
+  readonly poDue: string;
+  readonly approvedAt: string | null;
+}
+export async function loadPoLetter(siteId: string): Promise<PoLetter | 'none' | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/po-letter`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET po-letter → ${String(res.status)}`);
+  return ((await res.json()) as PoLetter | null) ?? 'none';
+}
+export const changePoLetter = (
+  siteId: string,
+  what: 'request' | 'approve' | 'withdraw',
+  input: Record<string, string>,
+) => installerWrite(`sites/${encodeURIComponent(siteId)}/po-letter/${what}`, input);
