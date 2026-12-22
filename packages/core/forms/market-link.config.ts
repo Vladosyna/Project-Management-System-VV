@@ -9,6 +9,8 @@ export const marketLinkPolicy = {
   codesPerLinkHour: 60,
   /** After the code, the person works this long before a new one. */
   sessionHours: 12,
+  /** Stores one market may have waiting for a decision. Assumption, open to change. */
+  openStoreProposals: 30,
 } as const;
 
 /** The files the market sends (03-engineering-rules §7, D-46): photos, plans, a zip of either. */

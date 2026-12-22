@@ -177,6 +177,16 @@ it('MI-6: comments, submits when complete, and staff return it through their own
   expect(res.status).toBe(401);
 });
 
+it('MI-5: proposes a store missing from its list', async () => {
+  const store = { name: 'Store 02', cityName: 'Seville' };
+  expect((await call('POST', '/forms/stores', store, { cookie: '' })).status).toBe(401);
+  expect((await call('POST', '/forms/stores', store)).status).toBe(201);
+  expect((await call('POST', '/forms/stores', store)).status).toBe(409);
+  expect((await call('POST', '/forms/stores', { name: 'Store 03' })).status).toBe(400);
+  const { proposed } = JSON.parse((await call('GET', '/forms/all')).text) as { proposed: { id: string }[] };
+  expect(proposed).toMatchObject([{ name: 'Store 02', city: 'Seville', status: 'open', reason: null }]);
+});
+
 it('without a virus scanner the page takes no files', async () => {
   const bare = createApp(rt, { mailer, fileStore });
   const request = (path: string, method: string) =>

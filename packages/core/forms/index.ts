@@ -32,3 +32,4 @@ export { decideProposal } from './commands/decide-proposal.ts';
 export { submittedForms } from './recheck.ts';
 export { formsToReview, pendingFormAnswers } from './repository.ts';
 export { checklistState, type ChecklistState } from './checklist.ts';
+export { proposeStore } from './commands/propose-store.ts';
