@@ -80,6 +80,7 @@ import {
   addFormComment,
   requestForm,
   revisionFile,
+  marketWorkbook,
   reviewRequest,
   decideStore,
   storeProposals,
@@ -151,7 +152,7 @@ import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
-import { submissionXlsx } from './form-file.ts';
+import { submissionXlsx, workbookXlsx } from './form-file.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { FileScanner } from './file-scanner.ts';
 import type { ObjectStore } from './object-store.ts';
@@ -345,6 +346,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.body(await submissionXlsx(submission), 200, {
       'Content-Type': XLSX_TYPE,
       'Content-Disposition': `attachment; filename="${submission.projectId}-R${String(submission.revision)}.xlsx"`,
+    });
+  });
+  // MI-6: what a whole market has submitted, one row per store.
+  api.get('/clients/:clientId/markets/:countryCode/forms.xlsx', async (c) => {
+    const book = await rt.kernel.read(marketWorkbook, c.get('actor'), c.req.param());
+    const day = new Date().toISOString().slice(0, 10);
+    return c.body(await workbookXlsx(book), 200, {
+      'Content-Type': XLSX_TYPE,
+      'Content-Disposition': `attachment; filename="${book.client}-${book.countryCode}-forms-${day}.xlsx"`,
     });
   });
   // MI-3 (D-56 (2)): an AI agent's open proposed answers on the request, for a person to accept or reject.

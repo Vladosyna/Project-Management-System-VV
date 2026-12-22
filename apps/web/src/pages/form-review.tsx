@@ -142,6 +142,7 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
                 {r.via === 'link'
                   ? t('mi.review.byMarket', { name: r.by ?? '' })
                   : t(r.via === 'agent' ? 'mi.review.byAgent' : 'mi.review.byStaff')}
+                {' · '}
                 <a
                   href={`/api/forms/requests/${form.id}/revisions/${String(r.revision)}/export.xlsx`}
                   download

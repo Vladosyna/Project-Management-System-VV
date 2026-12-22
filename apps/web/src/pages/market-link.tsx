@@ -120,6 +120,12 @@ export function MarketLinkCard(props: { clientId: string; countryCode: string; c
           </Button>
         </Form>
       ) : null}
+      <p>
+        <a href={`/api/clients/${clientId}/markets/${countryCode}/forms.xlsx`} download>
+          {t('marketLink.workbook')}
+        </a>{' '}
+        {t('marketLink.workbookHint')}
+      </p>
       {failed ? <FormMessage tone="error">{t('marketLink.failed')}</FormMessage> : null}
     </section>
   );

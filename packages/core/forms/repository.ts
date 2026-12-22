@@ -504,6 +504,46 @@ export async function revisionsOf(tx: Tx, requestId: string) {
     .where(eq(formRevision.requestId, requestId))
     .orderBy(desc(formRevision.revision));
 }
+export async function clientShortCode(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ code: client.shortCode })
+      .from(client)
+      .where(and(eq(client.id, id), isNull(client.archivedAt)))
+  )[0]?.code;
+}
+/** Every active form of a client's market with its latest submission, if any; by store (staff only). */
+export async function latestSubmissions(tx: Tx, clientId: string, countryCode: string) {
+  return tx
+    .select({
+      siteId: formRequest.siteId,
+      projectId: site.projectId,
+      store: site.name,
+      city: site.cityName,
+      templateId: formTemplate.id,
+      templateName: formTemplate.name,
+      templateVersion: formTemplate.version,
+      revision: formRevision.revision,
+      submittedAt: formRevision.submittedAt,
+      answers: formRevision.answers,
+    })
+    .from(formRequest)
+    .innerJoin(site, eq(site.id, formRequest.siteId))
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .leftJoin(
+      formRevision,
+      and(eq(formRevision.requestId, formRequest.id), eq(formRevision.revision, formRequest.currentRevision)),
+    )
+    .where(
+      and(
+        eq(site.clientId, clientId),
+        eq(site.countryCode, countryCode),
+        isNull(site.archivedAt),
+        isNull(formRequest.archivedAt),
+      ),
+    )
+    .orderBy(asc(formTemplate.name), asc(formTemplate.version), asc(site.projectId));
+}
 /** The names of the market's people behind these ids (staff only). */
 export async function contributorNames(tx: Tx, ids: readonly string[]) {
   if (ids.length === 0) return new Map<string, string>();

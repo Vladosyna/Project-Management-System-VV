@@ -1911,6 +1911,8 @@ export const en = {
   'market.fill.partly': 'Stores filled: {filled}. Not saved: {failed}. Try again.',
   'marketLink.title': 'Link for the market: {country}',
   'marketLink.active': 'Open until {date}',
+  'marketLink.workbook': 'Excel file of all stores',
+  'marketLink.workbookHint': 'What this market has submitted, one row per store, for the client’s record.',
   'marketLink.closed': 'Not available yet: the page for the market opens after its security review.',
   'marketLink.lastDay': 'Last day',
   'marketLink.lastDayHint': 'The end of the rollout plus 30 days, at most a year ahead.',

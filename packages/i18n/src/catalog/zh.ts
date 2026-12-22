@@ -1876,6 +1876,8 @@ export const zh = {
   'market.fill.partly': '已填入 {filled} 家门店；{failed} 家未保存，请重试。',
   'marketLink.title': '市场链接：{country}',
   'marketLink.active': '有效期至 {date}',
+  'marketLink.workbook': '所有门店的 Excel 文件',
+  'marketLink.workbookHint': '该市场已提交的内容，每个门店一行，供客户存档。',
   'marketLink.closed': '暂不可用：市场页面将在安全审查后开放。',
   'marketLink.lastDay': '最后有效日',
   'marketLink.lastDayHint': '项目推广结束后 30 天，最长一年。',
