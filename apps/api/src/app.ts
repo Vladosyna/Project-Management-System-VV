@@ -30,6 +30,12 @@ import {
   accuracy,
   archiveFirmwareIssue,
   archiveTest,
+  confirmLiveChange,
+  executeLiveChange,
+  giveChangeNotice,
+  liveChanges,
+  planLiveChange,
+  withdrawLiveChange,
   recordAccuracyTest,
   recordFirmwareIssue,
   registerDevice,
@@ -888,6 +894,24 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
   api.post('/sites/:siteId/calibration/withdraw', async (c) =>
     c.json(await rt.kernel.execute(withdrawCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+
+  // R22 (Change-management SOP): the change calendar, one command per step.
+  api.get('/live-changes', async (c) => c.json(await rt.kernel.read(liveChanges, c.get('actor'), {})));
+  api.post('/live-changes/plan', async (c) =>
+    c.json(await rt.kernel.execute(planLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/notice', async (c) =>
+    c.json(await rt.kernel.execute(giveChangeNotice, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/made', async (c) =>
+    c.json(await rt.kernel.execute(executeLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/outcome', async (c) =>
+    c.json(await rt.kernel.execute(confirmLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawLiveChange, c.get('actor'), await c.req.json(), 'web')),
   );
 
   // E4 AC1 / D-29 fallback: register a device by SN when it is not (yet) on the device platform.

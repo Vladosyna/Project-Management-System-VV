@@ -22,3 +22,4 @@ export {
   planLiveChange,
   withdrawLiveChange,
 } from './commands/live-change.ts';
+export { liveChanges } from './queries/live-changes.ts';
