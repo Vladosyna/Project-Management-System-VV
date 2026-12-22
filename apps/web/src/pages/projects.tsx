@@ -6,6 +6,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AssignPmBulk } from './assign-pm-bulk.tsx';
+import { NewStore } from './new-store.tsx';
 import { PortfolioClients } from './portfolio.tsx';
 import {
   Button,
@@ -289,6 +290,9 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         <summary>{t('portfolio.clients')}</summary>
         <PortfolioClients />
       </details>
+      {loaded && props.roles.some((r) => r === 'director' || r === 'admin') ? (
+        <NewStore clients={loaded.clients} />
+      ) : null}
       {loaded ? (
         <>
           <nav className="ocs-tabs" aria-label={t('projects.views')}>

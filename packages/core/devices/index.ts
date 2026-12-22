@@ -11,3 +11,5 @@ export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
 export { recordedDevice } from './recorded-device.ts';
 export { searchDevices } from './repository.ts';
+export { importDevices } from './commands/import-devices.ts';
+export { checkDeviceImport } from './queries/import-check.ts';
