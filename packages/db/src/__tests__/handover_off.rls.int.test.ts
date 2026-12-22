@@ -5,7 +5,6 @@ import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   client,
   createDatabase,
-  createPool,
   handoverOff,
   inActorTransaction,
   migrateUp,
@@ -35,8 +34,8 @@ const seen = (actor: DbActor) =>
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
-  await migrateUp(testDb.url);
-  database = createDatabase(createPool(testDb.url));
+  database = createDatabase(testDb.url);
+  await migrateUp(database.pool);
   await inActorTransaction(database.db, staff, (tx) =>
     tx.insert(client).values({ id: clientA, shortCode: 'CLIENTA', name: 'Client A' }),
   );
