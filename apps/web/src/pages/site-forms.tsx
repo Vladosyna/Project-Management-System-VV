@@ -2,130 +2,21 @@
 // and "Open a form" for a template that applies to it. The chosen form shows "x of y required · TBC n", the missing
 // required fields first, an input by field type, and saves each answer when it is changed (autosave; history is kept).
 // A field whose condition is not met is hidden. The API decides who may write. i18n keys only; labels in EN / 中文.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   loadMarketForm,
   loadSiteForms,
   openMarketForm,
   saveMarketAnswer,
-  type MarketField,
   type MarketForm,
   type SiteForms,
 } from '../api.ts';
-import { ChecklistInput } from './checklist-input.tsx';
 import { FieldSetup } from './field-setup.tsx';
+import { MarketFieldInput, type Outcome } from './market-field.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
-import { answerFrom, entryOf, shownFields } from '../market-input.ts';
-
-type Outcome = 'saved' | 'forbidden' | 'invalid' | 'failed';
-const INPUT: Record<string, string> = { email: 'email', date: 'date', number: 'number' };
-const CHOICES: Record<string, readonly string[]> = {
-  yes_no_tbc: ['yes', 'no', 'tbc'],
-  attachment_slot: ['included', 'not_included', 'to_be_provided'],
-};
-
-function FieldInput(props: {
-  field: MarketField;
-  missing: boolean;
-  setup: ReactNode;
-  onSave: (value: unknown) => Promise<Outcome>;
-}) {
-  const { t, language } = useI18n();
-  const f = props.field;
-  const saved = entryOf(f.type, f.answer?.value);
-  const [entry, setEntry] = useState(saved);
-  // A new current answer from elsewhere (an accepted AI suggestion, MI-3) replaces what the input shows.
-  useEffect(() => {
-    setEntry(saved);
-  }, [saved]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const label = `${language === 'zh' ? f.labelZh : f.labelEn}${f.required ? ' *' : ''}`;
-  const id = `mi-${f.key}`;
-  const save = async (next: string) => {
-    setEntry(next);
-    const value = answerFrom(f.type, next);
-    if (value === undefined || next === saved) return;
-    setOutcome(null);
-    setOutcome(await props.onSave(value).catch(() => 'failed' as const));
-  };
-  const choices = f.type === 'enum' ? (f.options ?? []) : CHOICES[f.type];
-  const [from = '', to = ''] = entry.split('/');
-  return (
-    <li className="ocs-board__card">
-      {f.type === 'checklist_item' ? (
-        <ChecklistInput
-          id={id}
-          label={label}
-          value={f.answer?.value}
-          onSave={async (value) => {
-            setOutcome(null);
-            setOutcome(await props.onSave(value).catch(() => 'failed' as const));
-          }}
-        />
-      ) : choices ? (
-        <SelectField
-          id={id}
-          label={label}
-          value={entry}
-          options={[
-            { value: '', label: t('mi.choose') },
-            ...choices.map((c) => ({
-              value: c,
-              label: f.type === 'enum' ? c : t(`mi.value.${c}` as MessageKey),
-            })),
-          ]}
-          onChange={(e) => void save(e.currentTarget.value)}
-        />
-      ) : f.type === 'date_window' ? (
-        <div className="ocs-stack">
-          <TextField
-            id={`${id}-from`}
-            label={`${label} · ${t('mi.from')}`}
-            type="date"
-            value={from}
-            onChange={(e) => {
-              setEntry(`${e.currentTarget.value}/${to}`);
-            }}
-            onBlur={() => void save(entry)}
-          />
-          <TextField
-            id={`${id}-to`}
-            label={t('mi.to')}
-            type="date"
-            value={to}
-            onChange={(e) => {
-              setEntry(`${from}/${e.currentTarget.value}`);
-            }}
-            onBlur={() => void save(entry)}
-          />
-        </div>
-      ) : (
-        <TextField
-          id={id}
-          label={label}
-          type={INPUT[f.type] ?? 'text'}
-          value={entry}
-          onChange={(e) => {
-            setEntry(e.currentTarget.value);
-          }}
-          onBlur={() => void save(entry)}
-        />
-      )}
-      <div className="ocs-board__meta">
-        {props.missing ? <span className="ocs-chip">{t('mi.missing')}</span> : null}{' '}
-        {f.pending ? <span className="ocs-chip">{t('mi.tbc')}</span> : null}{' '}
-        {(language === 'zh' ? f.guidanceZh : f.guidanceEn) ?? ''}
-        {f.answer?.via === 'agent' ? ` · ${t('mi.byAgent')}` : ''}
-      </div>
-      {props.setup}
-      {outcome ? (
-        <FormMessage tone={outcome === 'saved' ? 'ok' : 'error'}>{t(`mi.${outcome}`)}</FormMessage>
-      ) : null}
-    </li>
-  );
-}
+import { shownFields } from '../market-input.ts';
 
 export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
   const { t, language } = useI18n();
@@ -235,10 +126,11 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
           <ProposalReview requestId={form.id} onDone={reloadForm} />
           <ul className="ocs-board__list">
             {shownFields(form).map(({ field, missing }) => (
-              <FieldInput
+              <MarketFieldInput
                 key={field.key}
                 field={field}
                 missing={missing}
+                canAgree
                 setup={
                   props.canSetUp && field.type === 'checklist_item' ? (
                     <FieldSetup

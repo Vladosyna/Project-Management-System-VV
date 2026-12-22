@@ -71,6 +71,11 @@ export function checklistEntry(value: unknown): ChecklistEntry {
   return { choice: v.done === true ? 'true' : 'false', on: '', text: v.evidence ?? '' };
 }
 
+/** D-70 (2): the market says "later, does not block"; it blocks until a PM or director agrees. */
+export function awaitsAgreement(value: unknown): boolean {
+  return (value as { later?: { agreed?: boolean } } | null | undefined)?.later?.agreed === false;
+}
+
 /** What the entry saves as; undefined while a date or a reason is still missing. */
 export function checklistValue(e: ChecklistEntry): unknown {
   const text = e.text.trim();
