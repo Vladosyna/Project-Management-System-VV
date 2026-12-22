@@ -296,6 +296,10 @@ export const en = {
   'lifecycle.evidenceKind.email': 'E-mail',
   'lifecycle.evidenceKind.file': 'File',
   'lifecycle.evidenceKind.record': 'Other record',
+  'lifecycle.missing': 'Not recorded yet: {steps}',
+  'lifecycle.withEarlier': 'Done as well: record them with the same date and evidence',
+  'lifecycle.cardFirst':
+    'Record "Card complete" first: no installation date without a complete site card (SOP-DEL-04 §1).',
   'lifecycle.record': 'Record a step',
   'lifecycle.recordSave': 'Record step',
   'lifecycle.planSave': 'Set installation date',

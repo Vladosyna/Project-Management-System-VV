@@ -16,6 +16,15 @@ export function checkInstallationPlan(input: { reached: readonly string[]; statu
   }
 }
 
+/** The required base steps before this one that are not recorded yet, in order. Empty for a gate. */
+export function missingBefore(step: string, reached: readonly string[]): BaseStep[] {
+  if (!isBaseStep(step)) return [];
+  const optional: readonly string[] = rule.optionalSteps;
+  return rule.baseSteps
+    .slice(0, rule.baseSteps.indexOf(step))
+    .filter((s) => !optional.includes(s) && !reached.includes(s));
+}
+
 /** A base step needs the required one before it (optional steps are never needed); a step the client confirms needs its proof (D-70). */
 export function checkStep(input: {
   step: string;
@@ -25,12 +34,8 @@ export function checkStep(input: {
   evidenceKind: EvidenceKind | null;
 }): void {
   if (!isBaseStep(input.step)) return;
-  const optional: readonly string[] = rule.optionalSteps;
-  const before = rule.baseSteps
-    .slice(0, rule.baseSteps.indexOf(input.step))
-    .filter((s) => !optional.includes(s))
-    .at(-1);
-  if (before !== undefined && !input.reached.includes(before)) {
+  const before = missingBefore(input.step, input.reached).at(-1);
+  if (before !== undefined) {
     throw new RuleViolation('E3 AC1', `"${input.step}" needs "${before}" first`);
   }
   if (!(rule.confirmedByClient as readonly string[]).includes(input.step)) return;

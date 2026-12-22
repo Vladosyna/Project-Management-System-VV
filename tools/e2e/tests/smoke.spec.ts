@@ -270,8 +270,11 @@ test('a PM comments on a Site with a mention turns it into an action and records
   // E3 (SOP-DEL-04 §1): no installation date before the card is complete; steps go in order.
   await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
   await pm.getByLabel('Planned installation').fill('2026-12-15');
-  await pm.getByRole('button', { name: 'Set installation date' }).click();
-  await expect(pm.getByText(/^Not allowed yet/)).toBeVisible();
+  await expect(pm.getByRole('button', { name: 'Set installation date' })).toBeDisabled();
+  await expect(pm.getByText(/^Record "Card complete" first/)).toBeVisible();
+  // A later step names what is not recorded yet, before the person presses.
+  await pm.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
+  await expect(pm.getByText('Not recorded yet: Card received, Card complete')).toBeVisible();
   for (const [step, label] of [
     ['card_received', 'Card received'],
     ['card_complete', 'Card complete'],

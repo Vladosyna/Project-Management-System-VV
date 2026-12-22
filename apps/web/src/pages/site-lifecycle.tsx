@@ -1,7 +1,16 @@
 // Lifecycle tab (E3, SOP-DEL-04): the base steps with their dates and evidence, the client's gates, the planned
 // installation date with R9 readiness, and forms to record the next step or set the date.
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, StatusChip, TextField, useI18n } from '@ocs/ui';
+import {
+  Button,
+  CheckboxGroup,
+  Form,
+  FormMessage,
+  SelectField,
+  StatusChip,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 
 export const STEP_LABELS: Record<
@@ -30,6 +39,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const [step, setStep] = useState('');
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
+  const [withEarlier, setWithEarlier] = useState(false);
   const [kind, setKind] = useState<EvidenceKind | ''>('');
   const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
@@ -60,6 +70,11 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
     if (!s?.evidence) return '';
     return s.evidenceKind ? `${t(`lifecycle.evidenceKind.${s.evidenceKind}`)}: ${s.evidence}` : s.evidence;
   };
+  // SOP-DEL-04 §1, E3 AC1: say what is missing before the person presses, not after a refusal.
+  const missing = data.baseSteps
+    .slice(0, Math.max(0, data.baseSteps.indexOf(step)))
+    .filter((k) => !data.optionalSteps.includes(k) && !done.has(k));
+  const cardMissing = !done.has('card_complete');
   const noProof = evidence.trim() === '' || kind === '';
   const send = async (run: () => ReturnType<typeof writeLifecycle>) => {
     setOutcome(null);
@@ -160,6 +175,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             writeLifecycle('POST', props.siteId, 'steps', {
               step,
               doneOn,
+              ...(missing.length > 0 ? { withEarlier } : {}),
               ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
               ...(kind ? { evidenceKind: kind } : {}),
             }),
@@ -174,8 +190,19 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           options={[{ value: '', label: '—' }, ...options.map((k) => ({ value: k, label: label(k) }))]}
           onChange={(e) => {
             setStep(e.currentTarget.value);
+            setWithEarlier(false);
           }}
         />
+        {missing.length > 0 ? (
+          <CheckboxGroup
+            legend={t('lifecycle.missing', { steps: missing.map(label).join(', ') })}
+            options={[{ id: 'earlier', label: t('lifecycle.withEarlier') }]}
+            value={withEarlier ? ['earlier'] : []}
+            onChange={(v) => {
+              setWithEarlier(v.length > 0);
+            }}
+          />
+        ) : null}
         <TextField
           id="lifecycle-date"
           type="date"
@@ -212,6 +239,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             disabled={
               step === '' ||
               doneOn === '' ||
+              (missing.length > 0 && !withEarlier) ||
               (CONFIRMED.includes(step) && noProof) ||
               (kind !== '' && evidence.trim() === '')
             }
@@ -225,13 +253,14 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           id="lifecycle-install"
           type="date"
           label={t('lifecycle.planned')}
+          {...(cardMissing ? { hint: t('lifecycle.cardFirst') } : {})}
           value={date}
           onChange={(e) => {
             setDate(e.currentTarget.value);
           }}
         />
         <div>
-          <Button type="submit" disabled={date === ''}>
+          <Button type="submit" disabled={date === '' || cardMissing}>
             {t('lifecycle.planSave')}
           </Button>
         </div>

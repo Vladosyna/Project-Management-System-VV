@@ -6,7 +6,7 @@ import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/i
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, templateFor, insertStep, lockActiveSite } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
-import { checkStep, isBaseStep } from '../rules/installation-plan.ts';
+import { checkStep, isBaseStep, missingBefore } from '../rules/installation-plan.ts';
 
 export const recordStep = defineCommand({
   name: 'lifecycle.step.record',
@@ -18,6 +18,8 @@ export const recordStep = defineCommand({
     evidence: z.string().trim().min(1).max(500).optional(),
     /** D-70: where the proof is; needed with readiness_confirmed and accepted. */
     evidenceKind: z.enum(installationPlanRule.evidenceKinds).optional(),
+    /** The person saw which earlier steps are missing and records them too, with this date and proof. */
+    withEarlier: z.boolean().default(false),
     note: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Record step ${i.step} on ${i.doneOn} for site ${i.siteId}`,
@@ -32,33 +34,38 @@ export const recordStep = defineCommand({
     }
     const reached = (await activeSteps(ctx.tx, project.id)).map((s) => s.step);
     if (reached.includes(i.step)) throw new Conflict(`"${i.step}" is already recorded`);
+    const earlier = i.withEarlier ? missingBefore(i.step, reached) : [];
     checkStep({
       step: i.step,
-      reached,
+      reached: [...reached, ...earlier],
       standard: project.standard,
       evidence: i.evidence ?? null,
       evidenceKind: i.evidenceKind ?? null,
     });
     if (i.evidenceKind !== undefined && i.evidence === undefined)
       throw new RuleViolation('D-70', 'Say where the proof is: which e-mail, file or record');
-    const row = {
+    const rowOf = (step: string) => ({
       id: ctx.newId(),
       clientId: project.clientId,
       siteId: project.id,
-      step: i.step,
+      step,
       doneOn: i.doneOn,
       actorId: ctx.actor.id,
       evidence: i.evidence ?? null,
       evidenceKind: i.evidenceKind ?? null,
       note: i.note ?? null,
       createdAt: ctx.now,
-    };
-    await insertStep(ctx.tx, row);
-    ctx.emit(
-      'lifecycle.step.recorded',
-      { siteId: project.id, step: row.step, doneOn: row.doneOn },
-      project.clientId,
-    );
+    });
+    const before = earlier.map(rowOf);
+    const row = rowOf(i.step);
+    for (const r of [...before, row]) {
+      await insertStep(ctx.tx, r);
+      ctx.emit(
+        'lifecycle.step.recorded',
+        { siteId: project.id, step: r.step, doneOn: r.doneOn },
+        project.clientId,
+      );
+    }
     return {
       result: { id: row.id },
       audit: {
@@ -66,7 +73,7 @@ export const recordStep = defineCommand({
         objectId: row.id,
         clientId: project.clientId,
         before: null,
-        after: row,
+        after: earlier.length > 0 ? { ...row, withEarlier: before } : row,
       },
     };
   },
