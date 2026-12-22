@@ -1,0 +1,43 @@
+// UX audit (22 Dec), item 2: a person must be able to read what they accept. An AI proposal's input as label / value
+// lines: ids become names, nested records become words, the store and the technical source are left out (the row shows
+// both already). An id nobody can resolve says so instead of printing the id.
+export interface ProposalLine {
+  readonly key: string;
+  readonly value: string;
+}
+/** A record id: 36 characters in groups of 8-4-4-4-12. */
+const isId = (v: string) =>
+  v.length === 36 &&
+  v
+    .split('-')
+    .map((part) => part.length)
+    .join() === '8,4,4,4,12';
+const HIDDEN = new Set(['siteId', 'source', 'sourceRef']);
+
+export const isPlain = (v: unknown): v is string | number | boolean =>
+  (typeof v === 'string' && !isId(v)) || typeof v === 'number' || typeof v === 'boolean';
+
+function words(v: unknown, names: ReadonlyMap<string, string>, unknown: string): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return isId(v) ? (names.get(v) ?? unknown) : v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (Array.isArray(v)) return v.map((x) => words(x, names, unknown)).join(', ');
+  const o = v as Record<string, unknown>;
+  // An installation plan line, "4 × G6-W"; an owner, by name.
+  if (typeof o.count === 'number') return `${String(o.count)} × ${words(o.code ?? o.model, names, unknown)}`;
+  return Object.values(o)
+    .map((x) => words(x, names, unknown))
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function proposalLines(
+  input: Record<string, unknown>,
+  names: ReadonlyMap<string, string>,
+  unknown: string,
+): ProposalLine[] {
+  return Object.entries(input)
+    .filter(([key]) => !HIDDEN.has(key))
+    .map(([key, v]) => ({ key, value: words(v, names, unknown) }))
+    .filter((l) => l.value !== '');
+}

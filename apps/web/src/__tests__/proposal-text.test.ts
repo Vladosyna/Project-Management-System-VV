@@ -1,0 +1,48 @@
+// UX audit (22 Dec), items 1 and 2: no id or JSON on a proposal; an error is never an empty list. Invented data only.
+import { describe, expect, it } from 'vitest';
+import { loadPart } from '../load-part.ts';
+import { proposalLines } from '../proposal-text.ts';
+
+const PERSON = '01a20000-0000-4000-8000-000000000001';
+const names = new Map([[PERSON, 'Person 01']]);
+
+describe('proposalLines', () => {
+  it('shows names and words, not ids or JSON', () => {
+    const lines = proposalLines(
+      {
+        siteId: '01a20000-0000-4000-8000-000000000002',
+        title: 'Ask for the drawing',
+        owner: { userId: PERSON },
+        items: [
+          { code: 'G6-W', count: 4 },
+          { code: 'CBOX', count: 1 },
+        ],
+        partnerId: '01a20000-0000-4000-8000-000000000003',
+        source: { kind: 'manual', ref: 'Message 0001' },
+      },
+      names,
+      'unknown record',
+    );
+    expect(lines).toEqual([
+      { key: 'title', value: 'Ask for the drawing' },
+      { key: 'owner', value: 'Person 01' },
+      { key: 'items', value: '4 × G6-W, 1 × CBOX' },
+      { key: 'partnerId', value: 'unknown record' },
+    ]);
+  });
+});
+
+describe('loadPart', () => {
+  it('marks an error as failed, and leaves out what the role may not read', async () => {
+    expect(await loadPart(Promise.resolve([1]), [])).toEqual({ value: [1], failed: false });
+    expect(await loadPart(Promise.resolve(undefined), [])).toEqual({ value: [], failed: false });
+    expect(await loadPart(Promise.reject(new Error('GET /api/x → 500')), [])).toEqual({
+      value: [],
+      failed: true,
+    });
+    expect(await loadPart(Promise.reject(new Error('GET /api/x → 403')), [])).toEqual({
+      value: [],
+      failed: false,
+    });
+  });
+});
