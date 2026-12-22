@@ -1106,6 +1106,38 @@ async function getOrForbidden<T>(path: string): Promise<T | undefined> {
   if (!res.ok) throw new Error(`GET ${path} → ${String(res.status)}`);
   return (await res.json()) as T;
 }
+/** E6 AC7 (D-65): a ticket of the platform's ticket centre as OCS last read it, and where people or OCS linked it. */
+export interface PlatformTicket {
+  readonly id: string;
+  readonly number: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly priority: string | null;
+  readonly status: string;
+  readonly accountName: string | null;
+  readonly storeName: string | null;
+  readonly storeCode: string | null;
+  readonly deviceSn: string | null;
+  readonly handlerName: string | null;
+  readonly createdAt: string;
+  readonly clientId: string | null;
+  readonly candidateClientIds: readonly string[];
+  readonly links: readonly {
+    readonly id: string;
+    readonly countryCode: string;
+    readonly siteId: string | null;
+    readonly projectId: string | null;
+    readonly automatic: boolean;
+    readonly linkedAt: string;
+  }[];
+}
+export interface TicketList {
+  readonly sync: { readonly lastOkAt: string | null };
+  readonly more: boolean;
+  readonly tickets: readonly PlatformTicket[];
+}
+export const loadTickets = (siteId?: string) =>
+  getJson<TicketList>(`/api/tickets${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`);
 export const loadCases = () => getOrForbidden<CaseRow[]>('/api/cases');
 export const loadCase = (id: string) => getOrForbidden<CaseDetail>(`/api/cases/${encodeURIComponent(id)}`);
 export const loadCaseThread = (id: string) =>

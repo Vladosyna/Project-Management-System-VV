@@ -21,6 +21,11 @@ export const COMMERCIAL_TABS: readonly SectionTab[] = [
   { href: '/installation-costs', label: 'section.commercial.installation' },
   { href: '/shipments', label: 'nav.shipments' },
 ];
+/** Our cases, and the tickets of the platform's ticket centre (D-65). */
+export const CASE_TABS: readonly SectionTab[] = [
+  { href: '/cases', label: 'nav.cases' },
+  { href: '/tickets', label: 'nav.tickets' },
+];
 export const REPORT_TABS: readonly SectionTab[] = [
   { href: '/weekly-report', label: 'nav.weeklyReport' },
   { href: '/client-overview', label: 'section.reports.clientOverview' },
@@ -30,7 +35,7 @@ export const REPORT_TABS: readonly SectionTab[] = [
 
 export function SectionTabs(props: {
   tabs: readonly SectionTab[];
-  section: 'today' | 'commercial' | 'reports';
+  section: 'today' | 'commercial' | 'reports' | 'cases';
 }) {
   const { t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
