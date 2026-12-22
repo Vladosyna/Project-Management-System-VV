@@ -124,12 +124,13 @@ it('the app role records a decision, but cannot change the proposal or delete it
   );
 });
 
-it('0044: the Devices tab targets are allowed; an unknown target is refused', async () => {
+it('0044, 0052: the Devices tab targets and the ticket link are allowed; an unknown target is refused', async () => {
   for (const targetCommand of [
     'devices.device.register',
     'devices.firmwareIssue.record',
     'quotations.proposal.save',
     'installers.job.create',
+    'tickets.platform.linkTicket',
   ] as const) {
     await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand })));
   }

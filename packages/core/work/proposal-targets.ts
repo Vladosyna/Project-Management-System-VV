@@ -4,6 +4,7 @@ import { addCaseComment, openCase } from '../cases/index.ts';
 import { recordFirmwareIssue, registerDevice } from '../devices/index.ts';
 import { createJob } from '../installers/index.ts';
 import { saveProposal } from '../quotations/index.ts';
+import { linkTicket } from '../tickets/index.ts';
 import { createAction } from './commands/create-action.ts';
 
 export const proposalTargets = {
@@ -14,6 +15,7 @@ export const proposalTargets = {
   'devices.firmwareIssue.record': recordFirmwareIssue,
   'quotations.proposal.save': saveProposal,
   'installers.job.create': createJob,
+  'tickets.platform.linkTicket': linkTicket,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;

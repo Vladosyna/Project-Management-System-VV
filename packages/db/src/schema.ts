@@ -1272,6 +1272,8 @@ export const AI_PROPOSAL_TARGETS = [
   'devices.firmwareIssue.record',
   'quotations.proposal.save',
   'installers.job.create',
+  // 0052 (D-65 (2)): which store a platform ticket is about.
+  'tickets.platform.linkTicket',
 ] as const;
 export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'] as const;
 export const aiProposal = pgTable('ai_proposal', {

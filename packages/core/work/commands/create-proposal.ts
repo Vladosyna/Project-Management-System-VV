@@ -47,6 +47,9 @@ export const createAiProposal = defineCommand({
         parsed.error.issues.map((x) => ({ path: ['input', ...x.path].join('.'), message: x.message })),
       );
     }
+    // The person sees the store of the proposal: the command inside it may not name another one.
+    if (i.input.siteId !== undefined && i.input.siteId !== i.siteId)
+      throw new ValidationFailed([{ path: 'input.siteId', message: 'must be the store of the proposal' }]);
     const clientId = await siteClient(ctx.tx, i.siteId);
     if (!clientId) throw new NotFound('site', i.siteId);
     const recorded = await alreadyRecorded(ctx.tx, i.siteId, i.targetCommand, i.input, parsed.data);
