@@ -36,5 +36,21 @@ export const devicesPermissions = {
     description: 'Record a known problem of a firmware version of a model (D-31, R&D reference)',
     roles: ['director', 'rnd'],
   }),
+  recordAccuracyTest: permission('devices.accuracyTest.record', {
+    description: 'I8: record a counting point compared with a manual count, on a device of the store.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  archiveAccuracyTest: permission('devices.accuracyTest.archive', {
+    description: 'I8: take back a wrong accuracy test, with the reason; it is archived, never deleted.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  setAccuracyThreshold: permission('devices.accuracyThreshold.set', {
+    description: 'I8: set the accuracy a client accepts per metric, with where it was agreed.',
+    roles: ['director', 'pm'],
+  }),
+  accuracy: permission('devices.accuracy.read', {
+    description: "I8: a store's accuracy tests with their percent and the verdict by the client's threshold.",
+    roles: ['director', 'pm', 'rnd', 'sales', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

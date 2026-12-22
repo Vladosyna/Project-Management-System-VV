@@ -31,6 +31,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `commercial.record.unlinkSite` | Take a store off a batch quotation, PO or invoice, with a reason; the link is archived, never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `commercial.site.read` | The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `devices.accuracy.read` | I8: a store's accuracy tests with their percent and the verdict by the client's threshold. | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.accuracyTest.archive` | I8: take back a wrong accuracy test, with the reason; it is archived, never deleted. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.accuracyTest.record` | I8: record a counting point compared with a manual count, on a device of the store. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.accuracyThreshold.set` | I8: set the accuracy a client accepts per metric, with where it was agreed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
