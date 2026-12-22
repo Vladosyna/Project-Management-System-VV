@@ -6,11 +6,13 @@ import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
+import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runFormRecheckJob } from './jobs/form-recheck.ts';
 import { runFormRemindersJob } from './jobs/form-reminders.ts';
+import { runLeaverAlertsJob } from './jobs/leaver-alerts.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
@@ -191,6 +193,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     },
   },
   {
+    // R33 (D-34 C8): hourly, like the other alert rules (E8 AC1).
+    name: 'leaver-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runLeaverAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'leaver-alerts', ...run }));
+    },
+  },
+  {
     // R34, R35, R38, R39 (D-37): what the market still owes on a store's form.
     name: 'form-reminders',
     everyMinutes: 60,
@@ -215,6 +226,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runInstallerAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'installer-alerts', ...run }));
+    },
+  },
+  {
+    // R17–R20 (case-rules.md): hourly, like the other alert rules (E8 AC1).
+    name: 'case-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runCaseAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'case-alerts', ...run }));
     },
   },
   {
