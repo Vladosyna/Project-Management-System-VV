@@ -465,3 +465,32 @@ export async function updateLiveChanges(
     .set(set)
     .where(inArray(liveChange.id, [...ids]));
 }
+
+/** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
+export async function importedDevices(tx: Tx, sns: readonly string[]) {
+  return tx
+    .select({
+      id: device.id,
+      siteId: device.siteId,
+      projectId: site.projectId,
+      sn: device.sn,
+      model: device.model,
+      mac: device.mac,
+      firmware: device.firmware,
+      switchName: device.switchName,
+      switchPort: device.switchPort,
+      ip: device.ip,
+      registeredAt: device.registeredAt,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(
+      and(
+        isNull(device.archivedAt),
+        inArray(
+          sql`upper(${device.sn})`,
+          sns.map((sn) => sn.toUpperCase()),
+        ),
+      ),
+    );
+}
