@@ -1,10 +1,10 @@
 // forms.marketLink.create — MI-5 (D-37 decision 1): a PM or director issues the link of one client's market (country).
 // The token is returned once; OCS keeps only its hash. A person sends it: OCS never does (CLAUDE.md §3 rule 4). Nothing
 // opens with the link before the security review (03-engineering-rules §7).
-import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { marketLinkPolicy } from '../market-link.config.ts';
+import { hashSecret, newSecret } from '../market-secret.ts';
 import { formsPermissions } from '../permissions.ts';
 import { activeMarketLink, hasActiveStoreIn, insertMarketLink, revokeMarketLinkRow } from '../repository.ts';
 
@@ -36,7 +36,7 @@ export const createMarketLink = defineCommand({
       throw new Conflict('this market already has a link; revoke it before issuing a new one');
     // An expired link opens nothing any more; closing it frees the market for the new one.
     if (current) await revokeMarketLinkRow(ctx.tx, current.id, ctx.actor.id, ctx.now);
-    const token = randomBytes(32).toString('base64url');
+    const token = newSecret();
     const row = {
       id: ctx.newId(),
       clientId: i.clientId,
@@ -45,8 +45,7 @@ export const createMarketLink = defineCommand({
       createdBy: ctx.actor.id,
       createdAt: ctx.now,
     };
-    const tokenHash = createHash('sha256').update(token).digest('hex');
-    if (!(await insertMarketLink(ctx.tx, { ...row, tokenHash })))
+    if (!(await insertMarketLink(ctx.tx, { ...row, tokenHash: hashSecret(token) })))
       throw new Conflict('someone else issued a link for this market; reload');
     ctx.emit('forms.marketLink.created', { linkId: row.id, countryCode: i.countryCode }, i.clientId);
     return {
