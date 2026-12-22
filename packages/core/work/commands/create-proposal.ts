@@ -1,9 +1,11 @@
 // work.proposal.create — D-58 (trust level 1): a record proposed for a person to accept, on a store. The input is checked
 // against the target command now, so a person only ever sees proposals that can be accepted. An AI agent names its
-// source; the same source proposing the same thing for the same store twice is one proposal.
+// source; the same source proposing the same thing for the same store twice is one proposal. What OCS already records is
+// not stored (D-69 (4)): the audit keeps the attempt, its source and the record it repeats.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { defineCommand, NotFound, ValidationFailed, type CommandOutcome } from '../../kernel/index.ts';
+import { alreadyRecorded, type RecordedAs } from '../already-recorded.ts';
 import { workPermissions } from '../permissions.ts';
 import { PROPOSAL_TARGETS, proposalTargets } from '../proposal-targets.ts';
 import { findOpenProposalByKey, insertProposal, siteClient } from '../repository.ts';
@@ -33,7 +35,12 @@ export const createAiProposal = defineCommand({
     }),
   }),
   describe: (i) => `Propose ${i.targetCommand} on store ${i.siteId} (${i.source.kind})`,
-  handle: async (ctx, i) => {
+  handle: async (
+    ctx,
+    i,
+  ): Promise<
+    CommandOutcome<{ proposalId: string | null; duplicate: boolean; alreadyRecorded: RecordedAs | null }>
+  > => {
     const parsed = proposalTargets[i.targetCommand].input.safeParse(i.input);
     if (!parsed.success) {
       throw new ValidationFailed(
@@ -42,6 +49,19 @@ export const createAiProposal = defineCommand({
     }
     const clientId = await siteClient(ctx.tx, i.siteId);
     if (!clientId) throw new NotFound('site', i.siteId);
+    const recorded = await alreadyRecorded(ctx.tx, i.siteId, i.targetCommand, i.input, parsed.data);
+    if (recorded) {
+      return {
+        result: { proposalId: null, duplicate: false, alreadyRecorded: recorded },
+        audit: {
+          objectType: recorded.type,
+          objectId: recorded.id,
+          clientId,
+          before: null,
+          after: { alreadyRecorded: true, targetCommand: i.targetCommand, source: i.source },
+        },
+      };
+    }
     const digest = createHash('sha256').update(stable(i.input)).digest('hex').slice(0, 32);
     const dedupeKey = `${i.source.ref}|${i.targetCommand}|${i.siteId}|${digest}`;
     const existing = await findOpenProposalByKey(ctx.tx, dedupeKey);
@@ -64,7 +84,7 @@ export const createAiProposal = defineCommand({
       ctx.emit('work.proposal.created', { proposalId: id, siteId: i.siteId }, clientId);
     }
     return {
-      result: { proposalId: id, duplicate: existing !== undefined },
+      result: { proposalId: id, duplicate: existing !== undefined, alreadyRecorded: null },
       audit: {
         objectType: 'ai_proposal',
         objectId: id,

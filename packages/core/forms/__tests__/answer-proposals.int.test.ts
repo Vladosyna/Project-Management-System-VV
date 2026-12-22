@@ -123,15 +123,31 @@ describe('AI answer proposals — D-56 (2)', () => {
   });
 
   it('accepting a value equal to the current answer links to that answer, with no new row', async () => {
+    const [id] = (await propose([{ field: 'store_type', value: 'Island' }])).ids;
     await t.kernel.execute(
       saveAnswers,
       pm,
       { requestId, answers: [{ field: 'store_type', value: 'Island' }] },
       'test',
     );
-    const [id] = (await propose([{ field: 'store_type', value: 'Island' }])).ids;
     await decide({ proposalId: id, decision: 'accepted' });
     expect(await rows('form_answer', `AND value = '"Island"'`)).toBe(1);
+  });
+
+  it('an answer equal to the current one is not stored; the others in the same message are (D-69)', async () => {
+    const before = await rows('form_answer_proposal');
+    const r = await propose([
+      { field: 'store_type', value: 'Island' },
+      { field: 'poe', value: 'tbc' },
+    ]);
+    expect(r.alreadyRecorded).toEqual(['store_type']);
+    expect(r.ids).toHaveLength(1);
+    expect(await propose([{ field: 'store_type', value: 'Island' }])).toEqual({
+      ids: [],
+      alreadyRecorded: ['store_type'],
+    });
+    expect(await rows('form_answer_proposal')).toBe(before + 1);
+    expect(await countRows(testDb.url, `audit_event WHERE after->'alreadyRecorded' ? 'store_type'`)).toBe(2);
   });
 
   it('a rejection needs a reason and keeps the proposal; an agent never decides; an unknown one is not found', async () => {

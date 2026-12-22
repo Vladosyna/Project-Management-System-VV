@@ -9,6 +9,7 @@ export { markSent } from './commands/mark-sent.ts';
 export { designSensors } from './queries/design-sensors.ts';
 export { quotationSettings } from './queries/quotation-settings.ts';
 export { ProposalPointsExceeded, saveProposal } from './commands/save-proposal.ts';
+export { recordedPlan } from './recorded-plan.ts';
 export { siteProposal } from './queries/site-proposal.ts';
 export { quotationList } from './queries/quotation-list.ts';
 export { quotationDocument } from './queries/quotation-document.ts';
