@@ -1926,14 +1926,19 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   ).toBeVisible();
 
   // I8 (D-58): its count against a manual one, judged by what the client accepts.
-  // D-34 C2: without an approved DPIA the request is kept, access and completion are not offered.
+  // D-34 C2: the DPIA of the country is approved (test above): asked for, access opened, done.
   const calibration = pm.getByRole('region', { name: 'Calibration' });
-  await expect(calibration.getByText('DPIA not approved: no calibration yet')).toBeVisible();
+  await expect(calibration.getByText('DPIA approved')).toBeVisible();
   await calibration.getByLabel('Asked for on').fill('2026-01-09');
   await calibration.getByLabel('Message it was asked in').fill('Message 0003');
   await calibration.getByRole('button', { name: 'Record request' }).click();
   await expect(calibration.getByText('Asked for on 2026-01-09 (Message 0003). No access yet.')).toBeVisible();
-  await expect(calibration.getByRole('button', { name: 'Save access' })).toBeHidden();
+  await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
+  await calibration.getByRole('button', { name: 'Save access' }).click();
+  await calibration.getByLabel('Calibrated on').fill('2026-01-10');
+  await calibration.getByLabel('Result').fill('Counts match the video');
+  await calibration.getByRole('button', { name: 'Record calibration' }).click();
+  await expect(calibration.getByText('Calibrated on 2026-01-10: Counts match the video')).toBeVisible();
   const accuracy = pm.getByRole('region', { name: 'Accuracy tests' });
   await accuracy.getByText('Set what the client accepts').click();
   await accuracy.getByLabel('At least, %').fill('95');
