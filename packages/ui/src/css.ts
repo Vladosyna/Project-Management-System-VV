@@ -1,6 +1,17 @@
 // Renders the design tokens as CSS custom properties. The output is committed as styles/tokens.css
 // (`pnpm --filter @ocs/ui gen:tokens`); tokens.test.ts fails when the file is stale.
-import { colors, fontFamilies, motif, radius, shadow, space, typeStyles } from './tokens.ts';
+import {
+  colors,
+  fontFamilies,
+  layer,
+  motif,
+  radius,
+  screenTypeStyles,
+  shadow,
+  size,
+  space,
+  typeStyles,
+} from './tokens.ts';
 
 /** Sidebar on navy (the mockups' nav): text and hover come from the dark theme of the same tokens. */
 const navTokens = {
@@ -17,12 +28,12 @@ export function renderTokensCss(): string {
   for (const [name, value] of Object.entries(colors)) lines.push(`  --ocs-${name}: ${value.light};`);
   for (const [name, value] of Object.entries(navTokens)) lines.push(`  --ocs-${name}: ${value};`);
   for (const [name, value] of Object.entries(fontFamilies)) lines.push(`  --ocs-font-${name}: ${value};`);
-  for (const [name, style] of Object.entries(typeStyles)) {
+  for (const [name, style] of Object.entries({ ...typeStyles, ...screenTypeStyles })) {
     lines.push(`  --ocs-type-${name}-size: ${style.fontSize};`);
     lines.push(`  --ocs-type-${name}-line: ${style.lineHeight};`);
     lines.push(`  --ocs-type-${name}-weight: ${String(style.fontWeight)};`);
   }
-  for (const group of [space, radius, shadow, motif]) {
+  for (const group of [space, radius, shadow, motif, size, layer]) {
     for (const [name, value] of Object.entries(group)) lines.push(`  --ocs-${name}: ${value};`);
   }
   lines.push('}', '');

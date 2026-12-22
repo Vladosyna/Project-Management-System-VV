@@ -44,6 +44,9 @@ export const extensionColors = {
   'danger-ink': { light: '#b42318', dark: '#ffb4ab' },
   /** Borders of inputs and selects: at least 3:1 on both grounds (WCAG 1.4.11); `rule` is decoration only. */
   'control-border': { light: '#808489', dark: '#6f8195' },
+  /** A row under the pointer, and a chosen row (always with a second sign: a tick or aria-current). */
+  'row-hover': { light: '#f6f8fc', dark: '#122337' },
+  'row-selected': { light: '#e6f0ff', dark: '#10284a' },
 } as const satisfies Record<string, ThemedColor>;
 
 export const colors = { ...brandColors, ...extensionColors };
@@ -74,6 +77,34 @@ export const typeStyles = {
   small: { family: 'sans', fontSize: '11px', lineHeight: '15px', fontWeight: 400 },
 } as const satisfies Record<string, TypeStyle>;
 
+/** OCS screens (interface update, D-69): denser than documents. 12px is the smallest: Chinese is not legible at 11px. */
+export const screenTypeStyles = {
+  'ui-title': { family: 'display', fontSize: '22px', lineHeight: '28px', fontWeight: 500 },
+  'ui-metric': { family: 'display', fontSize: '24px', lineHeight: '28px', fontWeight: 500 },
+  'ui-heading': { family: 'sans', fontSize: '15px', lineHeight: '20px', fontWeight: 700 },
+  'ui-body': { family: 'sans', fontSize: '14px', lineHeight: '20px', fontWeight: 400 },
+  'ui-table': { family: 'sans', fontSize: '13px', lineHeight: '18px', fontWeight: 400 },
+  'ui-label': { family: 'sans', fontSize: '12px', lineHeight: '16px', fontWeight: 700 },
+  'ui-caption': { family: 'sans', fontSize: '12px', lineHeight: '16px', fontWeight: 400 },
+} as const satisfies Record<string, TypeStyle>;
+
+/** OCS screens: heights of rows and controls, widths of the menu and the side panel, and what lies over what. */
+export const size = {
+  'row-compact': '32px',
+  'row-comfortable': '44px',
+  'control-sm': '28px',
+  'control-md': '36px',
+  'control-touch': '44px',
+  'nav-width': '216px',
+  'panel-width': '440px',
+} as const;
+export const layer = {
+  'layer-sticky': '10',
+  'layer-dropdown': '20',
+  'layer-panel': '30',
+  'layer-toast': '40',
+} as const;
+
 export const space = {
   'space-1': '4px',
   'space-2': '8px',
@@ -95,6 +126,8 @@ export const radius = {
 export const shadow = {
   'shadow-card': '0px 0px 35px 0 rgba(0,0,0,0.08)',
   'shadow-brand-glow': '0px 0px 15px 0 rgba(0,102,255,0.4)',
+  /** OCS extension: what floats over the page (search results, side panel, undo). */
+  'shadow-overlay': '0 6px 20px rgba(0,0,0,0.12)',
 } as const;
 
 export const motif = {
