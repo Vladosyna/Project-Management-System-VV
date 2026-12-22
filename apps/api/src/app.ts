@@ -8,7 +8,9 @@ import {
   inviteUser,
   me,
   myAgentTokens,
+  endAccess,
   resetAccess,
+  restoreAccess,
   revokeAgentToken,
   setupAgentResource,
   userList,
@@ -1185,6 +1187,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/admin/users/:userId/roles', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
     return c.json(await rt.kernel.execute(assignRoles, c.get('actor'), input, 'web'));
+  });
+
+  // ADR-002 §5: an account is never deleted; ending access takes effect with the next request.
+  api.post('/admin/users/:userId/access/end', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
+    return c.json(await rt.kernel.execute(endAccess, c.get('actor'), input, 'web'));
+  });
+  api.post('/admin/users/:userId/access/restore', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
+    return c.json(await rt.kernel.execute(restoreAccess, c.get('actor'), input, 'web'));
   });
 
   // D-61 tier C: personal agent tokens for agents that cannot sign in with OAuth. The token is in the create

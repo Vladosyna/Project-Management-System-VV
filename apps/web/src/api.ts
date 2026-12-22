@@ -1487,6 +1487,17 @@ export async function resetUserAccess(userId: string): Promise<IssuedLink | null
   return res.ok ? ((await res.json()) as IssuedLink) : null;
 }
 
+/** ADR-002 §5: ends a person's access at once, or gives it back; the reason is kept in the audit. */
+export async function setUserAccess(userId: string, what: 'end' | 'restore', reason: string) {
+  const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/access/${what}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  return res.ok;
+}
+
 /** Sets a staff user's roles; 'invalid' also when it would leave OCS without an admin. */
 export async function saveUserRoles(userId: string, roles: readonly string[]): Promise<WriteOutcome> {
   const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/roles`, {

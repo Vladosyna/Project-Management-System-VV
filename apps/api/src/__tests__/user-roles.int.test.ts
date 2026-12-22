@@ -192,4 +192,44 @@ describe('an admin resets the access of a staff user who cannot sign in (Vlad, 8
       ),
     ).toBe(1);
   });
+
+  it('ended access stops the open session and sign-in at once; restored, the roles are back (ADR-002 §5)', async () => {
+    const signIn = () =>
+      asOther('/api/auth/sign-in/email', {
+        email: 'person02@example.test',
+        password: 'second password 12',
+      });
+    const session = async () => {
+      const cookie = [...other].map(([k, v]) => `${k}=${v}`).join('; ');
+      return (await app.request(`${O}/api/me`, { headers: { cookie } })).status;
+    };
+    const access = (id: string, what: 'end' | 'restore', reason = 'Left the company') =>
+      request(app, 'POST', `/api/admin/users/${id}/access/${what}`, { reason });
+    const users = async () =>
+      (await request(app, 'GET', '/api/admin/users')).json as unknown as {
+        id: string;
+        archived: boolean;
+        roles: string[];
+      }[];
+    const me = (await users()).find((u) => u.id !== userId)?.id ?? '';
+    // A full session: password and TOTP.
+    const enabled = await asOther('/api/auth/two-factor/enable', { password: 'second password 12' });
+    const totp = URI.parse(String(enabled.json?.totpURI)) as TOTP;
+    await asOther('/api/auth/two-factor/verify-totp', { code: totp.generate() });
+    expect(await session()).toBe(200);
+    // An open reset link must not be a way back in.
+    const reset = await request(app, 'POST', `/api/admin/users/${userId}/reset`);
+    expect((await access(userId, 'end', ' ')).status).toBe(400);
+    expect((await access(me, 'end')).status).toBe(400);
+    expect((await access(userId, 'end')).status).toBe(200);
+    expect((await access(userId, 'end')).status).toBe(409);
+    expect(await session()).toBe(401);
+    expect((await signIn()).status).not.toBe(200);
+    const token = String(reset.json?.link).split('#')[1];
+    const body = { token, name: 'Person 02', password: 'third password 123' };
+    expect((await asOther('/api/invitations/accept', body)).status).toBe(404);
+    expect((await users()).find((u) => u.id === userId)).toMatchObject({ archived: true, roles: ['pm'] });
+    expect((await access(userId, 'restore', 'Back')).status).toBe(200);
+    expect((await signIn()).status).toBe(200);
+  });
 });

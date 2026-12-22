@@ -2385,6 +2385,25 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await expect(results).toContainText('Nothing found.');
 });
 
+test('Admin ends the access of a person at once and gives it back (ADR-002)', async ({ page, browser }) => {
+  await signInWithPassword(page);
+  const leaving = await join(browser, page, 'leaving.e2e@example.com', 'Person 65', ['pm']);
+  await page.goto('/admin');
+  const users = page.getByRole('region', { name: 'Users and roles' });
+  await users.getByRole('button', { name: 'End access: Person 65' }).click();
+  await users.getByLabel('Reason').fill('Left the company');
+  await users.getByRole('button', { name: 'End access now' }).click();
+  const ended = users.getByRole('listitem').filter({ hasText: 'Person 65' });
+  await expect(ended).toBeVisible();
+  await page.screenshot({ path: 'test-results/access-ended-en.png', fullPage: true });
+  await leaving.goto('/projects');
+  await expect(leaving.getByLabel('Password')).toBeVisible();
+  await ended.getByRole('button', { name: 'Restore access: Person 65' }).click();
+  await users.getByLabel('Reason').fill('Ended by mistake');
+  await users.getByRole('button', { name: 'Restore access now' }).click();
+  await expect(users.getByRole('button', { name: 'End access: Person 65' })).toBeVisible();
+});
+
 test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
   page,
 }) => {
