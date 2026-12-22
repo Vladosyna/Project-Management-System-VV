@@ -360,6 +360,20 @@ export async function moveSitePm(tx: Tx, from: string, to: string): Promise<stri
   return moved.map((m) => m.id);
 }
 
+/** Vlad (22 Dec): an active site with its PM, locked for a change of PM. */
+export async function lockSitePm(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ id: site.id, clientId: site.clientId, pmId: site.pmId })
+      .from(site)
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function setSitePm(tx: Tx, id: string, pmId: string | null): Promise<void> {
+  await tx.update(site).set({ pmId }).where(eq(site.id, id));
+}
+
 /** D-57 (2): an active note, locked for an edit or archive. */
 export async function lockActiveNote(tx: Tx, id: string) {
   return (

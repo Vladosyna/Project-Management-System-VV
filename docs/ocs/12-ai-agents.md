@@ -44,6 +44,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
+| who is the PM of a store | `work_site_assignPm` (person from `work_staff_list`) | director only; an owner is a change: show it and wait for the person's OK |
 | store details: address, opening hours, network, PoE, access, ceiling, project contacts | `forms_answer_propose` on the store's Market Input form | the PM accepts each answer; contacts only here (rule 5) |
 | planned equipment, sensor models and counts | `quotations_proposal_save` (model × count) | if the model is unclear, an action for the PM |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |

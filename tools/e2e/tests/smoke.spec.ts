@@ -1874,3 +1874,40 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await box.fill('zzzz-nothing');
   await expect(results).toContainText('Nothing found.');
 });
+
+test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  const users = page.getByRole('region', { name: 'Users and roles' });
+  const invite = users.getByRole('form', { name: 'Invite a person' });
+  await invite.getByLabel('Email').fill('new.pm@example.com');
+  await invite.getByRole('button', { name: 'Create invitation link' }).click();
+  await expect(invite.getByTestId('invite-link')).toContainText('/accept-invitation#');
+  await page.screenshot({ path: 'test-results/invite-en.png' });
+  const me = users.getByRole('row').filter({ hasText: process.env.OCS_E2E_ADMIN_EMAIL ?? '' });
+  const director = me.getByRole('checkbox', { name: 'Delivery Director' });
+  const save = me.getByRole('button', { name: /^Save roles/ });
+  await director.check();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.goto('/projects');
+  await page.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/overview$/);
+  const settings = page.url().replace(/overview$/, 'settings');
+  await page.goto(settings);
+  const pm = page.getByLabel('Project manager', { exact: true });
+  await pm.selectOption({ label: 'Person 01' });
+  await page.getByRole('button', { name: 'Save project manager' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/assign-pm-en.png' });
+  await page.reload();
+  await expect(pm.locator('option:checked')).toHaveText('Person 01');
+  await page.goto('/admin');
+  await director.uncheck();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.goto(settings);
+  await expect(page.getByText('Project manager: Person 01')).toBeVisible();
+});

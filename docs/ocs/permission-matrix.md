@@ -163,5 +163,6 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.proposal.decide` | Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.proposal.list` | See the open proposals of a store or of all stores (D-58) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |

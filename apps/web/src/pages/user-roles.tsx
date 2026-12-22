@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { staffRoles } from '@ocs/contracts';
 import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { loadUsers, resetUserAccess, saveUserRoles, type UserWithRoles } from '../api.ts';
+import { inviteStaff, loadUsers, resetUserAccess, saveUserRoles, type UserWithRoles } from '../api.ts';
 
 function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   const { t } = useI18n();
@@ -79,6 +79,72 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   );
 }
 
+/** Vlad (22 Dec): invite a person by email and roles; OCS shows the link once and never sends it itself. */
+function InviteForm(props: { onDone: () => void }) {
+  const { t } = useI18n();
+  const [email, setEmail] = useState('');
+  const [roles, setRoles] = useState<string[]>(['pm']);
+  const [result, setResult] = useState<{ link: string } | 'forbidden' | 'invalid' | null>(null);
+  return (
+    <form
+      aria-labelledby="invite-title"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setResult(null);
+        void inviteStaff(email.trim(), roles).then(
+          (r) => {
+            setResult(r === 'ok' ? 'invalid' : r);
+            if (typeof r === 'object') props.onDone();
+          },
+          () => {
+            setResult('invalid');
+          },
+        );
+      }}
+    >
+      <h3 id="invite-title">{t('users.invite')}</h3>
+      <label htmlFor="invite-email">{t('users.inviteEmail')}</label>{' '}
+      <input
+        id="invite-email"
+        type="email"
+        required
+        value={email}
+        onChange={(e) => {
+          setEmail(e.currentTarget.value);
+        }}
+      />
+      <fieldset>
+        <legend>{t('users.roles')}</legend>
+        {staffRoles.map((r) => (
+          <label key={r}>
+            <input
+              type="checkbox"
+              checked={roles.includes(r)}
+              onChange={(e) => {
+                setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r));
+              }}
+            />{' '}
+            {t(`role.${r}` as MessageKey)}{' '}
+          </label>
+        ))}
+      </fieldset>
+      <Button type="submit" disabled={roles.length === 0}>
+        {t('users.inviteSend')}
+      </Button>
+      {result === 'forbidden' ? <FormMessage tone="error">{t('users.inviteForbidden')}</FormMessage> : null}
+      {result === 'invalid' ? <FormMessage tone="error">{t('users.inviteFailed')}</FormMessage> : null}
+      {result && typeof result === 'object' ? (
+        <div>
+          <div className="ocs-board__meta">{t('users.inviteLink')}</div>
+          <div className="ocs-secret" data-testid="invite-link">
+            {result.link}
+          </div>
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
 export function UserRoles() {
   const { t } = useI18n();
   const [users, setUsers] = useState<UserWithRoles[] | 'failed' | null>(null);
@@ -91,6 +157,11 @@ export function UserRoles() {
   return (
     <Card title={t('users.title')} titleId="admin-users">
       <p>{t('users.intro')}</p>
+      <InviteForm
+        onDone={() => {
+          setVersion((v) => v + 1);
+        }}
+      />
       {users === 'failed' ? <FormMessage tone="error">{t('users.failed')}</FormMessage> : null}
       {Array.isArray(users) ? (
         <table className="ocs-table">

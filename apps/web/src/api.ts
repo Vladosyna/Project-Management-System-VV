@@ -1351,3 +1351,34 @@ export async function loadMarketCosts(
   if (!res.ok) throw new Error(`GET installation-costs → ${String(res.status)}`);
   return (await res.json()) as MarketCosts;
 }
+
+/** Vlad (22 Dec): the director names a store's project manager; null removes it. */
+export async function savePm(siteId: string, pmId: string | null): Promise<WriteOutcome> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/pm`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ pmId }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 400) return 'invalid';
+  if (!res.ok) throw new Error(`PUT pm → ${String(res.status)}`);
+  return 'ok';
+}
+
+/** Vlad (22 Dec): invite a staff member; the link is shown once to the inviter, who sends it — OCS never emails it. */
+export async function inviteStaff(
+  email: string,
+  roles: readonly string[],
+): Promise<{ link: string } | WriteOutcome> {
+  const res = await fetch('/api/users/invitations', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, roles }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 400 || res.status === 409) return 'invalid';
+  if (!res.ok) throw new Error(`POST invitation → ${String(res.status)}`);
+  return { link: ((await res.json()) as { link: string }).link };
+}

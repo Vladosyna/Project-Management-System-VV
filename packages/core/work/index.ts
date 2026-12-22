@@ -13,6 +13,7 @@ export { raiseAlert } from './commands/raise-alert.ts';
 export { resolveAlert } from './commands/resolve-alert.ts';
 export { flagLeaver } from './commands/flag-leaver.ts';
 export { transferOwner } from './commands/transfer-owner.ts';
+export { assignPm } from './commands/assign-pm.ts';
 export { saveNote } from './commands/save-note.ts';
 export { archiveNote } from './commands/archive-note.ts';
 export { projectNotes } from './queries/project-notes.ts';

@@ -101,5 +101,10 @@ export const workPermissions = {
       'List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  assignPm: permission('work.site.assignPm', {
+    description:
+      'Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one',
+    roles: ['director'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
