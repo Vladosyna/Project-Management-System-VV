@@ -7,6 +7,7 @@ export { siteLifecycle } from './queries/site-lifecycle.ts';
 export { saveGateTemplate } from './commands/save-gate-template.ts';
 export { archiveGateTemplate } from './commands/archive-gate-template.ts';
 export { gateTemplates } from './queries/gate-templates.ts';
+export { formReminders } from './queries/form-reminders.ts';
 export { formRechecks } from './queries/form-rechecks.ts';
 export { reopenGoNoGo } from './commands/reopen-go-no-go.ts';
 export { readinessGaps } from './queries/readiness-gaps.ts';
