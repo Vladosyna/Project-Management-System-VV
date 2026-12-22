@@ -41,6 +41,34 @@ export async function insertAction(tx: Tx, row: typeof action.$inferInsert): Pro
   await tx.insert(action).values(row);
 }
 
+/** D-69 (4): an action of this store, open or done, with the same title, owner and date (and visibility, if given). */
+export async function sameAction(
+  tx: Tx,
+  a: {
+    siteId: string;
+    title: string;
+    owner: { userId: string } | { name: string };
+    due: string;
+    visibility?: 'internal' | 'client';
+  },
+): Promise<string | undefined> {
+  const [row] = await tx
+    .select({ id: action.id })
+    .from(action)
+    .where(
+      and(
+        eq(action.siteId, a.siteId),
+        isNull(action.archivedAt),
+        sql`lower(${action.title}) = lower(${a.title})`,
+        eq(action.due, a.due),
+        'userId' in a.owner ? eq(action.ownerId, a.owner.userId) : eq(action.ownerName, a.owner.name),
+        a.visibility ? eq(action.visibility, a.visibility) : undefined,
+      ),
+    )
+    .limit(1);
+  return row?.id;
+}
+
 /** The active action, locked until the transaction ends. */
 export async function lockActiveAction(tx: Tx, id: string): Promise<ActionRow | undefined> {
   return (

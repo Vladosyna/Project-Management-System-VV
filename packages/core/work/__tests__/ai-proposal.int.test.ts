@@ -43,7 +43,11 @@ afterAll(async () => {
 describe('work.proposal.create', () => {
   it('stores an open proposal with its source; the same source and record again is the same proposal', async () => {
     const a = await propose('SN-0001');
-    expect(await propose('SN-0001')).toEqual({ proposalId: a.proposalId, duplicate: true });
+    expect(await propose('SN-0001')).toEqual({
+      proposalId: a.proposalId,
+      duplicate: true,
+      alreadyRecorded: null,
+    });
     const open = await w.t.kernel.read(openAiProposals, pm, { siteId: w.siteId });
     expect(open.map((p) => [p.id, p.agent, p.source.ref, p.source.label])).toEqual([
       [a.proposalId, 'mcp:test-agent', source.ref, source.label],

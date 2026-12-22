@@ -9,4 +9,5 @@ export { platformSites } from './queries/platform-sites.ts';
 export { siteDevices } from './queries/site-devices.ts';
 export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
+export { recordedDevice } from './recorded-device.ts';
 export { searchDevices } from './repository.ts';
