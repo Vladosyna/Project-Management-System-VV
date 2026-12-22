@@ -10,6 +10,7 @@ import {
   createRoleChecker,
   effectiveRoles,
   EXTERNAL_ACCESS_ENABLED,
+  MARKET_ACCESS_ENABLED,
   renderPermissionMatrix,
 } from '../index.ts';
 
@@ -70,6 +71,15 @@ describe('guards', () => {
       expect(checker.has(actorWith('client'), key(grant.key))).toBe(false);
       expect(checker.has(actorWith('partner'), key(grant.key))).toBe(false);
       expect(checker.has(actorWith('market'), key(grant.key))).toBe(false);
+    }
+  });
+
+  it('market access has its own switch, off until its review, and opens the market grants alone', () => {
+    expect(MARKET_ACCESS_ENABLED).toBe(false);
+    const open = createRoleChecker({ externalAccess: false, marketAccess: true });
+    for (const grant of grants) {
+      expect(open.has(actorWith('market'), key(grant.key))).toBe(grant.roles.includes('market'));
+      expect(open.has(actorWith('client'), key(grant.key))).toBe(false);
     }
   });
 

@@ -19,7 +19,7 @@ export type { DispatchResult, OutboxEvent, OutboxHandler } from '@ocs/db';
 export { offeredOperations, operations, operationsFor } from './registry.ts';
 export type { Operation, OperationInfo } from './registry.ts';
 import { createKernel, systemActor, type Kernel } from '../kernel/index.ts';
-import { createRoleChecker } from '../permissions/index.ts';
+import { createRoleChecker, EXTERNAL_ACCESS_ENABLED, MARKET_ACCESS_ENABLED } from '../permissions/index.ts';
 import { createAuth, createIdentityService, type Auth, type IdentityService } from '../identity/index.ts';
 
 export interface RuntimeConfig {
@@ -31,6 +31,8 @@ export interface RuntimeConfig {
     readonly clientIpHeader?: string | undefined;
   };
   readonly clock?: () => Date;
+  /** Tests only: opens the market link before its security review (03-engineering-rules §7). */
+  readonly marketAccess?: boolean;
 }
 
 /** A health check answers quickly even when the database hangs. */
@@ -41,6 +43,8 @@ export interface Runtime {
   readonly auth: Auth;
   readonly identity: IdentityService;
   readonly baseURL: string;
+  /** The market link (D-37) is open; off until its security review. */
+  readonly marketAccess: boolean;
   /** True when the database answers a query on the sign-in pool within 3 seconds (GET /api/health). */
   databaseReady(): Promise<boolean>;
   /** Integrations consume command events: runs the handlers once per pending event, as the system actor. */
@@ -55,9 +59,10 @@ export interface Runtime {
 export function createRuntime(config: RuntimeConfig): Runtime {
   const database = createDatabase(config.databaseUrl);
   const authPool = createAuthPool(config.databaseUrl);
+  const marketAccess = config.marketAccess ?? MARKET_ACCESS_ENABLED;
   const kernel = createKernel({
     db: database.db,
-    permissions: createRoleChecker(),
+    permissions: createRoleChecker({ externalAccess: EXTERNAL_ACCESS_ENABLED, marketAccess }),
     ...(config.clock ? { clock: config.clock } : {}),
   });
   const auth = createAuth({
@@ -71,6 +76,7 @@ export function createRuntime(config: RuntimeConfig): Runtime {
     auth,
     identity: createIdentityService({ kernel, auth, db: database.db, authPool }),
     baseURL: config.auth.baseURL,
+    marketAccess,
     databaseReady: async () => {
       let timer: NodeJS.Timeout | undefined;
       const late = new Promise<false>((resolve) => {

@@ -140,6 +140,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import type { Mailer } from './mailer.ts';
+import { marketRoutes } from './market.ts';
 import { receiveFile } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
@@ -166,6 +167,8 @@ export interface AppOptions {
   readonly publicUrl?: string;
   /** D-73: technical e-mail (registration and access links); without it, the person passes the link on. */
   readonly mailer?: Mailer;
+  /** Audit H1: the header with the client address, for the market page's own limits. */
+  readonly clientIpHeader?: string | undefined;
 }
 
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
@@ -260,6 +263,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
         : await rt.kernel.execute(op.operation, actor, input, 'api');
     return c.json(result ?? null);
   });
+
+  // MI-5: the market's page; no route at all until its security review (core/permissions MARKET_ACCESS_ENABLED).
+  if (rt.marketAccess) {
+    const { mailer, clientIpHeader } = options;
+    app.route('/api/market', marketRoutes({ kernel: rt.kernel, publicUrl, mailer, clientIpHeader }));
+  }
 
   app.post('/api/invitations/accept', async (c) => {
     const { userId, headers } = await rt.identity.acceptInvitation(await c.req.json(), c.req.raw.headers);
