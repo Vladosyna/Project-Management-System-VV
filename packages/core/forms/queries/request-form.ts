@@ -9,6 +9,7 @@ import { formView } from '../form-view.ts';
 import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { formsPermissions } from '../permissions.ts';
 import { overrideOf, requirementOf } from '../overrides.ts';
+import { submittedForms } from '../recheck.ts';
 import {
   commentsOf,
   contributorNames,
@@ -91,6 +92,10 @@ export const requestForm = defineQuery({
           })),
       })),
       submitted: isSubmitted(req.status),
+      /** R43: what changed since the form was accepted and touches a decision already taken. */
+      recheck: (await submittedForms(ctx.tx, req.id)).flatMap((f) =>
+        f.waiting ? f.changed.map(({ key, topic }) => ({ key, topic })) : [],
+      ),
       /** MI-6: every submission and later change, newest first. */
       revisions: revisions.map((r) => ({
         revision: r.revision,

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { writeComments } from '../comments.ts';
 import { formsPermissions } from '../permissions.ts';
-import { lockRequest, setRequestStatus } from '../repository.ts';
+import { lockRequest, markReviewed, setRequestStatus } from '../repository.ts';
 import { isSubmitted } from '../revisions.ts';
 
 export const reviewRequest = defineCommand({
@@ -33,7 +33,8 @@ export const reviewRequest = defineCommand({
     if (!isSubmitted(request.status) || request.status === i.decision)
       throw new Conflict(`the form is ${request.status}`);
     await writeComments(ctx, request, 'vionvision', i.toFix);
-    await setRequestStatus(ctx.tx, request.id, i.decision);
+    if (i.decision === 'reviewed') await markReviewed(ctx.tx, request.id, ctx.now);
+    else await setRequestStatus(ctx.tx, request.id, 'returned');
     ctx.emit(
       'forms.request.reviewed',
       { requestId: request.id, decision: i.decision, revision: request.currentRevision },

@@ -527,3 +527,48 @@ export async function formsToReview(
     );
   return rows.map((r) => ({ kind: 'formReview', ...r }));
 }
+
+// R43: what changed after a form was accepted.
+/** Active forms submitted at least once. */
+export async function submittedRequests(tx: Tx, id?: string) {
+  return tx
+    .select()
+    .from(formRequest)
+    .where(
+      and(
+        isNull(formRequest.archivedAt),
+        gt(formRequest.currentRevision, 0),
+        id === undefined ? undefined : eq(formRequest.id, id),
+      ),
+    );
+}
+/** Every answer these forms ever had, with its question. */
+export async function answerHistory(tx: Tx, requestIds: readonly string[]) {
+  if (requestIds.length === 0) return [];
+  return tx
+    .select({
+      requestId: formAnswer.requestId,
+      key: formField.key,
+      labelEn: formField.labelEn,
+      type: formField.type,
+      dueOffset: formField.dueOffset,
+      value: formAnswer.value,
+      answeredAt: formAnswer.answeredAt,
+      supersededAt: formAnswer.supersededAt,
+    })
+    .from(formAnswer)
+    .innerJoin(formField, eq(formField.id, formAnswer.fieldId))
+    .where(inArray(formAnswer.requestId, [...requestIds]))
+    .orderBy(asc(formField.sortOrder));
+}
+export async function firstSubmissions(tx: Tx, requestIds: readonly string[]) {
+  if (requestIds.length === 0) return new Map<string, Date>();
+  const rows = await tx
+    .select({ id: formRevision.requestId, at: formRevision.submittedAt })
+    .from(formRevision)
+    .where(and(inArray(formRevision.requestId, [...requestIds]), eq(formRevision.revision, 1)));
+  return new Map(rows.map((r) => [r.id, r.at]));
+}
+export async function markReviewed(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(formRequest).set({ status: 'reviewed', reviewedAt: at }).where(eq(formRequest.id, id));
+}

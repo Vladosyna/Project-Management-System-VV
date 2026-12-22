@@ -167,6 +167,7 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   // MI-6: the PM sees what changed and why, and returns the form with what to fix.
   await page.getByText('Submissions and changes (2)').click();
   await expect(page.getByText('Opening hours: 9 to 18 → 10 to 18 · reason: New winter hours')).toBeVisible();
+  await expect(page.getByText('What the installer was told: Opening hours')).toBeVisible(); // R43
   await expect(page.getByText('Shorter on holidays')).toBeVisible();
   await page.getByRole('button', { name: 'Return to the market' }).click();
   await page.getByLabel('Question').selectOption({ label: 'Opening hours' });

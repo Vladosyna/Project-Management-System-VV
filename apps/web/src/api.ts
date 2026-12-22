@@ -1342,6 +1342,8 @@ export interface MarketForm {
   readonly dueOn: string | null;
   /** Submitted and not returned: a change needs a reason and is recorded as a revision (MI-6). */
   readonly submitted: boolean;
+  /** R43: what changed since the form was accepted and touches a decision already taken. */
+  readonly recheck: readonly { key: string; topic: 'date' | 'readiness' | 'visit' | 'network' }[];
   readonly revisions: readonly {
     readonly revision: number;
     readonly at: string;

@@ -61,6 +61,23 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
           </Button>
         ) : null}
       </div>
+      {form.recheck.length > 0 ? (
+        <div>
+          <strong>{t('mi.recheck.title')}</strong>
+          <ul>
+            {(['date', 'readiness', 'visit', 'network'] as const).flatMap((topic) => {
+              const changed = form.recheck.filter((r) => r.topic === topic).map((r) => label(r.key));
+              return changed.length > 0
+                ? [
+                    <li key={topic}>
+                      {t(`mi.recheck.${topic}`)}: {changed.join(', ')}
+                    </li>,
+                  ]
+                : [];
+            })}
+          </ul>
+        </div>
+      ) : null}
       {toFix ? (
         <>
           <p>{t('mi.review.returnHint')}</p>
