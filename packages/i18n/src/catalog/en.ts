@@ -1769,6 +1769,8 @@ export const en = {
     'Who confirmed it and where: e-mail and date, photo, document. Without it the item stays open.',
   'mi.naReason': 'Why it does not apply',
   'mi.saveItem': 'Save item',
+  'mi.awaiting': 'Blocks until a Vionvision PM agrees',
+  'mi.agree': 'Agree: does not block',
   'mi.status.not_started': 'Not started',
   'mi.status.in_progress': 'In progress',
   'mi.status.ready': 'Ready',

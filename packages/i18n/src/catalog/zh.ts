@@ -1740,6 +1740,8 @@ export const zh = {
   'mi.evidenceHint': '谁在何处确认：邮件及日期、照片、文件。没有证据则该项仍为未完成。',
   'mi.naReason': '不适用的原因',
   'mi.saveItem': '保存该项',
+  'mi.awaiting': 'Vionvision 项目经理同意前影响安装',
+  'mi.agree': '同意：不影响安装',
   'mi.status.not_started': '未开始',
   'mi.status.in_progress': '填写中',
   'mi.status.ready': '可提交',
