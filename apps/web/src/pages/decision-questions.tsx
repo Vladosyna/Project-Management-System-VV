@@ -35,7 +35,8 @@ interface Lists {
   staff: readonly StaffMember[];
 }
 
-export function DecisionQuestions(props: Lists) {
+/** `code`: only the questions of this client; empty for all. */
+export function DecisionQuestions(props: Lists & { code: string }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<DecisionQuestion[] | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
@@ -49,8 +50,9 @@ export function DecisionQuestions(props: Lists) {
   }, [version]);
   if (rows === null) return <p>{t('common.loading')}</p>;
   if (rows === 'failed') return <LoadFailed onRetry={reload} />;
-  const open = rows.filter((r) => r.status === 'open').sort((a, b) => Number(b.forMe) - Number(a.forMe));
-  const closed = rows.filter((r) => r.status !== 'open').slice(0, 50);
+  const mine = rows.filter((r) => !props.code || r.clientCode === props.code);
+  const open = mine.filter((r) => r.status === 'open').sort((a, b) => Number(b.forMe) - Number(a.forMe));
+  const closed = mine.filter((r) => r.status !== 'open').slice(0, 50);
   return (
     <>
       {open.length === 0 ? <p>{t('questions.none')}</p> : null}
