@@ -1879,6 +1879,25 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
   ).toBeVisible();
+
+  // I8 (D-58): its count against a manual one, judged by what the client accepts.
+  const accuracy = pm.getByRole('region', { name: 'Accuracy tests' });
+  await accuracy.getByText('Set what the client accepts').click();
+  await accuracy.getByLabel('At least, %').fill('95');
+  await accuracy.getByLabel('Where it was agreed').fill('Contract, annex 2');
+  await accuracy.getByRole('button', { name: 'Save threshold' }).click();
+  await expect(accuracy.getByText('the client accepts 95 % or more')).toBeVisible();
+  await accuracy.getByText('Record a test').click();
+  await accuracy.getByLabel('Device (SN)').selectOption('SN-E2E-AI-2');
+  await accuracy.getByLabel('From (your time)').fill('2026-01-10T10:00');
+  await accuracy.getByLabel('To (your time)').fill('2026-01-10T11:00');
+  await accuracy.getByLabel('System count').fill('90');
+  await accuracy.getByLabel('Manual count').fill('100');
+  await accuracy.getByRole('button', { name: 'Record test' }).click();
+  await expect(accuracy.getByRole('row', { name: /SN-E2E-AI-2 People in/ })).toContainText(
+    'Below the threshold',
+  );
+  await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
 });
 
 test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', async ({ page, browser }) => {

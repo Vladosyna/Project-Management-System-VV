@@ -1,0 +1,258 @@
+// The store's accuracy tests (I8, D-58; CIP-L Accuracy Test Report): each counting point compared with a manual count, its
+// percent, and pass or fail by what the client accepts. Record a test, take back a wrong one, set the threshold. Internal.
+import { useEffect, useState } from 'react';
+import {
+  Button,
+  DataTable,
+  Form,
+  FormMessage,
+  LoadFailed,
+  SelectField,
+  StatusChip,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
+import {
+  archiveAccuracyTest,
+  loadAccuracy,
+  loadSiteDevices,
+  recordAccuracyTest,
+  setAccuracyThreshold,
+  type SiteAccuracy as Accuracy,
+} from '../api.ts';
+import { loadPart } from '../load-part.ts';
+
+const METRICS = ['people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
+const TEST = { sn: '', metric: 'people_in', from: '', to: '', system: '', manual: '', note: '' };
+const LIMIT = { metric: 'people_in', minPercent: '', sourceRef: '' };
+type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
+type Change = (e: { currentTarget: { value: string } }) => void;
+
+export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boolean }) {
+  const { t, language } = useI18n();
+  const [data, setData] = useState<Accuracy | 'forbidden' | 'failed' | null>(null);
+  const [sns, setSns] = useState<readonly string[]>([]);
+  const [test, setTest] = useState(TEST);
+  const [limit, setLimit] = useState(LIMIT);
+  const [wrong, setWrong] = useState({ id: '', reason: '' });
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [version, setVersion] = useState(0);
+  const reload = () => {
+    setVersion((n) => n + 1);
+  };
+  useEffect(() => {
+    loadAccuracy(siteId).then(setData, () => {
+      setData('failed');
+    });
+  }, [siteId, version]);
+  useEffect(() => {
+    void loadPart(loadSiteDevices(siteId), undefined).then((r) => {
+      setSns((r.value ?? []).map((d) => d.sn));
+    });
+  }, [siteId]);
+  if (data === null) return <p>{t('common.loading')}</p>;
+  if (data === 'forbidden') return <p>{t('accuracy.noAccess')}</p>;
+  if (data === 'failed') return <LoadFailed onRetry={reload} />;
+
+  const run = async (write: () => Promise<Outcome>, after: () => void) => {
+    const r = await write().catch(() => 'failed' as const);
+    setOutcome(r);
+    if (r !== 'ok') return;
+    after();
+    reload();
+  };
+  const metrics = METRICS.map((m) => ({ value: m, label: t(`accuracy.metric.${m}`) }));
+  const setT =
+    (key: keyof typeof TEST): Change =>
+    (e) => {
+      setTest({ ...test, [key]: e.currentTarget.value });
+    };
+  const setL =
+    (key: keyof typeof LIMIT): Change =>
+    (e) => {
+      setLimit({ ...limit, [key]: e.currentTarget.value });
+    };
+  const field = (key: 'from' | 'to' | 'system' | 'manual' | 'note', type: string) => (
+    <TextField
+      id={`ac-${key}`}
+      type={type}
+      label={t(`accuracy.${key}`)}
+      value={test[key]}
+      onChange={setT(key)}
+    />
+  );
+  const save = () => {
+    const [from, to] = [new Date(test.from), new Date(test.to)];
+    const input = () => ({
+      sn: test.sn,
+      metric: test.metric,
+      windowFrom: from.toISOString(),
+      windowTo: to.toISOString(),
+      systemCount: Number(test.system),
+      manualCount: Number(test.manual),
+      ...(test.note.trim() ? { note: test.note } : {}),
+    });
+    const bad = Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || test.system === '';
+    return run(
+      () => (bad ? Promise.resolve('invalid' as const) : recordAccuracyTest(siteId, input())),
+      () => {
+        setTest({ ...TEST, sn: test.sn, metric: test.metric, from: test.from, to: test.to });
+      },
+    );
+  };
+  const time = (iso: string) =>
+    new Date(iso).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <div className="ocs-stack">
+      {data.thresholds.length === 0 ? <p>{t('accuracy.noThreshold')}</p> : null}
+      {data.thresholds.map((x) => (
+        <p key={x.metric}>
+          {t('accuracy.accepts', {
+            metric: t(`accuracy.metric.${x.metric}`),
+            percent: String(x.minPercent),
+            source: x.sourceRef ?? '—',
+          })}
+        </p>
+      ))}
+      {data.tests.length === 0 ? (
+        <p>{t('accuracy.none')}</p>
+      ) : (
+        <DataTable
+          caption={t('accuracy.title')}
+          rows={data.tests}
+          rowId={(x) => x.id}
+          columns={[
+            { key: 'sn', label: t('accuracy.sn'), phone: 'title', render: (x) => x.sn },
+            { key: 'metric', label: t('accuracy.metric'), render: (x) => t(`accuracy.metric.${x.metric}`) },
+            { key: 'from', label: t('accuracy.from'), render: (x) => time(x.windowFrom) },
+            { key: 'to', label: t('accuracy.to'), render: (x) => time(x.windowTo) },
+            { key: 'system', label: t('accuracy.system'), align: 'end', render: (x) => x.systemCount },
+            { key: 'manual', label: t('accuracy.manual'), align: 'end', render: (x) => x.manualCount },
+            {
+              key: 'percent',
+              label: t('accuracy.percent'),
+              sortValue: (x) => x.percent,
+              render: (x) => (
+                <>
+                  {x.percent} %{' '}
+                  {x.verdict ? (
+                    <StatusChip tone={x.verdict === 'passed' ? 'ok' : 'breach'}>
+                      {t(`accuracy.verdict.${x.verdict}`)}
+                    </StatusChip>
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              key: 'wrong',
+              label: t('accuracy.wrong'),
+              render: (x) => (
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setWrong({ id: x.id, reason: '' });
+                  }}
+                >
+                  {t('accuracy.takeBack')}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      )}
+      {wrong.id ? (
+        <Form
+          onSubmit={() =>
+            run(
+              () => archiveAccuracyTest(wrong.id, wrong.reason),
+              () => {
+                setWrong({ id: '', reason: '' });
+              },
+            )
+          }
+        >
+          <TextField
+            id="ac-reason"
+            label={t('accuracy.reason')}
+            value={wrong.reason}
+            onChange={(e) => {
+              setWrong({ ...wrong, reason: e.currentTarget.value });
+            }}
+          />
+          <Button type="submit">{t('accuracy.takeBack')}</Button>
+        </Form>
+      ) : null}
+      {outcome ? (
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`accuracy.outcome.${outcome}`)}</FormMessage>
+      ) : null}
+      <details>
+        <summary>{t('accuracy.record')}</summary>
+        <Form onSubmit={save}>
+          <SelectField
+            id="ac-sn"
+            label={t('accuracy.sn')}
+            value={test.sn}
+            options={[{ value: '', label: '—' }, ...sns.map((sn) => ({ value: sn, label: sn }))]}
+            onChange={setT('sn')}
+          />
+          <SelectField
+            id="ac-metric"
+            label={t('accuracy.metric')}
+            value={test.metric}
+            options={metrics}
+            onChange={setT('metric')}
+          />
+          {field('from', 'datetime-local')}
+          {field('to', 'datetime-local')}
+          {field('system', 'number')}
+          {field('manual', 'number')}
+          {field('note', 'text')}
+          <Button type="submit">{t('accuracy.save')}</Button>
+        </Form>
+      </details>
+      {canSet ? (
+        <details>
+          <summary>{t('accuracy.setThreshold')}</summary>
+          <Form
+            onSubmit={() =>
+              run(
+                () =>
+                  setAccuracyThreshold({
+                    ...limit,
+                    clientId: data.clientId,
+                    minPercent: Number(limit.minPercent),
+                  }),
+                () => {
+                  setLimit(LIMIT);
+                },
+              )
+            }
+          >
+            <SelectField
+              id="al-metric"
+              label={t('accuracy.metric')}
+              value={limit.metric}
+              options={metrics}
+              onChange={setL('metric')}
+            />
+            <TextField
+              id="al-min"
+              type="number"
+              label={t('accuracy.min')}
+              value={limit.minPercent}
+              onChange={setL('minPercent')}
+            />
+            <TextField
+              id="al-source"
+              label={t('accuracy.source')}
+              value={limit.sourceRef}
+              onChange={setL('sourceRef')}
+            />
+            <Button type="submit">{t('accuracy.saveThreshold')}</Button>
+          </Form>
+        </details>
+      ) : null}
+    </div>
+  );
+}
