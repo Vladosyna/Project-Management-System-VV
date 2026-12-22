@@ -17,7 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const actorKinds = ['staff', 'client', 'partner', 'system'] as const;
+export const actorKinds = ['staff', 'client', 'partner', 'system', 'market'] as const;
 export type ActorKind = (typeof actorKinds)[number];
 
 export const auditEvent = pgTable('audit_event', {
@@ -538,6 +538,16 @@ export const marketLink = pgTable('market_link', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   revokedBy: uuid('revoked_by'),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
+});
+
+/** MI-5 (0058): a named person of the market who fills forms through a link; the actor id of kind `market`. */
+export const marketContributor = pgTable('market_contributor', {
+  id: uuid('id').primaryKey(),
+  linkId: uuid('link_id').notNull(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
 });
 
 /** Migration 0021. Client data: RLS in the migration; archive, never delete. */

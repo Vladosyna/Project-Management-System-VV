@@ -3,187 +3,187 @@
 Generated from each module’s `permissions.ts` by `pnpm gen:matrix`. CI fails when this file and the code disagree.
 External roles (`client`, `partner`) are switched off in the checker until the V1.1 security review, whatever this table shows.
 
-| Permission | What it allows | director | pm | sales | rnd | finance | management | sponsor | admin | client | partner | system |
-|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `cases.case.close` | Close a resolved case with root cause, category and fix type, and the linked change if any (E6 AC5). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.case.open` | Open a case CS-nnnn for a client problem (E6 AC1): client, store, devices by SN, type, priority, accountable owner (staff), internal and client-facing title, triage facts, source. Starts as New and internal. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.caseComment.add` | Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.caseComment.publish` | Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `cases.caseDetail.read` | The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `cases.caseStatus.set` | Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.caseThread.read` | The full internal thread of a case: every comment with author, team, audience and who published it (D-53). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `cases.caseVisibility.set` | Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `cases.clientCases.read` | The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names. |  |  |  |  |  |  |  |  | ✓ |  |  |
-| `cases.clientComment.add` | A client user adds a comment to its own client-visible, open case; it is shown to the client and to staff at once (D-53). OCS sends nothing to anyone outside OCS. |  |  |  |  |  |  |  |  | ✓ |  |  |
-| `cases.workItem.add` | Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.workItemEta.set` | Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `cases.workItemStatus.set` | Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `commercial.country.confirm` | Confirm a country DPIA or LPA an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `commercial.country.propose` | Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |
-| `commercial.countryCompliance.read` | A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal). | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `commercial.gaps.read` | For the hourly alert run: every active site with its commercial gaps — installed without a confirmed PO (R14) or without an approved DPIA (R24), without an owner (R26), accepted 5 working days ago without a confirmed client invoice (R5), an approved installer cost above the client price (R27), and more than one open client PO (R13). A batch PO or invoice counts for every store linked to it (D-45). |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `commercial.portfolio.read` | Commercial status of every site the actor may see: client quotations, client PO, DPIA, invoices, price list in EUR, and AI proposals waiting for confirmation. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `commercial.record.archive` | Archive a wrong or replaced commercial record of a site, with a reason; never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `commercial.record.confirm` | Confirm a commercial record an AI agent proposed (a person only, never an agent): money data is applied only when confirmed. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `commercial.record.linkSites` | Link further stores to a client quotation, PO or invoice that covers a batch (D-44, D-45): stores of the same client and country. A person only; a linked store counts the record for R5, R13 and R14. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `commercial.record.propose` | Record a quotation we issued to the client (client_quote, status issued), a client PO, DPIA status, client invoice or price-list price on a site; amounts in the original currency and EUR; a quotation, PO or invoice may cover one part of the work (hardware or installation, D-45). From an AI agent it stays a proposal until a PM confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |
-| `commercial.record.unlinkSite` | Take a store off a batch quotation, PO or invoice, with a reason; the link is archived, never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `commercial.site.read` | The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
-| `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `devices.platformSites.read` | Projects linked to a mall on the device platform, with their alerts switch (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `devices.siteDevices.read` | See a project's devices: platform status, offline since, the gate each channel counts (E4) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |
-| `files.audited.link` | After a PM reviewed the audit of the existing DingTalk folders (D-46): link the matched files to their projects, by their DingTalk link (no EU copy, D-09). A person only; a file already known is skipped. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `files.file.confirm` | Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent): only a confirmed file may go to DingTalk (D-46). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `files.file.store` | Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person. | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |
-| `files.pendingUploads.read` | For the upload worker (D-46): files a person asked to put into DingTalk, each with its SOP-DEL-02 folder path, file name and stored copy. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `files.siteFiles.read` | The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `files.upload.record` | For the upload worker (D-46): record that a file is in its DingTalk folder (link, version), or that an attempt failed; after 5 failures the upload stops and the PM is alerted. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `files.upload.request` | Put a confirmed file into its DingTalk project folder by SOP-DEL-02 ("Put in folder", D-46): the worker uploads it and records the DingTalk link. A person only. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `forms.answer.propose` | An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.answer.save` | Save answers on a store's Market Input form (D-37 §1): each changed field's current answer is superseded, then the new one inserted; the old one is kept. A submitted form becomes changed, review needed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.field.add` | Add a checklist item to a form for one store, the client's market or the whole client (D-72); a person only, with a reason. An AI agent proposes it instead (work.proposal.create). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `forms.field.setUp` | Switch a form field or checklist item off or on, or make it required or optional, for one store, the client's market or the whole client (D-37 decision 4, D-70, D-72); a person only, with a reason. The template and the answers stay as they are. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `forms.marketLink.create` | Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day; one link per market. The token is shown once and a person sends it. A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.marketLink.revoke` | Revoke a market's link at once, for good, with a reason (D-37, MI-5). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.marketLinks.read` | See a client's market links: country, state, who issued them and until when; never the token (D-37, MI-5) | ✓ | ✓ |  |  |  |  | ✓ |  |  |  |  |
-| `forms.openProposals.read` | AI agents' open proposed answers on a store's Market Input form, for a person to accept or reject (D-56 (2), MI-3): each with its field, the proposed value, the current answer, the agent, the source message and when; in the form's field order. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |
-| `forms.proposal.decide` | A person accepts or rejects an AI agent's proposed answer (D-56 (2)): accepting makes it the current answer (the old one is superseded and kept); rejecting needs a reason. A decided proposal stays as history and is never decided again. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.request.open` | Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and form, whatever the version. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `forms.request.read` | A store's Market Input form for staff (D-37, MI-1): every field with its current answer, whether it applies (a conditional field applies when the earlier field has the named answer), the missing required ones first, and progress as x of y required answered. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |
-| `forms.siteForms.read` | A store's Market Input forms for staff (D-37, MI-2): its active requests (template, version, status, due date) and the active templates that apply to the store and have no active request yet, so a PM can open one. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |
-| `forms.template.create` | Create a Market Input form template (D-37, MI-1): name, version, scope (base, or a client's, optionally a programme or country, as gate templates D-32) and its fields (section, labels EN/中文, type, required/optional/conditional, who answers, options, guidance, due offset). A new version never rewrites answers already given. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `identity.agent.revoke` | Disconnect an AI agent the person connected to OCS: revoke its tokens and the consent at once (D-33) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `identity.agentResource.setup` | Create the MCP resource client OCS uses to check AI agent tokens (introspection); its secret is shown once (D-33) |  |  |  |  |  |  |  | ✓ |  |  |  |
-| `identity.agentToken.create` | Create a personal token for an AI agent that cannot sign in with OAuth; shown once, at most 90 days (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `identity.agentToken.read` | See own personal agent tokens: name, hint, expiry, last use — never the token (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `identity.agentToken.revoke` | Revoke one of own personal agent tokens at once (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `identity.invitation.accept` | Grant the invited roles once the invited person has set a password (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `identity.invitation.bootstrapAdmin` | Invite the first admin while no user exists (system only, installation) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `identity.invitation.readByToken` | Look up an open invitation by its link token (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `identity.self.read` | See own profile, roles and sessions | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
-| `identity.user.archive` | Archive (deactivate) a user — never delete |  |  |  |  |  |  |  | ✓ |  |  |  |
-| `identity.user.assignRoles` | Grant or remove roles of a staff user; a removed role is revoked, never deleted |  |  |  |  |  |  |  | ✓ |  |  |  |
-| `identity.user.invite` | Invite a new staff user by link | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |
-| `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.document.propose` | D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.job.create` | Create an installer job on a site: installer, scope (partial/full on-site), number of sensors, SOW version; the installer's real name stays internal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `installers.job.setStatus` | Move an installer job on: scheduled (with date), done, attended but site not ready, or cancelled, with an outcome note. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `installers.marketCosts.read` | D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `installers.partners.read` | Installer companies (partners) with their internal names and country, for choosing an installer on a job or quote. Staff only; never shown to clients. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `installers.quote.confirm` | Confirm an installer quote an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.quote.propose` | Record an installer's price proposal for a job: line items per unit, hour, travel and extras, currency and EUR, validity and source (mail, PDF, Excel, WhatsApp). From an AI agent it stays a proposal until a PM confirms it. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.quoteChecks.read` | For the hourly alert run: every active site with an installer job, flagged when a confirmed quote of a job still being quoted is, per sensor, more than 20 % above the average of the other confirmed quotes of the same country and scope — labour or total (R29, D-44). |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `installers.site.read` | Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `installers.supplierInvoice.check` | Check an installer invoice (E12 AC7, P-05, P-07): checked when it matches the CEO-approved quote of the same installer and the visit is done; or disputed with a note. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.supplierInvoice.confirm` | Confirm an installer invoice an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.supplierInvoice.record` | Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |
-| `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |
-| `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |
-| `intake.dispute.raise` | Dispute a Returned intake decision: the sponsor decides within 2 working days; work does not start meanwhile (SOP-DEL-01 §9) |  |  | ✓ |  |  |  |  |  |  |  |  |
-| `intake.handover.setNeeded` | Switch the handover off or on for a client's whole market, with a reason; a person only (D-71) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `intake.handoverCard.read` | See a project's current Handover Card: status, package, items, gaps, decision and conditions (E2) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |
-| `intake.handoverCard.save` | Save the Handover Card draft of a project: Annex B content and the §6 items it covers (SOP-DEL-01 §5 step 2) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
-| `intake.handoverCard.submit` | Submit the Handover Card for intake review; refused while a §6 item is missing (SOP-DEL-01 §5 step 3) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
-| `intake.handoverNeeded.read` | See whether a project's market uses the handover (D-71) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |
-| `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |
-| `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `lifecycle.gateTemplate.save` | Create or replace the gate template of a scope: base, client, programme, country (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
-| `lifecycle.gateTemplates.read` | See the gate templates and their scopes (D-32) | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |
-| `lifecycle.installation.agree` | Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installation.plan` | Set the planned installation date, only once the site card is complete (SOP-DEL-04 §1) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoint.archive` | Archive a numbered sensor point of an active proposal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoint.install` | Record a device installation movement at a proposal point. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoint.save` | Save a numbered sensor point of an active proposal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.installationPoints.read` | See proposal points, installation movements and platform status. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
-| `lifecycle.installationSchedule.save` | Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
-| `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `notifications.dueToday.read` | Open actions due on a day, grouped by staff owner with a DingTalk link (E9 AC1, ETA due). The notice worker only. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `notifications.noticeFor.read` | The DingTalk work notice for a new action or alert (E9 AC1): the owner's DingTalk id, text and link. The notice worker only. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `org.client.create` | Create a client (top of the SOP-DEL-02 hierarchy) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `org.client.list` | See the clients the signed-in person may see: short code and name (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `org.complianceScope.set` | Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store. | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `org.partner.assign` | Assign a partner to a client under the next Partner letter | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |
-| `org.partner.create` | Register a partner company (real name, staff only) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `org.partner.labels` | See a client's partners as Partner A/B/C (no real names) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
-| `org.partner.list` | See partners with real names and their client letters (staff) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |
-| `org.programme.create` | Create a programme under a client (optional level, SOP-DEL-02 §3) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `org.site.changeStandard` | Change a site's standard L ↔ S (D-25) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |
-| `org.site.create` | Create a project/site; generates its Project ID | ✓ |  |  |  |  |  |  | ✓ |  |  |  |
-| `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `quotations.config.save` | Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. Finance may save a corrected version (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.list.read` | The client quotations drafted in OCS (E15): number, title, date, total, stores, draft or sent, who recorded it as sent and when. Internal only. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.price.save` | Set a sensor model's unit price for a client in one currency; replaces the active price. Finance may save a corrected price (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.proposal.read` | A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
-| `quotations.proposal.save` | Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
-| `quotations.quotation.draft` | Draft a client quotation for a batch of stores: sensors (model price × count) and installation (hours × rate) as separate lines; hours by the time standard (partial N + 2, full 2N + 2 per store), an override needs a reason; tax by the country's settings. A draft only; a person sends it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
-| `quotations.quotation.markSent` | Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
-| `quotations.quotation.read` | One client quotation as its document shows it (E15 AC3): seller, buyer, stores, lines, tax, total, terms, bank details; and, for staff only, the quoted hours against the time standard. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.settings.read` | A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices. Finance reads them to check invoices (D-51). | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.sitePricing.save` | D-63: set a store's own pricing — hourly rate, hours, devices — planned, or as installed for billing after installation; a reason is required, the previous version is archived. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |
-| `quotations.storeAmounts.read` | D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO. The system reads it for the hourly R41 check (PO exceeded). | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  | ✓ |
-| `shipments.alerts.read` | For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `shipments.device.recordMovement` | Record where a device goes and why (E14): from a scanned label code or the SN — warehouse in, shipment, installer issue, installation, replacement, return. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `shipments.deviceCode.import` | Import device label codes with their serial numbers (E14): a factory list or manual entry. A label already linked to another SN is reported, never overwritten. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `shipments.shipment.confirm` | Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `shipments.shipment.confirmArrival` | Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `shipments.shipmentList.read` | The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `tickets.message.claim` | Take the next ticket comment to send, once (system only, D-65 (3)) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `tickets.message.finish` | Record whether a ticket comment arrived; a person settles an unclear one (D-65 (3)) | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |
-| `tickets.message.list` | The comments OCS sent to a ticket and who wrote them (staff, D-65 (3)) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `tickets.message.send` | Send a comment to a platform ticket; the client reads it. A person only (D-65 (3)) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `tickets.platform.autoLink` | Link new tickets the way people linked the same account, store or device before (system only, D-65) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `tickets.platform.linkTicket` | Link a ticket to a project, or to a country of a client (E6 AC7, D-65) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `tickets.platform.list` | The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `tickets.platform.recordSyncFailure` | Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `tickets.platform.syncTickets` | Take over one complete read of the platform team's ticket centre (system only, E6 AC7, D-65). Never changes which client or project a ticket is linked to. |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `tickets.platform.unlinkTicket` | Archive a wrong ticket link (D-65) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.action.setNextStep` | Choose which open action is a store's next step (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `work.alert.raise` | Raise an automatic alert (e.g. R15 device offline) as an internal action owned by the project's PM or a named owner (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `work.alert.resolve` | Withdraw the open actions of alerts that cleared, e.g. a device back online (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `work.comment.add` | Comment on a project, @mentioning staff (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |
-| `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
-| `work.companyFeed.read` | A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
-| `work.confirmation.list` | List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
-| `work.feedItem.hide` | Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |
-| `work.feedItem.unhide` | Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |
-| `work.leaver.flag` | Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted. | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `work.note.archive` | Archive a project note (D-57 (2)); its history stays for staff. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |
-| `work.note.save` | Add or edit a project note (D-57 (2)): current information on a project, every save kept and shown in the feed; internal unless marked for the client. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |
-| `work.owner.transfer` | Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note. | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `work.projectNotes.read` | A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
-| `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `work.proposal.decide` | Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `work.proposal.list` | See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.search.run` | Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `work.site.assignPmBulk` | Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true | ✓ |  |  |  |  |  |  |  |  |  |  |
-| `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
+| Permission | What it allows | director | pm | sales | rnd | finance | management | sponsor | admin | client | partner | market | system |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `cases.case.close` | Close a resolved case with root cause, category and fix type, and the linked change if any (E6 AC5). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.case.open` | Open a case CS-nnnn for a client problem (E6 AC1): client, store, devices by SN, type, priority, accountable owner (staff), internal and client-facing title, triage facts, source. Starts as New and internal. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.caseComment.add` | Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.caseComment.publish` | Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `cases.caseDetail.read` | The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `cases.caseStatus.set` | Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.caseThread.read` | The full internal thread of a case: every comment with author, team, audience and who published it (D-53). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `cases.caseVisibility.set` | Open a case to the client with its client-facing title and committed client date, or take it back to internal (case-rules Visibility, D-53). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `cases.clientCases.read` | The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names. |  |  |  |  |  |  |  |  | ✓ |  |  |  |
+| `cases.clientComment.add` | A client user adds a comment to its own client-visible, open case; it is shown to the client and to staff at once (D-53). OCS sends nothing to anyone outside OCS. |  |  |  |  |  |  |  |  | ✓ |  |  |  |
+| `cases.workItem.add` | Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.workItemEta.set` | Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `cases.workItemStatus.set` | Move a work item along its states (case-rules States): Open, Accepted, In progress, In review / test, Done; Needs info; Rejected with a reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `commercial.country.confirm` | Confirm a country DPIA or LPA an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `commercial.country.propose` | Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |  |
+| `commercial.countryCompliance.read` | A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal). | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `commercial.gaps.read` | For the hourly alert run: every active site with its commercial gaps — installed without a confirmed PO (R14) or without an approved DPIA (R24), without an owner (R26), accepted 5 working days ago without a confirmed client invoice (R5), an approved installer cost above the client price (R27), and more than one open client PO (R13). A batch PO or invoice counts for every store linked to it (D-45). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `commercial.portfolio.read` | Commercial status of every site the actor may see: client quotations, client PO, DPIA, invoices, price list in EUR, and AI proposals waiting for confirmation. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `commercial.record.archive` | Archive a wrong or replaced commercial record of a site, with a reason; never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `commercial.record.confirm` | Confirm a commercial record an AI agent proposed (a person only, never an agent): money data is applied only when confirmed. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `commercial.record.linkSites` | Link further stores to a client quotation, PO or invoice that covers a batch (D-44, D-45): stores of the same client and country. A person only; a linked store counts the record for R5, R13 and R14. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `commercial.record.propose` | Record a quotation we issued to the client (client_quote, status issued), a client PO, DPIA status, client invoice or price-list price on a site; amounts in the original currency and EUR; a quotation, PO or invoice may cover one part of the work (hardware or installation, D-45). From an AI agent it stays a proposal until a PM confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |  |
+| `commercial.record.unlinkSite` | Take a store off a batch quotation, PO or invoice, with a reason; the link is archived, never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `commercial.site.read` | The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.platformSites.read` | Projects linked to a mall on the device platform, with their alerts switch (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.siteDevices.read` | See a project's devices: platform status, offline since, the gate each channel counts (E4) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `files.audited.link` | After a PM reviewed the audit of the existing DingTalk folders (D-46): link the matched files to their projects, by their DingTalk link (no EU copy, D-09). A person only; a file already known is skipped. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `files.file.confirm` | Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent): only a confirmed file may go to DingTalk (D-46). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `files.file.store` | Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person. | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |
+| `files.pendingUploads.read` | For the upload worker (D-46): files a person asked to put into DingTalk, each with its SOP-DEL-02 folder path, file name and stored copy. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `files.siteFiles.read` | The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `files.upload.record` | For the upload worker (D-46): record that a file is in its DingTalk folder (link, version), or that an attempt failed; after 5 failures the upload stops and the PM is alerted. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `files.upload.request` | Put a confirmed file into its DingTalk project folder by SOP-DEL-02 ("Put in folder", D-46): the worker uploads it and records the DingTalk link. A person only. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `forms.answer.propose` | An AI agent proposes answers on a store's Market Input form from a source message (D-56 (2), D-37 channel 3): each one is stored as a proposal, never as the current answer, until a person decides it. A person saves answers directly instead. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.answer.save` | Save answers on a store's Market Input form (D-37 §1): each changed field's current answer is superseded, then the new one inserted; the old one is kept. A submitted form becomes changed, review needed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.field.add` | Add a checklist item to a form for one store, the client's market or the whole client (D-72); a person only, with a reason. An AI agent proposes it instead (work.proposal.create). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `forms.field.setUp` | Switch a form field or checklist item off or on, or make it required or optional, for one store, the client's market or the whole client (D-37 decision 4, D-70, D-72); a person only, with a reason. The template and the answers stay as they are. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `forms.marketLink.create` | Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day; one link per market. The token is shown once and a person sends it. A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.marketLink.revoke` | Revoke a market's link at once, for good, with a reason (D-37, MI-5). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.marketLinks.read` | See a client's market links: country, state, who issued them and until when; never the token (D-37, MI-5) | ✓ | ✓ |  |  |  |  | ✓ |  |  |  |  |  |
+| `forms.openProposals.read` | AI agents' open proposed answers on a store's Market Input form, for a person to accept or reject (D-56 (2), MI-3): each with its field, the proposed value, the current answer, the agent, the source message and when; in the form's field order. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `forms.proposal.decide` | A person accepts or rejects an AI agent's proposed answer (D-56 (2)): accepting makes it the current answer (the old one is superseded and kept); rejecting needs a reason. A decided proposal stays as history and is never decided again. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.request.open` | Open a store's Market Input form request (D-37, MI-1) on a template version that applies to the store's client, with an optional due date; one active request per store and form, whatever the version. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `forms.request.read` | A store's Market Input form for staff (D-37, MI-1): every field with its current answer, whether it applies (a conditional field applies when the earlier field has the named answer), the missing required ones first, and progress as x of y required answered. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `forms.siteForms.read` | A store's Market Input forms for staff (D-37, MI-2): its active requests (template, version, status, due date) and the active templates that apply to the store and have no active request yet, so a PM can open one. | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `forms.template.create` | Create a Market Input form template (D-37, MI-1): name, version, scope (base, or a client's, optionally a programme or country, as gate templates D-32) and its fields (section, labels EN/中文, type, required/optional/conditional, who answers, options, guidance, due offset). A new version never rewrites answers already given. | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `identity.agent.revoke` | Disconnect an AI agent the person connected to OCS: revoke its tokens and the consent at once (D-33) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `identity.agentResource.setup` | Create the MCP resource client OCS uses to check AI agent tokens (introspection); its secret is shown once (D-33) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.agentToken.create` | Create a personal token for an AI agent that cannot sign in with OAuth; shown once, at most 90 days (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `identity.agentToken.read` | See own personal agent tokens: name, hint, expiry, last use — never the token (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `identity.agentToken.revoke` | Revoke one of own personal agent tokens at once (D-61) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `identity.invitation.accept` | Grant the invited roles once the invited person has set a password (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `identity.invitation.bootstrapAdmin` | Invite the first admin while no user exists (system only, installation) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `identity.invitation.readByToken` | Look up an open invitation by its link token (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `identity.self.read` | See own profile, roles and sessions | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
+| `identity.user.archive` | Archive (deactivate) a user — never delete |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.assignRoles` | Grant or remove roles of a staff user; a removed role is revoked, never deleted |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.invite` | Invite a new staff user by link | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.document.propose` | D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.job.create` | Create an installer job on a site: installer, scope (partial/full on-site), number of sensors, SOW version; the installer's real name stays internal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `installers.job.setStatus` | Move an installer job on: scheduled (with date), done, attended but site not ready, or cancelled, with an outcome note. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `installers.marketCosts.read` | D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.partners.read` | Installer companies (partners) with their internal names and country, for choosing an installer on a job or quote. Staff only; never shown to clients. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.quote.confirm` | Confirm an installer quote an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.quote.propose` | Record an installer's price proposal for a job: line items per unit, hour, travel and extras, currency and EUR, validity and source (mail, PDF, Excel, WhatsApp). From an AI agent it stays a proposal until a PM confirms it. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.quoteChecks.read` | For the hourly alert run: every active site with an installer job, flagged when a confirmed quote of a job still being quoted is, per sensor, more than 20 % above the average of the other confirmed quotes of the same country and scope — labour or total (R29, D-44). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `installers.site.read` | Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.supplierInvoice.check` | Check an installer invoice (E12 AC7, P-05, P-07): checked when it matches the CEO-approved quote of the same installer and the visit is done; or disputed with a note. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.supplierInvoice.confirm` | Confirm an installer invoice an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.supplierInvoice.record` | Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `intake.dispute.raise` | Dispute a Returned intake decision: the sponsor decides within 2 working days; work does not start meanwhile (SOP-DEL-01 §9) |  |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `intake.handover.setNeeded` | Switch the handover off or on for a client's whole market, with a reason; a person only (D-71) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `intake.handoverCard.read` | See a project's current Handover Card: status, package, items, gaps, decision and conditions (E2) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |  |
+| `intake.handoverCard.save` | Save the Handover Card draft of a project: Annex B content and the §6 items it covers (SOP-DEL-01 §5 step 2) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `intake.handoverCard.submit` | Submit the Handover Card for intake review; refused while a §6 item is missing (SOP-DEL-01 §5 step 3) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `intake.handoverNeeded.read` | See whether a project's market uses the handover (D-71) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |  |
+| `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `lifecycle.gateTemplate.save` | Create or replace the gate template of a scope: base, client, programme, country (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `lifecycle.gateTemplates.read` | See the gate templates and their scopes (D-32) | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `lifecycle.installation.agree` | Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.installation.plan` | Set the planned installation date, only once the site card is complete (SOP-DEL-04 §1) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.installationPoint.archive` | Archive a numbered sensor point of an active proposal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.installationPoint.install` | Record a device installation movement at a proposal point. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.installationPoint.save` | Save a numbered sensor point of an active proposal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.installationPoints.read` | See proposal points, installation movements and platform status. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.installationSchedule.save` | Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `notifications.dueToday.read` | Open actions due on a day, grouped by staff owner with a DingTalk link (E9 AC1, ETA due). The notice worker only. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `notifications.noticeFor.read` | The DingTalk work notice for a new action or alert (E9 AC1): the owner's DingTalk id, text and link. The notice worker only. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `org.client.create` | Create a client (top of the SOP-DEL-02 hierarchy) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.client.list` | See the clients the signed-in person may see: short code and name (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `org.complianceScope.set` | Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `org.partner.assign` | Assign a partner to a client under the next Partner letter | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.partner.create` | Register a partner company (real name, staff only) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.partner.labels` | See a client's partners as Partner A/B/C (no real names) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `org.partner.list` | See partners with real names and their client letters (staff) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.programme.create` | Create a programme under a client (optional level, SOP-DEL-02 §3) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.site.changeStandard` | Change a site's standard L ↔ S (D-25) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.site.create` | Create a project/site; generates its Project ID | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `quotations.config.save` | Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. Finance may save a corrected version (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.list.read` | The client quotations drafted in OCS (E15): number, title, date, total, stores, draft or sent, who recorded it as sent and when. Internal only. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.price.save` | Set a sensor model's unit price for a client in one currency; replaces the active price. Finance may save a corrected price (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.proposal.read` | A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `quotations.proposal.save` | Record or revise a store's proposal (D-43): the planned devices (model × count) and the proposal reference. A revision becomes the new version; the previous one is archived, never deleted. The quotation draft reads the active version. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `quotations.quotation.draft` | Draft a client quotation for a batch of stores: sensors (model price × count) and installation (hours × rate) as separate lines; hours by the time standard (partial N + 2, full 2N + 2 per store), an override needs a reason; tax by the country's settings. A draft only; a person sends it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `quotations.quotation.markSent` | Record that a person sent the quotation to the client outside OCS (who and when). OCS never sends; an AI agent may not record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `quotations.quotation.read` | One client quotation as its document shows it (E15 AC3): seller, buyer, stores, lines, tax, total, terms, bank details; and, for staff only, the quoted hours against the time standard. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.settings.read` | A client's quotation settings (E15 AC1, D-40): the active settings per country (currency, hourly rate, tax mode and VAT, seller, buyer, bank, terms, number prefix) and the active model prices. Finance reads them to check invoices (D-51). | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.sitePricing.save` | D-63: set a store's own pricing — hourly rate, hours, devices — planned, or as installed for billing after installation; a reason is required, the previous version is archived. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |  |
+| `quotations.storeAmounts.read` | D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO. The system reads it for the hourly R41 check (PO exceeded). | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  | ✓ |
+| `shipments.alerts.read` | For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `shipments.device.recordMovement` | Record where a device goes and why (E14): from a scanned label code or the SN — warehouse in, shipment, installer issue, installation, replacement, return. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.deviceCode.import` | Import device label codes with their serial numbers (E14): a factory list or manual entry. A label already linked to another SN is reported, never overwritten. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.confirm` | Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.confirmArrival` | Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `shipments.shipmentList.read` | The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `tickets.message.claim` | Take the next ticket comment to send, once (system only, D-65 (3)) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.message.finish` | Record whether a ticket comment arrived; a person settles an unclear one (D-65 (3)) | ✓ | ✓ |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.message.list` | The comments OCS sent to a ticket and who wrote them (staff, D-65 (3)) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `tickets.message.send` | Send a comment to a platform ticket; the client reads it. A person only (D-65 (3)) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `tickets.platform.autoLink` | Link new tickets the way people linked the same account, store or device before (system only, D-65) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.platform.linkTicket` | Link a ticket to a project, or to a country of a client (E6 AC7, D-65) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `tickets.platform.list` | The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `tickets.platform.recordSyncFailure` | Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.platform.syncTickets` | Take over one complete read of the platform team's ticket centre (system only, E6 AC7, D-65). Never changes which client or project a ticket is linked to. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `tickets.platform.unlinkTicket` | Archive a wrong ticket link (D-65) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.action.setNextStep` | Choose which open action is a store's next step (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `work.alert.raise` | Raise an automatic alert (e.g. R15 device offline) as an internal action owned by the project's PM or a named owner (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `work.alert.resolve` | Withdraw the open actions of alerts that cleared, e.g. a device back online (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `work.comment.add` | Comment on a project, @mentioning staff (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |  |
+| `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `work.companyFeed.read` | A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.confirmation.list` | List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.feedItem.hide` | Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `work.feedItem.unhide` | Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `work.leaver.flag` | Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `work.note.archive` | Archive a project note (D-57 (2)); its history stays for staff. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `work.note.save` | Add or edit a project note (D-57 (2)): current information on a project, every save kept and shown in the feed; internal unless marked for the client. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `work.owner.transfer` | Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `work.projectNotes.read` | A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `work.proposal.decide` | Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `work.proposal.list` | See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.search.run` | Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `work.site.assignPmBulk` | Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
