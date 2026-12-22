@@ -32,7 +32,7 @@ type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
 
 export function InstallerStockPage() {
   const { t, language } = useI18n();
-  const [data, setData] = useState<InstallerStock | 'failed' | null>(null);
+  const [data, setData] = useState<InstallerStock | 'failed' | 'forbidden' | null>(null);
   const [partners, setPartners] = useState<{ id: string; name: string }[]>([]);
   const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [form, setForm] = useState(EMPTY);
@@ -82,7 +82,8 @@ export function InstallerStockPage() {
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'failed' ? <LoadFailed onRetry={reload} /> : null}
-      {data === null || data === 'failed' ? null : (
+      {data === 'forbidden' ? <p>{t('installerStock.noAccess')}</p> : null}
+      {data === null || typeof data === 'string' ? null : (
         <>
           {data.balances.length === 0 ? (
             <p>{t('installerStock.none')}</p>

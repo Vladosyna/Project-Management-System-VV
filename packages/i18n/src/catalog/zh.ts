@@ -1513,6 +1513,7 @@ export const zh = {
   'cases.outcome.failed': '无法保存，请重试。',
   'installerStock.title': '安装商库存',
   'installerStock.intro': '各安装商手中的库存和在途货物',
+  'installerStock.noAccess': '您的角色无权查看安装商库存。',
   'installerStock.none': '还没有安装商库存记录。',
   'installerStock.balances': '安装商库存',
   'installerStock.item': '物料',
