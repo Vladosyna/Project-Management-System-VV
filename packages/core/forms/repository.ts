@@ -2,6 +2,7 @@
 import {
   and,
   asc,
+  auditEvent,
   client,
   eq,
   formAnswer,
@@ -597,4 +598,50 @@ export async function firstSubmissions(tx: Tx, requestIds: readonly string[]) {
 }
 export async function markReviewed(tx: Tx, id: string, at: Date): Promise<void> {
   await tx.update(formRequest).set({ status: 'reviewed', reviewedAt: at }).where(eq(formRequest.id, id));
+}
+
+/** Every open form, with its store's market. */
+export async function openForms(tx: Tx) {
+  return tx
+    .select({
+      id: formRequest.id,
+      siteId: formRequest.siteId,
+      clientId: formRequest.clientId,
+      countryCode: site.countryCode,
+      templateId: formRequest.templateId,
+      status: formRequest.status,
+      revision: formRequest.currentRevision,
+      createdAt: formRequest.createdAt,
+    })
+    .from(formRequest)
+    .innerJoin(site, eq(site.id, formRequest.siteId))
+    .where(and(isNull(formRequest.archivedAt), isNull(site.archivedAt), eq(site.status, 'open')));
+}
+/** The links a market can use now. */
+export async function openMarketLinks(tx: Tx, now: Date) {
+  return tx
+    .select({
+      clientId: marketLink.clientId,
+      countryCode: marketLink.countryCode,
+      createdAt: marketLink.createdAt,
+    })
+    .from(marketLink)
+    .where(and(isNull(marketLink.revokedAt), gt(marketLink.expiresAt, now)));
+}
+/** When each of these forms was last returned to the market (forms.request.review). */
+export async function returnedAt(tx: Tx, requestIds: readonly string[]) {
+  if (requestIds.length === 0) return new Map<string, Date>();
+  const rows = await tx
+    .select({ id: auditEvent.objectId, at: auditEvent.at })
+    .from(auditEvent)
+    .where(
+      and(
+        eq(auditEvent.objectType, 'form_request'),
+        inArray(auditEvent.objectId, [...requestIds]),
+        eq(auditEvent.command, 'forms.request.review'),
+        sql`${auditEvent.after}->>'status' = 'returned'`,
+      ),
+    )
+    .orderBy(asc(auditEvent.at));
+  return new Map(rows.map((r) => [r.id, r.at])); // the last one wins
 }

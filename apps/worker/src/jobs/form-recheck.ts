@@ -5,6 +5,7 @@
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { formRechecks, reopenGoNoGo } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
+import { named } from './named.ts';
 
 export const formRecheckRef = (requestId: string, revision: number) => `R43:${requestId}:${String(revision)}`;
 export const goNoGoRef = (stepId: string) => `R43-GO:${stepId}`;
@@ -15,9 +16,6 @@ const CHECK = {
   visit: 'what the installer was told',
   network: 'the network and ports',
 } as const;
-const named = (labels: readonly string[]) =>
-  labels.slice(0, 3).join(', ').slice(0, 120) +
-  (labels.length > 3 ? ` and ${String(labels.length - 3)} more` : '');
 
 export async function runFormRecheckJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('form-recheck');

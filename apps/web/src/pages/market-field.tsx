@@ -5,7 +5,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Button, FormMessage, SelectField, StatusChip, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import type { MarketField } from '../api.ts';
-import { answerFrom, awaitsAgreement, checklistEntry, checklistValue, entryOf } from '../market-input.ts';
+import {
+  answerFrom,
+  awaitsAgreement,
+  checklistEntry,
+  checklistValue,
+  entryOf,
+  promisedOn,
+} from '../market-input.ts';
 import { ChecklistInput } from './checklist-input.tsx';
 
 export type Outcome = 'saved' | 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
@@ -32,6 +39,11 @@ export function MarketFieldInput(props: {
   useEffect(() => {
     setEntry(saved);
   }, [saved]);
+  const promised = promisedOn(f.type, f.answer?.value);
+  const [day, setDay] = useState(promised ?? '');
+  useEffect(() => {
+    setDay(promised ?? '');
+  }, [promised]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const label = `${language === 'zh' ? f.labelZh : f.labelEn}${f.required ? ' *' : ''}`;
   const id = `mi-${f.key}`;
@@ -99,6 +111,20 @@ export function MarketFieldInput(props: {
             setEntry(e.currentTarget.value);
           }}
           onBlur={() => void save(entry)}
+        />
+      )}
+      {promised === null ? null : (
+        <TextField
+          id={`${id}-promised`}
+          label={t('mi.promisedOn')}
+          type="date"
+          value={day}
+          onChange={(e) => {
+            setDay(e.currentTarget.value);
+          }}
+          onBlur={() => {
+            if (day !== promised) void send({ status: 'to_be_provided', ...(day ? { on: day } : {}) });
+          }}
         />
       )}
       <div className="ocs-board__meta">
