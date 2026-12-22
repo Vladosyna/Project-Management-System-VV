@@ -1665,3 +1665,28 @@ export async function savePmBulk(
   });
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }
+
+/** E4 AC2: what one row of a device list does. */
+export interface ImportedRow {
+  readonly sn: string;
+  readonly outcome: 'new' | 'changed' | 'unchanged' | 'refused';
+  readonly changes: readonly { readonly field: string; readonly from: string | null; readonly to: string }[];
+  readonly reason: string | null;
+}
+export async function checkDeviceList(
+  siteId: string,
+  rows: readonly object[],
+): Promise<ImportedRow[] | 'forbidden' | 'invalid'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/device-import/check`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ rows }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 422 || res.status === 400) return 'invalid';
+  if (!res.ok) throw new Error(`POST device-import/check → ${String(res.status)}`);
+  return (await res.json()) as ImportedRow[];
+}
+export const importDeviceList = (siteId: string, rows: readonly object[], source: string) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/device-import`, { rows, source });

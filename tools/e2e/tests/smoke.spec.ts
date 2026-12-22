@@ -314,6 +314,21 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Firmware', { exact: true }).first().fill('3.2.1');
   await pm.getByRole('button', { name: 'Save versions' }).click();
   await expect(pm.getByRole('cell', { name: /^3\.2\.1/ })).toBeVisible();
+  // E4 AC2: a list pasted from Excel; the preview comes first, the import does the same.
+  await pm.getByText('Import a device list').click();
+  await pm
+    .getByLabel('Device list', { exact: true })
+    .fill('SN\tModel\tPort\tShelf\nSN-E2E-0001\t\t12\t1\nSN-E2E-0003\t\t\t2');
+  await expect(pm.getByText('Columns left out: Shelf.')).toBeVisible();
+  await pm.getByRole('button', { name: 'Preview' }).click();
+  const preview = pm.getByRole('table', { name: 'What the import will do' });
+  await expect(preview.getByRole('row', { name: /SN-E2E-0001 Changed switchPort: — → 12/ })).toBeVisible();
+  await expect(
+    preview.getByRole('row', { name: /SN-E2E-0003 Left out a new device needs its model/ }),
+  ).toBeVisible();
+  await pm.getByLabel('Where the list comes from').fill('As-built list 0001');
+  await pm.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(pm.getByText('Imported.')).toBeVisible();
   await pm.getByLabel('What goes wrong').fill('Counts drop after 72 h');
   await pm.getByLabel('Model', { exact: true }).last().fill('G6');
   await pm.getByLabel('Firmware', { exact: true }).last().fill('3.2.1');
