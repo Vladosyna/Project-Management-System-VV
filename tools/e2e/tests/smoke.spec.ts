@@ -130,7 +130,11 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
-  await page.getByText('Clients', { exact: true }).first().click(); // folded: the stores come first (D-69)
+  // The list above it grows once loaded and moves the fold: click only after that.
+  await expect(page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).first()).toBeVisible();
+  const fold = page.locator('details', { has: page.locator('summary', { hasText: /^Clients$/ }) });
+  await fold.locator('summary').click(); // folded: the stores come first (D-69)
+  await expect(fold).toHaveAttribute('open');
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
