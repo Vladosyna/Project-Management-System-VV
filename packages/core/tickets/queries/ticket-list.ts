@@ -11,11 +11,9 @@ export const ticketList = defineQuery({
   name: 'tickets.platform.list',
   permission: ticketsPermissions.ticketList,
   input: z.object({
-    /** Only tickets no one linked yet. */
     unlinked: z.boolean().optional(),
     /** Only tickets of this project, the ones linked to its country as a whole included. */
     siteId: z.uuid().optional(),
-    /** Resolved and closed tickets too. */
     done: z.boolean().optional(),
   }),
   handle: async (ctx, i) => {
@@ -27,7 +25,6 @@ export const ticketList = defineQuery({
         failedAt: sync?.failedAt?.toISOString() ?? null,
         error: sync?.error ?? null,
       },
-      /** More tickets match than are listed. */
       more: rows.length > LIMIT,
       tickets: rows.slice(0, LIMIT).map(({ ticket: r, links }) => ({
         id: r.id,
