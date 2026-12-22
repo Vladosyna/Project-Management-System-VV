@@ -1166,7 +1166,7 @@ test('Admin: an admin grants themselves a role and takes it back; the last admin
 /** Screens built with `pnpm gen:screen` — each must open for a signed-in user and show its title. */
 const SCREENS: { path: string; heading: string }[] = [
   { path: '/portfolio', heading: 'Projects' },
-  { path: '/actions', heading: 'Every open action, with an owner and a date' },
+  { path: '/actions', heading: 'Today' },
   { path: '/sites', heading: 'Projects' },
   { path: '/admin', heading: 'Admin' },
   { path: '/intake-register', heading: 'Intake Register' },
