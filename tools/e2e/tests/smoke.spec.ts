@@ -2072,6 +2072,11 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await expect(
     pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
   ).toBeVisible();
+  // I2: a visited store is not compared with the plan any more.
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\d{4}-\d\d-\d\d)$/ }),
+  ).toBeVisible();
+  await pm.screenshot({ path: 'test-results/costs-plan-en.png', fullPage: true });
 });
 
 test('Proposals: an AI-proposed client PO waits under Records to confirm, links to its store and is confirmed there (issue 295)', async ({
