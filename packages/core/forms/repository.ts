@@ -514,6 +514,7 @@ export async function clientShortCode(tx: Tx, id: string) {
 export async function latestSubmissions(tx: Tx, clientId: string, countryCode: string) {
   return tx
     .select({
+      requestId: formRequest.id,
       siteId: formRequest.siteId,
       projectId: site.projectId,
       store: site.name,

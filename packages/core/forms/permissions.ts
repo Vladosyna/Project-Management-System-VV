@@ -144,5 +144,15 @@ export const formsPermissions = {
       "Read what a client's market has submitted, one row per store, for a workbook for the client's record (MI-6): the market's questions only, nothing internal. A person gives it to the client, OCS sends nothing.",
     roles: ['director', 'pm', 'sponsor'],
   }),
+  compareWorkbook: permission('forms.marketWorkbook.compare', {
+    description:
+      'Compare a workbook a market returned with the forms of its stores (MI-6, E10): what would change per store and what cannot be read. Stores nothing.',
+    roles: ['director', 'pm'],
+  }),
+  saveWorkbook: permission('forms.marketWorkbook.save', {
+    description:
+      "Save on one store's form the answers a person chose from a workbook the market returned (MI-6): kept as from an Excel file, the old answers stay in the history. A person only.",
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
