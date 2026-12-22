@@ -11,6 +11,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `cases.caseComment.add` | Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseComment.publish` | Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `cases.caseDetail.read` | The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `cases.caseFacts.save` | Complete the triage facts of an open case: store, device SNs (added, never removed), firmware or algorithm version, time window, evidence; R&D needs them all first (E6 AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `cases.caseStatus.set` | Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseThread.read` | The full internal thread of a case: every comment with author, team, audience and who published it (D-53). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
@@ -202,7 +203,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.feedItem.hide` | Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.feedItem.unhide` | Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.leaver.flag` | Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `work.leaver.withdraw` | Withdraw a leaving flag set by mistake (D-34 C8); what was already moved to the successor stays there. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `work.leaverItems.read` | For the hourly alert run: the open actions, cases and work items still owned by a person flagged as leaving, per store (R33, D-34 C8). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `work.leavers.read` | The people flagged as leaving: date, successor, handover note and how many actions, stores, cases and work items they still own (D-34 C8, E13 AC3). | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `work.note.archive` | Archive a project note (D-57 (2)); its history stays for staff. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.note.save` | Add or edit a project note (D-57 (2)): current information on a project, every save kept and shown in the feed; internal unless marked for the client. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.owner.transfer` | Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note. | ✓ |  |  |  |  |  |  |  |  |  |  |  |

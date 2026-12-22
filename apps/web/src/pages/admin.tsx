@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
 import { DingtalkLinks } from './dingtalk-links.tsx';
 import { PartnersCard } from './partners.tsx';
+
+import { LeavingCard } from './leaving.tsx';
 import { UserRoles } from './user-roles.tsx';
 import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
@@ -322,6 +324,8 @@ export function AdminPage() {
       {tab === 'dingtalk' ? <DingtalkLinks /> : null}
       {tab === 'users' ? <UserRoles /> : null}
       {tab === 'partners' ? <PartnersCard /> : null}
+
+      {tab === 'users' ? <LeavingCard /> : null}
       {tab === 'ai' ? <AgentResourceSetup /> : null}
     </>
   );
