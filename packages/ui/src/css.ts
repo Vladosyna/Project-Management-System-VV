@@ -6,6 +6,7 @@ import {
   layer,
   motif,
   radius,
+  screenFonts,
   screenTypeStyles,
   shadow,
   size,
@@ -27,7 +28,8 @@ export function renderTokensCss(): string {
   const lines = ['/* Generated from packages/ui/src/tokens.ts — do not edit. */', ':root {'];
   for (const [name, value] of Object.entries(colors)) lines.push(`  --ocs-${name}: ${value.light};`);
   for (const [name, value] of Object.entries(navTokens)) lines.push(`  --ocs-${name}: ${value};`);
-  for (const [name, value] of Object.entries(fontFamilies)) lines.push(`  --ocs-font-${name}: ${value};`);
+  for (const [name, value] of Object.entries({ ...fontFamilies, ...screenFonts }))
+    lines.push(`  --ocs-font-${name}: ${value};`);
   for (const [name, style] of Object.entries({ ...typeStyles, ...screenTypeStyles })) {
     lines.push(`  --ocs-type-${name}-size: ${style.fontSize};`);
     lines.push(`  --ocs-type-${name}-line: ${style.lineHeight};`);

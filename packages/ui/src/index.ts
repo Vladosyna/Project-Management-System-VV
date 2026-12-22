@@ -2,6 +2,7 @@
 // and styles (03-engineering-rules §4, §9). Importing it loads the token variables and component CSS.
 import './styles/tokens.css';
 import './styles/ui.css';
+import './styles/work.css';
 
 export {
   colors,
@@ -17,6 +18,8 @@ export {
 export type { ColorToken, ThemedColor, TypeStyle } from './tokens.ts';
 export { renderTokensCss } from './css.ts';
 export { I18nProvider, useI18n } from './i18n-context.tsx';
+export { Icon } from './components/icon.tsx';
+export type { IconName } from './components/icon.tsx';
 export { AppShell } from './components/app-shell.tsx';
 export type { LinkRenderer, NavItem, ShellUser } from './components/app-shell.tsx';
 export { Button, Card, LoadFailed, PageHeader, StatusChip } from './components/basics.tsx';

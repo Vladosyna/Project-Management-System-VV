@@ -4,7 +4,7 @@ import type { Catalog } from '../types.ts';
 
 export const zh = {
   'brand.name': 'Vionvision',
-  'app.tagline': 'OCS · 交付平台',
+  'app.tagline': 'OCS 交付平台',
 
   'nav.label': '主导航',
   'nav.group.projects': '项目',
@@ -103,6 +103,7 @@ export const zh = {
   'nav.admin': '系统管理',
 
   'shell.menu': '菜单',
+  'shell.menu.close': '关闭菜单',
   'shell.search.label': '搜索',
   'shell.search.placeholder': '搜索项目、门店、工单、SN / MAC、PO、运单号、人员…',
   'shell.search.results': '搜索结果',

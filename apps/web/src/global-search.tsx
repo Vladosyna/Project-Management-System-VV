@@ -2,9 +2,9 @@
 // projects / stores (Project ID, name, city), clients, cases (number, title), shipments (AWB, carrier, stores) and
 // staff. The lists load once, on first focus, through the same permission-checked endpoints as their pages; a list
 // the role may not read is simply left out. Enter opens the first result, Escape closes the list.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useI18n } from '@ocs/ui';
+import { Icon, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import { loadPart } from './load-part.ts';
 import { loadCases, loadPortfolio, loadShipments, loadStaff, searchServer } from './api.ts';
@@ -54,6 +54,19 @@ export function GlobalSearch() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [remote, setRemote] = useState<Hit[]>([]);
+  const box = useRef<HTMLInputElement>(null);
+  // "/" goes to the search from anywhere but a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || (e.target as HTMLElement).closest('input,textarea,select')) return;
+      e.preventDefault();
+      box.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // SN / MAC / PO are searched on the server, after a short pause in typing.
   useEffect(() => {
@@ -95,40 +108,47 @@ export function GlobalSearch() {
       <label htmlFor="ocs-search" className="ocs-visually-hidden">
         {t('shell.search.label')}
       </label>
-      <input
-        id="ocs-search"
-        type="search"
-        role="combobox"
-        aria-expanded={open && hits.length > 0}
-        aria-controls="ocs-search-results"
-        className="ocs-topbar__search"
-        placeholder={t('shell.search.placeholder')}
-        value={q}
-        onFocus={() => {
-          if (!index || indexFailed)
-            void loadIndex().then((r) => {
-              setIndex(r.hits);
-              setIndexFailed(r.failed);
-            });
-          setOpen(true);
-        }}
-        onBlur={() => {
-          setTimeout(() => {
-            setOpen(false);
-          }, 150);
-        }}
-        onChange={(e) => {
-          setQ(e.currentTarget.value);
-          setOpen(true);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setOpen(false);
-          if (e.key === 'Enter' && hits[0]) {
-            e.preventDefault();
-            go(hits[0]);
-          }
-        }}
-      />
+      <span className="ocs-topbar__box">
+        <Icon name="search" />
+        <input
+          ref={box}
+          id="ocs-search"
+          type="search"
+          role="combobox"
+          aria-expanded={open && hits.length > 0}
+          aria-controls="ocs-search-results"
+          className="ocs-topbar__search"
+          placeholder={t('shell.search.placeholder')}
+          value={q}
+          onFocus={() => {
+            if (!index || indexFailed)
+              void loadIndex().then((r) => {
+                setIndex(r.hits);
+                setIndexFailed(r.failed);
+              });
+            setOpen(true);
+          }}
+          onBlur={() => {
+            setTimeout(() => {
+              setOpen(false);
+            }, 150);
+          }}
+          onChange={(e) => {
+            setQ(e.currentTarget.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Enter' && hits[0]) {
+              e.preventDefault();
+              go(hits[0]);
+            }
+          }}
+        />
+        <kbd className="ocs-kbd" aria-hidden="true">
+          /
+        </kbd>
+      </span>
       {open && words.length > 0 ? (
         <ul
           id="ocs-search-results"

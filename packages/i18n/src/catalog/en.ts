@@ -1,7 +1,7 @@
 // English catalogue — the reference: every key here must exist in zh.ts (enforced by types and tests).
 export const en = {
   'brand.name': 'Vionvision',
-  'app.tagline': 'OCS · DELIVERY PLATFORM',
+  'app.tagline': 'OCS Delivery platform',
 
   'nav.label': 'Main',
   'nav.group.projects': 'Projects',
@@ -103,6 +103,7 @@ export const en = {
   'nav.admin': 'Admin',
 
   'shell.menu': 'Menu',
+  'shell.menu.close': 'Close menu',
   'shell.search.label': 'Search',
   'shell.search.placeholder': 'Search projects, stores, cases, SN / MAC, PO, AWB, people…',
   'shell.search.results': 'Search results',
