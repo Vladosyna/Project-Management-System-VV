@@ -32,6 +32,11 @@ export const lifecyclePermissions = {
       'For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3).',
     roles: ['system'],
   }),
+  formReminders: permission('lifecycle.formReminders.read', {
+    description:
+      "For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37).",
+    roles: ['system'],
+  }),
   formRechecks: permission('lifecycle.formRechecks.read', {
     description:
       "For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37).",
