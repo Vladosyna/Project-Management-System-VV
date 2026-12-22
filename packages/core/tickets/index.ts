@@ -2,6 +2,7 @@
 // Public API: other modules and apps may import only what this file exports (02-architecture §2).
 export { ticketsPermissions } from './permissions.ts';
 export { syncTickets } from './commands/sync-tickets.ts';
+export { autoLink } from './commands/auto-link.ts';
 export { linkTicket } from './commands/link-ticket.ts';
 export { unlinkTicket } from './commands/unlink-ticket.ts';
 export { ticketList } from './queries/ticket-list.ts';

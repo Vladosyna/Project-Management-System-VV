@@ -13,6 +13,7 @@ import {
   type Tx,
 } from '@ocs/db';
 import { systemActor } from '../kernel/index.ts';
+import type { PastLink, Store } from './rules/auto-link.ts';
 
 export type TicketRow = typeof platformTicket.$inferSelect;
 export type Center = TicketRow['center'];
@@ -52,6 +53,22 @@ export async function lockTicket(tx: Tx, id: string): Promise<TicketRow | undefi
   return (await tx.select().from(platformTicket).where(live).for('update'))[0];
 }
 
+/** Tickets that never had a link, an archived one included. */
+export async function lockNeverLinked(tx: Tx, center: Center): Promise<TicketRow[]> {
+  return tx
+    .select()
+    .from(platformTicket)
+    .where(
+      and(
+        eq(platformTicket.center, center),
+        isNull(platformTicket.clientId),
+        isNull(platformTicket.archivedAt),
+        sql`NOT EXISTS (SELECT 1 FROM platform_ticket_link l WHERE l.ticket_id = ${platformTicket.id})`,
+      ),
+    )
+    .for('update');
+}
+
 export async function setTicketClient(tx: Tx, id: string, clientId: string | null): Promise<void> {
   await tx.update(platformTicket).set({ clientId }).where(eq(platformTicket.id, id));
 }
@@ -76,12 +93,40 @@ export async function activeLinksOf(tx: Tx, ticketId: string): Promise<LinkRow[]
     .where(and(eq(platformTicketLink.ticketId, ticketId), isNull(platformTicketLink.archivedAt)));
 }
 
-export async function activeStores(tx: Tx) {
+/** What people linked before, the newest first: the history automatic links follow (D-65 (2)). */
+export async function personLinks(tx: Tx, center: Center): Promise<PastLink[]> {
+  return tx
+    .select({
+      linkId: platformTicketLink.id,
+      clientId: platformTicketLink.clientId,
+      countryCode: platformTicketLink.countryCode,
+      siteId: platformTicketLink.siteId,
+      accountName: platformTicket.accountName,
+      storeCode: platformTicket.storeCode,
+      deviceSn: platformTicket.deviceSn,
+    })
+    .from(platformTicketLink)
+    .innerJoin(platformTicket, eq(platformTicket.id, platformTicketLink.ticketId))
+    .leftJoin(site, eq(site.id, platformTicketLink.siteId))
+    .where(
+      and(
+        eq(platformTicket.center, center),
+        isNull(platformTicketLink.archivedAt),
+        isNull(site.archivedAt),
+        sql`${platformTicketLink.createdBy} <> ${SYSTEM_ID}`,
+      ),
+    )
+    .orderBy(desc(platformTicketLink.createdAt));
+}
+
+export async function activeStores(tx: Tx): Promise<Store[]> {
   return tx
     .select({
       id: site.id,
       clientId: site.clientId,
       countryCode: site.countryCode,
+      projectId: site.projectId,
+      name: site.name,
     })
     .from(site)
     .where(isNull(site.archivedAt));

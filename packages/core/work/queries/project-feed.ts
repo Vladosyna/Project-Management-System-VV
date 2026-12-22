@@ -29,6 +29,7 @@ const LINK = {
   installer_job: 'installer_job',
   case_opened: 'support_case',
   case_closed: 'support_case',
+  ticket_linked: 'platform_ticket_link',
   shipment: 'shipment',
   shipment_delivered: 'shipment',
   device_moved: 'device_movement',

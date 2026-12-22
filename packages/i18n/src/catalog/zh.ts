@@ -1080,6 +1080,7 @@ export const zh = {
   'site.kind.file_filed': '文件已归档',
   'site.kind.commercial': '商务记录',
   'site.kind.installer_job': '安装商任务',
+  'site.kind.ticket_linked': '平台工单',
   'site.kind.case_opened': '工单已创建',
   'site.kind.case_closed': '工单已关闭',
   'site.kind.shipment': '发货',

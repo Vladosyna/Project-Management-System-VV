@@ -39,6 +39,9 @@ The ticket centre knows accounts and its own stores, not OCS Project IDs. The li
 - **Automatically, from history or when it is unambiguous** (Vlad, 16 Dec: do not ask again for what was already approved):
   - **History first.** An identifier of the ticket — account, store code or device SN — that a person already linked or confirmed for a client (a link that is still active) is linked the same way again, to the same client and the same project or country, without asking.
   - Otherwise, the ticket's store code matches exactly one active store of the client its account is linked to.
+  - **The account names the client only** (one account serves many stores): the store comes from the device SN or the store code. Only a ticket with neither follows its account to a store or country, and only when a person linked such a ticket before and that account always went to one place.
+  - OCS has no field for the client's own store code, so the code is compared with the Project ID and the store name; a code a person linked once is known from then on.
+  - A ticket that ever had a link, an archived one included, is never linked automatically again.
   - Two historical matches that disagree (e.g. the account points to Client A, the device SN to Client B) are not linked automatically: the ticket goes to a person with both candidates shown.
   - An automatic link is audited as made by the system, names the earlier link it followed, and can be archived by a person; an archived link is no longer history.
 - **On a new link, the ticket enters the project's feed** (D-57) and a notice reaches the project's PM in OCS. The notice carries the ticket number, title, status and project only — no description, no contact data — and nothing is sent to DingTalk or to the client by this.

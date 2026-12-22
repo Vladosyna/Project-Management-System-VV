@@ -1097,6 +1097,7 @@ export const en = {
   'site.kind.file_filed': 'File put in folder',
   'site.kind.commercial': 'Commercial record',
   'site.kind.installer_job': 'Installer job',
+  'site.kind.ticket_linked': 'Platform ticket',
   'site.kind.case_opened': 'Case opened',
   'site.kind.case_closed': 'Case closed',
   'site.kind.shipment': 'Shipment',

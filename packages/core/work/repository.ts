@@ -239,6 +239,15 @@ export const INTERNAL_FEED_PARTS: readonly FeedPart[] = [
   ) => sql`SELECT 'supplier_invoice', id, created_at, proposed_by, reference, 'system', source_ref, 'internal',
     jsonb_build_object('status', status, 'eurAmount', eur_amount::text)
     FROM supplier_invoice WHERE site_id = ${s} AND archived_at IS NULL`,
+  // D-65 (2): a ticket of the platform's ticket centre from the moment it is linked here, or to the whole country: number,
+  // title and status only, never its description. Internal.
+  (
+    s,
+  ) => sql`SELECT 'ticket_linked', l.id, l.created_at, l.created_by, 'Ticket ' || k.external_id || ': ' || k.title,
+    'system', NULL, 'internal', jsonb_build_object('status', k.status, 'ticketId', k.id)
+    FROM platform_ticket_link l JOIN platform_ticket k ON k.id = l.ticket_id JOIN site st ON st.id = ${s}
+    WHERE l.archived_at IS NULL AND k.archived_at IS NULL AND (l.site_id = st.id
+      OR (l.site_id IS NULL AND l.client_id = st.client_id AND l.country_code = st.country_code))`,
   // D-57 (2): every save of a project note, in time order (staff see the history).
   (s) => sql`SELECT CASE WHEN v.edited_at = n.created_at THEN 'note_added' ELSE 'note_edited' END, v.id,
     v.edited_at, v.edited_by, v.body, 'manual', NULL, 'internal',
