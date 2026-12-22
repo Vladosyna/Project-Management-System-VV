@@ -120,6 +120,8 @@ Installer jobs of the project (staff only), each with its quotes **cheapest firs
 
 **Invoices** (E12 AC7), on a job once its quote is approved: each installer invoice with its number, date, installer, amount (and EUR) and status. **Record an invoice**: **Installer**, **Invoice number**, **Invoice date**, **Amount**, **Currency** and, unless EUR, the **Rate** → **Record invoice**. An invoice an AI assistant entered shows **Proposed by AI — confirm** until a person clicks **Confirm**. **Check against the approved quote**: OCS passes it when it is from the installer whose quote the CEO approved, the visit is **Done**, and it is at most 10 % above that quote in EUR; otherwise it says why (e.g. *invoiced 400.00 EUR against the approved 320.00 EUR (+25.00 %; at most +10 %)*). To refuse it, write a **Dispute note** → **Dispute**. A checked invoice gets its **Payment request (DingTalk OA)** reference → **Record payment request**.
 
+**Changes outside the quote** (I2), at the end of the tab: an extra day, an extra visit, a cancellation or other work the installer bills on top of its approved quote. **Record a change** takes the installer, what is billed, what caused it, the amount and date. A director or the sponsor then picks **Who pays** (Vionvision, the client, the installer), writes the **Decision note** and presses **Approve** or **Refuse**; while nobody has decided, **Take back** withdraws a wrong entry with the same note as its reason. Approved changes add up per payer. The approved quote and the invoice check stay as they are.
+
 ### On a phone or in a narrow window
 The page comes first; **Menu** at the top opens the menu. A wide table scrolls inside its own card.
 

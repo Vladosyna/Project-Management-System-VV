@@ -71,6 +71,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | steps of a store whose market has the handover off | `lifecycle_step_record` from `readiness_confirmed` on; `lifecycle_siteLifecycle_read` lists the `optionalSteps` | the card steps are not needed there (D-74): never record a card that does not exist, and no `withEarlier` to get past a step |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
+| extra day, cancelled visit or other work an installer bills outside its approved quote | `installers_change_record` | money; with the reason and `sourceRef`; a director decides who pays, never you |
 | device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
 | known problem of a firmware version, or of a batch by serial number | `devices_firmwareIssue_record` (`firmware`, or `snPrefix` = how the SNs of the batch start) | only from R&D or a release note, name it in `source`; the PMs of stores with such devices get an action (R47) |
 | result of an accuracy test (system count against a manual count) | `devices_accuracyTest_record`; what the client accepts: `devices_accuracyThreshold_set` | counts, device and times only from the test sheet, never estimated; the threshold only with where the client agreed it; read with `devices_accuracy_read` |
