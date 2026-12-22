@@ -45,11 +45,11 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
       setData('failed');
     });
   }, [siteId, version]);
-  useEffect(() => {
+  /** Read when the form opens: a device may have been added on this page a moment ago. */
+  const loadSns = () =>
     void loadPart(loadSiteDevices(siteId), undefined).then((r) => {
       setSns((r.value ?? []).map((d) => d.sn));
     });
-  }, [siteId]);
   if (data === null) return <p>{t('common.loading')}</p>;
   if (data === 'forbidden') return <p>{t('accuracy.noAccess')}</p>;
   if (data === 'failed') return <LoadFailed onRetry={reload} />;
@@ -186,7 +186,7 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`accuracy.outcome.${outcome}`)}</FormMessage>
       ) : null}
-      <details>
+      <details onToggle={loadSns}>
         <summary>{t('accuracy.record')}</summary>
         <Form onSubmit={save}>
           <SelectField
