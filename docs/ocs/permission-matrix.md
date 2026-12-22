@@ -5,6 +5,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 
 | Permission | What it allows | director | pm | sales | rnd | finance | management | sponsor | admin | client | partner | market | system |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `cases.alerts.read` | For the hourly alert run: cases not triaged in time (R17), work items without an ETA (R18) or past it (R19), and clients owed an update (R20). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `cases.case.close` | Close a resolved case with root cause, category and fix type, and the linked change if any (E6 AC5). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.case.open` | Open a case CS-nnnn for a client problem (E6 AC1): client, store, devices by SN, type, priority, accountable owner (staff), internal and client-facing title, triage facts, source. Starts as New and internal. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseComment.add` | Add a comment to a case thread as staff, under a team label (delivery, platform, algorithms, firmware, testing); internal until a delivery person publishes it to the client (D-53). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
