@@ -66,6 +66,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [formsRead, setFormsRead] = useState(0); // read again after answers came from a workbook
   const [body, setBody] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
   const [decided, setDecided] = useState(0);
@@ -246,8 +247,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
               clientId={site.clientId}
               countryCode={site.countryCode}
               canIssue={props.roles.some((r) => r === 'director' || r === 'pm')}
+              onAnswers={() => {
+                setFormsRead((n) => n + 1);
+              }}
             />
-            <SiteForms siteId={props.siteId} canSetUp={setsRules} />
+            <SiteForms key={formsRead} siteId={props.siteId} canSetUp={setsRules} />
           </Card>
         ) : null}
         {tab === 'lifecycle' ? (
