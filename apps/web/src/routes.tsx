@@ -35,6 +35,7 @@ import { ClientQuotationDocumentPage } from './pages/client-quotation-document.t
 import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallerPageScreen } from './pages/installer-page.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
+import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
@@ -207,6 +208,14 @@ const installerPageRoute = createRoute({
   },
 });
 
+const submissionRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/submissions/$requestId/$revision',
+  component: function SubmissionScreen() {
+    return <SubmissionDocumentPage {...submissionRoute.useParams()} />;
+  },
+});
+
 const notYetRoutes = NAV.filter((n) => n.href !== '/' && !(n.href in SCREENS)).map((n) =>
   createRoute({ getParentRoute: () => shellRoute, path: n.href, component: NotYetPage }),
 );
@@ -218,6 +227,8 @@ const routeTree = rootRoute.addChildren([
     siteTabRoute,
     quotationRoute,
     installerPageRoute,
+
+    submissionRoute,
     ...screenRoutes,
     ...notYetRoutes,
   ]),
