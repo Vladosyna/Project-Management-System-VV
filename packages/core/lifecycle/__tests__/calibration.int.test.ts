@@ -1,11 +1,20 @@
 // A store's calibration (R3, R10, R11; D-34 C2). Anonymised data.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import { aStaffActor, createFakeClock, createTestDatabase, type TestDatabase } from '@ocs/testing';
+import {
+  aStaffActor,
+  createFakeClock,
+  createTestDatabase,
+  runAsOwner,
+  type TestDatabase,
+} from '@ocs/testing';
 import {
   Conflict,
+  Forbidden,
   NotFound,
   openTestKernel,
   RuleViolation,
+  systemActor,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
@@ -17,9 +26,11 @@ import {
   requestCalibration,
   withdrawCalibration,
 } from '../commands/calibration.ts';
+import { calibrationGaps } from '../queries/calibration-gaps.ts';
 import { siteCalibration } from '../queries/calibration.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
+const system = systemActor('calibration-alerts');
 const clock = createFakeClock(new Date('2027-02-10T10:00:00Z'));
 let testDb: TestDatabase;
 let t: TestKernel;
@@ -31,6 +42,7 @@ beforeAll(async () => {
   for (const c of [createClient, createSite, proposeRecord, requestCalibration, openCalibrationAccess])
     t.grant(pm, c.permission);
   t.grant(pm, completeCalibration.permission, withdrawCalibration.permission, siteCalibration.permission);
+  t.grant(system, calibrationGaps.permission);
   const { id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -43,6 +55,11 @@ beforeAll(async () => {
     { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Store 1', standard: 'S' },
     'test',
   ));
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2027-02-01', $4)`,
+    [randomUUID(), clientId, siteId, pm.id],
+  );
 });
 
 afterAll(async () => {
@@ -99,4 +116,21 @@ it('a new one may start after that and be withdrawn', async () => {
   await request();
   await t.kernel.execute(withdrawCalibration, pm, { siteId, reason: 'Asked for twice' }, 'test');
   expect((await t.kernel.read(siteCalibration, pm, { siteId })).running).toBeNull();
+});
+
+const gaps = async () => (await t.kernel.read(calibrationGaps, system, {})).find((g) => g.siteId === siteId);
+
+it('R3, R10, R11: a calibrated store is quiet; a new calibration warns under its own id', async () => {
+  expect(await gaps()).toMatchObject({ r3: false, r10: false, r11: false, runningId: null });
+  const { id } = await request();
+  clock.set(new Date('2027-02-10T08:00:00Z'));
+  const opened = await open();
+  expect(await gaps()).toMatchObject({ r11: false, runningId: id });
+  clock.set(new Date('2027-02-12T03:00:00Z'));
+  expect(await gaps()).toMatchObject({ r11: true, runningId: id, accessUntil: opened.accessUntil });
+  const other = await open();
+  const now = await gaps();
+  expect(now?.runningId).toBe(other.id);
+  expect(now?.endedIds).toContain(id);
+  await expect(t.kernel.read(calibrationGaps, pm, {})).rejects.toBeInstanceOf(Forbidden);
 });

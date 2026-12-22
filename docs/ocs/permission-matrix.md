@@ -142,6 +142,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.withdraw` | Withdraw a calibration request that will not go on, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibrationGaps.read` | For the hourly alert run: stores not calibrated 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formReminders.read` | For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |

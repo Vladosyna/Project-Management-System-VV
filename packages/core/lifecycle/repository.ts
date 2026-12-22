@@ -488,3 +488,7 @@ export async function calibrationsOf(tx: Tx, siteId?: string) {
     .where(and(isNull(calibration.archivedAt), siteId ? eq(calibration.siteId, siteId) : undefined))
     .orderBy(desc(calibration.requestedOn));
 }
+/** For the alert run: every calibration, the withdrawn ones too, so that their warnings end. */
+export async function everyCalibration(tx: Tx) {
+  return tx.select().from(calibration);
+}

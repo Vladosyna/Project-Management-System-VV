@@ -37,6 +37,11 @@ export const lifecyclePermissions = {
     description: "See a store's calibrations and whether its DPIA allows one.",
     roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
   }),
+  calibrationGaps: permission('lifecycle.calibrationGaps.read', {
+    description:
+      'For the hourly alert run: stores not calibrated 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11).',
+    roles: ['system'],
+  }),
   saveGateTemplate: permission('lifecycle.gateTemplate.save', {
     description: 'Create or replace the gate template of a scope: base, client, programme, country (D-32)',
     roles: ['director', 'sponsor'],
