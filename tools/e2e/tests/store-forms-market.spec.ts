@@ -3,6 +3,7 @@
 // a second, test-only API on the same database (apps/api market-server.ts). Runs after smoke.spec (one worker, by name).
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { createMarketLink, createTemplate, openRequest } from '@ocs/core/forms';
 import { createClient, createSite } from '@ocs/core/org';
@@ -193,6 +194,32 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   await page.getByRole('link', { name: 'Excel file of all stores' }).click();
   expect((await book).suggestedFilename()).toMatch(/^CLIENTM-PT-forms-.*\.xlsx$/);
   await page.screenshot({ path: 'test-results/market-workbook-en.png', fullPage: true });
+  // A market without the link fills in the same file: compared first, saved when a person says so.
+  const xlsx = createRequire(new URL('../../../apps/api/package.json', import.meta.url));
+  type Write = (rows: string[][], options: { sheet: string }) => { toBuffer: () => Promise<Buffer> };
+  const { default: write } = (await import(xlsx.resolve('write-excel-file/node'))) as { default: Write };
+  const head = ['Project ID', 'Store', 'City', 'Submission', 'Network contact', 'Opening hours', 'Ladder'];
+  const rows = [
+    ['CLIENTM-PT-LIS-001', '', '', 'R2', 'Person 03', '10 to 18', 'soon'],
+    ['CLIENTM-PT-OPO-001', '', '', 'Not submitted', '', '8 to 20', ''],
+  ];
+  const buffer = await write([head, ...rows], { sheet: '1 Store form v1' }).toBuffer();
+  const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  await page
+    .getByLabel('Load a filled Excel file', { exact: true })
+    .and(page.locator('input'))
+    .setInputFiles({ name: 'market.xlsx', mimeType, buffer });
+  const comparison = page.getByRole('region', { name: 'What market.xlsx would change' });
+  await expect(
+    comparison.getByRole('checkbox', { name: 'Network contact: Person 02 → Person 03' }),
+  ).toBeChecked();
+  await expect(comparison.getByText('Opening hours: 10 to 18', { exact: false })).toHaveCount(0);
+  await expect(comparison.getByText('Ladder · soon', { exact: false })).toBeVisible();
+  await comparison.getByRole('checkbox', { name: /^Network contact/ }).uncheck();
+  await comparison.screenshot({ path: 'test-results/market-workbook-compare-en.png' });
+  await comparison.getByRole('button', { name: 'Save the ticked answers (1)' }).click();
+  await expect(page.getByText('Answers saved: 1.')).toBeVisible();
+  await page.getByText('Submissions and changes (2)').click(); // the form was read again
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Excel file of submission R2' }).click();
   expect((await download).suggestedFilename()).toBe('CLIENTM-PT-LIS-001-R2.xlsx');

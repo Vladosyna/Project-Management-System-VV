@@ -10,8 +10,14 @@ import {
   revokeMarketLink,
   type MarketLinks,
 } from '../market-links.ts';
+import { MarketWorkbook } from './market-workbook.tsx';
 
-export function MarketLinkCard(props: { clientId: string; countryCode: string; canIssue: boolean }) {
+export function MarketLinkCard(props: {
+  clientId: string;
+  countryCode: string;
+  canIssue: boolean;
+  onAnswers: () => void;
+}) {
   const { clientId, countryCode } = props;
   const { t, language } = useI18n();
   const [data, setData] = useState<MarketLinks | null>(null);
@@ -126,6 +132,9 @@ export function MarketLinkCard(props: { clientId: string; countryCode: string; c
         </a>{' '}
         {t('marketLink.workbookHint')}
       </p>
+      {props.canIssue ? (
+        <MarketWorkbook clientId={clientId} countryCode={countryCode} onSaved={props.onAnswers} />
+      ) : null}
       {failed ? <FormMessage tone="error">{t('marketLink.failed')}</FormMessage> : null}
     </section>
   );
