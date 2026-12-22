@@ -20,6 +20,8 @@ export const siteFiles = defineQuery({
       uploadedVia: f.uploadedVia,
       createdOn: f.createdAt.toISOString().slice(0, 10),
       confirmed: f.confirmedAt !== null,
+      /** A copy is kept in OCS and opens there. */
+      stored: f.objectKey !== null,
       dingtalkUrl: f.dingtalkUrl,
       /** none: not asked; pending; uploaded; failed (after 5 attempts, the PM is alerted). */
       upload: u ? u.status : f.dingtalkUrl ? ('uploaded' as const) : ('none' as const),
