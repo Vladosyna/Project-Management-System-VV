@@ -17,6 +17,7 @@ export { openDecision } from './commands/open-decision.ts';
 export { decide } from './commands/decide.ts';
 export { withdrawDecision } from './commands/withdraw-decision.ts';
 export { decisions, type Decision } from './queries/decisions.ts';
+export { leaverItems } from './queries/leaver-items.ts';
 export { transferOwner } from './commands/transfer-owner.ts';
 export { assignPm } from './commands/assign-pm.ts';
 export { assignPmBulk } from './commands/assign-pm-bulk.ts';
