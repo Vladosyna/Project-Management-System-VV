@@ -6,8 +6,15 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import type { z } from 'zod';
 import { openTestKernel, systemActor, type Command, type TestKernel } from '../../kernel/index.ts';
-import { createJob, proposeQuote, recordApproval, setJobStatus } from '../../installers/index.ts';
+import {
+  createJob,
+  proposeDocument,
+  proposeQuote,
+  recordApproval,
+  setJobStatus,
+} from '../../installers/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { linkSites } from '../commands/link-sites.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
 import { gaps } from '../queries/gaps.ts';
 
@@ -16,7 +23,17 @@ const system = systemActor('commercial-alerts');
 const partner = randomUUID();
 let testDb: TestDatabase;
 let t: TestKernel;
-const NAMES = ['above', 'equal', 'poOnly', 'priceListWins', 'notApproved', 'cancelled', 'noPrice'] as const;
+const NAMES = [
+  'above',
+  'equal',
+  'poOnly',
+  'priceListWins',
+  'notApproved',
+  'cancelled',
+  'noPrice',
+  'batch1',
+  'batch2',
+] as const;
 const ids = {} as Record<(typeof NAMES)[number], string>;
 const run = <S extends z.ZodType, R>(cmd: Command<S, R>, input: unknown) =>
   t.kernel.execute(cmd, pm, input, 'test');
@@ -58,6 +75,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeRecord.permission, createJob.permission);
   t.grant(pm, proposeQuote.permission, recordApproval.permission, setJobStatus.permission);
+  t.grant(pm, linkSites.permission, proposeDocument.permission);
   t.grant(system, gaps.permission);
   await runAsOwner(
     testDb.url,
@@ -82,6 +100,25 @@ beforeAll(async () => {
   await price(ids.cancelled, 'price_list', '100.00');
   await run(setJobStatus, { jobId: await quoted(ids.cancelled, '500.00'), status: 'cancelled' });
   await quoted(ids.noPrice, '500.00');
+  // One PO of 200 over two stores: 100 each. One installer quote over both: 60 each in common, 50 more on the second.
+  const { id: recordId } = await price(ids.batch1, 'client_po', '200.00', 'PO-3');
+  await run(linkSites, { recordId, siteIds: [ids.batch2] });
+  const line = { kind: 'unit', description: 'Work', quantity: 1 };
+  await run(proposeDocument, {
+    clientId: a.id,
+    countryCode: 'GB',
+    partnerId: partner,
+    kind: 'quote',
+    reference: 'IQ-1',
+    documentDate: '2026-11-26',
+    currency: 'EUR',
+    fxDate: '2026-11-26',
+    sites: [{ siteId: ids.batch1 }, { siteId: ids.batch2 }],
+    lines: [
+      { ...line, siteId: null, unitPrice: '120.00' },
+      { ...line, siteId: ids.batch2, unitPrice: '50.00' },
+    ],
+  });
 });
 
 afterAll(async () => {
@@ -103,6 +140,8 @@ describe('commercial.gaps.read — R27', () => {
       notApproved: false,
       cancelled: false,
       noPrice: false,
+      batch1: false, // 60 ≤ 100
+      batch2: true, // 110 > 100; the whole PO and quote would hide it
     });
   });
 });

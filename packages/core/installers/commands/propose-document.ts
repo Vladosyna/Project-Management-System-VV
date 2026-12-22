@@ -3,11 +3,10 @@
 // deduction is entered positive and stored negative. A person's entry is confirmed at once; an AI agent's waits for a
 // person (D-34 N5) and names its source (D-58). An invoice may name the confirmed quote of the same installer it settles.
 import { z } from 'zod';
-import { isAmount, isRate, toCents, toEur } from '../../commercial/index.ts';
+import { fmtCents, isAmount, isRate, toCents, toEur } from '../../commercial/index.ts';
 import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { activePartner, insertDocument, lockActiveDocument, marketSites } from '../repository.ts';
-import { fmtCents } from '../rules/document-share.ts';
 
 const price = z.string().refine(isAmount, 'up to 12 digits and 2 decimals');
 const line = z.object({

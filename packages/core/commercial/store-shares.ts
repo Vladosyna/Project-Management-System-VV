@@ -1,5 +1,5 @@
 // D-44 (3), D-45 (1), Vlad 16 and 22 Dec — a client quotation, PO or invoice that covers several stores counts on each
-// of them by its share, never whole on the store it was entered on. Used by the overview and the store's records.
+// of them by its share, never whole on the store it was entered on. Used by the overview, the store's records and R27.
 import { storeAmounts } from '../quotations/index.ts';
 import type { CommercialRow } from './repository.ts';
 import { batchRecordsRule } from './rules/batch-records.config.ts';
@@ -16,7 +16,7 @@ export const eurOf = (c: bigint) => {
 /** The split of one record over `siteIds` (the store it was entered on first); null for a record that is not split. */
 export async function sharesOf(
   ctx: Ctx,
-  r: CommercialRow,
+  r: Pick<CommercialRow, 'kind' | 'part' | 'amount' | 'currency' | 'eurAmount'>,
   siteIds: readonly string[],
 ): Promise<PoSplit | null> {
   if (r.amount === null || r.currency === null || r.eurAmount === null) return null;

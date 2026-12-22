@@ -17,3 +17,5 @@ export { unlinkSite } from './commands/unlink-site.ts';
 export { commercialCoverage, type StoreCoverage } from './coverage.ts';
 export { countryCompliance } from './queries/country-compliance.ts';
 export { pendingCommercial, pendingCountryCompliance, searchCommercial } from './repository.ts';
+/** D-66 (2): a store's share of an installer document; here because R27 needs it and installers builds on commercial. */
+export { documentShares, fmtCents, signedCents, toEurCents } from './rules/document-share.ts';
