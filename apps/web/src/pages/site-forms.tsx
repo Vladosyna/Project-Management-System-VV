@@ -12,6 +12,7 @@ import {
   type MarketForm,
   type SiteForms,
 } from '../api.ts';
+import { StaffFieldFiles } from './field-files.tsx';
 import { FieldSetup } from './field-setup.tsx';
 import { MarketFieldInput, type Outcome } from './market-field.tsx';
 import { ProposalReview } from './proposal-review.tsx';
@@ -132,14 +133,17 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
                 missing={missing}
                 canAgree
                 setup={
-                  props.canSetUp && field.type === 'checklist_item' ? (
-                    <FieldSetup
-                      form={form}
-                      field={field.key}
-                      settings={['off', field.required ? 'optional' : 'required']}
-                      onDone={reloadForm}
-                    />
-                  ) : null
+                  <>
+                    <StaffFieldFiles files={field.files} onDone={reloadForm} />
+                    {props.canSetUp && field.type === 'checklist_item' ? (
+                      <FieldSetup
+                        form={form}
+                        field={field.key}
+                        settings={['off', field.required ? 'optional' : 'required']}
+                        onDone={reloadForm}
+                      />
+                    ) : null}
+                  </>
                 }
                 onSave={async (value) => {
                   const r = await saveMarketAnswer(form.id, field.key, value);

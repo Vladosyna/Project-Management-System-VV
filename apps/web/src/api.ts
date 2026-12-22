@@ -1301,6 +1301,13 @@ export interface SiteForms {
   }[];
   readonly templates: readonly { id: string; name: string; version: number }[];
 }
+/** A file the market sent for a question (MI-5); it counts once a person confirmed it (D-46). */
+export interface FieldFile {
+  readonly id: string;
+  readonly name: string;
+  readonly sizeBytes: number;
+  readonly confirmed: boolean;
+}
 export interface MarketField {
   readonly key: string;
   readonly section: string;
@@ -1315,6 +1322,7 @@ export interface MarketField {
   readonly required: boolean;
   readonly pending: boolean;
   readonly answer: { value: unknown; via: string; at: string } | null;
+  readonly files: readonly FieldFile[];
 }
 /** MI-1 (forms.request.read): one request with its fields, progress, the missing required fields and the TBC ones. */
 export interface MarketForm {
