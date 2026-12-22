@@ -10,6 +10,7 @@ export interface SectionTab {
 
 export const COMMERCIAL_TABS: readonly SectionTab[] = [
   { href: '/commercial', label: 'section.commercial.overview' },
+  { href: '/client-quotations', label: 'clientQuotes.title' },
   { href: '/country-compliance', label: 'section.commercial.country' },
   { href: '/installation-costs', label: 'section.commercial.installation' },
   { href: '/shipments', label: 'nav.shipments' },

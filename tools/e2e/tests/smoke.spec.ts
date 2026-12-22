@@ -924,6 +924,43 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await expect(prices.getByRole('row', { name: /^G6 305\.00 EUR/ })).toBeVisible();
   await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeHidden();
   await director.screenshot({ path: 'test-results/quotation-settings-en.png', fullPage: true });
+  // E15 AC2–AC4: draft for the store with a plan (8 × G6, 1 CBox); the refusal names the missing price.
+  const fillDraft = async () => {
+    await director.goto('/client-quotations');
+    await director.getByLabel('Title on the quotation').fill('Rollout batch E2E');
+    await director.getByLabel('Issue date').fill('2026-12-01');
+    await director.getByRole('checkbox', { name: /^CLIENTA-ES-MAD-001/ }).check();
+    await director.getByRole('button', { name: 'Create draft for 1 stores' }).click();
+  };
+  await fillDraft();
+  await expect(director.getByText(/No draft was created\. price of CBox in EUR/)).toBeVisible();
+  await director.goto('/admin');
+  await director.getByRole('tab', { name: 'Quotation settings' }).click();
+  await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await prices.getByLabel('Model').fill('CBox');
+  await prices.getByLabel('Unit price (net)').fill('90.00');
+  await prices.getByLabel('Price currency').fill('EUR');
+  await prices.getByRole('button', { name: 'Save price' }).click();
+  await expect(prices.getByRole('row', { name: /^CBox 90\.00 EUR/ })).toBeVisible();
+  await fillDraft();
+  // 8 × 305 + 90 + (1.5 × 8 + 2) h × 120 = 4210.
+  const doc = director.getByRole('article', { name: 'Commercial quotation' });
+  await expect(doc.getByRole('row', { name: 'Total 4210.00 EUR' })).toBeVisible();
+  await expect(doc).toContainText('reverse charge');
+  await director.getByRole('button', { name: 'Record as sent' }).click();
+  await director.getByRole('button', { name: 'Yes, I sent it' }).click();
+  await expect(director.getByText(/Recorded as sent to the client\./)).toBeVisible();
+  await director.screenshot({ path: 'test-results/client-quotation-doc-en.png', fullPage: true });
+  await director.emulateMedia({ media: 'print' });
+  await expect(director.getByText(/Recorded as sent to the client\./)).toBeHidden();
+  await director.pdf({ path: 'test-results/client-quotation.pdf', format: 'A4', printBackground: true });
+  await director.emulateMedia({ media: null });
+  await director.getByRole('link', { name: 'All client quotations' }).click();
+  await expect(
+    director.getByRole('row', { name: /Rollout batch E2E .*4210\.00 EUR Sent .* Person 15/ }),
+  ).toBeVisible();
+  await director.screenshot({ path: 'test-results/client-quotations-en.png', fullPage: true });
+  await director.goto('/admin');
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(director.getByRole('tab', { name: '报价设置' })).toBeVisible();
 });
@@ -1116,6 +1153,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/projects', heading: 'Projects' },
   { path: '/installation-schedule', heading: 'Installation schedule' },
   { path: '/weekly-report', heading: 'Weekly report' },
+  { path: '/client-quotations', heading: 'Client quotations' },
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
@@ -1400,6 +1438,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
   const tabs = page.getByRole('navigation', { name: 'Commercial sections' });
   await expect(tabs.getByRole('link')).toHaveText([
     'Overview',
+    'Client quotations',
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
