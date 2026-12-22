@@ -28,4 +28,11 @@ export {
   installationPoints,
   saveInstallationPoint,
 } from './installation-points.ts';
+export {
+  completeCalibration,
+  openCalibrationAccess,
+  requestCalibration,
+  withdrawCalibration,
+} from './commands/calibration.ts';
+export { siteCalibration } from './queries/calibration.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';
