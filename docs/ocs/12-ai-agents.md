@@ -47,6 +47,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
 | the store's next step | `work_action_create` with `nextStep: true`, or `work_action_setNextStep` on an open action | one per store; needs an owner and a date; director or PM chooses an existing one |
+| which store a platform ticket is about | `tickets_platform_list`, then `tickets_platform_linkTicket` (a store, or a client's country) | only on the person's word; nothing goes to the platform; wrong link: `tickets_platform_unlinkTicket` |
 | who is the PM of a store, or of many | `work_site_assignPm`, `work_site_assignPmBulk` (person from `work_staff_list`; many: stores with a PM are skipped unless `replace`) | director only; an owner is a change: show it and wait for the person's OK |
 | a store is on hold, closed or open again | `org_site_setStatus` (reason needed for on hold and closed) | only on the person's word; show it and wait for the OK; the store leaves counts, alerts and schedule |
 | store details: address, opening hours, network, PoE, access, ceiling, project contacts | `forms_answer_propose` on the store's Market Input form | the PM accepts each answer; contacts only here (rule 5) |

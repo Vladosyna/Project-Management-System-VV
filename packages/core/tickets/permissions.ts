@@ -13,5 +13,18 @@ export const ticketsPermissions = {
       'Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65)',
     roles: ['system'],
   }),
+  linkTicket: permission('tickets.platform.linkTicket', {
+    description: 'Link a ticket to a project, or to a country of a client (E6 AC7, D-65)',
+    roles: ['director', 'pm'],
+  }),
+  unlinkTicket: permission('tickets.platform.unlinkTicket', {
+    description: 'Archive a wrong ticket link (D-65)',
+    roles: ['director', 'pm'],
+  }),
+  ticketList: permission('tickets.platform.list', {
+    description:
+      'The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7)',
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
