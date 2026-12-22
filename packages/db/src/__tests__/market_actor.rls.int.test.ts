@@ -12,8 +12,10 @@ import {
   formRequest,
   formTemplate,
   inActorTransaction,
+  marketCode,
   marketContributor,
   marketLink,
+  marketSession,
   migrateUp,
   site,
   type Database,
@@ -222,6 +224,26 @@ it('answers under its own name through the link, by superseding, in its scope on
   await as(person, (tx) => tx.update(formRequest).set({ status: 'in_progress' }));
   const requests = await as(staff, (tx) => tx.select().from(formRequest));
   expect(requests.filter((r) => r.status === 'in_progress').map((r) => r.id)).toEqual([spain]);
+});
+
+it('codes and sessions (0059) are for the system alone: not for the market, nor for staff', async () => {
+  const system: DbActor = { id: randomUUID(), kind: 'system', clientIds: [] };
+  const row = (hash: string) => ({ id: randomUUID(), contributorId: person.id, expiresAt: new Date(), hash });
+  const write = (actor: DbActor) =>
+    as(actor, async (tx) => {
+      const { hash, ...common } = row(randomBytes(32).toString('hex'));
+      await tx.insert(marketCode).values({ ...common, codeHash: hash });
+      await tx.insert(marketSession).values({ ...common, tokenHash: hash });
+    });
+  await write(system);
+  for (const actor of [person, staff]) {
+    await expect(write(actor)).rejects.toThrow();
+    const rows = await as(actor, async (tx) => [
+      ...(await tx.select().from(marketCode)),
+      ...(await tx.select().from(marketSession)),
+    ]);
+    expect(rows).toEqual([]);
+  }
 });
 
 it('revoking the link closes it at once', async () => {

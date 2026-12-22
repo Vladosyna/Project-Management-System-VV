@@ -550,6 +550,24 @@ export const marketContributor = pgTable('market_contributor', {
   verifiedAt: timestamp('verified_at', { withTimezone: true }),
 });
 
+/** MI-5 (0059): one-time codes and sessions of the market's people; hashes only, read by the system alone. */
+export const marketCode = pgTable('market_code', {
+  id: uuid('id').primaryKey(),
+  contributorId: uuid('contributor_id').notNull(),
+  codeHash: text('code_hash').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+});
+export const marketSession = pgTable('market_session', {
+  id: uuid('id').primaryKey(),
+  contributorId: uuid('contributor_id').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
 /** Migration 0021. Client data: RLS in the migration; archive, never delete. */
 export const intakeDispute = pgTable('intake_dispute', {
   id: uuid('id').primaryKey(),
