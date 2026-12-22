@@ -29,10 +29,16 @@ const VALUE: Record<string, z.ZodType> = {
   date_window: z.object({ from: date, to: date, note: line.optional() }),
   number: z.number().min(0),
   yes_no_tbc: z.enum(['yes', 'no', 'tbc']),
-  attachment_slot: z.object({
-    status: z.enum(['included', 'not_included', 'to_be_provided']),
-    note: line.optional(),
-  }),
+  attachment_slot: z
+    .object({
+      status: z.enum(['included', 'not_included', 'to_be_provided']),
+      note: line.optional(),
+      /** The day a file "to be provided" is promised for (R38). */
+      on: date.optional(),
+    })
+    .refine((v) => v.on === undefined || v.status === 'to_be_provided', {
+      message: 'a promised date goes only with "to be provided"',
+    }),
   checklist_item: ChecklistValue,
 };
 
