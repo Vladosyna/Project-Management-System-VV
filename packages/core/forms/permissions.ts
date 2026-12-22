@@ -67,5 +67,19 @@ export const formsPermissions = {
       "See a client's market links: country, state, who issued them and until when; never the token (D-37, MI-5)",
     roles: ['director', 'pm', 'sponsor'],
   }),
+  requestMarketCode: permission('forms.marketCode.request', {
+    description:
+      'Create the one-time code e-mailed to a person who opened a market link (D-37, D-73, MI-5); the system only, with limits per person and per link.',
+    roles: ['system'],
+  }),
+  confirmMarketCode: permission('forms.marketCode.confirm', {
+    description:
+      "Check a person's one-time code and start their session on a market link (D-37, MI-5); the system only, a few guesses per code.",
+    roles: ['system'],
+  }),
+  marketActor: permission('forms.marketSession.read', {
+    description: 'Find the person behind a market session (D-37, MI-5); the system only.',
+    roles: ['system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

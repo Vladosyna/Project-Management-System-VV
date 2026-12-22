@@ -11,8 +11,12 @@ import {
   formRequest,
   formTemplate,
   desc,
+  gt,
   inArray,
+  marketCode,
+  marketContributor,
   marketLink,
+  marketSession,
   isNull,
   or,
   programme,
@@ -329,4 +333,73 @@ export async function marketLinksOf(tx: Tx, clientId: string) {
     .from(marketLink)
     .where(eq(marketLink.clientId, clientId))
     .orderBy(desc(marketLink.createdAt));
+}
+
+/** MI-5: the link behind a token while it is open, locked so that sign-ins on it take turns. */
+export async function lockOpenMarketLink(tx: Tx, tokenHash: string, now: Date) {
+  const [link] = await tx.select().from(marketLink).where(eq(marketLink.tokenHash, tokenHash)).for('update');
+  return link && !link.revokedAt && link.expiresAt > now ? link : undefined;
+}
+/** The person with this e-mail on the link, added when new; a known person keeps the name first given. */
+export async function marketContributorFor(tx: Tx, row: typeof marketContributor.$inferInsert) {
+  await tx.insert(marketContributor).values(row).onConflictDoNothing();
+  const [person] = await tx
+    .select({ id: marketContributor.id })
+    .from(marketContributor)
+    .where(and(eq(marketContributor.linkId, row.linkId), eq(marketContributor.email, row.email)));
+  if (!person) throw new Error('market_contributor missing after insert');
+  return person;
+}
+const codesOfLink = (tx: Tx) =>
+  tx
+    .select({ code: marketCode })
+    .from(marketCode)
+    .innerJoin(marketContributor, eq(marketContributor.id, marketCode.contributorId))
+    .$dynamic();
+export async function recentMarketCodes(tx: Tx, linkId: string, since: Date) {
+  const rows = await codesOfLink(tx).where(
+    and(eq(marketContributor.linkId, linkId), gt(marketCode.createdAt, since)),
+  );
+  return rows.map((r) => r.code);
+}
+export async function latestMarketCode(tx: Tx, linkId: string, email: string) {
+  const rows = await codesOfLink(tx)
+    .where(and(eq(marketContributor.linkId, linkId), eq(marketContributor.email, email)))
+    .orderBy(desc(marketCode.createdAt), desc(marketCode.id))
+    .limit(1);
+  return rows[0]?.code;
+}
+export async function insertMarketCode(tx: Tx, row: typeof marketCode.$inferInsert): Promise<void> {
+  await tx.insert(marketCode).values(row);
+}
+export async function countMarketCodeAttempt(tx: Tx, id: string, attempts: number): Promise<void> {
+  await tx.update(marketCode).set({ attempts }).where(eq(marketCode.id, id));
+}
+/** Uses the code up and confirms the person's e-mail (the first time only). */
+export async function markMarketCodeUsed(tx: Tx, id: string, contributorId: string, at: Date): Promise<void> {
+  await tx.update(marketCode).set({ usedAt: at }).where(eq(marketCode.id, id));
+  await tx
+    .update(marketContributor)
+    .set({ verifiedAt: at })
+    .where(and(eq(marketContributor.id, contributorId), isNull(marketContributor.verifiedAt)));
+}
+export async function insertMarketSession(tx: Tx, row: typeof marketSession.$inferInsert): Promise<void> {
+  await tx.insert(marketSession).values(row);
+}
+/** The contributor of a session that is open, on a link that is open. */
+export async function marketSessionPerson(tx: Tx, tokenHash: string, now: Date): Promise<string | undefined> {
+  const [row] = await tx
+    .select({ id: marketContributor.id })
+    .from(marketSession)
+    .innerJoin(marketContributor, eq(marketContributor.id, marketSession.contributorId))
+    .innerJoin(marketLink, eq(marketLink.id, marketContributor.linkId))
+    .where(
+      and(
+        eq(marketSession.tokenHash, tokenHash),
+        gt(marketSession.expiresAt, now),
+        isNull(marketLink.revokedAt),
+        gt(marketLink.expiresAt, now),
+      ),
+    );
+  return row?.id;
 }
