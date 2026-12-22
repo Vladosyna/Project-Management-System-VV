@@ -1,13 +1,17 @@
 // /weekly-report — E11 AC1 (D-44 (5)): the Friday report per client — what changed in one week (Monday to Sunday) in
 // the client's projects (steps recorded, planned installation dates set or moved) and, for roles that see commercial
-// data, its commercial records (added, confirmed, archived). Cases join once they exist. Every string is an i18n key.
+// data, its commercial records (added, confirmed, archived), and the client's open cases. An internal case stays on screen:
+// on paper the report may reach the client. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import type { MessageKey } from '@ocs/i18n';
 import {
+  loadCases,
   loadPortfolio,
   loadWeeklyCommercial,
   loadWeeklyProjects,
+  type CaseRow,
   type ClientSummary,
   type WeeklyCommercialChange,
   type WeeklyProject,
@@ -21,6 +25,8 @@ type Part = 'hardware' | 'installation';
 interface Week {
   projects: WeeklyProject[] | undefined;
   commercial: WeeklyCommercialChange[] | undefined;
+  /** Open cases of the client; undefined when the role may not see cases. */
+  cases: CaseRow[] | undefined;
 }
 
 const iso = (d: Date) =>
@@ -59,15 +65,21 @@ export function WeeklyReportPage() {
   useEffect(() => {
     if (!clientId) return;
     setData(null);
-    Promise.all([loadWeeklyProjects(clientId, weekStart), loadWeeklyCommercial(clientId, weekStart)]).then(
-      ([p, c]) => {
-        setData({ projects: p?.projects, commercial: c?.changes });
+    const code = clients.find((c) => c.id === clientId)?.shortCode;
+    Promise.all([
+      loadWeeklyProjects(clientId, weekStart),
+      loadWeeklyCommercial(clientId, weekStart),
+      loadCases(),
+    ]).then(
+      ([p, c, all]) => {
+        const cases = all?.filter((x) => x.clientCode === code && x.status !== 'closed');
+        setData({ projects: p?.projects, commercial: c?.changes, cases });
       },
       () => {
         setData('failed');
       },
     );
-  }, [clientId, weekStart]);
+  }, [clients, clientId, weekStart]);
 
   const week = typeof data === 'object' && data !== null ? data : null;
   const client = clients.find((c) => c.id === clientId);
@@ -222,7 +234,23 @@ export function WeeklyReportPage() {
             </Card>
           ) : null}
           <Card title={t('weeklyReport.cases')} titleId="weekly-cases">
-            <p>{t('weeklyReport.casesLater')}</p>
+            {week.cases === undefined ? <p>{t('weeklyReport.noCaseAccess')}</p> : null}
+            {week.cases?.length === 0 ? <p>{t('weeklyReport.noCases')}</p> : null}
+            <ul className="ocs-board__list">
+              {week.cases?.map((c) => {
+                /** Only what was written for the client goes on paper. */
+                const forClient = c.visibility === 'client' ? c.clientTitle : null;
+                return (
+                  <li key={c.id} className={forClient === null ? 'ocs-no-print' : undefined}>
+                    <Link to="/cases" search={{ case: c.id }}>
+                      {c.number}
+                    </Link>{' '}
+                    {forClient ?? c.title} · {t(`cases.status.${c.status}` as MessageKey)}
+                    {forClient === null ? ` · ${t('weeklyReport.internalCase')}` : ''}
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
         </>
       ) : null}

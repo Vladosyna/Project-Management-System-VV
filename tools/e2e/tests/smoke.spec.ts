@@ -130,7 +130,11 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
-  await page.getByText('Clients', { exact: true }).first().click(); // folded: the stores come first (D-69)
+  // The list above it grows once loaded and moves the fold: click only after that.
+  await expect(page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).first()).toBeVisible();
+  const fold = page.locator('details', { has: page.locator('summary', { hasText: /^Clients$/ }) });
+  await fold.locator('summary').click(); // folded: the stores come first (D-69)
+  await expect(fold).toHaveAttribute('open');
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
@@ -314,6 +318,21 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Firmware', { exact: true }).first().fill('3.2.1');
   await pm.getByRole('button', { name: 'Save versions' }).click();
   await expect(pm.getByRole('cell', { name: /^3\.2\.1/ })).toBeVisible();
+  // E4 AC2: a list pasted from Excel; the preview comes first, the import does the same.
+  await pm.getByText('Import a device list').click();
+  await pm
+    .getByLabel('Device list', { exact: true })
+    .fill('SN\tModel\tPort\tShelf\nSN-E2E-0001\t\t12\t1\nSN-E2E-0003\t\t\t2');
+  await expect(pm.getByText('Columns left out: Shelf.')).toBeVisible();
+  await pm.getByRole('button', { name: 'Preview' }).click();
+  const preview = pm.getByRole('table', { name: 'What the import will do' });
+  await expect(preview.getByRole('row', { name: /SN-E2E-0001 Changed switchPort: — → 12/ })).toBeVisible();
+  await expect(
+    preview.getByRole('row', { name: /SN-E2E-0003 Left out a new device needs its model/ }),
+  ).toBeVisible();
+  await pm.getByLabel('Where the list comes from').fill('As-built list 0001');
+  await pm.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(pm.getByText('Imported.')).toBeVisible();
   await pm.getByLabel('What goes wrong').fill('Counts drop after 72 h');
   await pm.getByLabel('Model', { exact: true }).last().fill('G6');
   await pm.getByLabel('Firmware', { exact: true }).last().fill('3.2.1');
@@ -365,7 +384,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   const base = director.getByRole('row', { name: /^All projects \(base\) Standard/ });
   await expect(base.getByText('Site survey → Training done')).toBeVisible();
   // The same client in Spain gets its own gates.
-  await director.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await director.getByLabel('Country').fill('es');
   await director.getByLabel('Template name').fill('Client A Spain');
   await director.getByRole('button', { name: 'Add gate' }).click();
@@ -410,6 +429,8 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(
     sales.getByText(/^Status: Submitted — under review · Version 1 · Package: Full/),
   ).toBeVisible();
+  await expect(sales.getByRole('row', { name: /^A1 .*Provided Signed PO in the folder$/ })).toBeVisible();
+  await expect(sales.getByRole('button', { name: 'Record decision' })).toHaveCount(0);
   await sales.screenshot({ path: 'test-results/intake-submitted-en.png', fullPage: true });
 });
 
@@ -875,7 +896,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
   await pm.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Weekly report' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Weekly report' })).toBeVisible();
-  await pm.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
   const projects = pm.getByRole('region', { name: 'Projects' });
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
@@ -884,7 +905,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
-  await expect(pm.getByText('Cases are not in OCS yet; they join this report once they are.')).toBeVisible();
+  await expect(pm.getByRole('region', { name: 'Open cases' })).toBeVisible();
   await expect(
     pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
   ).toBeVisible();
@@ -1285,7 +1306,32 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   const thread = card.getByRole('list', { name: 'Thread' });
   await expect(thread.getByText('Fix planned for next week.')).toBeVisible();
   await expect(thread.getByRole('button', { name: 'Publish to the client' })).toBeHidden();
-  await card.locator('summary').click();
+  // E6 AC2, AC6: R&D gets a task once the case says enough; the case ETA follows it.
+  const tasks = card.getByRole('region', { name: 'Team tasks' });
+  await tasks.getByText('Add a task').click();
+  await expect(tasks.getByText(/^R&D needs first: .*the time window, evidence/)).toBeVisible();
+  await tasks.getByText('Facts for R&D', { exact: true }).click();
+  await tasks.getByLabel('Add device SNs').fill('SN-E2E-0001');
+  await tasks.getByLabel('Firmware version').fill('3.2.1');
+  await tasks.getByLabel('Seen from (your time)').fill('2026-11-20T08:00');
+  await tasks.getByLabel('Seen until (your time)').fill('2026-11-21T20:00');
+  await tasks.getByLabel('Evidence: what shows it').fill('Counts 30 % below the week before');
+  const store = tasks.getByLabel('Store of the problem');
+  if (await store.isVisible()) await store.selectOption({ index: 1 });
+  await tasks.getByRole('button', { name: 'Save facts' }).click();
+  await expect(tasks.getByText(/^R&D needs first/)).toBeHidden();
+  await tasks.getByLabel('For the team').selectOption('ALG');
+  await tasks.getByLabel('What to do').fill('Replay the video of the entrance');
+  await tasks.getByLabel('First ETA').fill('2027-01-15');
+  await tasks.getByRole('button', { name: 'Save task', exact: true }).click();
+  const task = tasks.getByRole('listitem').filter({ hasText: 'Replay the video of the entrance' });
+  await task.getByText(/^Change ALG-/).click();
+  await task.getByLabel('Move the task to').selectOption('rejected');
+  await task.getByLabel('Why it is rejected').fill('Not an algorithm problem');
+  await pm.screenshot({ path: 'test-results/case-tasks-en.png' });
+  await task.getByRole('button', { name: 'Save task status' }).click();
+  await expect(task.getByText('Rejected', { exact: true })).toBeVisible();
+  await card.getByText('Open to the client').first().click();
   await card.getByLabel('Client-facing title').fill('Visitor counts lower than expected');
   await card.getByRole('button', { name: 'Open to the client' }).click();
   await expect(card.getByText('Visitor counts lower than expected')).toBeVisible();
@@ -1568,6 +1614,13 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .click();
   await expect(pm.getByLabel('Installation date', { exact: true })).toHaveValue('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
+  // A day being planned on a public holiday: a warning, and the date stays editable.
+  await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-01');
+  await expect(pm.getByText(/is a public holiday in/)).toBeVisible();
+  await pm.goto('/installation-schedule?week=2026-12-28');
+  await expect(pm.getByText(/^Public holidays in these weeks: .*1 Jan/)).toBeVisible();
+  await pm.screenshot({ path: 'test-results/schedule-holidays.png', fullPage: true });
+  await pm.goto('/installation-schedule?view=list');
   const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
     data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
   });
@@ -2119,7 +2172,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   const pm = await join(browser, page, 'pm.costs.e2e@example.com', 'Person 31', ['pm']);
   await pm.getByRole('link', { name: 'Commercial', exact: true }).click();
   await pm.getByRole('link', { name: 'Installation costs' }).click();
-  await pm.getByLabel('Client').selectOption({ label: 'Client A' });
+  await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
   await pm.getByLabel('Market').selectOption('ES');
   // The installer job of CLIENTA-ES-MAD-001 (E12 test above): approved quote 320.00, invoice 336.00; the disputed
   // 400.00 invoice is not a cost.
@@ -2161,6 +2214,11 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await expect(
     pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
   ).toBeVisible();
+  // I2: a visited store is not compared with the plan any more.
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\d{4}-\d\d-\d\d)$/ }),
+  ).toBeVisible();
+  await pm.screenshot({ path: 'test-results/costs-plan-en.png', fullPage: true });
 });
 
 test('Proposals: an AI-proposed client PO waits under Records to confirm, links to its store and is confirmed there (issue 295)', async ({
@@ -2255,6 +2313,82 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await expect(page).toHaveURL(/\/sites\/[^/]+\/overview$/);
   await box.fill('zzzz-nothing');
   await expect(results).toContainText('Nothing found.');
+});
+
+test('A client and a store are added by hand; the store gets its Project ID (E1)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.goto('/projects');
+  await page.getByText('Add a store', { exact: true }).click();
+  await page.getByText('The client is new').click();
+  await page.getByLabel('Client name').fill('Client N');
+  await page.getByLabel('Client code').fill('clientn');
+  await page.getByRole('button', { name: 'Add client' }).click();
+  await expect(page.getByLabel('Client of the store').locator('option:checked')).toHaveText(
+    'CLIENTN — Client N',
+  );
+  await page.getByLabel('Programme', { exact: true }).selectOption({ label: 'New programme…' });
+  await page.getByLabel('Programme name').fill('Programme One');
+  await page.getByLabel('Store name').fill('Store Porto');
+  await page.getByLabel('Country code').fill('pt');
+  await page.getByLabel('City', { exact: true }).fill('Porto');
+  await page.getByLabel('City code').fill('opo');
+  await expect(page.getByText(/^Project ID: CLIENTN-PT-OPO-…/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/new-store-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Add store' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText('CLIENTN-PT-OPO-001').first()).toBeVisible();
+  await page.goto(page.url().replace(/overview$/, 'settings'));
+  await page.getByLabel('Store standard').selectOption('L');
+  await page.getByRole('button', { name: 'Save standard' }).click();
+  await expect(page.getByText('Standard L').first()).toBeVisible();
+});
+
+test('Partners: a company gets the next letter of a client; its name stays with staff (E1 AC4)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Partners' }).click();
+  const card = page.getByRole('region', { name: 'Partner companies' });
+  await card.getByLabel('Company name').fill('Installer Company Nine');
+  await card.getByLabel('Country (two letters)').fill('pt');
+  await card.getByRole('button', { name: 'Add partner' }).click();
+  await card.getByLabel('Partner', { exact: true }).selectOption({ label: 'Installer Company Nine (PT)' });
+  await card.getByLabel('Works for the client').selectOption({ label: 'CLIENTN — Client N' });
+  await card.getByRole('button', { name: 'Give the next letter' }).click();
+  await expect(
+    card.getByRole('row', { name: /^Installer Company Nine PT CLIENTN: Partner A$/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });
+});
+
+test('Somebody leaves: a director records it and hands everything over in one step (D-34 C8)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.leaving@example.com', 'Person 66', ['director']);
+  await join(browser, page, 'leaver.e2e@example.com', 'Person 67', ['pm']);
+  await join(browser, page, 'stayer.e2e@example.com', 'Person 68', ['pm']);
+  await director.goto('/projects');
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
+  await expect(director).toHaveURL(/\/overview$/);
+  await director.goto(director.url().replace(/overview$/, 'settings'));
+  const pm = director.getByLabel('Project manager', { exact: true });
+  await pm.selectOption({ label: 'Person 67' });
+  await director.getByRole('button', { name: 'Save project manager' }).click();
+  await expect(director.getByText(/Person 67/).first()).toBeVisible();
+  await director.goto('/admin');
+  const card = director.getByRole('region', { name: 'Somebody leaves' });
+  await card.getByText('Record who is leaving').click();
+  await card.getByLabel('Who is leaving').selectOption({ label: 'Person 67' });
+  await card.getByLabel('Last day').fill('2027-01-29');
+  await card.getByLabel('Who takes over').selectOption({ label: 'Person 68' });
+  await card.getByRole('button', { name: 'Save who is leaving' }).click();
+  await expect(card.getByText('Still owns: actions 0, stores 1, cases 0, work items 0')).toBeVisible();
+  await director.screenshot({ path: 'test-results/leaving-en.png', fullPage: true });
+  await card.getByRole('button', { name: 'Hand over everything: Person 67' }).click();
+  await expect(card.getByText('Nothing left to hand over.')).toBeVisible();
 });
 
 test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
