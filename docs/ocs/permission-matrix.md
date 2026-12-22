@@ -121,6 +121,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.handoverCard.submit` | Submit the Handover Card for intake review; refused while a §6 item is missing (SOP-DEL-01 §5 step 3) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `intake.handoverNeeded.read` | See whether a project's market uses the handover (D-71) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |  |
 | `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `intake.restrictedNote.add` | Record a restricted note (group F: verbal commitment, concession, relationship, history) on a project; only its Sales owner, its PM, a director or the sponsor, whatever the role (D-28) | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `intake.restrictedNote.archive` | Archive an obsolete restricted note; notes are never edited (D-28) | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
+| `intake.restrictedNotes.read` | Read a project's restricted notes; only its Sales owner, its PM, a director or the sponsor (D-28). Never copy them into the card, a comment or anything a client may see. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formReminders.read` | For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
