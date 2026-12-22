@@ -128,6 +128,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
+  await page.getByText('Clients', { exact: true }).first().click(); // folded: the stores come first (D-69)
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
@@ -762,8 +763,9 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   const pm = await join(browser, page, 'pm.tracker.e2e@example.com', 'Person 13', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^ES · \d+ projects?$/ })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^PT · / })).toBeVisible();
+  const group = (name: string) => pm.getByRole('button', { name: new RegExp(`^${name} \\d+ in all`) });
+  await expect(group('Spain')).toBeVisible();
+  await expect(group('Portugal')).toBeVisible();
   for (const col of ['Project ID', 'Stage', 'Planned installation', 'Gates', 'Client PO', 'DPIA'])
     await expect(pm.getByRole('columnheader', { name: col }).first()).toBeVisible();
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeVisible();
@@ -778,8 +780,17 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeHidden();
   await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
   await pm.getByLabel('Country').selectOption('ES'); // a select of the client's countries (review of #133)
-  await expect(pm.getByRole('heading', { level: 2, name: /^ES · / })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^PT · / })).toBeHidden();
+  await expect(group('Spain')).toBeVisible();
+  await expect(group('Portugal')).toBeHidden();
+  // A country folds; a click on the head sorts.
+  await group('Spain').click();
+  await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeHidden();
+  await group('Spain').click();
+  await pm.getByRole('button', { name: 'Project ID' }).click();
+  await expect(pm.getByRole('columnheader', { name: 'Project ID' })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
   expect(refetched).toEqual([]);
   await pm.screenshot({ path: 'test-results/projects-en.png', fullPage: true });
   // Export CSV downloads what is shown: Client A in ES only.
@@ -814,12 +825,12 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(strings).not.toContain('CLIENTC-');
   // UX audit, step 1: view and filters are in the address; a store and Back return to the same rows.
   const views = pm.getByRole('navigation', { name: 'Views' });
-  await views.getByRole('link', { name: /^No PM · / }).click();
+  await views.getByRole('link', { name: /^No PM \d/ }).click();
   await expect(pm).toHaveURL(/client=.*country=ES.*view=noPm/);
   await pm.reload();
   await expect(pm.getByLabel('Country')).toHaveValue('ES');
-  await expect(views.getByRole('link', { name: /^No PM · / })).toHaveAttribute('aria-current', 'page');
-  await views.getByRole('link', { name: /^All · / }).click();
+  await expect(views.getByRole('link', { name: /^No PM \d/ })).toHaveAttribute('aria-current', 'page');
+  await views.getByRole('link', { name: /^All \d/ }).click();
   // Each Project ID opens the project (Overview), as the Sites list did (interface revision, 21 Dec).
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await expect(pm).toHaveURL(/\/overview$/);
@@ -2047,7 +2058,8 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');
-  const bulk = page.getByRole('region', { name: 'Assign a project manager' });
+  await page.getByRole('checkbox', { name: 'Select all' }).check();
+  const bulk = page.getByRole('region', { name: 'Selected rows' });
   await bulk.getByLabel('Project manager', { exact: true }).selectOption({ label: 'Person 01' });
   await bulk.getByRole('button', { name: /^Assign to [1-9]\d* projects$/ }).click();
   await expect(bulk.getByText(/^Assigned: [1-9]\d*\. Left as they were: [1-9]\d*\.$/)).toBeVisible();

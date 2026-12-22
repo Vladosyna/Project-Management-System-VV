@@ -229,3 +229,304 @@ a.ocs-source {
     margin-right: auto;
   }
 }
+
+/* Gates: the brand slash means a gate and nothing else */
+.ocs-gates {
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ocs-space-3);
+  white-space: nowrap;
+}
+.ocs-gates__bars {
+  display: inline-flex;
+  gap: 3px;
+  padding: 0 4px;
+}
+.ocs-slash {
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  transform: skewX(var(--ocs-slash-angle));
+  border: 1px solid var(--ocs-control-border);
+}
+.ocs-slash--done {
+  background: var(--ocs-brand);
+  border-color: var(--ocs-brand);
+}
+.ocs-slash--current {
+  border: 2px solid var(--ocs-brand);
+}
+.ocs-slash--risk {
+  background: var(--ocs-warning-ink);
+  border-color: var(--ocs-warning-ink);
+}
+.ocs-gates--expanded {
+  display: grid;
+  align-items: start;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--ocs-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  white-space: normal;
+}
+.ocs-gates__step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ocs-gates--expanded .ocs-slash {
+  width: calc(100% - 12px);
+  height: 10px;
+  margin: 0 0 var(--ocs-space-1) 3px;
+}
+@media (max-width: 800px) {
+  .ocs-gates--expanded {
+    grid-auto-flow: row;
+  }
+}
+
+/* Views and filters of a list */
+.ocs-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ocs-space-3);
+}
+.ocs-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ocs-space-2);
+}
+.ocs-filter {
+  display: inline-block;
+}
+.ocs-filter select {
+  min-height: var(--ocs-control-sm);
+  padding: 0 28px 0 var(--ocs-space-3);
+  border: 1px solid var(--ocs-control-border);
+  border-radius: var(--ocs-radius-sm);
+  background: var(--ocs-surface);
+  color: var(--ocs-ink);
+}
+.ocs-filter--on select {
+  border-color: var(--ocs-brand);
+  background: var(--ocs-row-selected);
+  font-weight: 700;
+}
+.ocs-filters__result {
+  color: var(--ocs-ink-muted);
+  margin-left: var(--ocs-space-2);
+}
+.ocs-filters__actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--ocs-space-2);
+}
+
+/* Table of a list: groups, sort, sticky head */
+.ocs-table-wrap {
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-rule);
+  position: relative;
+  min-width: 0;
+}
+.ocs-card--flush .ocs-table-wrap {
+  border: 0;
+}
+.ocs-table-scroll {
+  overflow: auto;
+}
+.ocs-table-wrap .ocs-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.ocs-table-wrap .ocs-table th,
+.ocs-table-wrap .ocs-table td {
+  height: var(--ocs-row-compact);
+  padding: 0 var(--ocs-space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--ocs-rule);
+  white-space: nowrap;
+}
+.ocs-table-wrap .ocs-table td.ocs-wrap {
+  white-space: normal;
+}
+.ocs-table-wrap .ocs-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--ocs-layer-sticky);
+  background: var(--ocs-table-head);
+  color: var(--ocs-ink);
+}
+.ocs-table__check {
+  width: 40px;
+}
+.ocs-table__check input {
+  display: block;
+}
+.ocs-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.ocs-table__arrow {
+  opacity: 0;
+}
+.ocs-table__sort:hover .ocs-table__arrow,
+.ocs-table__arrow.is-asc,
+.ocs-table__arrow.is-desc {
+  opacity: 1;
+}
+.ocs-table__arrow.is-asc {
+  transform: rotate(180deg);
+}
+.ocs-table__group th {
+  background: var(--ocs-surface);
+  padding: 0;
+}
+.ocs-table__group button {
+  display: flex;
+  align-items: center;
+  gap: var(--ocs-space-2);
+  width: 100%;
+  min-height: var(--ocs-row-compact);
+  padding: 0 var(--ocs-space-3);
+  background: none;
+  border: 0;
+  color: var(--ocs-ink);
+  cursor: pointer;
+  text-align: left;
+}
+.ocs-table__groupnote {
+  margin-left: var(--ocs-space-2);
+}
+.ocs-table tbody tr:not(.ocs-table__group):hover td {
+  background: var(--ocs-row-hover);
+}
+.ocs-table tbody tr.is-selected:not(.ocs-table__group) td,
+.ocs-table tbody tr.is-current:not(.ocs-table__group) td {
+  background: var(--ocs-row-selected);
+}
+.ocs-table-wrap .ocs-batch {
+  position: sticky;
+  bottom: 0;
+  border-width: 1px 0 0;
+  box-shadow: none;
+}
+@media (max-width: 800px) {
+  .ocs-table-wrap .ocs-table thead {
+    display: none;
+  }
+  .ocs-table-wrap .ocs-table,
+  .ocs-table-wrap tbody,
+  .ocs-table-wrap tr {
+    display: block;
+  }
+  .ocs-table-wrap tr:not(.ocs-table__group) {
+    padding: var(--ocs-space-2) var(--ocs-space-3);
+    border-bottom: 1px solid var(--ocs-rule);
+  }
+  .ocs-table-wrap .ocs-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ocs-space-3);
+    height: auto;
+    padding: 3px 0;
+    border: 0;
+    white-space: normal;
+  }
+  .ocs-table-wrap .ocs-table td::before {
+    content: attr(data-label);
+    color: var(--ocs-ink-muted);
+  }
+  .ocs-table-wrap .ocs-table td[data-phone='title'] {
+    font-weight: 700;
+  }
+  .ocs-table-wrap .ocs-table td[data-phone='title']::before {
+    content: none;
+  }
+  .ocs-table-wrap .ocs-table td[data-phone='hide'],
+  .ocs-table-wrap .ocs-table td.ocs-table__check {
+    display: none;
+  }
+}
+
+.ocs-turn {
+  display: inline-flex;
+}
+.ocs-turn.is-open {
+  transform: rotate(90deg);
+}
+.ocs-table-wrap tbody tr[data-open] {
+  cursor: pointer;
+}
+.ocs-batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ocs-space-3);
+  padding: var(--ocs-space-2) var(--ocs-space-4);
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-brand);
+  box-shadow: var(--ocs-shadow-overlay);
+}
+.ocs-tabs__count {
+  margin-left: var(--ocs-space-1);
+  color: var(--ocs-ink-muted);
+  font-weight: 400;
+}
+.ocs-more > summary {
+  cursor: pointer;
+  font-size: var(--ocs-type-ui-table-size);
+  color: var(--ocs-brand-text);
+  font-weight: 700;
+}
+.ocs-more[open] > summary {
+  margin-bottom: var(--ocs-space-3);
+}
+/* On a desktop the page scrolls and the head stays under the top bar; a narrower table scrolls in its own frame. */
+@media (min-width: 1200px) {
+  .ocs-table-wrap .ocs-table-scroll {
+    overflow: visible;
+  }
+  .ocs-table-wrap .ocs-table thead th {
+    top: 53px;
+  }
+}
+.ocs-table-wrap .ocs-table__group th {
+  padding: 0;
+}
+.ocs-table-wrap .ocs-table__group button {
+  padding: 0 var(--ocs-space-2);
+}
+.ocs-button {
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .ocs-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ocs-tabs a {
+    white-space: nowrap;
+    min-height: var(--ocs-control-touch);
+  }
+  .ocs-filters__actions {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .ocs-table-wrap .ocs-table__group th {
+    display: block;
+  }
+}
