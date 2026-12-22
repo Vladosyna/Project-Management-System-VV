@@ -58,8 +58,10 @@ export function GlobalSearch() {
       setRemote([]);
       return;
     }
+    let current = true; // an older, slower answer must not replace a newer one
     const timer = setTimeout(() => {
       void searchServer(text).then((rows) => {
+        if (!current) return;
         setRemote(
           rows.map((r) => {
             const tab = r.kind === 'device' ? 'technical' : 'commercial';
@@ -69,6 +71,7 @@ export function GlobalSearch() {
       });
     }, 250);
     return () => {
+      current = false;
       clearTimeout(timer);
     };
   }, [q]);
