@@ -1,0 +1,69 @@
+// UX audit (22 Dec): one order across my actions, alerts, stores at risk and cases, so the first line is the first thing
+// to do. Now = late, a P0/P1 case or a store whose readiness is at risk; this week = due in 7 days; the rest is later.
+import type { CaseRow, OpenAction, ProgrammeTrackerRow } from './api.ts';
+
+export const GROUPS = ['now', 'week', 'later'] as const;
+export type WorkGroup = (typeof GROUPS)[number];
+export interface WorkItem {
+  readonly key: string;
+  readonly kind: 'alert' | 'action' | 'store' | 'case';
+  readonly group: WorkGroup;
+  readonly id: string;
+  readonly projectId: string | null;
+  readonly title: string;
+  readonly date: string | null;
+  readonly overdue: boolean;
+}
+
+const WEEK_MS = 7 * 86_400_000;
+const isUrgent = (c: CaseRow) => c.priority === 'P0' || c.priority === 'P1';
+
+export function workList(
+  today: string,
+  mine: {
+    readonly actions: readonly OpenAction[];
+    readonly atRisk: readonly ProgrammeTrackerRow[];
+    readonly cases: readonly CaseRow[];
+  },
+): WorkItem[] {
+  const weekEnd = new Date(Date.parse(today) + WEEK_MS).toISOString().slice(0, 10);
+  const items: WorkItem[] = [
+    ...mine.actions.map((a) => ({
+      key: `a-${a.id}`,
+      kind: a.source.kind === 'alert' ? ('alert' as const) : ('action' as const),
+      group: a.overdue ? ('now' as const) : a.due <= weekEnd ? ('week' as const) : ('later' as const),
+      id: a.id,
+      projectId: a.projectId,
+      title: a.title,
+      date: a.due,
+      overdue: a.overdue,
+    })),
+    ...mine.atRisk.map((r) => ({
+      key: `s-${r.siteId}`,
+      kind: 'store' as const,
+      group: 'now' as const,
+      id: r.siteId,
+      projectId: r.projectId,
+      title: r.name,
+      date: r.plannedInstallationDate,
+      overdue: false,
+    })),
+    ...mine.cases.map((c) => ({
+      key: `c-${c.id}`,
+      kind: 'case' as const,
+      group: isUrgent(c) ? ('now' as const) : ('later' as const),
+      id: c.id,
+      projectId: null,
+      title: `${c.number} · ${c.priority} · ${c.title}`,
+      date: c.committedClientDate,
+      overdue: false,
+    })),
+  ];
+  // Within a group the earliest date first; what has no date goes last.
+  return items.sort(
+    (a, b) =>
+      GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) ||
+      (a.date ?? '9999').localeCompare(b.date ?? '9999') ||
+      a.key.localeCompare(b.key),
+  );
+}
