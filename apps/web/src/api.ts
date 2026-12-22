@@ -1567,6 +1567,9 @@ export interface MarketCosts {
     readonly differenceEur: string | null;
     readonly outcome: 'done' | 'skipped' | 'partial' | null;
     readonly aboveQuote: boolean;
+    readonly plannedInstallationDate: string | null;
+    /** I2: where the installer's quote and our plan disagree. */
+    readonly planGap: 'quoted_not_planned' | 'quoted_not_open' | 'planned_not_quoted' | null;
   }[];
 }
 
