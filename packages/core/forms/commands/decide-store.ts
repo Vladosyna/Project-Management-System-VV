@@ -17,22 +17,27 @@ interface Decided {
 export const decideStore = defineCommand({
   name: 'forms.storeProposal.decide',
   permission: formsPermissions.decideStore,
-  input: z.discriminatedUnion('decision', [
-    z.object({
-      decision: z.literal('accept'),
+  input: z
+    .object({
       proposalId: z.uuid(),
-      cityCode: z.string().trim().toUpperCase(),
-      standard: z.enum(['L', 'S']),
-      /** Corrections of what the market wrote. */
+      decision: z.enum(['accept', 'reject']),
+      /** With "accept": what the market cannot know. */
+      cityCode: z.string().trim().toUpperCase().optional(),
+      standard: z.enum(['L', 'S']).optional(),
+      /** With "accept": corrections of what the market wrote. */
       name: z.string().trim().min(1).max(200).optional(),
       cityName: z.string().trim().min(1).max(100).optional(),
+      /** With "reject": why; the market reads it. */
+      reason: z.string().trim().min(1).max(1000).optional(),
+    })
+    .refine((i) => i.decision !== 'accept' || (i.cityCode !== undefined && i.standard !== undefined), {
+      path: ['cityCode'],
+      message: 'give the city code and the standard',
+    })
+    .refine((i) => i.decision !== 'reject' || i.reason !== undefined, {
+      path: ['reason'],
+      message: 'give a reason',
     }),
-    z.object({
-      decision: z.literal('reject'),
-      proposalId: z.uuid(),
-      reason: z.string().trim().min(1).max(1000),
-    }),
-  ]),
   describe: (i) =>
     `${i.decision === 'accept' ? 'Create' : 'Refuse'} the store of market proposal ${i.proposalId}`,
   handle: async (ctx, i): Promise<CommandOutcome<Decided>> => {
@@ -49,7 +54,11 @@ export const decideStore = defineCommand({
       before: { status: p.status },
     };
     if (i.decision === 'reject') {
-      await decideStoreProposal(ctx.tx, p.id, { ...decided, status: 'rejected', rejectReason: i.reason });
+      await decideStoreProposal(ctx.tx, p.id, {
+        ...decided,
+        status: 'rejected',
+        rejectReason: i.reason ?? '',
+      });
       ctx.emit('forms.marketStore.decided', { proposalId: p.id, status: 'rejected' }, p.clientId);
       return {
         result: { status: 'rejected', siteId: null, projectId: null },
@@ -65,8 +74,8 @@ export const decideStore = defineCommand({
       ...store,
       clientId: p.clientId,
       countryCode: p.countryCode,
-      cityCode: i.cityCode,
-      standard: i.standard,
+      cityCode: i.cityCode ?? '',
+      standard: i.standard ?? 'L',
     });
     await decideStoreProposal(ctx.tx, p.id, { ...decided, status: 'accepted', siteId: site.id });
     ctx.emit('forms.marketStore.decided', { proposalId: p.id, status: 'accepted' }, p.clientId);
