@@ -8,6 +8,9 @@ export { acceptanceCertificateL, acceptanceFormS } from './templates/acceptance-
 export { marketInputV2 } from './templates/market-input-v2.ts';
 export { saveAnswers } from './commands/save-answers.ts';
 export { addField } from './commands/add-field.ts';
+export { createMarketLink } from './commands/create-market-link.ts';
+export { revokeMarketLink } from './commands/revoke-market-link.ts';
+export { marketLinks } from './queries/market-links.ts';
 export { setUpField } from './commands/set-up-field.ts';
 export { overrideOf, requirementOf } from './overrides.ts';
 export { requestForm } from './queries/request-form.ts';

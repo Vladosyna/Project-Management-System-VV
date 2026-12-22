@@ -527,6 +527,19 @@ export const handoverOff = pgTable('handover_off', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** MI-5 (0057): the link through which one client's market fills its forms; only the token's hash. Internal. */
+export const marketLink = pgTable('market_link', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  revokedBy: uuid('revoked_by'),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+});
+
 /** Migration 0021. Client data: RLS in the migration; archive, never delete. */
 export const intakeDispute = pgTable('intake_dispute', {
   id: uuid('id').primaryKey(),

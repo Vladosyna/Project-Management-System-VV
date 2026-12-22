@@ -12,6 +12,7 @@ import {
   formTemplate,
   desc,
   inArray,
+  marketLink,
   isNull,
   or,
   programme,
@@ -284,4 +285,48 @@ export async function archiveOverride(tx: Tx, id: string, at: Date): Promise<voi
 }
 export async function insertOverride(tx: Tx, row: typeof formFieldOverride.$inferInsert): Promise<void> {
   await tx.insert(formFieldOverride).values(row);
+}
+
+/** MI-5: whether the client has a store in the country. */
+export async function hasActiveStoreIn(tx: Tx, clientId: string, countryCode: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: site.id })
+    .from(site)
+    .where(and(eq(site.clientId, clientId), eq(site.countryCode, countryCode), isNull(site.archivedAt)))
+    .limit(1);
+  return rows.length > 0;
+}
+/** MI-5: the market's link that is not revoked (it may have expired), locked. */
+export async function activeMarketLink(tx: Tx, clientId: string, countryCode: string) {
+  return (
+    await tx
+      .select({ id: marketLink.id, expiresAt: marketLink.expiresAt })
+      .from(marketLink)
+      .where(
+        and(
+          eq(marketLink.clientId, clientId),
+          eq(marketLink.countryCode, countryCode),
+          isNull(marketLink.revokedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function lockMarketLink(tx: Tx, id: string) {
+  return (await tx.select().from(marketLink).where(eq(marketLink.id, id)).for('update'))[0];
+}
+/** False when the market got a link at the same moment (index market_link_active). */
+export async function insertMarketLink(tx: Tx, row: typeof marketLink.$inferInsert): Promise<boolean> {
+  const rows = await tx.insert(marketLink).values(row).onConflictDoNothing().returning({ id: marketLink.id });
+  return rows.length > 0;
+}
+export async function revokeMarketLinkRow(tx: Tx, id: string, by: string, at: Date): Promise<void> {
+  await tx.update(marketLink).set({ revokedBy: by, revokedAt: at }).where(eq(marketLink.id, id));
+}
+export async function marketLinksOf(tx: Tx, clientId: string) {
+  return tx
+    .select()
+    .from(marketLink)
+    .where(eq(marketLink.clientId, clientId))
+    .orderBy(desc(marketLink.createdAt));
 }
