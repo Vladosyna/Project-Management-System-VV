@@ -348,7 +348,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   // MI-1: the seed loaded the Market Input template v2, so a second load is refused.
   await director.getByRole('tab', { name: 'Market Input template' }).click();
   await director.getByRole('button', { name: 'Load template v2' }).click();
-  await expect(director.getByText('Template v2 is already loaded.')).toBeVisible();
+  await expect(director.getByText('This template is already loaded.')).toBeVisible();
   await director.getByRole('tab', { name: 'Gate templates' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
