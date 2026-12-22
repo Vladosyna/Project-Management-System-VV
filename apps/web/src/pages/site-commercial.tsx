@@ -11,11 +11,14 @@ import {
   confirmCommercial,
   linkStores,
   loadCommercial,
+  loadFiles,
   loadPortfolio,
   unlinkStore,
   type CommercialRecord,
+  type SiteFile,
   type SiteSummary,
 } from '../api.ts';
+import { RecordFiles } from './record-files.tsx';
 import { SiteCountryRecords } from './site-country-records.tsx';
 import { PoCheck, StorePricing } from './site-po-check.tsx';
 
@@ -36,6 +39,7 @@ type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'reason';
 export function SiteCommercial(props: { siteId: string }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<CommercialRecord[] | 'forbidden' | null>(null);
+  const [files, setFiles] = useState<readonly SiteFile[] | undefined>([]);
   const [version, setVersion] = useState(0);
   const [kind, setKind] = useState<Kind>('client_po');
   const [status, setStatus] = useState<Status>('received');
@@ -73,6 +77,9 @@ export function SiteCommercial(props: { siteId: string }) {
         setRows([]);
       },
     );
+    loadFiles(props.siteId).then(setFiles, () => {
+      setFiles([]);
+    });
   }, [props.siteId, version]);
 
   const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {
@@ -238,6 +245,17 @@ export function SiteCommercial(props: { siteId: string }) {
                       ))}
                 </td>
                 <td>
+                  {files ? (
+                    <RecordFiles
+                      siteId={r.linkedFrom?.siteId ?? props.siteId}
+                      recordId={r.id}
+                      label={`${t(`commercial.kind.${r.kind}`)} ${r.reference ?? r.recordDate}`}
+                      files={files.filter((f) => f.ownerId === r.id)}
+                      onDone={() => {
+                        setVersion((v) => v + 1);
+                      }}
+                    />
+                  ) : null}
                   {r.linkedFrom ? null : r.confirmed ? null : (
                     <Button
                       variant="secondary"

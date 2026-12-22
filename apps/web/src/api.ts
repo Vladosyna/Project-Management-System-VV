@@ -1013,6 +1013,8 @@ export interface SiteFile {
   readonly id: string;
   readonly name: string;
   readonly ownerType: string;
+  /** The record it belongs to, e.g. the PO; null: only the kind was given. */
+  readonly ownerId: string | null;
   readonly sopFolder: string;
   readonly version: number;
   readonly sizeBytes: number | null;
