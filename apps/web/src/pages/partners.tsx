@@ -1,0 +1,143 @@
+// Admin → Partners (E1 AC4, rule 5): installer companies by their real name, for staff only, and the letter each client
+// knows them by. A client never sees a real name; a letter, once given, does not change.
+import { useEffect, useState } from 'react';
+import { Button, Card, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type Partner } from '../api.ts';
+
+type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
+
+export function PartnersCard() {
+  const { t } = useI18n();
+  const [partners, setPartners] = useState<readonly Partner[] | 'forbidden' | 'failed' | null>(null);
+  const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [version, setVersion] = useState(0);
+  const [company, setCompany] = useState({ realName: '', countryCode: '' });
+  const [link, setLink] = useState({ partnerId: '', clientId: '' });
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  useEffect(() => {
+    void loadPartners().then(
+      (p) => {
+        setPartners(p ?? 'forbidden');
+      },
+      () => {
+        setPartners('failed');
+      },
+    );
+    void loadPortfolio().then(
+      (p) => {
+        setClients(p.clients);
+      },
+      () => {
+        setClients([]);
+      },
+    );
+  }, [version]);
+  const save = async (path: string, body: Record<string, string>) => {
+    const r = await installerWrite(path, body).catch(() => 'failed' as const);
+    setOutcome(r);
+    if (r === 'ok') setVersion((v) => v + 1);
+    return r === 'ok';
+  };
+  const list = Array.isArray(partners) ? (partners as readonly Partner[]) : [];
+  const codeOf = (id: string) => clients.find((c) => c.id === id)?.shortCode ?? '—';
+  /** A partner gets one letter per client. */
+  const has = (partnerId: string, clientId: string) =>
+    list.find((p) => p.id === partnerId)?.labels.some((l) => l.clientId === clientId) === true;
+  return (
+    <Card title={t('partners.title')} titleId="admin-partners">
+      <p>{t('partners.intro')}</p>
+      {partners === 'forbidden' ? <p>{t('partners.forbidden')}</p> : null}
+      {partners === 'failed' ? <FormMessage tone="error">{t('partners.failed')}</FormMessage> : null}
+      {list.length > 0 ? (
+        <table className="ocs-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('partners.realName')}</th>
+              <th scope="col">{t('partners.countryCode')}</th>
+              <th scope="col">{t('partners.labels')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((p) => (
+              <tr key={p.id}>
+                <th scope="row">{p.realName}</th>
+                <td>{p.countryCode}</td>
+                <td>{p.labels.map((l) => `${codeOf(l.clientId)}: ${l.label}`).join(', ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      <h3>{t('partners.assign')}</h3>
+      <Form
+        onSubmit={async () => {
+          const ok = await save(`clients/${encodeURIComponent(link.clientId)}/partners`, {
+            partnerId: link.partnerId,
+          });
+          if (ok) setLink({ partnerId: '', clientId: '' });
+        }}
+      >
+        <SelectField
+          id="partner-company"
+          label={t('partners.company')}
+          value={link.partnerId}
+          options={[
+            { value: '', label: '—' },
+            ...list.map((p) => ({ value: p.id, label: `${p.realName} (${p.countryCode})` })),
+          ]}
+          onChange={(e) => {
+            setLink({ partnerId: e.currentTarget.value, clientId: '' });
+          }}
+        />
+        <SelectField
+          id="partner-client"
+          label={t('partners.client')}
+          value={link.clientId}
+          options={[
+            { value: '', label: '—' },
+            ...clients
+              .filter((c) => !has(link.partnerId, c.id))
+              .map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+          ]}
+          onChange={(e) => {
+            setLink({ ...link, clientId: e.currentTarget.value });
+          }}
+        />
+        <Button type="submit" disabled={!link.partnerId || !link.clientId}>
+          {t('partners.saveAssign')}
+        </Button>
+      </Form>
+      <h3>{t('partners.new')}</h3>
+      <Form
+        onSubmit={async () => {
+          if (await save('partners', company)) setCompany({ realName: '', countryCode: '' });
+        }}
+      >
+        <TextField
+          id="partner-name"
+          label={t('partners.realName')}
+          hint={t('partners.realNameHint')}
+          value={company.realName}
+          onChange={(e) => {
+            setCompany({ ...company, realName: e.currentTarget.value });
+          }}
+        />
+        <TextField
+          id="partner-country"
+          label={t('partners.countryCode')}
+          maxLength={2}
+          value={company.countryCode}
+          onChange={(e) => {
+            setCompany({ ...company, countryCode: e.currentTarget.value });
+          }}
+        />
+        <Button type="submit" variant="secondary" disabled={!company.realName || !company.countryCode}>
+          {t('partners.save')}
+        </Button>
+      </Form>
+      {outcome ? (
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`partners.outcome.${outcome}`)}</FormMessage>
+      ) : null}
+    </Card>
+  );
+}

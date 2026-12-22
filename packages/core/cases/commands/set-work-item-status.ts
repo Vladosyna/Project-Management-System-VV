@@ -4,32 +4,21 @@ import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { lockWorkItem, updateWorkItem } from '../repository.ts';
-
-const TARGETS = ['accepted', 'in_progress', 'in_review', 'done', 'needs_info', 'rejected'] as const;
-type Status = (typeof TARGETS)[number] | 'open';
-const NEXT: Record<Status, readonly Status[]> = {
-  open: ['accepted', 'needs_info', 'rejected'],
-  accepted: ['in_progress', 'needs_info', 'rejected'],
-  in_progress: ['in_review', 'done', 'needs_info'],
-  in_review: ['done', 'in_progress'],
-  needs_info: ['accepted', 'in_progress', 'rejected'],
-  done: [],
-  rejected: [],
-};
+import { ITEM_TARGETS, NEXT_ITEM_STATUS } from '../rules/case-states.config.ts';
 
 export const setWorkItemStatus = defineCommand({
   name: 'cases.workItemStatus.set',
   permission: casesPermissions.setWorkItemStatus,
   input: z.object({
     workItemId: z.uuid(),
-    status: z.enum(TARGETS),
+    status: z.enum(ITEM_TARGETS),
     reason: z.string().trim().min(3).max(500).optional(),
   }),
   describe: (i) => `Set work item ${i.workItemId} to ${i.status}`,
   handle: async (ctx, i) => {
     const w = await lockWorkItem(ctx.tx, i.workItemId);
     if (!w) throw new NotFound('work_item', i.workItemId);
-    if (!NEXT[w.status].includes(i.status))
+    if (!NEXT_ITEM_STATUS[w.status].includes(i.status))
       throw new RuleViolation('case-rules States', `a ${w.status} work item cannot move to ${i.status}`);
     if (i.status === 'rejected' && !i.reason)
       throw new ValidationFailed([{ path: 'reason', message: 'why the work item is rejected' }]);
