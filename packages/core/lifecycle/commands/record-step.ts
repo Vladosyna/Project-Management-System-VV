@@ -2,6 +2,7 @@
 // the project's template — with date, actor and evidence. Readiness and acceptance need
 // the client's confirmation: its kind and where it is (AC4, D-70).
 import { z } from 'zod';
+import { isHandoverOff } from '../../intake/index.ts';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, templateFor, insertStep, lockActiveSite } from '../repository.ts';
@@ -34,13 +35,15 @@ export const recordStep = defineCommand({
     }
     const reached = (await activeSteps(ctx.tx, project.id)).map((s) => s.step);
     if (reached.includes(i.step)) throw new Conflict(`"${i.step}" is already recorded`);
-    const earlier = i.withEarlier ? missingBefore(i.step, reached) : [];
+    const handoverOff = await isHandoverOff(ctx.tx, project);
+    const earlier = i.withEarlier ? missingBefore(i.step, reached, handoverOff) : [];
     checkStep({
       step: i.step,
       reached: [...reached, ...earlier],
       standard: project.standard,
       evidence: i.evidence ?? null,
       evidenceKind: i.evidenceKind ?? null,
+      handoverOff,
     });
     if (i.evidenceKind !== undefined && i.evidence === undefined)
       throw new RuleViolation('D-70', 'Say where the proof is: which e-mail, file or record');

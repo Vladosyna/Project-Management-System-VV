@@ -59,6 +59,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | what the market still owes on its forms | read only: the PM's actions from alerts R34, R35, R38, R39 (`work_action_list`); `forms_request_read` gives `missing` | you may draft the reminder for a person to send, never send it; OCS withdraws the action itself once the market has done it |
 | photos and files the market sent through its link | read only: `forms_request_read` lists them under each question, with `confirmed` | say which ones wait; only a person opens and confirms them, and an unconfirmed one is no evidence (D-46) |
 | the client confirmed readiness or acceptance | `lifecycle_step_record` | `evidenceKind` (email, file, record) and `evidence`: which e-mail, file or record; never without one (D-70) |
+| steps of a store whose market has the handover off | `lifecycle_step_record` from `readiness_confirmed` on; `lifecycle_siteLifecycle_read` lists the `optionalSteps` | the card steps are not needed there (D-74): never record a card that does not exist, and no `withEarlier` to get past a step |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
 | device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
