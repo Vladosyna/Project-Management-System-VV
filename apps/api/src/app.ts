@@ -32,6 +32,7 @@ import {
   gateTemplates,
   agreeInstallation,
   installationSchedules,
+  publicHolidays,
   archiveInstallationPoint,
   installAtPoint,
   installationPoints,
@@ -817,6 +818,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const rows = await rt.kernel.read(installationSchedules, actor, { siteId: c.req.query('siteId') });
     return c.json({ rows, canEdit: actor.roles.some((role) => role === 'pm' || role === 'director') });
   });
+  api.get('/public-holidays', async (c) =>
+    c.json(
+      await rt.kernel.read(publicHolidays, c.get('actor'), {
+        countryCodes: (c.req.query('countries') ?? '').split(',').filter(Boolean),
+        from: c.req.query('from'),
+        days: Number(c.req.query('days')),
+      }),
+    ),
+  );
   api.put('/installation-schedule/:siteId', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(saveInstallationSchedule, c.get('actor'), input, 'web'));

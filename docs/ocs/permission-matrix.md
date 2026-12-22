@@ -134,6 +134,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.installationPoints.read` | See proposal points, installation movements and platform status. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `lifecycle.installationSchedule.save` | Save an internal installation schedule for an existing site, or confirm it under SOP-DEL-04. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `lifecycle.publicHolidays.read` | Public holidays on weekdays in the given countries, for planning installations (E3). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
