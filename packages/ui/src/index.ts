@@ -19,7 +19,7 @@ export { renderTokensCss } from './css.ts';
 export { I18nProvider, useI18n } from './i18n-context.tsx';
 export { AppShell } from './components/app-shell.tsx';
 export type { LinkRenderer, NavItem, ShellUser } from './components/app-shell.tsx';
-export { Button, Card, PageHeader, StatusChip } from './components/basics.tsx';
+export { Button, Card, LoadFailed, PageHeader, StatusChip } from './components/basics.tsx';
 export type { StatusTone } from './components/basics.tsx';
 export {
   AuthLayout,

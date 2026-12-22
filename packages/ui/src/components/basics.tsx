@@ -47,3 +47,16 @@ export function StatusChip(props: { tone: StatusTone }) {
   const { t } = useI18n();
   return <span className={`ocs-chip ocs-chip--${props.tone}`}>{t(`status.${props.tone}`)}</span>;
 }
+
+/** A list that could not be loaded: says so, instead of looking empty (UX audit, 22 Dec, item 1). */
+export function LoadFailed(props: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="ocs-form-message ocs-form-message--error" role="alert">
+      {t('load.failed')}{' '}
+      <Button variant="secondary" onClick={props.onRetry}>
+        {t('load.retry')}
+      </Button>
+    </div>
+  );
+}

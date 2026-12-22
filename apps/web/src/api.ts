@@ -1402,7 +1402,8 @@ export interface ServerSearchHit {
 }
 export async function searchServer(q: string): Promise<ServerSearchHit[]> {
   const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
-  return res.ok ? ((await res.json()) as ServerSearchHit[]) : [];
+  if (!res.ok) throw new Error(`GET search → ${String(res.status)}`);
+  return (await res.json()) as ServerSearchHit[];
 }
 
 /** Vlad (22 Dec): one PM for many stores; stores that have a PM are skipped unless `replace`. Null: refused. */

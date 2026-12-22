@@ -4,7 +4,7 @@
 // names the owner and links to where the work is done. Internal (staff) view. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Card, LoadFailed, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   loadActions,
   loadCases,
@@ -18,6 +18,7 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { loadPart } from '../load-part.ts';
 
 type Kind = 'alert' | 'atRisk' | 'noDate' | 'case';
 interface Blocker {
@@ -36,6 +37,7 @@ interface Data {
   sites: SiteSummary[];
   clients: ClientSummary[];
   staff: StaffMember[];
+  failed: boolean;
 }
 const ORDER: readonly Kind[] = ['alert', 'atRisk', 'noDate', 'case'];
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
@@ -43,19 +45,27 @@ const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage
 export function BlockersPage() {
   const { t } = useI18n();
   const [data, setData] = useState<Data | null>(null);
+  const [version, setVersion] = useState(0);
   const [clientId, setClientId] = useState('');
   const [country, setCountry] = useState('');
   useEffect(() => {
     void Promise.all([
-      loadActions(false).catch(() => []),
-      loadProgrammeTracker().catch(() => undefined),
-      loadCases().catch(() => undefined),
-      loadPortfolio().catch(() => ({ clients: [], sites: [] })),
-      loadStaff().catch(() => []),
+      loadPart(loadActions(false), []),
+      loadPart(loadProgrammeTracker(), []),
+      loadPart(loadCases(), []),
+      loadPart(loadPortfolio(), { clients: [], sites: [] }),
+      loadPart(loadStaff(), []),
     ]).then(([actions, tracker, cases, portfolio, staff]) => {
-      setData({ actions, tracker: tracker ?? [], cases: cases ?? [], ...portfolio, staff });
+      setData({
+        actions: actions.value,
+        tracker: tracker.value,
+        cases: cases.value,
+        ...portfolio.value,
+        staff: staff.value,
+        failed: [actions, tracker, cases, portfolio, staff].some((x) => x.failed),
+      });
     });
-  }, []);
+  }, [version]);
   if (!data) return <p>{t('common.loading')}</p>;
 
   const name = (id: string | null | undefined) =>
@@ -125,6 +135,13 @@ export function BlockersPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('blockers.title')}`} title={t('blockers.title')} />
+      {data.failed ? (
+        <LoadFailed
+          onRetry={() => {
+            setVersion((v) => v + 1);
+          }}
+        />
+      ) : null}
       <Card>
         <p>{t('blockers.intro')}</p>
         <SelectField
@@ -148,17 +165,19 @@ export function BlockersPage() {
             setCountry(e.currentTarget.value.trim().toUpperCase());
           }}
         />
-        <p>
-          {ORDER.map((k) =>
-            t('blockers.count', {
-              kind: t(`blockers.kind.${k}`),
-              n: String(rows.filter((r) => r.kind === k).length),
-            }),
-          ).join(' · ')}
-        </p>
+        {data.failed ? null : (
+          <p>
+            {ORDER.map((k) =>
+              t('blockers.count', {
+                kind: t(`blockers.kind.${k}`),
+                n: String(rows.filter((r) => r.kind === k).length),
+              }),
+            ).join(' · ')}
+          </p>
+        )}
       </Card>
       <Card title={t('blockers.list')} titleId="bl-list">
-        {rows.length === 0 ? <p>{t('blockers.none')}</p> : null}
+        {rows.length === 0 && !data.failed ? <p>{t('blockers.none')}</p> : null}
         {rows.length > 0 ? (
           <table className="ocs-table">
             <thead>

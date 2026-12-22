@@ -4,7 +4,7 @@
 // confirmed here with the same command as on its own page, or opened there. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, PageHeader, useI18n } from '@ocs/ui';
+import { Button, Card, LoadFailed, PageHeader, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   canConfirmHere,
@@ -15,6 +15,7 @@ import {
   type Confirmation,
   type SiteSummary,
 } from '../api.ts';
+import { loadPart } from '../load-part.ts';
 import { ProposalReview } from './proposal-review.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 
@@ -54,19 +55,20 @@ export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: nu
 export function ProposalsPage() {
   const { t } = useI18n();
   const [version, setVersion] = useState(0);
-  const [rows, setRows] = useState<Confirmation[] | null>(null);
+  const [rows, setRows] = useState<Confirmation[] | 'failed' | null>(null);
   const [names, setNames] = useState<{ clients: ClientSummary[]; sites: SiteSummary[] }>({
     clients: [],
     sites: [],
   });
   const [failed, setFailed] = useState<Record<string, MessageKey>>({});
   useEffect(() => {
-    void Promise.all([loadConfirmations().catch(() => null), loadPortfolio().catch(() => null)]).then(
-      ([c, p]) => {
-        setRows(c ?? []);
-        if (p) setNames(p);
-      },
-    );
+    void Promise.all([
+      loadPart(loadConfirmations(), []),
+      loadPart(loadPortfolio(), { clients: [], sites: [] }),
+    ]).then(([c, p]) => {
+      setRows(c.failed || p.failed ? 'failed' : c.value);
+      setNames(p.value);
+    });
   }, [version]);
   const client = (id: string) => names.clients.find((c) => c.id === id)?.shortCode ?? '';
   const target = (r: Confirmation) => {
@@ -101,9 +103,16 @@ export function ProposalsPage() {
       />
       <Card title={t('proposals.confirm')} titleId="proposals-confirm">
         {rows === null ? <p>{t('common.loading')}</p> : null}
-        {rows?.length === 0 ? <p>{t('proposals.none')}</p> : null}
+        {rows === 'failed' ? (
+          <LoadFailed
+            onRetry={() => {
+              setVersion((v) => v + 1);
+            }}
+          />
+        ) : null}
+        {Array.isArray(rows) && rows.length === 0 ? <p>{t('proposals.none')}</p> : null}
         <ul aria-label={t('proposals.confirm')}>
-          {grouped(rows ?? []).map(({ r, n }) => {
+          {grouped(Array.isArray(rows) ? rows : []).map(({ r, n }) => {
             const what = t(`proposals.kind.${r.kind}` as MessageKey);
             const error = failed[r.id];
             return (
