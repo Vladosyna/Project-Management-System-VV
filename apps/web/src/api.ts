@@ -1732,6 +1732,15 @@ export async function createRecord(
   return (await res.json()) as { id: string };
 }
 
+/** E1 AC4: a partner company as staff see it; clients know only the letter. */
+export interface Partner {
+  readonly id: string;
+  readonly realName: string;
+  readonly countryCode: string;
+  readonly labels: readonly { readonly clientId: string; readonly label: string }[];
+}
+export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');
+
 /** E4 AC2: what one row of a device list does. */
 export interface ImportedRow {
   readonly sn: string;
