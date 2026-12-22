@@ -133,6 +133,16 @@ describe('installer documents (D-66)', () => {
     expect(costs.stores.find((s) => s.siteId === s1)).toMatchObject({
       quotedEur: '325.00',
       invoicedEur: null,
+      planGap: 'quoted_not_planned',
+    });
+    // I2: a date closes the gap.
+    await runAsOwner(testDb.url, `UPDATE site SET planned_installation_date = '2026-12-10' WHERE id = $1`, [
+      s1,
+    ]);
+    costs = await t.kernel.read(marketCosts, pm, { clientId, countryCode: 'PT' });
+    expect(costs.stores.find((s) => s.siteId === s1)).toMatchObject({
+      plannedInstallationDate: '2026-12-10',
+      planGap: null,
     });
 
     await expect(
@@ -156,6 +166,7 @@ describe('installer documents (D-66)', () => {
       differenceEur: '-40.00',
       outcome: 'skipped',
       aboveQuote: false,
+      planGap: 'quoted_not_planned',
     });
     expect(costs.documents).toHaveLength(2);
   });
