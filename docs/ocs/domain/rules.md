@@ -9,7 +9,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R1 | Shipment without SN / MAC | Block at save | P0 | V1.1 |
 | R2 | Not received 3 days after ETA | In transit and today > ETA + 3, no arrival confirmation (D-34 N3 moves shipments to V1) | P1 | V1 |
 | R3 | Installed, not calibrated after 7 days | Installed, no calibration record | P1 | V1.1 |
-| R4 | Site late against plan | Actual completion > planned | P2 | V1.1 |
+| R4 | Site late against plan | From the working day after the planned installation, while the installation is not recorded; not while R9 asks about the same store | P2 | V1 |
 | R5 | Invoice-ready, no invoice | No invoice 5 working days after acceptance gate | P1 | V1 |
 | R6 | Duplicate SN | Block at save: same SN (any case) in two active records. Not the MAC: it can change on restart (D-29) | P0 | V1 |
 | R7 | Site Information Card missing | Incomplete 10 calendar days after request — step `card_requested`, cleared by `card_complete` (SOP-DEL-04; Vlad 29 Nov) | P1 | V1 |
@@ -21,7 +21,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R13 | Site in two POs | Same site in more than one open PO for the same part of the work (all, hardware, installation; D-45) | P0 | V1 |
 | R14 | Installed without PO | Installation recorded, no PO linked | P0 | V1 |
 | R15 | Sensor offline after go-live | Offline > 24 h (device platform) | P1 | Jan |
-| R16 | Partner update overdue | No partner update 48 h after installation day | P2 | V1.1 |
+| R16 | Partner update overdue | No partner update 48 h after installation day; until partners work in OCS, R4 asks the PM | P2 | V1.1 |
 | R17 | Case not triaged | No owner after 4 working hours (P0) / 1 working day (others) | P0 | V1 |
 | R18 | Work item without ETA | No ETA 2 working days after acceptance or assignment | P1 | V1 |
 | R19 | ETA passed | Today > ETA, not done; delivery owner notified on second slip | P1 | V1 |

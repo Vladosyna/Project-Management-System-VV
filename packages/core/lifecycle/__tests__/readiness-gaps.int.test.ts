@@ -109,6 +109,19 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
     });
   });
 
+  it('R4: from the working day after the planned one, for a ready store whose installation is not recorded', async () => {
+    const late = async () =>
+      (await t.kernel.read(readinessGaps, system, {}))
+        .filter((r) => r.r4)
+        .map((r) => Object.keys(ids).find((n) => ids[n] === r.siteId));
+    clock.set(new Date('2026-12-09T09:00:00Z'));
+    expect(await late()).toEqual([]);
+    clock.set(new Date('2026-12-10T09:00:00Z'));
+    // atD2 is past its date too, but R9 already asks about it.
+    expect(await late()).toEqual(['confirmed']);
+    clock.set(new Date('2026-12-07T09:00:00Z'));
+  });
+
   it('R7: flags the card 10 calendar days after card_requested, not at day 9, never without the request or once complete', async () => {
     const place = {
       clientId: ids.client ?? '',
