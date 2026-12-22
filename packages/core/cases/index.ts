@@ -3,7 +3,7 @@
 export { casesPermissions } from './permissions.ts';
 export { openCase } from './commands/open-case.ts';
 export { caseDetail } from './queries/case-detail.ts';
-export { caseNumber, moveOpenCaseOwnership } from './repository.ts';
+export { caseNumber, moveOpenCaseOwnership, openCaseWorkOf } from './repository.ts';
 export { addWorkItem } from './commands/add-work-item.ts';
 export { setWorkItemEta } from './commands/set-work-item-eta.ts';
 export { setCaseStatus } from './commands/set-case-status.ts';
@@ -15,4 +15,5 @@ export { caseThread } from './queries/case-thread.ts';
 export { setCaseVisibility } from './commands/set-case-visibility.ts';
 export { clientCaseComment } from './commands/client-case-comment.ts';
 export { clientCases } from './queries/client-cases.ts';
+export { caseAlerts, type CaseAlert } from './queries/case-alerts.ts';
 export { caseList } from './queries/case-list.ts';

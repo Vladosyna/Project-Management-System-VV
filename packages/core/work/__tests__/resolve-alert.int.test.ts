@@ -65,6 +65,19 @@ describe('work.alert.resolve', () => {
     expect((await resolve('R15:a')).withdrawn).toEqual([]);
   });
 
+  it('the same problem coming back is raised again, once; a done one is not', async () => {
+    const back = ['R15:a', 'R15:b'].map((ref) => ({
+      siteId: w.siteId,
+      ref,
+      title: ref,
+      level: 'P1' as const,
+    }));
+    const raise = () => w.t.kernel.execute(raiseAlert, job, { alerts: back }, 'system');
+    expect((await raise()).created.map((x) => x.ref)).toEqual(['R15:a']);
+    expect((await raise()).created).toEqual([]);
+    expect(await Promise.all(status('R15:a'))).toEqual([1, 0, 1]);
+  });
+
   it('a summary alert is superseded: older refs with the prefix go, the current one stays', async () => {
     const recon = ['RECON:s1:aaa', 'RECON:s1:bbb', 'RECON:s2:ccc'];
     const alerts = recon.map((ref) => ({ siteId: w.siteId, ref, title: ref, level: 'P1' as const }));

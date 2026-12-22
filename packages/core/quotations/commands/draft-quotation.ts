@@ -1,19 +1,29 @@
 // quotations.quotation.draft — D-40/D-41/D-42/D-43, E15 AC2/AC3: a client quotation for a batch of stores of one client and
 // country. Formula mode: one line per device model (net price, grossed up by VAT under DDP) and one installation line
 // (hours × rate); hours by the time standard over the stores' sensors (G6, G6S, G6 WiFi, B1 — not CBox), an override needs a
-// reason; a store's devices default to its active proposal (D-43). A draft — OCS never sends (CLAUDE.md §3 rule 4).
+// reason; a store's devices default to its active proposal (D-43). A store's own PLANNED pricing (rate, hours, devices;
+// D-63, Vlad 22 Dec) goes first, one installation line per rate; pricing as installed is for billing, not used. A draft — OCS never sends (CLAUDE.md §3 rule 4).
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { quotationsPermissions } from '../permissions.ts';
 import {
   activeConfig,
+  activePricingOf,
   countNumbered,
   proposalsOfSites,
   insertQuotation,
   pricesOf,
   sitesOf,
 } from '../repository.ts';
-import { grossUp, priced, sensorsOf, standardHours, standardOf, type Line } from '../rules/quotation.ts';
+import {
+  grossUp,
+  hoursByRate,
+  priced,
+  sensorsOf,
+  standardHours,
+  standardOf,
+  type Line,
+} from '../rules/quotation.ts';
 import { quotedDevices, type PlanLine } from '../rules/plan.ts';
 
 const devices = z.array(
@@ -33,7 +43,7 @@ export const draftQuotation = defineCommand({
         z.object({
           siteId: z.uuid(),
           scope: z.enum(['partial', 'full']),
-          /** Omitted: the items of the store's active proposal (D-43). */
+          /** Omitted: the store's own planned devices (D-63), else the items of its active proposal (D-43). */
           devices: devices.optional(),
         }),
       )
@@ -72,6 +82,13 @@ export const draftQuotation = defineCommand({
         'D-40',
         `store ${nameOf(wrong.siteId)} is not an active site of this client in ${i.countryCode}`,
       );
+    const planned = (
+      await activePricingOf(
+        ctx.tx,
+        i.stores.map((s) => s.siteId),
+      )
+    ).filter((p) => p.basis === 'planned');
+    const ownOf = (siteId: string) => planned.find((p) => p.siteId === siteId);
     const proposals = i.stores.some((s) => !s.devices)
       ? await proposalsOfSites(
           ctx.tx,
@@ -79,7 +96,8 @@ export const draftQuotation = defineCommand({
         )
       : [];
     const stores = i.stores.map((s) => {
-      if (s.devices) return { ...s, devices: s.devices };
+      const given = s.devices ?? ownOf(s.siteId)?.devices?.filter((d) => d.count > 0);
+      if (given) return { ...s, devices: given };
       const items = proposals.find((p) => p.siteId === s.siteId)?.items as PlanLine[] | undefined;
       if (!items)
         throw new RuleViolation(
@@ -104,13 +122,37 @@ export const draftQuotation = defineCommand({
     const missing = [...byModel.keys()].find((m) => !prices.some((p) => p.model === m));
     if (missing) throw new NotFound(`price of ${missing} in ${config.currency}`, missing);
     const standard = standardHours(stores, std);
-    const hours = i.quotedHours ?? standard;
-    if (hours !== standard && !i.hoursReason) {
-      throw new RuleViolation(
-        'D-40',
-        `hours differ from the time standard (${String(standard)}); give a reason`,
-      );
+    // D-63: each store at its own planned rate and hours, else the client's rate and the time standard.
+    const work = hoursByRate(
+      stores.map((s) => {
+        const own = ownOf(s.siteId);
+        return {
+          rate: own?.hourlyRate ?? config.hourlyRate,
+          hours: own?.hours ? Number(own.hours) : standardHours([s], std),
+        };
+      }),
+    );
+    const planHours = Math.round(work.reduce((h, w) => h + w.hours, 0) * 10) / 10;
+    const hours = i.quotedHours ?? planHours;
+    const [first] = work;
+    if (hours !== planHours) {
+      if (!i.hoursReason)
+        throw new RuleViolation(
+          'D-40',
+          `hours differ from the ${planHours === standard ? 'time standard' : "stores' planned hours"} (${String(planHours)}); give a reason`,
+        );
+      if (work.length > 1 || !first)
+        throw new RuleViolation(
+          'D-63',
+          'the stores have different hourly rates; set the hours on each store instead',
+        );
+      first.hours = hours;
     }
+    const reasons = stores.flatMap((s) => {
+      const own = ownOf(s.siteId);
+      return own ? [`${nameOf(s.siteId)}: ${own.reason}`] : [];
+    });
+    if (hours !== planHours && i.hoursReason) reasons.unshift(i.hoursReason);
     const lines: Line[] = [
       ...[...byModel].map(([model, count]) => ({
         kind: 'device' as const,
@@ -118,12 +160,12 @@ export const draftQuotation = defineCommand({
         unitPrice: grossUp(prices.find((p) => p.model === model)?.unitPrice ?? '0', vat),
         units: count,
       })),
-      {
-        kind: 'installation',
-        label: `${i.installationLabel} ${String(hours)} hours`,
-        unitPrice: grossUp(config.hourlyRate, vat),
-        units: hours,
-      },
+      ...work.map((w) => ({
+        kind: 'installation' as const,
+        label: `${i.installationLabel} ${String(w.hours)} hours`,
+        unitPrice: grossUp(w.rate, vat),
+        units: w.hours,
+      })),
     ];
     const { lines: out, subtotal } = priced(lines);
     const prefix = `${config.numberPrefix}${i.issueDate.replaceAll('-', '')}`;
@@ -138,7 +180,7 @@ export const draftQuotation = defineCommand({
       lines: out,
       standardHours: String(standard),
       quotedHours: String(hours),
-      hoursReason: hours === standard ? null : (i.hoursReason ?? null),
+      hoursReason: reasons.length > 0 ? reasons.join('; ') : null,
       currency: config.currency,
       subtotal,
       taxMode: config.taxMode,

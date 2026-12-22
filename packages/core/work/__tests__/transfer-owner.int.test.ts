@@ -4,15 +4,18 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor, countRows, runAsOwner } from '@ocs/testing';
-import { Forbidden, RuleViolation } from '../../kernel/index.ts';
+import { Forbidden, RuleViolation, systemActor } from '../../kernel/index.ts';
 import { flagLeaver } from '../commands/flag-leaver.ts';
 import { transferOwner } from '../commands/transfer-owner.ts';
+import { leaverItems } from '../queries/leaver-items.ts';
+import { raiseAlert } from '../commands/raise-alert.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 const leaver = aStaffActor({ roles: ['pm'] });
 const successor = aStaffActor({ roles: ['pm'] });
 const stayer = aStaffActor({ roles: ['pm'] });
+const system = systemActor('leaver-alerts');
 let w: WorkWorld;
 const transfer = (input: Record<string, unknown>, actor = director) =>
   w.t.kernel.execute(transferOwner, actor, input, 'test');
@@ -44,6 +47,7 @@ const addCase = async (owner: string, status: string, item?: string, archived = 
 beforeAll(async () => {
   w = await openWorkWorld();
   w.t.grant(director, flagLeaver.permission, transferOwner.permission);
+  w.t.grant(system, leaverItems.permission, raiseAlert.permission);
   for (const a of [director, leaver, successor, stayer]) await w.account(a);
   await runAsOwner(w.testDb.url, `UPDATE site SET pm_id = $2 WHERE id = $1`, [w.siteId, leaver.id]);
   for (const status of ['open', 'in_progress', 'done', 'cancelled']) await addAction(leaver.id, status);
@@ -71,6 +75,27 @@ describe('work.owner.transfer — D-34 C8', () => {
     );
   });
 
+  it('R33: what the leaver still owns, per store, for each director; over once it is moved', async () => {
+    await runAsOwner(
+      w.testDb.url,
+      `INSERT INTO auth.user_role (id, user_id, role, granted_by) VALUES ($1, $2, 'director', $2)`,
+      [randomUUID(), director.id],
+    );
+    const { due, over } = await w.t.kernel.read(leaverItems, system, {});
+    expect(due).toMatchObject([
+      { siteId: w.siteId, ownerId: director.id, leaverId: leaver.id, actions: 2, cases: 2, workItems: 1 },
+    ]);
+    expect(over).toEqual([]);
+    const alerts = due.map((d) => ({
+      siteId: d.siteId,
+      ref: d.ref,
+      ownerId: d.ownerId,
+      level: 'P1',
+      title: 'R33',
+    }));
+    await w.t.kernel.execute(raiseAlert, system, { alerts }, 'system');
+  });
+
   it('moves the open actions and the PM sites to the successor in one audit event; closed items stay', async () => {
     expect(await transfer({ fromUserId: leaver.id })).toEqual({
       toUserId: successor.id,
@@ -88,6 +113,14 @@ describe('work.owner.transfer — D-34 C8', () => {
     expect(await owned('action', 'owner_id', stayer.id)).toBe(1);
     expect(await owned('site', 'pm_id', successor.id)).toBe(1);
     expect(await countRows(w.testDb.url, 'audit_event WHERE command = $1', [transferOwner.name])).toBe(1);
+  });
+
+  it('R33: after the transfer nothing is due and the alert is over', async () => {
+    expect(await w.t.kernel.read(leaverItems, system, {})).toMatchObject({
+      due: [],
+      over: [`R33:${leaver.id}:${w.siteId}:${director.id}`],
+    });
+    await expect(w.t.kernel.read(leaverItems, director, {})).rejects.toBeInstanceOf(Forbidden);
   });
 
   it('a person only', async () => {
