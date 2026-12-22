@@ -1,7 +1,7 @@
 // F0.9 / F0.11 e2e smoke: an invited admin gets in with password + TOTP, sees the shell from the Main
 // mockup in EN and 中文, navigates, adds a passkey and signs in with it (ADR-002 passkey gap).
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
 import { readXlsxParts } from '@ocs/testing';
@@ -1678,6 +1678,8 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
   // MI-5: no link is offered while the market's page is closed; with access on (test-only API) it is issued and revoked.
   await expect(director.getByText('Not available yet:', { exact: false })).toBeVisible();
+  const refused = await director.request.post(`/api/clients/${randomUUID()}/market-links`, { data: {} });
+  expect(refused.status()).toBe(409);
   await director.route(/\/api\/.*market-links/, async (route) => {
     const url = new URL(route.request().url());
     url.port = String(MARKET_API_PORT);
