@@ -1189,7 +1189,23 @@ export interface CaseRow {
   readonly teams: readonly string[];
   readonly eta: string | null;
 }
+/** E6 AC2: one team's task under a case. */
+export interface WorkItem {
+  readonly id: string;
+  readonly number: string;
+  readonly team: 'ALG' | 'PLT' | 'FW' | 'DEL' | 'TST';
+  readonly title: string;
+  readonly ownerId: string | null;
+  readonly status: string;
+  readonly blocking: boolean;
+  readonly eta: string | null;
+  readonly rejectReason: string | null;
+  readonly nextStatuses: readonly string[];
+}
 export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'teams'> {
+  readonly clientId: string;
+  readonly workItems: readonly WorkItem[];
+  readonly missingFacts: readonly string[];
   readonly devices: readonly string[];
   readonly nextStatuses: readonly string[];
 }

@@ -58,8 +58,12 @@ import {
   addCaseComment,
   caseDetail,
   caseList,
+  addWorkItem,
   caseThread,
   openCase,
+  saveCaseFacts,
+  setWorkItemEta,
+  setWorkItemStatus,
   publishCaseComment,
   setCaseVisibility,
 } from '@ocs/core/cases';
@@ -532,6 +536,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/cases/:caseId/status', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
     return c.json(await rt.kernel.execute(setCaseStatus, c.get('actor'), input, 'web'));
+  });
+  // E6 AC2, AC6: the facts R&D needs, then the team tasks with their status and ETA.
+  api.post('/cases/:caseId/facts', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(saveCaseFacts, c.get('actor'), input, 'web'));
+  });
+  api.post('/cases/:caseId/work-items', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(addWorkItem, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/work-items/:workItemId/status', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), workItemId: c.req.param('workItemId') };
+    return c.json(await rt.kernel.execute(setWorkItemStatus, c.get('actor'), input, 'web'));
+  });
+  api.post('/work-items/:workItemId/eta', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), workItemId: c.req.param('workItemId') };
+    return c.json(await rt.kernel.execute(setWorkItemEta, c.get('actor'), input, 'web'));
   });
   api.post('/cases/:caseId/close', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
