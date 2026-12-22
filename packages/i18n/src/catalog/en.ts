@@ -1840,6 +1840,8 @@ export const en = {
   'storeProposal.cityCode': 'City code',
   'storeProposal.cityCodeHint': 'Three letters, for the Project ID',
   'storeProposal.standard': 'Folder standard',
+  'storeProposal.forms': 'Forms to open for the market',
+  'storeProposal.noForms': 'No form is open in this market: open one on the store’s Market input tab.',
   'storeProposal.create': 'Create the store',
   'storeProposal.refuse': 'Refuse',
   'storeProposal.refuseNow': 'Refuse the store',

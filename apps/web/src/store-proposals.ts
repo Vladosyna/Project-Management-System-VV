@@ -8,6 +8,8 @@ export interface StoreProposal {
   readonly openingOn: string | null;
   readonly note: string | null;
   readonly proposedBy: string;
+  /** The forms the market's other stores have open: opened with the store unless unticked. */
+  readonly forms: readonly { readonly templateId: string; readonly name: string }[];
 }
 export async function loadStoreProposals(): Promise<StoreProposal[]> {
   const res = await fetch('/api/store-proposals', { credentials: 'same-origin' });
@@ -22,7 +24,7 @@ const OUTCOME: Record<number, 'ok' | 'forbidden' | 'exists' | 'code'> = {
   409: 'exists',
   422: 'code',
 };
-export async function decideStoreProposal(id: string, input: Record<string, string>) {
+export async function decideStoreProposal(id: string, input: Record<string, unknown>) {
   const res = await fetch(`/api/store-proposals/${encodeURIComponent(id)}/decide`, {
     method: 'POST',
     credentials: 'same-origin',

@@ -616,6 +616,30 @@ export async function openStoreProposals(tx: Tx) {
     .where(eq(marketStoreProposal.status, 'open'))
     .orderBy(asc(marketStoreProposal.createdAt));
 }
+/** The forms open at the active stores of a client's market: of each name the newest version in use there. */
+export async function formsOfMarket(tx: Tx, clientId: string, countryCode: string) {
+  return tx
+    .selectDistinctOn([formTemplate.name], {
+      id: formTemplate.id,
+      name: formTemplate.name,
+      clientId: formTemplate.clientId,
+      programmeId: formTemplate.programmeId,
+      countryCode: formTemplate.countryCode,
+    })
+    .from(formRequest)
+    .innerJoin(site, eq(site.id, formRequest.siteId))
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .where(
+      and(
+        eq(site.clientId, clientId),
+        eq(site.countryCode, countryCode),
+        isNull(site.archivedAt),
+        isNull(formRequest.archivedAt),
+        isNull(formTemplate.archivedAt),
+      ),
+    )
+    .orderBy(asc(formTemplate.name), desc(formTemplate.version));
+}
 export async function pendingStoreProposals(tx: Tx) {
   return (await openStoreProposals(tx)).map((p) => ({
     kind: 'marketStore',
