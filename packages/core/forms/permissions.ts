@@ -134,5 +134,10 @@ export const formsPermissions = {
       'Create the store a market proposed, with its Project ID, or refuse it with a reason the market reads (D-37, MI-5: "the PM accepts"). A person only.',
     roles: ['director', 'pm'],
   }),
+  revisionFile: permission('forms.revision.read', {
+    description:
+      "Read one submission of a store's form as it was frozen, for a file for the client's record (D-37, MI-6): the market's questions only, nothing internal. A person gives it to the client, OCS sends nothing.",
+    roles: ['director', 'pm', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

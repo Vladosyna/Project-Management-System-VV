@@ -142,6 +142,13 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
                 {r.via === 'link'
                   ? t('mi.review.byMarket', { name: r.by ?? '' })
                   : t(r.via === 'agent' ? 'mi.review.byAgent' : 'mi.review.byStaff')}
+                <a
+                  href={`/api/forms/requests/${form.id}/revisions/${String(r.revision)}/export.xlsx`}
+                  download
+                  aria-label={t('mi.review.fileOf', { n: String(r.revision) })}
+                >
+                  {t('mi.review.file')}
+                </a>
                 {r.changes.length === 0 ? ` · ${t('mi.review.submission')}` : ''}
                 {r.changes.map((c) => (
                   <div key={c.key} className="ocs-board__meta">

@@ -36,3 +36,4 @@ export { checklistState, type ChecklistState } from './checklist.ts';
 export { proposeStore } from './commands/propose-store.ts';
 export { decideStore } from './commands/decide-store.ts';
 export { storeProposals } from './queries/store-proposals.ts';
+export { revisionFile } from './queries/revision-file.ts';

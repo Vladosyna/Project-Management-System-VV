@@ -1848,6 +1848,8 @@ export const zh = {
   'mi.review.send': '退回表单',
   'mi.review.forbidden': '您无权审核表单。',
   'mi.review.failed': '未完成：可能已有人处理，请刷新页面。',
+  'mi.review.file': 'Excel 文件',
+  'mi.review.fileOf': '第 R{n} 次提交的 Excel 文件',
   'mi.review.history': '提交与修改记录（{count}）',
   'mi.review.revision': 'R{n}，{at} UTC',
   'mi.review.submission': '提交表单',

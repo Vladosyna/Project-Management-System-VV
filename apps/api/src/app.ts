@@ -79,6 +79,7 @@ import {
   openRequest,
   addFormComment,
   requestForm,
+  revisionFile,
   reviewRequest,
   decideStore,
   storeProposals,
@@ -150,6 +151,7 @@ import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
+import { submissionXlsx } from './form-file.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { FileScanner } from './file-scanner.ts';
 import type { ObjectStore } from './object-store.ts';
@@ -337,6 +339,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/forms/requests/:requestId', async (c) =>
     c.json(await rt.kernel.read(requestForm, c.get('actor'), { requestId: c.req.param('requestId') })),
   );
+  // MI-6: one submission as an Excel file, for the client's record; a person sends it.
+  api.get('/forms/requests/:requestId/revisions/:revision/export.xlsx', async (c) => {
+    const submission = await rt.kernel.read(revisionFile, c.get('actor'), c.req.param());
+    return c.body(await submissionXlsx(submission), 200, {
+      'Content-Type': XLSX_TYPE,
+      'Content-Disposition': `attachment; filename="${submission.projectId}-R${String(submission.revision)}.xlsx"`,
+    });
+  });
   // MI-3 (D-56 (2)): an AI agent's open proposed answers on the request, for a person to accept or reject.
   api.get('/forms/requests/:requestId/proposals', async (c) =>
     c.json(await rt.kernel.read(openProposals, c.get('actor'), { requestId: c.req.param('requestId') })),
