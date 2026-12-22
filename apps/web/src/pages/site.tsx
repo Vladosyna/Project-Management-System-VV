@@ -8,8 +8,8 @@ import {
   CheckboxGroup,
   Form,
   FormMessage,
-  PageHeader,
   StatusChip,
+  StoreHeader,
   TextArea,
   useI18n,
 } from '@ocs/ui';
@@ -23,14 +23,17 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { countryName, dayLabel } from '../dates.ts';
+import { storeGates } from '../project-views.ts';
 import { sourceLabel } from '../source.ts';
+import { useStoreFacts } from '../store-facts.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { AssignPm } from './assign-pm.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { SiteIntake } from './site-intake.tsx';
-import { SiteLifecycle } from './site-lifecycle.tsx';
+import { SiteLifecycle, STEP_LABELS } from './site-lifecycle.tsx';
 import { SiteNetwork } from './site-network.tsx';
 import { SiteActions } from './site-actions.tsx';
 import { SiteCommercial } from './site-commercial.tsx';
@@ -41,7 +44,7 @@ import { SiteInstallation } from './site-installation.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
-import { SITE_MORE, SITE_SECTIONS, SiteOverview, type SiteTab } from './site-overview.tsx';
+import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
 
@@ -54,13 +57,17 @@ type State =
 export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly string[] }) {
   const tab = props.tab ?? 'overview';
   const showInstallation = props.roles.some((role) => role === 'director' || role === 'pm' || role === 'rnd');
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [body, setBody] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
   const [decided, setDecided] = useState(0);
+  const facts = useStoreFacts(props.siteId, `${tab}-${String(decided)}`);
+  const changed = () => {
+    setDecided((n) => n + 1);
+  };
   const [commentError, setCommentError] = useState<'failed' | 'forbidden' | null>(null);
 
   const reload = useCallback(() => {
@@ -101,23 +108,86 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   if (state.kind === 'missing') return <FormMessage tone="error">{t('site.missing')}</FormMessage>;
 
   const { site, client, feed } = state;
+  const { life } = facts;
+  const next = facts.actions?.[0];
+  const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
+  const stepName = (key: string) => {
+    const base = STEP_LABELS[key];
+    return life?.gates.find((g) => g.key === key)?.name ?? (base ? t(base) : key);
+  };
   return (
     <>
-      <PageHeader
-        eyebrow={`/ ${client?.name ?? ''} / ${site.cityName} · ${site.projectId}`}
-        title={`${site.name} · ${t('site.standard', { standard: site.standard })}`}
+      <StoreHeader
+        name={site.name}
+        projectId={site.projectId}
+        trail={[
+          client?.name,
+          countryName(site.countryCode, language),
+          site.cityName,
+          t('site.standard', { standard: site.standard }),
+        ]
+          .filter(Boolean)
+          .join(', ')}
+        stage={
+          life
+            ? {
+                tone: life.stage === 'installed' || life.stage === 'accepted' ? 'ok' : 'progress',
+                text: life.stage ? stepName(life.stage) : t('site.tile.notStarted'),
+              }
+            : undefined
+        }
+        installation={
+          life?.plannedInstallationDate ? (
+            <>
+              {dayLabel(life.plannedInstallationDate, language)}{' '}
+              {life.installationAgreedOn ? null : (
+                <span className="ocs-muted">{t('store.block.state.notAgreed')}</span>
+              )}
+            </>
+          ) : (
+            <span className="ocs-muted">{life ? t('projects.noDate') : '—'}</span>
+          )
+        }
+        pm={
+          staff.find((s) => s.id === site.pmId)?.name ?? (
+            <span className="ocs-muted">{t('site.pm.none')}</span>
+          )
+        }
+        gates={life ? storeGates(life, (d) => dayLabel(d, language)) : undefined}
+        next={
+          next
+            ? {
+                text: next.title,
+                who: [next.owner.name, dayLabel(next.due, language)].filter(Boolean).join(', '),
+                late: next.overdue,
+              }
+            : undefined
+        }
+        actions={
+          life && tab !== 'lifecycle' ? (
+            <Link
+              className="ocs-button ocs-button--primary"
+              to="/sites/$siteId/$tab"
+              params={{ siteId: props.siteId, tab: 'lifecycle' }}
+            >
+              {t('lifecycle.record')}
+            </Link>
+          ) : null
+        }
+        tabs={
+          <nav className="ocs-tabs" aria-label={t('site.tabs')}>
+            {SITE_TABS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
+              <SiteTabLink
+                key={key}
+                siteId={props.siteId}
+                tab={key}
+                current={tab}
+                {...(key === 'open' ? { count: openItems } : {})}
+              />
+            ))}
+          </nav>
+        }
       />
-      <nav className="ocs-tabs" aria-label={t('site.tabs')}>
-        {SITE_SECTIONS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
-          <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
-        ))}
-        <span className="ocs-tabs__more" aria-label={t('site.more')}>
-          {t('site.more')}:{' '}
-          {SITE_MORE.map((key) => (
-            <SiteTabLink key={key} siteId={props.siteId} tab={key} current={tab} />
-          ))}
-        </span>
-      </nav>
       <div className="ocs-stack">
         {tab === 'overview' ? (
           <AiProposalList
@@ -130,12 +200,16 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
           />
         ) : null}
         {tab === 'overview' ? (
-          <Card title={t('notes.title')} titleId="site-notes">
-            <SiteNotes siteId={props.siteId} onChange={reload} />
-          </Card>
-        ) : null}
-        {tab === 'overview' ? (
-          <SiteOverview key={`${props.siteId}-${String(decided)}`} site={site} feed={feed} />
+          <SiteOverview
+            site={site}
+            feed={feed}
+            facts={facts}
+            notes={
+              <Card title={t('notes.title')} titleId="site-notes">
+                <SiteNotes siteId={props.siteId} onChange={reload} />
+              </Card>
+            }
+          />
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
@@ -156,7 +230,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'lifecycle' ? (
           <Card title={t('site.tab.lifecycle')} titleId="site-lifecycle">
-            <SiteLifecycle siteId={props.siteId} />
+            <SiteLifecycle siteId={props.siteId} onChange={changed} />
           </Card>
         ) : null}
         {tab === 'technical' ? (
@@ -180,7 +254,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'open' ? (
           <Card title={t('site.tab.actions')} titleId="site-actions">
-            <SiteActions siteId={props.siteId} />
+            <SiteActions siteId={props.siteId} onChange={changed} />
           </Card>
         ) : null}
         {tab === 'open' ? (
@@ -296,7 +370,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
 }
 
 /** One link of the section bar; Overview's path is a prefix of every section's, so it matches exactly. */
-function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab }) {
+function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab; count?: number }) {
   const { t } = useI18n();
   return (
     <Link
@@ -306,6 +380,11 @@ function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab }) 
       activeOptions={{ exact: true }}
     >
       {t(`site.tab.${props.tab}`)}
+      {props.count ? (
+        <span className="ocs-tabs__count" aria-hidden="true">
+          {props.count}
+        </span>
+      ) : null}
     </Link>
   );
 }

@@ -40,3 +40,4 @@ export {
 } from './components/forms.tsx';
 export { Counters, SourceTag, WorkList } from './components/work-list.tsx';
 export type { SourceIcon, WorkRow } from './components/work-list.tsx';
+export { StoreHeader } from './components/store-header.tsx';

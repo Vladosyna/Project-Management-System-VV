@@ -163,7 +163,8 @@ test('a Site page shows its timeline with the source on every item (E5 AC4)', as
   await page.screenshot({ path: 'test-results/site-overview-en.png', fullPage: true });
   await page.getByRole('link', { name: /^Last visit/ }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Timeline & comments' })).toBeVisible();
-  await expect(page.getByText('Provide the floor plan')).toBeVisible();
+  const timeline = page.getByRole('region', { name: 'Timeline & comments' });
+  await expect(timeline.getByText('Provide the floor plan')).toBeVisible();
   await expect(page.getByText('Source: Mail · Message 0001')).toBeVisible();
   await expect(page.getByText('Source: Site visit')).toBeVisible();
   await expect(
@@ -205,7 +206,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   const pmTotp = new TOTP({ secret: Secret.fromBase32(secret.trim()) });
   await pm.getByLabel('Code from your authenticator app').fill(pmTotp.generate());
   await pm.getByRole('button', { name: 'Confirm' }).click();
-  await expect(pm.getByRole('heading', { level: 1 })).toContainText('Person 02');
+  await expect(pm.getByTestId('signed-in-user')).toContainText('Person 02');
 
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
@@ -289,11 +290,11 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Agreed on (optional)').fill('2026-11-20');
   await pm.getByRole('button', { name: 'Date agreed with the market' }).click();
   await expect(pm.getByText(/agreed with the market on 2026-11-20/)).toBeVisible();
-  // The overview's Stage tile shows the last step and links to the Lifecycle tab.
+  // The header shows the last step and the date, on every section (D-69).
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
-  const stage = pm.getByRole('link', { name: /^Stage Card complete/ });
-  await expect(stage).toContainText('installation 2026-12-15');
-  await stage.click();
+  await expect(pm.getByRole('definition').filter({ hasText: 'Card complete' })).toBeVisible();
+  await expect(pm.getByRole('definition').filter({ hasText: 'Tue 15 Dec' })).toBeVisible();
+  await pm.getByRole('link', { name: 'Record a step', exact: true }).click();
   await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await expect(
@@ -1549,7 +1550,7 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
     .getByLabel('Code from your authenticator app')
     .fill(new TOTP({ secret: Secret.fromBase32(secret.trim()) }).generate());
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await expect(page.getByTestId('signed-in-user')).toContainText(name);
   return page;
 }
 
@@ -1562,6 +1563,7 @@ test('Project notes: add, mark for the client, edit with history; each save in t
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const notes = page.getByRole('region', { name: 'Project notes' });
+  await notes.getByRole('button', { name: 'Add a note' }).click();
   await notes.getByLabel('New note').fill('Ceiling access only after 20:00');
   await notes.getByRole('button', { name: 'Save note' }).click();
   const card = notes.getByRole('listitem').filter({ hasText: 'Ceiling access only after 20:00' });
@@ -1840,18 +1842,21 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await toAccept.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const overview = director.getByRole('region', { name: /^AI proposals to decide/ });
   await expect(overview.getByText('E2E AI action to reject')).toBeHidden();
-  const actionTile = director.getByRole('link', { name: /^Open actions/ });
+  const openActions = director
+    .getByRole('region', { name: 'Open items' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Open actions' });
   const actionResponse = await director.request.get(`/api/actions?siteId=${siteId}`);
   expect(actionResponse.status()).toBe(200);
   const before = ((await actionResponse.json()) as unknown[]).length;
-  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before));
+  await expect(openActions).toContainText(new RegExp(`Open actions${String(before)}(?!\\d)`));
   await overview
     .getByRole('listitem')
     .filter({ hasText: 'E2E AI action to accept' })
     .getByRole('button', { name: 'Accept: Action' })
     .click();
   await expect(overview.getByText('E2E AI action to accept')).toBeHidden();
-  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before + 1));
+  await expect(openActions).toContainText(new RegExp(`Open actions${String(before + 1)}(?!\\d)`));
   await director.getByRole('link', { name: 'Open items', exact: true }).click();
   await expect(director.getByText('E2E AI action to accept').first()).toBeVisible();
 

@@ -1,7 +1,7 @@
 // UX audit (22 Dec), step 1: the questions a PM asks of the store list, each as a view with its count. An installed or
 // accepted store no longer waits for a date or a PO.
 import type { GateMark } from '@ocs/ui';
-import type { ProgrammeTrackerRow } from './api.ts';
+import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
 export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo'] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
@@ -43,5 +43,18 @@ export function gateMarks(gates: ProgrammeTrackerRow['gates'], atRisk: boolean):
     key: g.name,
     name: g.name,
     state: g.status === 'passed' ? 'done' : g.status === 'current' ? (atRisk ? 'risk' : 'current') : 'todo',
+  }));
+}
+
+/** The gates of one store with the date each was passed, for its header and overview. */
+export function storeGates(
+  life: Pick<SiteLifecycle, 'gates' | 'readinessAtRisk'>,
+  day: (date: string) => string,
+): GateMark[] {
+  const marks = gateMarks(life.gates, life.readinessAtRisk);
+  return life.gates.map((g, i) => ({
+    ...(marks[i] ?? { name: g.name, state: 'todo' }),
+    key: g.key,
+    ...(g.doneOn ? { note: day(g.doneOn) } : {}),
   }));
 }
