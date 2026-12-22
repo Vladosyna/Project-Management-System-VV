@@ -9,4 +9,5 @@ export { siteFiles } from './queries/site-files.ts';
 export { pendingUploads } from './queries/pending-uploads.ts';
 export { MAX_ATTEMPTS, recordUpload } from './commands/record-upload.ts';
 export { linkAudited } from './commands/link-audited.ts';
-export { pendingFiles } from './repository.ts';
+export { addOutsideFile, archiveFile } from './outside-file.ts';
+export { filesOfForm, pendingFiles } from './repository.ts';

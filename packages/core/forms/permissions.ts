@@ -91,5 +91,15 @@ export const formsPermissions = {
       'Save answers through a market link under the person\'s own name (D-37, MI-5); "later, does not block" waits for the PM (D-70).',
     roles: ['market'],
   }),
+  addMarketFile: permission('forms.marketFile.add', {
+    description:
+      "Send a photo or file for a question of the store's form through a market link, under the person's own name (D-37, MI-5); it waits for Vionvision to confirm it (D-46).",
+    roles: ['market'],
+  }),
+  takeBackMarketFile: permission('forms.marketFile.takeBack', {
+    description:
+      'Take back a file sent through a market link by mistake, until Vionvision has confirmed it; archived, never deleted (MI-5).',
+    roles: ['market'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

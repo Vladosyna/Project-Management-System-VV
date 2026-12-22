@@ -148,3 +148,26 @@ export async function pendingFiles(
     .where(and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)));
   return rows.map((r) => ({ kind: 'file', ...r }));
 }
+
+/** MI-5: the active files sent for one form, oldest first; the market sees only those of its link (0061). */
+export async function filesOfForm(tx: Tx, requestId: string) {
+  const rows = await tx
+    .select()
+    .from(storedFile)
+    .where(
+      and(
+        eq(storedFile.ownerType, 'form_request'),
+        eq(storedFile.ownerId, requestId),
+        isNull(storedFile.archivedAt),
+      ),
+    )
+    .orderBy(asc(storedFile.createdAt));
+  return rows.map((f) => ({
+    id: f.id,
+    fieldId: f.fieldId,
+    name: f.originalName,
+    sizeBytes: f.sizeBytes,
+    sha256: f.sha256,
+    confirmed: f.confirmedAt !== null,
+  }));
+}

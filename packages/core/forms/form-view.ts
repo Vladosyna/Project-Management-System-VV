@@ -25,6 +25,7 @@ export function formView(fields: readonly Field[], current: readonly Answer[]) {
     applied.set(f.key, applies);
     const a = answers.get(f.id);
     return {
+      id: f.id,
       key: f.key,
       section: f.section,
       labelEn: f.labelEn,

@@ -452,3 +452,7 @@ export async function marketFields(tx: Tx, templateId: string, siteId: string) {
     )
     .orderBy(asc(formField.sortOrder), asc(formField.createdAt));
 }
+
+export async function fieldKeyOf(tx: Tx, id: string) {
+  return (await tx.select({ key: formField.key }).from(formField).where(eq(formField.id, id)))[0]?.key ?? '';
+}

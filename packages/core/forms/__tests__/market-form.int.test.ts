@@ -1,17 +1,22 @@
 // MI-5 (D-37 decision 1, D-70 (2)) — the market reads and fills only its own stores' forms: no internal question, no
 // other country, nothing switched off; "fill for all" never overwrites. Anonymised data only.
+import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import type { Actor } from '@ocs/contracts';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
+  Conflict,
   NotFound,
   openTestKernel,
+  RuleViolation,
   systemActor,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
+import { confirmFile } from '../../files/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import {
+  addMarketFile,
   confirmMarketCode,
   createMarketLink,
   createTemplate,
@@ -23,6 +28,7 @@ import {
   saveAnswers,
   saveMarketAnswers,
   setUpField,
+  takeBackMarketFile,
 } from '../index.ts';
 
 const staff = aStaffActor({ roles: ['director'] });
@@ -70,6 +76,7 @@ beforeAll(async () => {
     field('contact'),
     field('sensors', { answeredBy: 'vionvision' }),
     field('parking'),
+    field('photos', { type: 'attachment_slot', requirement: 'optional' }),
     field('ladder', { type: 'checklist_item', section: 'C', dueOffset: 'd_minus_2' }),
   ];
   const { id: templateId } = await t.kernel.execute(
@@ -118,6 +125,8 @@ beforeAll(async () => {
   if (!actor) throw new Error('no market session');
   market = actor;
   t.grant(market, marketForms.permission, saveMarketAnswers.permission);
+  t.grant(market, addMarketFile.permission, takeBackMarketFile.permission);
+  t.grant(staff, confirmFile.permission);
 });
 
 afterAll(async () => {
@@ -129,7 +138,7 @@ it('shows the stores of its country with the questions it answers, and no reason
   const page = await t.kernel.read(marketForms, market, {});
   expect(page.stores.map((s) => s.projectId)).toEqual(['CLIENTA-ES-BCN-001', 'CLIENTA-ES-MAD-001']);
   for (const store of page.stores) {
-    expect(store.forms.map((f) => f.fields.map((x) => x.key))).toEqual([['contact', 'ladder']]);
+    expect(store.forms.map((f) => f.fields.map((x) => x.key))).toEqual([['contact', 'photos', 'ladder']]);
     expect(store.forms[0]).toMatchObject({ name: 'Market Input', progress: { answered: 0, required: 2 } });
   }
   expect(JSON.stringify(page)).not.toContain('Internal reason');
@@ -167,4 +176,64 @@ it('"later, does not block" counts only once staff agree (D-70 (2))', async () =
   const agree = { requestId: requests[0], answers: [{ field: 'ladder', value: { done: false, later } }] };
   await t.kernel.execute(saveAnswers, staff, agree, 'test');
   expect((await staffForm(0)).missing).not.toContain('ladder');
+});
+
+const addPhoto = (n: number, key: string, more: Record<string, unknown> = {}) =>
+  t.kernel.execute(
+    addMarketFile,
+    market,
+    {
+      requestId: requests[n],
+      field: key,
+      objectKey: `market/${randomUUID()}`,
+      sha256: randomBytes(32).toString('hex'),
+      sizeBytes: 10,
+      mimeType: 'image/jpeg',
+      originalName: 'photo.jpg',
+      ...more,
+    },
+    'test',
+  );
+const filesOn = async (key: string) => {
+  const f = (await staffForm(0)).fields.find((x) => x.key === key);
+  return { status: (f?.answer?.value as { status?: string } | undefined)?.status, files: f?.files };
+};
+
+it('MI-5: sends files for a question; they wait for a person, and one sent by mistake is taken back', async () => {
+  const { id: photo } = await addPhoto(0, 'photos');
+  expect(await filesOn('photos')).toEqual({
+    status: 'included',
+    files: [{ id: photo, name: 'photo.jpg', sizeBytes: 10, confirmed: false }],
+  });
+  const takeBack = (fileId: string) =>
+    t.kernel.execute(takeBackMarketFile, market, { requestId: requests[0], fileId }, 'test');
+  await takeBack(photo);
+  expect(await filesOn('photos')).toEqual({ status: 'to_be_provided', files: [] });
+  expect(await countRows(testDb.url, 'stored_file WHERE id = $1 AND archived_at IS NOT NULL', [photo])).toBe(
+    1,
+  );
+
+  const { id: ladder } = await addPhoto(0, 'ladder');
+  await t.kernel.execute(confirmFile, staff, { fileId: ladder }, 'test');
+  await expect(takeBack(ladder)).rejects.toBeInstanceOf(RuleViolation);
+  const page = await t.kernel.read(marketForms, market, {});
+  const seen = page.stores.flatMap((s) => s.forms.flatMap((f) => f.fields.flatMap((x) => x.files)));
+  expect(seen).toEqual([{ id: ladder, name: 'photo.jpg', sizeBytes: 10, confirmed: true }]);
+});
+
+it('MI-5: refuses files elsewhere, of other types, twice, too big or too many', async () => {
+  for (const [n, key] of [
+    [2, 'photos'],
+    [0, 'contact'],
+    [0, 'sensors'],
+    [0, 'parking'],
+  ] as const)
+    await expect(addPhoto(n, key), key).rejects.toBeInstanceOf(NotFound);
+  await expect(addPhoto(0, 'photos', { mimeType: 'text/html' })).rejects.toBeInstanceOf(RuleViolation);
+  await expect(addPhoto(0, 'photos', { sizeBytes: 26 * 1024 * 1024 })).rejects.toThrow();
+  const sha256 = 'a'.repeat(64);
+  await addPhoto(0, 'photos', { sha256 });
+  await expect(addPhoto(0, 'photos', { sha256 })).rejects.toBeInstanceOf(Conflict);
+  for (let n = 1; n < 20; n++) await addPhoto(0, 'photos');
+  await expect(addPhoto(0, 'photos')).rejects.toBeInstanceOf(RuleViolation);
 });
