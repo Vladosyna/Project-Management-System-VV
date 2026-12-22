@@ -8,9 +8,11 @@ import {
   client,
   createDatabase,
   formAnswer,
+  formComment,
   formField,
   formFieldOverride,
   formRequest,
+  formRevision,
   formTemplate,
   inActorTransaction,
   marketCode,
@@ -191,8 +193,10 @@ it('no other table lets the market in', async () => {
   const open = rows.filter((r) => r.rule.includes("'market'::text")).map((r) => r.tablename);
   expect([...new Set(open)].sort()).toEqual([
     'form_answer',
+    'form_comment',
     'form_field',
     'form_request',
+    'form_revision',
     'form_template',
     'stored_file',
   ]);
@@ -333,6 +337,59 @@ it('0061: sends files for its own questions, sees only those, and takes one back
     tx.update(storedFile).set({ confirmedBy: staff.id, confirmedAt: new Date() }).where(byName('photo.jpg')),
   );
   expect(await takeBack('photo.jpg')).toBe(0);
+});
+
+it('0062: submits revisions it cannot read, and comments under its own questions only', async () => {
+  const revision = (more: Partial<typeof formRevision.$inferInsert> = {}) => ({
+    id: randomUUID(),
+    clientId: clientA,
+    requestId: spain,
+    revision: 1,
+    answers: [],
+    submittedBy: person.id,
+    submittedVia: 'link' as const,
+    ...more,
+  });
+  const comment = (more: Partial<typeof formComment.$inferInsert> = {}) => ({
+    id: randomUUID(),
+    clientId: clientA,
+    requestId: spain,
+    fieldId: asked,
+    side: 'market' as const,
+    body: 'From the market',
+    authorId: person.id,
+    ...more,
+  });
+  const submit = (more = {}) => as(person, (tx) => tx.insert(formRevision).values(revision(more)));
+  const say = (more = {}) => as(person, (tx) => tx.insert(formComment).values(comment(more)));
+  await submit();
+  for (const refused of [{ requestId: france }, { submittedBy: staff.id }, { submittedVia: 'staff' }])
+    await expect(submit({ revision: 2, ...refused }), JSON.stringify(refused)).rejects.toThrow();
+  expect(await as(person, (tx) => tx.select().from(formRevision))).toEqual([]);
+
+  await say();
+  for (const refused of [
+    { requestId: france },
+    { fieldId: internal },
+    { side: 'vionvision' },
+    { authorId: staff.id },
+  ])
+    await expect(say(refused), JSON.stringify(refused)).rejects.toThrow();
+  const ours = { side: 'vionvision' as const, authorId: staff.id };
+  await as(staff, (tx) =>
+    tx
+      .insert(formComment)
+      .values([
+        comment({ ...ours, body: 'For the market' }),
+        comment({ ...ours, body: 'Internal question', fieldId: internal }),
+        comment({ ...ours, body: 'France', requestId: france }),
+      ]),
+  );
+  const seenComments = await as(person, (tx) => tx.select().from(formComment));
+  expect(seenComments.map((c) => c.body).sort()).toEqual(['For the market', 'From the market']);
+  await as(person, (tx) => tx.update(formComment).set({ body: 'Changed' }));
+  const all = await as(staff, (tx) => tx.select().from(formComment));
+  expect(all.filter((c) => c.body === 'Changed')).toEqual([]);
 });
 
 it('codes and sessions (0059) are for the system alone: not for the market, nor for staff', async () => {
