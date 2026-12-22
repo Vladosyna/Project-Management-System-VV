@@ -34,7 +34,7 @@ const code_ = code;
 async function expectShell(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -75,7 +75,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   await signInWithPassword(page);
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('link', { name: '今日' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
+  await expect(page.getByRole('heading', { level: 1, name: '今日' })).toBeVisible();
   await expect(page.getByTestId('signed-in-user')).toContainText('管理员');
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
   await page.getByRole('button', { name: '切换为英文' }).click();
@@ -1342,9 +1342,7 @@ test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22
   await expect(page.getByRole('region', { name: 'My work' })).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Today sections' });
   await tabs.getByRole('link', { name: 'Team' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
-  ).toBeVisible();
+  await expect(page.getByText('Every open action, with an owner and a date')).toBeVisible();
   await tabs.getByRole('link', { name: 'Blockers' }).click();
   await expect(page).toHaveURL(/\/blockers$/);
   await expect(main).toHaveAttribute('aria-current', 'page');

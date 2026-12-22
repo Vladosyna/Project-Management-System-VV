@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { CaseRow, OpenAction, ProgrammeTrackerRow } from '../api.ts';
-import { workList } from '../work-list.ts';
+import { waitingOnOthers, workList } from '../work-list.ts';
 
 const action = (id: string, due: string, overdue = false, kind = 'manual') =>
   ({ id, projectId: null, title: id, due, overdue, source: { kind, ref: null } }) as unknown as OpenAction;
@@ -29,4 +29,20 @@ it('puts late work, stores at risk and urgent cases first, then this week, then 
     'later:c-CS-2',
   ]);
   expect(list[1]?.kind).toBe('alert');
+});
+
+it('sums up who outside OCS owes us an answer, the oldest first', () => {
+  const by = (name: string, due: string) => ({ ...action(due, due), owner: { name } }) as OpenAction;
+  const ours = { ...action('x', '2026-01-01'), owner: { userId: 'u', name: 'Person 01' } } as OpenAction;
+  expect(
+    waitingOnOthers([
+      by('Market', '2026-12-20'),
+      by('Market', '2026-12-10'),
+      by('Partner A', '2026-12-01'),
+      ours,
+    ]),
+  ).toEqual([
+    { name: 'Partner A', count: 1, oldest: '2026-12-01' },
+    { name: 'Market', count: 2, oldest: '2026-12-10' },
+  ]);
 });
