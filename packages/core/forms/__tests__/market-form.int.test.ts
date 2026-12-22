@@ -465,3 +465,41 @@ it('MI-6: a returned workbook shows what it would change, and saves only what a 
   old[4] = 'Third person';
   expect((await compare(old)).stores[0]?.changes).toMatchObject([{ field: 'contact', newer: true }]);
 });
+
+it('MI-6: a file added or taken back after submission is a revision too, to be reviewed', async () => {
+  if (!(await staffForm(1)).submitted) await submit();
+  await review('reviewed');
+  const start = (await staffForm(1)).revisions[0]?.revision ?? 0;
+  const latest = async () => {
+    const form = await staffForm(1);
+    return { status: form.status, ...form.revisions[0] };
+  };
+  // Evidence of a checklist item: no answer changes, only the file.
+  const { id: fileId } = await addPhoto(1, 'ladder', { originalName: 'ladder.jpg' });
+  expect(await latest()).toMatchObject({
+    status: 'changed_review_needed',
+    revision: start + 1,
+    by: 'Person 01',
+    changes: [{ key: 'ladder', old: null, new: null, file: { name: 'ladder.jpg', added: true } }],
+  });
+  const read = { requestId: requests[1], revision: start + 1 };
+  expect((await t.kernel.read(revisionFile, staff, read)).changes).toMatchObject([
+    { before: '', after: 'File added: ladder.jpg' },
+  ]);
+  await review('reviewed');
+  await t.kernel.execute(takeBackMarketFile, market, { requestId: requests[1], fileId }, 'test');
+  expect(await latest()).toMatchObject({
+    status: 'changed_review_needed',
+    revision: start + 2,
+    changes: [{ key: 'ladder', file: { name: 'ladder.jpg', added: false } }],
+  });
+  // The first file asked for also changes the answer: one revision with both.
+  await addPhoto(1, 'photos', { originalName: 'front.jpg' });
+  expect(await latest()).toMatchObject({
+    revision: start + 3,
+    changes: [
+      { key: 'photos', new: { status: 'included' } },
+      { key: 'photos', file: { name: 'front.jpg', added: true } },
+    ],
+  });
+});

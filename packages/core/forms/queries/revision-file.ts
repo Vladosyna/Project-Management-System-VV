@@ -47,7 +47,9 @@ export const revisionFile = defineQuery({
               {
                 question: f.labelEn,
                 before: plainAnswer(f.type, c.old),
-                after: plainAnswer(f.type, c.new),
+                after: c.file
+                  ? `${c.file.added ? 'File added' : 'File taken back'}: ${c.file.name}`
+                  : plainAnswer(f.type, c.new),
                 reason: byMarket ? (c.reason ?? '') : '',
               },
             ]

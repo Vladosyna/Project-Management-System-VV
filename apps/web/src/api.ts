@@ -1359,7 +1359,14 @@ export interface MarketForm {
     readonly at: string;
     readonly via: string;
     readonly by: string | null;
-    readonly changes: readonly { key: string; old: unknown; new: unknown; reason: string | null }[];
+    readonly changes: readonly {
+      key: string;
+      old: unknown;
+      new: unknown;
+      reason: string | null;
+      /** A file added or taken back, instead of a value. */
+      file?: { name: string; added: boolean };
+    }[];
   }[];
   readonly template: { name: string; version: number };
   readonly progress: { answered: number; required: number; tbc: number };

@@ -1859,6 +1859,8 @@ export const zh = {
   'mi.review.byStaff': 'Vionvision',
   'mi.review.byAgent': 'Vionvision 采纳的 AI 建议',
   'mi.review.change': '{field}：{old} → {new}',
+  'mi.review.fileAdded': '{field}：已添加文件 {name}',
+  'mi.review.fileTakenBack': '{field}：已撤回文件 {name}',
   'mi.review.reason': '原因：{reason}',
   'market.state': '状态',
   'market.state.submitted': '已提交，Vionvision 正在审核。您仍可修改答案，每次修改都会被记录。',

@@ -12,7 +12,7 @@ import {
   setRequestStatus,
   supersedeAnswers,
 } from './repository.ts';
-import { freezeRevision, isSubmitted, type RevisedRequest } from './revisions.ts';
+import { type FieldChange, freezeRevision, isSubmitted, type RevisedRequest } from './revisions.ts';
 
 type Field = Awaited<ReturnType<typeof fieldsOfTemplate>>[number];
 interface Request extends RevisedRequest {
@@ -72,7 +72,7 @@ export function checkAnswers(
 /**
  * Writes the answers that differ from the current ones: supersede, then insert. A first answer moves the request from
  * not started to in progress; a change after submission gives changed, review needed, and is frozen as a revision with
- * its reason, which staff must give (D-37 decision 5, MI-6). Returns the current answer id per field written or already equal.
+ * its reason, which staff must give (D-37 decision 5, MI-6); a file added or taken back counts as a change. Returns the current answer id per field written or already equal.
  */
 export async function writeAnswers(
   ctx: CommandContext,
@@ -80,6 +80,7 @@ export async function writeAnswers(
   valid: readonly { field: Field; value: unknown }[],
   via: 'staff' | 'agent' | 'link' | 'excel',
   reason?: string,
+  files: readonly FieldChange[] = [],
 ) {
   const current = new Map((await currentAnswersOf(ctx.tx, request.id)).map((a) => [a.fieldId, a]));
   const changed = valid.filter(
@@ -98,31 +99,28 @@ export async function writeAnswers(
     answeredAt: ctx.now,
   }));
   await insertAnswers(ctx.tx, rows);
-  const revised = changed.length > 0 && isSubmitted(request.status);
+  const touched = changed.length + files.length > 0;
+  const revised = touched && isSubmitted(request.status);
   if (revised && via === 'staff' && !reason)
     throw new ValidationFailed([{ path: 'reason', message: 'required: the form is submitted (D-37)' }]);
-  const next: RequestStatus =
-    changed.length === 0
-      ? request.status
-      : request.status === 'not_started'
-        ? 'in_progress'
-        : revised
-          ? 'changed_review_needed'
-          : request.status;
+  const next: RequestStatus = !touched
+    ? request.status
+    : request.status === 'not_started'
+      ? 'in_progress'
+      : revised
+        ? 'changed_review_needed'
+        : request.status;
   if (revised)
-    await freezeRevision(
-      ctx,
-      request,
-      via,
-      next,
-      changed.map((a) => ({
+    await freezeRevision(ctx, request, via, next, [
+      ...changed.map((a) => ({
         fieldId: a.field.id,
         key: a.field.key,
         old: current.get(a.field.id)?.value ?? null,
         new: a.value,
         reason: reason ?? null,
       })),
-    );
+      ...files,
+    ]);
   else if (next !== request.status) await setRequestStatus(ctx.tx, request.id, next);
   const answerIds = new Map([
     ...valid.flatMap((a) =>

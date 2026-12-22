@@ -151,13 +151,18 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
                   {t('mi.review.file')}
                 </a>
                 {r.changes.length === 0 ? ` · ${t('mi.review.submission')}` : ''}
-                {r.changes.map((c) => (
-                  <div key={c.key} className="ocs-board__meta">
-                    {t('mi.review.change', {
-                      field: label(c.key),
-                      old: answerText(typeOf(c.key), c.old, t),
-                      new: answerText(typeOf(c.key), c.new, t),
-                    })}
+                {r.changes.map((c, n) => (
+                  <div key={n} className="ocs-board__meta">
+                    {c.file
+                      ? t(c.file.added ? 'mi.review.fileAdded' : 'mi.review.fileTakenBack', {
+                          field: label(c.key),
+                          name: c.file.name,
+                        })
+                      : t('mi.review.change', {
+                          field: label(c.key),
+                          old: answerText(typeOf(c.key), c.old, t),
+                          new: answerText(typeOf(c.key), c.new, t),
+                        })}
                     {c.reason ? ` · ${t('mi.review.reason', { reason: c.reason })}` : ''}
                   </div>
                 ))}
