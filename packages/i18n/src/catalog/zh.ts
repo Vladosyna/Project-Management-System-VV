@@ -91,6 +91,7 @@ export const zh = {
   'nav.knowledge': '知识库',
   'nav.admin': '系统管理',
 
+  'shell.menu': '菜单',
   'shell.search.label': '搜索',
   'shell.search.placeholder': '搜索项目、门店、工单、SN / MAC、PO、运单号、人员…',
   'shell.search.results': '搜索结果',
@@ -204,7 +205,6 @@ export const zh = {
   'actions.failed': '无法加载行动项，请重试。',
   'actions.none': '暂无。',
   'actions.col.open': '待处理',
-  'actions.col.progress': '进行中',
   'actions.col.waiting': '等待他人',
   'actions.ownerDue': '{owner} · 截止 {due}',
   'actions.source': '来源：{source}{ref}',

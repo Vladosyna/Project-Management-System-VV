@@ -59,7 +59,9 @@ export function ClientQuotationDocumentPage(props: { quotationId: string }) {
           {hoursReason ? ` — ${hoursReason}` : ''}
         </p>
         <p>
-          <Button onClick={print}>{t('clientQuotes.print')}</Button>{' '}
+          <Button variant="primary" onClick={print}>
+            {t('clientQuotes.print')}
+          </Button>{' '}
           {q.status === 'draft' && !asking ? (
             <Button
               variant="secondary"

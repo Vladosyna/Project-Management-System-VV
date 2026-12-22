@@ -1,8 +1,12 @@
 // Small building blocks: page header, button, card, status chip. Text always comes from the caller (i18n).
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 
 export function PageHeader(props: { eyebrow: string; title: string; actions?: ReactNode }) {
+  // The browser tab says which page it is (UX audit, item 19).
+  useEffect(() => {
+    document.title = `${props.title} · OCS`;
+  }, [props.title]);
   return (
     <div className="ocs-page-header">
       <div>
@@ -14,10 +18,18 @@ export function PageHeader(props: { eyebrow: string; title: string; actions?: Re
   );
 }
 
+/**
+ * Filled only where a form is sent, or where the page asks for it: one thing to do per card (UX audit, item 9).
+ */
 export function Button(
   props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' },
 ) {
-  const { variant = 'primary', className, type = 'button', ...rest } = props;
+  const {
+    type = 'button',
+    variant = type === 'submit' ? 'primary' : 'secondary',
+    className,
+    ...rest
+  } = props;
   return (
     <button
       {...rest}

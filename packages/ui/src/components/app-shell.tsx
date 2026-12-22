@@ -92,6 +92,12 @@ export function AppShell(props: {
       minute: '2-digit',
     }).format(now);
   const roleKey = (role: string) => `role.${role}` as MessageKey;
+  // On a narrow screen the menu opens by its button and closes once a page is chosen.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const page = props.nav.find((n) => n.active === true)?.href;
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [page]);
   const [openGroups, toggleGroup] = useOpenGroups();
   const link = (item: NavItem) => (
     <span key={item.href}>
@@ -107,7 +113,7 @@ export function AppShell(props: {
 
   return (
     <div className="ocs-shell">
-      <nav className="ocs-nav" aria-label={t('nav.label')}>
+      <nav id="ocs-nav" className={`ocs-nav${menuOpen ? ' ocs-nav--open' : ''}`} aria-label={t('nav.label')}>
         <div className="ocs-nav__brand">
           <img className="ocs-nav__logo" src={logoWhite} alt={t('brand.name')} />
           <span className="ocs-nav__tagline">{t('app.tagline')}</span>
@@ -139,6 +145,18 @@ export function AppShell(props: {
       </nav>
       <main className="ocs-main">
         <header className="ocs-topbar">
+          <button
+            type="button"
+            className="ocs-button ocs-button--secondary ocs-topbar__menu"
+            aria-expanded={menuOpen}
+            aria-controls="ocs-nav"
+            onClick={() => {
+              setMenuOpen(!menuOpen);
+              window.scrollTo(0, 0);
+            }}
+          >
+            {t('shell.menu')}
+          </button>
           {props.search ?? (
             <>
               <label htmlFor="ocs-search" className="ocs-visually-hidden">

@@ -42,6 +42,8 @@ export const brandColors = {
 export const extensionColors = {
   'danger-tint': { light: '#fde2e1', dark: '#4a1b1a' },
   'danger-ink': { light: '#b42318', dark: '#ffb4ab' },
+  /** Borders of inputs and selects: at least 3:1 on both grounds (WCAG 1.4.11); `rule` is decoration only. */
+  'control-border': { light: '#808489', dark: '#6f8195' },
 } as const satisfies Record<string, ThemedColor>;
 
 export const colors = { ...brandColors, ...extensionColors };

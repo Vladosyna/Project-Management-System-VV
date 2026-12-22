@@ -91,6 +91,7 @@ export const en = {
   'nav.knowledge': 'Knowledge',
   'nav.admin': 'Admin',
 
+  'shell.menu': 'Menu',
   'shell.search.label': 'Search',
   'shell.search.placeholder': 'Search projects, stores, cases, SN / MAC, PO, AWB, people…',
   'shell.search.results': 'Search results',
@@ -207,7 +208,6 @@ export const en = {
   'actions.failed': 'The actions could not be loaded. Try again.',
   'actions.none': 'Nothing here.',
   'actions.col.open': 'Open',
-  'actions.col.progress': 'In progress',
   'actions.col.waiting': 'Waiting on someone',
   'actions.ownerDue': '{owner} · due {due}',
   'actions.source': 'Source: {source}{ref}',
