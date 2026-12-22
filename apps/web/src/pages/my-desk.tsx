@@ -62,7 +62,7 @@ export function MyDesk(props: { userId: string }) {
           .sort((a, b) => (a.plannedInstallationDate ?? '').localeCompare(b.plannedInstallationDate ?? '')),
         waiting: waitingOnOthers(team.value),
         proposals: proposals.value?.length ?? 0,
-        failed: [actions, portfolio, tracker, cases, team].some((x) => x.failed),
+        failed: [actions, portfolio, tracker, cases, team, proposals].some((x) => x.failed),
       });
     });
   }, [props.userId, decided]);
@@ -104,38 +104,41 @@ export function MyDesk(props: { userId: string }) {
   return (
     <>
       {desk.failed ? <LoadFailed onRetry={reload} /> : null}
-      <Counters
-        label={t('today.figures')}
-        items={[
-          {
-            key: 'late',
-            count: late.length,
-            text: t('status.breach'),
-            bad: true,
-            pressed: only === 'late',
-            onClick: toggle('late'),
-          },
-          {
-            key: 'week',
-            count: week.length,
-            text: t('today.dueWeek'),
-            pressed: only === 'week',
-            onClick: toggle('week'),
-          },
-          {
-            key: 'proposals',
-            count: desk.proposals,
-            text: t('today.proposals'),
-            onClick: () => void navigate({ to: '/proposals' }),
-          },
-          {
-            key: 'soon',
-            count: desk.next.length,
-            text: t('projects.view.soon'),
-            onClick: () => void navigate({ to: '/projects', search: { view: 'soon' } }),
-          },
-        ]}
-      />
+      {/* A figure that could not be read is not a zero. */}
+      {desk.failed ? null : (
+        <Counters
+          label={t('today.figures')}
+          items={[
+            {
+              key: 'late',
+              count: late.length,
+              text: t('status.breach'),
+              bad: true,
+              pressed: only === 'late',
+              onClick: toggle('late'),
+            },
+            {
+              key: 'week',
+              count: week.length,
+              text: t('today.dueWeek'),
+              pressed: only === 'week',
+              onClick: toggle('week'),
+            },
+            {
+              key: 'proposals',
+              count: desk.proposals,
+              text: t('today.proposals'),
+              onClick: () => void navigate({ to: '/proposals' }),
+            },
+            {
+              key: 'soon',
+              count: desk.next.length,
+              text: t('projects.view.soon'),
+              onClick: () => void navigate({ to: '/projects', search: { view: 'soon' } }),
+            },
+          ]}
+        />
+      )}
       <div className="ocs-split">
         <Card title={t('today.mine')} titleId="today-mine" aside={t('today.order')} flush>
           {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
@@ -151,7 +154,9 @@ export function MyDesk(props: { userId: string }) {
         </Card>
         <div className="ocs-stack">
           <Card title={t('today.next')} titleId="today-next">
-            {desk.next.length === 0 ? <p className="ocs-muted">{t('today.next.none')}</p> : null}
+            {!desk.failed && desk.next.length === 0 ? (
+              <p className="ocs-muted">{t('today.next.none')}</p>
+            ) : null}
             <ul className="ocs-facts ui-table">
               {desk.next.slice(0, 6).map((r) => (
                 <li key={r.siteId}>
@@ -164,7 +169,9 @@ export function MyDesk(props: { userId: string }) {
             </ul>
           </Card>
           <Card title={t('today.waiting')} titleId="today-waiting">
-            {desk.waiting.length === 0 ? <p className="ocs-muted">{t('desk.nothing')}</p> : null}
+            {!desk.failed && desk.waiting.length === 0 ? (
+              <p className="ocs-muted">{t('desk.nothing')}</p>
+            ) : null}
             <ul className="ocs-facts ui-table">
               {desk.waiting.slice(0, 6).map((w) => (
                 <li key={w.name}>

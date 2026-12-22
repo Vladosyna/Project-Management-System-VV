@@ -186,10 +186,19 @@ export function ProposalsPage() {
       render: (p) => (p.decidedAt ? dayLabel(p.decidedAt.slice(0, 10), language) : '—'),
     },
   ];
-  const counts = { ai: shown.length, records: records.length, decided: past.length };
+  // A number that could not be read is left out, never shown as zero.
+  const counts = {
+    ai: Array.isArray(open) ? shown.length : null,
+    records: Array.isArray(rows) ? records.length : null,
+    decided: Array.isArray(decided) ? past.length : null,
+  };
   return (
     <>
-      <PageHeader eyebrow={t('proposals.intro')} title={t('proposals.title')} count={all.length} />
+      <PageHeader
+        eyebrow={t('proposals.intro')}
+        title={t('proposals.title')}
+        {...(Array.isArray(open) ? { count: all.length } : {})}
+      />
       <nav className="ocs-tabs" aria-label={t('decisions.tabs')}>
         {TABS.map((x) => (
           <Link
