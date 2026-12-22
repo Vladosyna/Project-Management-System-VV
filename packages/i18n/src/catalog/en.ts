@@ -940,7 +940,7 @@ export const en = {
   'clientQuotes.sent': 'Sent {date} · {person}',
   'clientQuotes.new': 'New quotation',
   'clientQuotes.intro':
-    'Devices come from the installation plan of each store, prices and hours from the quotation settings of the client. OCS calculates a draft; you send it yourself.',
+    'Devices come from the installation plan of each store, prices and hours from the quotation settings of the client; own planned rate, hours and devices of a store go first. OCS calculates a draft; you send it yourself.',
   'clientQuotes.form.title': 'Title on the quotation',
   'clientQuotes.form.date': 'Issue date',
   'clientQuotes.form.scope': 'Installation',

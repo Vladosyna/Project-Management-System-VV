@@ -924,7 +924,7 @@ export const zh = {
   'clientQuotes.sent': '已发送 {date} · {person}',
   'clientQuotes.new': '新建报价',
   'clientQuotes.intro':
-    '设备取自各门店的安装计划，价格和工时取自客户的报价设置。OCS 计算草稿，由您自行发送。',
+    '设备取自各门店的安装计划，价格和工时取自客户的报价设置；门店自有的计划费率、工时和设备优先。OCS 计算草稿，由您自行发送。',
   'clientQuotes.form.title': '报价标题',
   'clientQuotes.form.date': '出具日期',
   'clientQuotes.form.scope': '安装范围',
