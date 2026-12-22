@@ -11,6 +11,7 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 
 export const STEP_LABELS: Record<
@@ -200,6 +201,16 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             value={withEarlier ? ['earlier'] : []}
             onChange={(v) => {
               setWithEarlier(v.length > 0);
+            }}
+          />
+        ) : null}
+        {step === 'readiness_confirmed' || step === 'accepted' ? (
+          <StepChecklistNote
+            siteId={props.siteId}
+            checklist={data.checklists[step]}
+            onUse={(proof) => {
+              setKind('record');
+              setEvidence(proof);
             }}
           />
         ) : null}

@@ -740,7 +740,15 @@ export async function registerSiteDevice(
 /** D-70: where the proof of a step is. */
 export type EvidenceKind = 'email' | 'file' | 'record';
 
+/** D-70: how far a store's checklist is; the open items are missing or block. */
+export interface StepChecklist {
+  readonly total: number;
+  readonly settled: number;
+  readonly open: readonly { readonly key: string; readonly labelEn: string; readonly labelZh: string }[];
+}
+
 export interface SiteLifecycle {
+  readonly checklists: Record<'readiness_confirmed' | 'accepted', StepChecklist | null>;
   readonly stage: string | null;
   readonly steps: readonly {
     readonly id: string;
@@ -1214,9 +1222,11 @@ export const publishCaseComment = (commentId: string) =>
   send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
 export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);
 
-/** MI-1: load the Market Input template v1; 'conflict' when it is loaded already. */
-export async function loadMarketInputTemplate(): Promise<'ok' | 'forbidden' | 'conflict'> {
-  const res = await fetch('/api/forms/templates/market-input-v1', {
+/** MI-1, D-70: load a form template Vionvision ships; 'conflict' when it is loaded already. */
+export async function loadShippedTemplate(
+  name: 'market-input-v1' | 'acceptance-s' | 'acceptance-l',
+): Promise<'ok' | 'forbidden' | 'conflict'> {
+  const res = await fetch(`/api/forms/templates/${name}`, {
     method: 'POST',
     credentials: 'same-origin',
   });

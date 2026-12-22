@@ -19,6 +19,13 @@ import {
   RuleViolation,
   type TestKernel,
 } from '../../kernel/index.ts';
+import {
+  acceptanceCertificateL,
+  acceptanceFormS,
+  createTemplate,
+  openRequest,
+  saveAnswers,
+} from '../../forms/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { planInstallation } from '../commands/plan-installation.ts';
 import { recordStep } from '../commands/record-step.ts';
@@ -161,5 +168,19 @@ describe('lifecycle (E3)', () => {
     ]);
     await step(siteL, 'readiness_confirmed', mail);
     expect((await read(siteL)).readinessAtRisk).toBe(false);
+  });
+
+  it("D-70: a step shows the store's own checklist, and none before one is open", async () => {
+    expect((await read(siteS)).checklists).toEqual({ readiness_confirmed: null, accepted: null });
+    t.grant(setup, createTemplate.permission);
+    t.grant(pm, openRequest.permission, saveAnswers.permission);
+    const { id: templateId } = await t.kernel.execute(createTemplate, setup, acceptanceFormS, 'test');
+    await t.kernel.execute(createTemplate, setup, acceptanceCertificateL, 'test');
+    const { id } = await t.kernel.execute(openRequest, pm, { siteId: siteS, templateId }, 'test');
+    const [first, ...rest] = acceptanceFormS.fields.map((f) => f.key);
+    const answers = rest.map((field) => ({ field, value: { done: true, evidence: 'E-mail of 16 Nov' } }));
+    await t.kernel.execute(saveAnswers, pm, { requestId: id, answers }, 'test');
+    const { accepted } = (await read(siteS)).checklists;
+    expect([accepted?.settled, accepted?.total, accepted?.open.map((o) => o.key)]).toEqual([4, 5, [first]]);
   });
 });

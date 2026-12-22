@@ -9,6 +9,7 @@ import {
   formField,
   formFieldOverride,
   formRequest,
+  formTemplate,
   gateTemplate,
   inArray,
   installationSchedule,
@@ -99,6 +100,7 @@ export async function findActiveSite(tx: Tx, id: string) {
         clientId: site.clientId,
         programmeId: site.programmeId,
         countryCode: site.countryCode,
+        standard: site.standard,
         plannedInstallationDate: site.plannedInstallationDate,
         installationAgreedOn: site.installationAgreedOn,
         gateTemplateId: site.gateTemplateId,
@@ -352,7 +354,8 @@ export async function plannedDateChanges(tx: Tx, clientId: string, from: Date, t
 export async function readinessItemsOf(
   tx: Tx,
   siteIds: readonly string[],
-  item: { readonly type: 'checklist_item'; readonly dueOffset: 'd_minus_2' },
+  /** Without a due offset: every checklist item of the store's forms (D-70). */
+  item: { readonly type: 'checklist_item'; readonly dueOffset?: 'd_minus_2' },
 ) {
   if (siteIds.length === 0) return [];
   const rows = await tx
@@ -361,12 +364,18 @@ export async function readinessItemsOf(
       clientId: formRequest.clientId,
       fieldId: formField.id,
       key: formField.key,
+      labelEn: formField.labelEn,
+      labelZh: formField.labelZh,
+      requirement: formField.requirement,
+      dueOffset: formField.dueOffset,
+      template: formTemplate.name,
       value: formAnswer.value,
       hasFile: sql<boolean>`exists (select 1 from ${storedFile} where ${storedFile.ownerType} = 'form_answer'
         and ${storedFile.ownerId} = ${formAnswer.id} and ${storedFile.archivedAt} is null)`,
     })
     .from(formRequest)
     .innerJoin(formField, eq(formField.templateId, formRequest.templateId))
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
     .leftJoin(
       formAnswer,
       and(
@@ -381,7 +390,7 @@ export async function readinessItemsOf(
         isNull(formRequest.archivedAt),
         isNull(formField.archivedAt),
         eq(formField.type, item.type),
-        eq(formField.dueOffset, item.dueOffset),
+        item.dueOffset ? eq(formField.dueOffset, item.dueOffset) : undefined,
       ),
     )
     .orderBy(formRequest.siteId, formField.sortOrder);

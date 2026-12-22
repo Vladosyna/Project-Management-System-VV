@@ -348,7 +348,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   // MI-1: the seed loaded the Market Input template v2, so a second load is refused.
   await director.getByRole('tab', { name: 'Market Input template' }).click();
   await director.getByRole('button', { name: 'Load template v2' }).click();
-  await expect(director.getByText('Template v2 is already loaded.')).toBeVisible();
+  await expect(director.getByText('This template is already loaded.')).toBeVisible();
   await director.getByRole('tab', { name: 'Gate templates' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
@@ -1681,6 +1681,12 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByRole('button', { name: 'Save item' })).toHaveCount(0);
   await director.reload();
   await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
+  // The Lifecycle step names what the checklist still lacks.
+  await director.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  await director.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
+  await expect(
+    director.getByText(/^Checklist: 1 of 9 items settled\. Still open: Installation date/),
+  ).toBeVisible();
 });
 
 test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({
