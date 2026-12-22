@@ -7,11 +7,13 @@ import {
   formAnswer,
   formAnswerProposal,
   formField,
+  formFieldOverride,
   formRequest,
   formTemplate,
   desc,
   inArray,
   isNull,
+  or,
   programme,
   site,
   type Tx,
@@ -149,6 +151,8 @@ export async function requestWithTemplate(tx: Tx, id: string) {
       .select({
         id: formRequest.id,
         siteId: formRequest.siteId,
+        clientId: formRequest.clientId,
+        countryCode: site.countryCode,
         templateId: formRequest.templateId,
         status: formRequest.status,
         dueOn: formRequest.dueOn,
@@ -158,6 +162,7 @@ export async function requestWithTemplate(tx: Tx, id: string) {
       })
       .from(formRequest)
       .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+      .innerJoin(site, eq(site.id, formRequest.siteId))
       .where(and(eq(formRequest.id, id), isNull(formRequest.archivedAt)))
   )[0];
 }
@@ -239,4 +244,32 @@ export async function pendingFormAnswers(
     .innerJoin(formRequest, eq(formRequest.id, formAnswerProposal.requestId))
     .where(isNull(formAnswerProposal.decidedAt));
   return rows.map((r) => ({ kind: 'formAnswer', ...r }));
+}
+
+/** D-37 decision 4: the active settings of these fields for a store and for its market, newest first. */
+export async function overridesFor(
+  tx: Tx,
+  store: { id: string; clientId: string; countryCode: string },
+  fieldIds: readonly string[],
+) {
+  if (fieldIds.length === 0) return [];
+  return tx
+    .select()
+    .from(formFieldOverride)
+    .where(
+      and(
+        inArray(formFieldOverride.fieldId, [...fieldIds]),
+        eq(formFieldOverride.clientId, store.clientId),
+        eq(formFieldOverride.countryCode, store.countryCode),
+        or(isNull(formFieldOverride.siteId), eq(formFieldOverride.siteId, store.id)),
+        isNull(formFieldOverride.archivedAt),
+      ),
+    )
+    .orderBy(desc(formFieldOverride.createdAt));
+}
+export async function archiveOverride(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(formFieldOverride).set({ archivedAt: at }).where(eq(formFieldOverride.id, id));
+}
+export async function insertOverride(tx: Tx, row: typeof formFieldOverride.$inferInsert): Promise<void> {
+  await tx.insert(formFieldOverride).values(row);
 }

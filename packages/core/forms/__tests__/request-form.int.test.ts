@@ -11,13 +11,16 @@ import { createClient, createSite } from '../../org/index.ts';
 import { createTemplate } from '../commands/create-template.ts';
 import { openRequest } from '../commands/open-request.ts';
 import { saveAnswers } from '../commands/save-answers.ts';
+import { setUpField } from '../commands/set-up-field.ts';
 import { requestForm } from '../queries/request-form.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const other = aStaffActor();
+const director = aStaffActor({ roles: ['director'] });
 let testDb: TestDatabase;
 let t: TestKernel;
 let requestId: string;
+let siteId: string;
 const f = (key: string, type: string, more: Record<string, unknown> = {}) => ({
   key,
   section: 'A1',
@@ -73,6 +76,8 @@ beforeAll(async () => {
     { name: 'Market Input', version: 1, fields },
     'test',
   );
+  siteId = site.id;
+  t.grant(director, setUpField.permission);
   ({ id: requestId } = await t.kernel.execute(
     openRequest,
     pm,
@@ -163,5 +168,30 @@ describe('forms.request.read — MI-1', () => {
       NotFound,
     );
     await expect(t.kernel.read(requestForm, other, { requestId })).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('D-37 decision 4: an item is off for the market, on again for one store, or optional; a person with a reason', async () => {
+    const set = (scope: string, setting: string, actor = director) =>
+      t.kernel.execute(
+        setUpField,
+        actor,
+        { siteId, requestId, field: 'c_ladder', scope, setting, reason: 'Installer brings it' },
+        'test',
+      );
+    const item = async () => {
+      const form = await read();
+      const field = form.fields.find((x) => x.key === 'c_ladder');
+      return [field?.requirement ?? null, form.missing.includes('c_ladder'), form.off.map((o) => o.scope)];
+    };
+    expect(await item()).toEqual(['required', true, []]);
+    await set('market', 'off');
+    expect(await item()).toEqual([null, false, ['market']]);
+    await set('store', 'on');
+    expect(await item()).toEqual(['required', true, []]);
+    await set('store', 'optional');
+    expect(await item()).toEqual(['optional', false, []]);
+    await expect(set('store', 'optional')).rejects.toThrow('already');
+    await expect(set('store', 'off', pm)).rejects.toThrow(Forbidden);
+    await expect(set('store', 'off', { ...director, via: 'claude' })).rejects.toThrow('a person');
   });
 });

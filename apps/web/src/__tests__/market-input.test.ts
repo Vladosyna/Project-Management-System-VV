@@ -31,6 +31,7 @@ const form = (fields: MarketField[], missing: string[]): MarketForm => ({
   progress: { answered: 0, required: 0, tbc: 0 },
   missing,
   tbc: [],
+  off: [],
   fields,
 });
 

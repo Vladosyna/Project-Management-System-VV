@@ -1681,11 +1681,17 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByRole('button', { name: 'Save item' })).toHaveCount(0);
   await director.reload();
   await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
+  // D-37 decision 4: the director switches an item off for this store; it is listed apart with the reason.
+  const permits = director.getByRole('listitem').filter({ has: director.getByLabel(/^Permits/) });
+  await permits.getByRole('button', { name: 'Set up item' }).click();
+  await permits.getByLabel('Reason', { exact: true }).fill('Never needed here');
+  await permits.getByRole('button', { name: 'Save setting' }).click();
+  await expect(director.getByText(/^Permits.* · This store · Never needed here$/)).toBeVisible();
   // The Lifecycle step names what the checklist still lacks.
   await director.getByRole('link', { name: 'Lifecycle', exact: true }).click();
   await director.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
   await expect(
-    director.getByText(/^Checklist: 1 of 9 items settled\. Still open: Installation date/),
+    director.getByText(/^Checklist: 0 of 8 items settled\. Still open: Installation date/),
   ).toBeVisible();
 });
 

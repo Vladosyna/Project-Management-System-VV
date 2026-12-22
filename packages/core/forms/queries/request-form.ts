@@ -6,7 +6,8 @@
 import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { formsPermissions } from '../permissions.ts';
-import { currentAnswersOf, fieldsOfTemplate, requestWithTemplate } from '../repository.ts';
+import { overrideOf, requirementOf } from '../overrides.ts';
+import { currentAnswersOf, fieldsOfTemplate, overridesFor, requestWithTemplate } from '../repository.ts';
 
 /** TBC, an attachment slot "to be provided", or a checklist item that comes later and blocks: not an answer yet. */
 const isPending = (v: unknown) =>
@@ -23,7 +24,35 @@ export const requestForm = defineQuery({
   handle: async (ctx, i) => {
     const req = await requestWithTemplate(ctx.tx, i.requestId);
     if (!req) throw new NotFound('form_request', i.requestId);
-    const fields = (await fieldsOfTemplate(ctx.tx, req.templateId)).filter((f) => f.archivedAt === null);
+    const all = (await fieldsOfTemplate(ctx.tx, req.templateId)).filter((f) => f.archivedAt === null);
+    const store = { id: req.siteId, clientId: req.clientId, countryCode: req.countryCode };
+    const overrides = await overridesFor(
+      ctx.tx,
+      store,
+      all.map((f) => f.id),
+    );
+    // D-37 decision 4: a field switched off for the store or its market is not part of its form; listed apart.
+    const fields: typeof all = [];
+    const off: {
+      key: string;
+      labelEn: string;
+      labelZh: string;
+      scope: 'store' | 'market';
+      reason: string;
+    }[] = [];
+    for (const f of all) {
+      const o = overrideOf(f.id, store.id, overrides);
+      const requirement = requirementOf(f.requirement, o) as typeof f.requirement | null;
+      if (requirement !== null) fields.push({ ...f, requirement });
+      else if (o)
+        off.push({
+          key: f.key,
+          labelEn: f.labelEn,
+          labelZh: f.labelZh,
+          scope: o.siteId ? 'store' : 'market',
+          reason: o.reason,
+        });
+    }
     const answers = new Map((await currentAnswersOf(ctx.tx, req.id)).map((a) => [a.fieldId, a]));
     const valueOf = new Map(fields.map((f) => [f.key, answers.get(f.id)?.value]));
     const applied = new Map<string, boolean>(); // in template order: a condition always names an earlier field
@@ -65,6 +94,7 @@ export const requestForm = defineQuery({
       progress: { answered: required.filter(done).length, required: required.length, tbc: tbc.length },
       missing: required.filter((r) => !done(r)).map((r) => r.key),
       tbc,
+      off,
       fields: rows,
     };
   },

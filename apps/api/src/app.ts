@@ -79,6 +79,7 @@ import {
   openRequest,
   requestForm,
   saveAnswers,
+  setUpField,
   siteForms,
 } from '@ocs/core/forms';
 import {
@@ -316,6 +317,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/forms/proposals/:proposalId/decide', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
     return c.json(await rt.kernel.execute(decideProposal, c.get('actor'), input, 'web'));
+  });
+  // D-37 decision 4, D-70: a director or the sponsor sets a field up for the store or its market (forms.field.setUp).
+  api.post('/forms/requests/:requestId/fields', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await rt.kernel.execute(setUpField, c.get('actor'), input, 'web'));
   });
   api.post('/forms/requests/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
