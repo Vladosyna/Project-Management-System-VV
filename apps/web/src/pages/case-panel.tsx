@@ -155,7 +155,14 @@ export function CasePanel(props: {
           props.onChanged();
         }}
       />
-      {shared ? null : (
+      {shared ? (
+        <p>
+          <a href={`/api/cases/${c.id}/draft.eml`} download>
+            {t('cases.draft')}
+          </a>{' '}
+          <span className="ocs-muted">{t('cases.draftHint')}</span>
+        </p>
+      ) : (
         <details className="ocs-more">
           <summary>{t('cases.openToClient')}</summary>
           <Form

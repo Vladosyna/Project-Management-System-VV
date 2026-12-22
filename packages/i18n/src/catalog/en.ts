@@ -1506,6 +1506,8 @@ export const en = {
   'cases.visibility.internal': 'Internal',
   'cases.visibility.client': 'Client',
   'cases.clientTitle': 'Client-facing title',
+  'cases.draft': 'E-mail draft to the client',
+  'cases.draftHint': 'Opens in your mail program. You check it, add the recipient and send it.',
   'cases.openToClient': 'Open to the client',
   'cases.thread': 'Thread',
   'cases.noComments': 'No comments yet.',

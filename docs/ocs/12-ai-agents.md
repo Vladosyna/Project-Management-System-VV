@@ -44,6 +44,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | installer / supplier quote | `installers_quote_propose` | money |
 | shipment (carrier, AWB, devices) | `shipments_shipment_propose` | |
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
+| an update to the client on a case | `cases_clientDraft_read` | only what is published to the client; give the text to the person, who sends it from the own mailbox; never say it was sent |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
 | the store's next step | `work_action_create` with `nextStep: true`, or `work_action_setNextStep` on an open action | one per store; needs an owner and a date; director or PM chooses an existing one |
