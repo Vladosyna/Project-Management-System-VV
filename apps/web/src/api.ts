@@ -1668,7 +1668,7 @@ export async function savePmBulk(
 
 /** E1: adds a client or a store and returns its id; 'conflict' = the code or the store is there already. */
 export async function createRecord(
-  path: 'clients' | 'sites',
+  path: 'clients' | 'programmes' | 'sites',
   body: Record<string, string>,
 ): Promise<{ readonly id: string } | 'forbidden' | 'invalid' | 'conflict'> {
   const res = await fetch(`/api/${path}`, {
@@ -1692,3 +1692,9 @@ export interface Partner {
   readonly labels: readonly { readonly clientId: string; readonly label: string }[];
 }
 export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');
+
+/** SOP-DEL-02 §3: a client's programmes; none for most clients. */
+export const loadProgrammes = (clientId: string) =>
+  getJson<{ readonly id: string; readonly name: string }[]>(
+    `/api/clients/${encodeURIComponent(clientId)}/programmes`,
+  );

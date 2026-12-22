@@ -137,6 +137,8 @@ import {
   assignPartner,
   createPartner,
   partnerList,
+  createProgramme,
+  programmeList,
 } from '@ocs/core/org';
 import {
   addComment,
@@ -512,6 +514,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // E1: clients and stores added by hand; the store's Project ID comes from OCS (SOP-DEL-02 §5).
   api.post('/clients', async (c) =>
     c.json(await rt.kernel.execute(createClient, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.get('/clients/:clientId/programmes', async (c) =>
+    c.json(await rt.kernel.read(programmeList, c.get('actor'), { clientId: c.req.param('clientId') })),
+  );
+  api.post('/programmes', async (c) =>
+    c.json(await rt.kernel.execute(createProgramme, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
   );
   api.post('/sites', async (c) =>
     c.json(await rt.kernel.execute(createSite, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),

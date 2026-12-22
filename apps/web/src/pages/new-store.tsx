@@ -1,9 +1,9 @@
 // E1 (SOP-DEL-02 §3–§5): a director or admin adds a client or a store by hand; the store gets its Project ID from OCS and
 // opens right away. The same commands an AI agent uses for a person.
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
-import { createRecord, type ClientSummary } from '../api.ts';
+import { createRecord, loadProgrammes, type ClientSummary } from '../api.ts';
 
 type Failed = 'forbidden' | 'invalid' | 'conflict' | 'failed';
 const upper = (v: string) => v.trim().toUpperCase();
@@ -59,6 +59,25 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
   const [added, setAdded] = useState<ClientSummary[]>([]);
   const [f, setF] = useState(EMPTY);
   const [failed, setFailed] = useState<Failed | null>(null);
+  const [programmes, setProgrammes] = useState<Awaited<ReturnType<typeof loadProgrammes>>>([]);
+  /** '' = none, 'new' = the one named below, else the id of an existing one. */
+  const [programme, setProgramme] = useState('');
+  const [programmeName, setProgrammeName] = useState('');
+  useEffect(() => {
+    setProgramme('');
+    setProgrammes([]);
+    if (!f.clientId) return;
+    let current = true;
+    loadProgrammes(f.clientId).then(
+      (p) => {
+        if (current) setProgrammes(p);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [f.clientId]);
   const clients = [...props.clients, ...added];
   const code = clients.find((c) => c.id === f.clientId)?.shortCode;
   const field = (key: 'name' | 'countryCode' | 'cityName' | 'cityCode', hint?: string) => (
@@ -72,9 +91,26 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
       }}
     />
   );
-  const complete = Object.values(f).every((v) => v.trim() !== '');
+  const complete =
+    Object.values(f).every((v) => v.trim() !== '') && (programme !== 'new' || programmeName.trim() !== '');
   const save = async () => {
-    const r = await createRecord('sites', f).catch(() => 'failed' as const);
+    let programmeId = programme;
+    if (programme === 'new') {
+      const p = await createRecord('programmes', { clientId: f.clientId, name: programmeName }).catch(
+        () => 'failed' as const,
+      );
+      if (typeof p === 'string') {
+        setFailed(p);
+        return;
+      }
+      // If the store is refused next, the programme is there already: it is chosen, not created again.
+      programmeId = p.id;
+      setProgrammes([...programmes, { id: p.id, name: programmeName.trim() }]);
+      setProgramme(p.id);
+    }
+    const r = await createRecord('sites', { ...f, ...(programmeId ? { programmeId } : {}) }).catch(
+      () => 'failed' as const,
+    );
     if (typeof r === 'string') setFailed(r);
     else await navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.id, tab: 'overview' } });
   };
@@ -100,6 +136,30 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
             setF({ ...f, clientId: e.currentTarget.value });
           }}
         />
+        <SelectField
+          id="new-store-programme"
+          label={t('newStore.programme')}
+          value={programme}
+          disabled={!f.clientId}
+          options={[
+            { value: '', label: t('newStore.programmeNone') },
+            ...programmes.map((p) => ({ value: p.id, label: p.name })),
+            { value: 'new', label: t('newStore.programmeNew') },
+          ]}
+          onChange={(e) => {
+            setProgramme(e.currentTarget.value);
+          }}
+        />
+        {programme === 'new' ? (
+          <TextField
+            id="new-store-programme-name"
+            label={t('newStore.programmeName')}
+            value={programmeName}
+            onChange={(e) => {
+              setProgrammeName(e.currentTarget.value);
+            }}
+          />
+        ) : null}
         {field('name')}
         {field('countryCode', t('newStore.countryHint'))}
         {field('cityName')}
