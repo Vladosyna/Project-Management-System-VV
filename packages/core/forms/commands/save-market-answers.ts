@@ -19,6 +19,8 @@ export const saveMarketAnswers = defineCommand({
       .array(z.object({ field: z.string().min(1).max(60), value: z.unknown() }))
       .min(1)
       .max(100),
+    /** Why it changed after the form was submitted; optional for the market (D-37 decision 5). */
+    reason: z.string().trim().min(1).max(1000).optional(),
     onlyEmpty: z.boolean().default(false),
   }),
   describe: (i) => `Market saves ${String(i.answers.length)} answer(s) on request ${i.requestId}`,
@@ -37,7 +39,7 @@ export const saveMarketAnswers = defineCommand({
     const toWrite = valid
       .filter((a) => !kept.includes(a))
       .map((a) => (a.field.type === 'checklist_item' ? { ...a, value: awaitingAgreement(a.value) } : a));
-    const { changed, superseded, next } = await writeAnswers(ctx, request, toWrite, 'link');
+    const { changed, superseded, next } = await writeAnswers(ctx, request, toWrite, 'link', i.reason);
     if (changed.length > 0)
       ctx.emit(
         'forms.answers.saved',

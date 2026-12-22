@@ -9,7 +9,15 @@ import { formView } from '../form-view.ts';
 import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { formsPermissions } from '../permissions.ts';
 import { overrideOf, requirementOf } from '../overrides.ts';
-import { currentAnswersOf, fieldsOfTemplate, overridesFor, requestWithTemplate } from '../repository.ts';
+import {
+  contributorNames,
+  currentAnswersOf,
+  fieldsOfTemplate,
+  overridesFor,
+  requestWithTemplate,
+  revisionsOf,
+} from '../repository.ts';
+import { type FieldChange, isSubmitted } from '../revisions.ts';
 
 export const requestForm = defineQuery({
   name: 'forms.request.read',
@@ -50,6 +58,11 @@ export const requestForm = defineQuery({
         });
     }
     const files = await filesOfRequest(ctx.tx, req.id);
+    const revisions = await revisionsOf(ctx.tx, req.id);
+    // The market's people by name; staff are "Vionvision" here.
+    const names = await contributorNames(ctx.tx, [
+      ...revisions.filter((r) => r.submittedVia === 'link').map((r) => r.submittedBy),
+    ]);
     const view = formView(fields, await currentAnswersOf(ctx.tx, req.id));
     return {
       id: req.id,
@@ -61,7 +74,24 @@ export const requestForm = defineQuery({
       off,
       ...view,
       // What the market sent for each question (MI-5), for a person to check and confirm (D-46).
-      fields: view.fields.map(({ id, ...f }) => ({ ...f, files: filesUnder(files, id) })),
+      fields: view.fields.map(({ id, ...f }) => ({
+        ...f,
+        files: filesUnder(files, id),
+      })),
+      submitted: isSubmitted(req.status),
+      /** MI-6: every submission and later change, newest first. */
+      revisions: revisions.map((r) => ({
+        revision: r.revision,
+        at: r.submittedAt.toISOString(),
+        via: r.submittedVia,
+        by: names.get(r.submittedBy) ?? null,
+        changes: (r.changedFields as FieldChange[]).map((c) => ({
+          key: c.key,
+          old: c.old,
+          new: c.new,
+          reason: c.reason,
+        })),
+      })),
     };
   },
 });
