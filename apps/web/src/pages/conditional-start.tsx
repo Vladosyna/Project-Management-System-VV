@@ -3,6 +3,7 @@
 // API refuses every other role; once authorised, it is shown.
 import { useState } from 'react';
 import { Button, CheckboxGroup, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
+import type { Code } from '../card-content.ts';
 import { intakeWrite, type HandoverCardView } from '../api.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
@@ -10,7 +11,7 @@ type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 export function ConditionalStart(props: {
   siteId: string;
   card: HandoverCardView;
-  codes: readonly string[];
+  codes: readonly Code[];
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -50,7 +51,7 @@ export function ConditionalStart(props: {
       <h3>{t('intake.start.title')}</h3>
       <CheckboxGroup
         legend={t('intake.start.items')}
-        options={props.codes.map((code) => ({ id: code, label: code }))}
+        options={props.codes.map((code) => ({ id: code, label: `${code} ${t(`intake.item.${code}`)}` }))}
         value={items}
         onChange={setItems}
       />

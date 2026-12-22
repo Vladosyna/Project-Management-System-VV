@@ -261,7 +261,12 @@ export async function approvedQuoteOf(tx: Tx, jobId: string) {
 /** D-66: the active stores of a client in one country among `ids`. */
 export async function marketSites(tx: Tx, clientId: string, countryCode: string, ids?: readonly string[]) {
   return tx
-    .select({ id: site.id, projectId: site.projectId })
+    .select({
+      id: site.id,
+      projectId: site.projectId,
+      status: site.status,
+      plannedInstallationDate: site.plannedInstallationDate,
+    })
     .from(site)
     .where(
       and(

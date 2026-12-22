@@ -1,6 +1,7 @@
 // The review of a store's form (MI-6, D-37 decision 5): a PM or director accepts what the market submitted, or returns it
 // with what to fix under each question, and sees every submission and later change. The market reads the comments on
 // its page; OCS sends nothing. The API decides who may.
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Button, FormMessage, SelectField, StatusChip, TextArea, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
@@ -150,6 +151,14 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
                 >
                   {t('mi.review.file')}
                 </a>
+                {' · '}
+                <Link
+                  to="/submissions/$requestId/$revision"
+                  params={{ requestId: form.id, revision: String(r.revision) }}
+                  aria-label={t('mi.review.pageOf', { n: String(r.revision) })}
+                >
+                  {t('mi.review.page')}
+                </Link>
                 {r.changes.length === 0 ? ` · ${t('mi.review.submission')}` : ''}
                 {r.changes.map((c, n) => (
                   <div key={n} className="ocs-board__meta">
