@@ -67,6 +67,7 @@ const dhlHook = {
 const mailer = smtpMailer(process.env);
 const options = {
   ...(mailer ? { mailer } : {}),
+  clientIpHeader: process.env.OCS_CLIENT_IP_HEADER,
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
   dhlHook,

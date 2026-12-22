@@ -46,6 +46,7 @@ beforeAll(async () => {
   // D-73: the mail server takes the reset link and refuses the invitation.
   app = createApp(rt, {
     mailer: {
+      sendCode: () => Promise.resolve(false),
       sendLink: (kind, to, link) => {
         mailed.push([kind, to, link]);
         return Promise.resolve(kind === 'reset');

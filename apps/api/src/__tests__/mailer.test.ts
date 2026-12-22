@@ -16,6 +16,14 @@ it('sends the link in both languages with its expiry', async () => {
   expect(sent[0]?.text).toContain('邀');
 });
 
+it('sends a code, never logged when refused', async () => {
+  const sent: Message[] = [];
+  const mailer = createMailer('ocs@example.test', (m) => Promise.resolve(sent.push(m)));
+  expect(await mailer.sendCode(to, '012345', until)).toBe(true);
+  expect(sent[0]?.text).toContain('012345');
+  expect(sent[0]?.subject).not.toContain('012345');
+});
+
 it('a refused message returns false and logs neither the address nor the link', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const refused = Object.assign(new Error(`550 ${to} ${link}`), { code: 'EENVELOPE' });

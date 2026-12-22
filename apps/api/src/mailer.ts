@@ -1,5 +1,5 @@
 // Technical e-mail (D-73): OCS sends sign-in codes and registration or access links by itself, and nothing else. This
-// file is the only sender: it takes a kind, an address and a link, never free text, so no client message can leave
+// file is the only sender: it takes an address and a link or a code, never free text, so no client message can leave
 // through it (CLAUDE.md §3 rule 4). A failure is logged without the address or the link and never undoes the command.
 import nodemailer from 'nodemailer';
 
@@ -7,6 +7,8 @@ export type LinkMail = 'invitation' | 'reset';
 export interface Mailer {
   /** True once the mail server has accepted the message. */
   sendLink(kind: LinkMail, to: string, link: string, expiresAt: Date): Promise<boolean>;
+  /** The one-time code of a person who opened a market link (D-37). */
+  sendCode(to: string, code: string, expiresAt: Date): Promise<boolean>;
 }
 export interface Message {
   readonly from: string;
@@ -49,25 +51,40 @@ export function linkMessage(
   return { from, to, subject, text };
 }
 
+/** In English: the market's page is (market-input-in-ocs.md §3). It names no client, store or person. */
+export function codeMessage(from: string, to: string, code: string, expiresAt: Date): Message {
+  const until = `${expiresAt.toISOString().slice(11, 16)} UTC`;
+  const text = [
+    'Your code to open the Vionvision store form:',
+    '',
+    code,
+    '',
+    `It works once, until ${until}. Never share it. If you did not ask for it, ignore this e-mail.`,
+  ].join('\n');
+  return { from, to, subject: 'Your Vionvision sign-in code', text };
+}
+
 export function createMailer(from: string, send: (message: Message) => Promise<unknown>): Mailer {
+  const deliver = async (kind: LinkMail | 'code', message: Message) => {
+    try {
+      await send(message);
+      return true;
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          msg: 'mail not sent',
+          kind,
+          code: typeof code === 'string' ? code : null,
+        }),
+      );
+      return false;
+    }
+  };
   return {
-    sendLink: async (kind, to, link, expiresAt) => {
-      try {
-        await send(linkMessage(kind, from, to, link, expiresAt));
-        return true;
-      } catch (err) {
-        const code = (err as { code?: unknown } | null)?.code;
-        console.error(
-          JSON.stringify({
-            level: 'error',
-            msg: 'mail not sent',
-            kind,
-            code: typeof code === 'string' ? code : null,
-          }),
-        );
-        return false;
-      }
-    },
+    sendLink: (kind, to, link, expiresAt) => deliver(kind, linkMessage(kind, from, to, link, expiresAt)),
+    sendCode: (to, code, expiresAt) => deliver('code', codeMessage(from, to, code, expiresAt)),
   };
 }
 
