@@ -11,6 +11,7 @@ import {
   type HandoverCardView,
   type HandoverNeeded,
 } from '../api.ts';
+import { cardContent } from '../card-content.ts';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
@@ -130,12 +131,7 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
   };
   const save = () =>
     run('handover-card', {
-      content: {
-        identification: {
-          ...(name.trim() ? { projectName: name.trim() } : {}),
-          ...(type ? { projectType: type } : {}),
-        },
-      },
+      content: cardContent(card?.content, { projectName: name, projectType: type }),
       items: CODES.flatMap((code: Code): ItemInput[] => {
         const r = rows[code];
         if (!r || r.state === 'none') return [];

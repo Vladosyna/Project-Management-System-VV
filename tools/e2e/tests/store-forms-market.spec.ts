@@ -223,6 +223,15 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Excel file of submission R2' }).click();
   expect((await download).suggestedFilename()).toBe('CLIENTM-PT-LIS-001-R2.xlsx');
+  // The same submission as a page to print; going back opens the form again.
+  const back = page.url();
+  await page.getByRole('link', { name: 'Print or PDF of submission R2' }).click();
+  const paper = page.getByRole('article', { name: 'Submitted form' });
+  await expect(paper.getByText(/^Submission CLIENTM-PT-LIS-001 · R2, by /)).toBeVisible();
+  await expect(paper.getByRole('rowheader', { name: 'Opening hours' }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/submission-document.png', fullPage: true });
+  await page.goto(back);
+  await page.getByText('Submissions and changes (2)').click();
   await expect(page.getByText('Shorter on holidays')).toBeVisible();
   await page.getByRole('button', { name: 'Return to the market' }).click();
   await page.getByLabel('Question').selectOption({ label: 'Opening hours' });
