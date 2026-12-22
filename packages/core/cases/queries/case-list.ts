@@ -1,5 +1,6 @@
 // cases.caseList.read — E6: the staff list of cases — number, client, internal title, priority, status, visibility,
-// the teams with an open blocking work item and the case ETA (the latest of those, as in the detail); open cases first, then closed, newest first within each. Staff only (the client reads cases.clientCases.read).
+// the teams with an open blocking work item and the case ETA (the latest of those, as in the detail);
+// open cases first, then closed, newest first within each. Staff only (the client reads cases.clientCases.read).
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';

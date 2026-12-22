@@ -18,16 +18,19 @@ export function useHeldDecisions(onSent: (failed: ReadonlyMap<string, DecisionOu
   useEffect(() => {
     sent.current = onSent;
   });
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (closing = false) => {
     const h = waiting.current;
     if (!h) return;
     waiting.current = null;
     setHeld(null);
     const failed = new Map<string, DecisionOutcome>();
-    for (const id of h.ids) {
+    const send = async (id: string) => {
       const r = await decideAiProposal(id, h.decision).catch(() => 'failed' as const);
       if (r !== 'ok') failed.set(id, r);
-    }
+    };
+    // One after another; a closing tab gives no time for that, so then all leave at once.
+    if (closing) await Promise.all(h.ids.map(send));
+    else for (const id of h.ids) await send(id);
     sent.current(failed);
   }, []);
   useEffect(() => {
@@ -38,11 +41,11 @@ export function useHeldDecisions(onSent: (failed: ReadonlyMap<string, DecisionOu
     };
   }, [held, flush]);
   useEffect(() => {
-    const now = () => void flush();
-    window.addEventListener('pagehide', now);
+    const closing = () => void flush(true);
+    window.addEventListener('pagehide', closing);
     return () => {
-      window.removeEventListener('pagehide', now);
-      now();
+      window.removeEventListener('pagehide', closing);
+      void flush();
     };
   }, [flush]);
   const hold = useCallback(
