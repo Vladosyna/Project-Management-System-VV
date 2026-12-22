@@ -830,6 +830,8 @@ export const zh = {
   'aiProposals.target.devices.device.register': '登记设备',
   'aiProposals.target.devices.firmwareIssue.record': '固件问题',
   'aiProposals.target.quotations.proposal.save': '安装方案',
+  'aiProposals.target.tickets.platform.linkTicket': '关联平台工单',
+  'aiProposals.field.ticketId': '平台工单',
   'aiProposals.target.installers.job.create': '安装任务',
   'aiProposals.target.work.action.create': '待办',
   'aiProposals.target.cases.case.open': '新案例',

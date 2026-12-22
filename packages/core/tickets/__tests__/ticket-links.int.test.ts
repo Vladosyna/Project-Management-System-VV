@@ -9,9 +9,10 @@ import {
   RuleViolation,
   systemActor,
   type TestKernel,
+  ValidationFailed,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
-import { projectFeed } from '../../work/index.ts';
+import { createAiProposal, decideAiProposal, projectFeed } from '../../work/index.ts';
 import { autoLink, linkTicket, syncTickets, ticketList, unlinkTicket } from '../index.ts';
 
 const sync = systemActor('platform-tickets');
@@ -57,6 +58,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url);
   t.grant(sync, syncTickets.permission, autoLink.permission);
   t.grant(pm, createClient.permission, createSite.permission, projectFeed.permission);
+  t.grant(pm, createAiProposal.permission, decideAiProposal.permission);
   t.grant(pm, linkTicket.permission, unlinkTicket.permission, ticketList.permission);
   const client = async (shortCode: string) =>
     (await t.kernel.execute(createClient, pm, { shortCode, name: shortCode }, 'test')).id;
@@ -135,4 +137,25 @@ it('a ticket of a whole country belongs to each of its projects, in the list and
   );
   expect(items.map((x) => x.text).sort()).toEqual(['Ticket 3: Title 3', 'Ticket 4: Title 4']);
   expect(JSON.stringify(items)).not.toContain('free text');
+});
+
+it('an AI proposal links nothing until a person accepts it, and never hides another store', async () => {
+  const { id: ticketId } = await byNumber('done');
+  const propose = (siteId: string) =>
+    t.kernel.execute(
+      createAiProposal,
+      pm,
+      {
+        siteId: a2,
+        targetCommand: 'tickets.platform.linkTicket',
+        input: { ticketId, siteId },
+        source: { kind: 'minutes', ref: 'minutes-1' },
+      },
+      'test',
+    );
+  await expect(propose(a1)).rejects.toBeInstanceOf(ValidationFailed);
+  const { proposalId } = await propose(a2);
+  expect((await byNumber('done')).links).toEqual([]);
+  await t.kernel.execute(decideAiProposal, pm, { proposalId, decision: 'accept' }, 'test');
+  expect((await byNumber('done')).links).toMatchObject([{ siteId: a2, automatic: false }]);
 });

@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button, FormMessage, SourceTag, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { loadInstallerPartners, loadPortfolio, loadStaff, type AiProposal } from '../api.ts';
+import { loadInstallerPartners, loadPortfolio, loadStaff, loadTickets, type AiProposal } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
@@ -36,6 +36,7 @@ const FIELDS = [
   'evidence',
   'body',
   'caseId',
+  'ticketId',
   'team',
   'sn',
   'mac',
@@ -59,13 +60,15 @@ export function useProposalNames(needed: boolean): ReadonlyMap<string, string> {
       loadPart(loadStaff(), []),
       loadPart(loadPortfolio(), { clients: [], sites: [] }),
       loadPart(loadInstallerPartners(), []),
-    ]).then(([staff, p, partners]) => {
+      loadPart(loadTickets(), null),
+    ]).then(([staff, p, partners, tickets]) => {
       setNames(
         new Map([
           ...staff.value.map((x) => [x.id, x.name] as const),
           ...p.value.clients.map((x) => [x.id, x.name] as const),
           ...p.value.sites.map((x) => [x.id, x.projectId] as const),
           ...partners.value.map((x) => [x.id, x.name] as const),
+          ...(tickets.value?.tickets ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
         ]),
       );
     });

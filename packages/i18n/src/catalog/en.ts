@@ -844,6 +844,8 @@ export const en = {
   'aiProposals.target.devices.device.register': 'Register device',
   'aiProposals.target.devices.firmwareIssue.record': 'Firmware problem',
   'aiProposals.target.quotations.proposal.save': 'Installation plan',
+  'aiProposals.target.tickets.platform.linkTicket': 'Link a platform ticket',
+  'aiProposals.field.ticketId': 'Ticket',
   'aiProposals.target.installers.job.create': 'Installer job',
   'aiProposals.target.work.action.create': 'Action',
   'aiProposals.target.cases.case.open': 'New case',
