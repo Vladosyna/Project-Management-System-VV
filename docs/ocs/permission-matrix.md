@@ -41,6 +41,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.accuracyTest.record` | I8: record a counting point compared with a manual count, on a device of the store. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.accuracyThreshold.set` | I8: set the accuracy a client accepts per metric, with where it was agreed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `devices.batchIssues.read` | R47: stores with devices from a batch with a known problem (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.capabilities.read` | See the capability matrix: feature, device model, firmware, algorithm, country (D-34 C9). | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.capability.archive` | Withdraw an answer of the capability matrix, with the reason (D-34 C9). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.capability.record` | Record what a device model can do, with its evidence; another answer to the same question needs a reason (D-34 C9, R21). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.archive` | I9: archive a known problem that is solved or was wrong, with the reason. | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |

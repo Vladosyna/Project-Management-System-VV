@@ -5,6 +5,7 @@ import {
   accuracyThreshold,
   and,
   authUser,
+  capability,
   client,
   desc,
   device,
@@ -26,6 +27,7 @@ import {
 export { DEVICE_STATUSES } from '@ocs/db';
 export { ACCURACY_METRICS };
 export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, NOTICE_KINDS } from '@ocs/db';
+export { CAPABILITY_STATUSES } from '@ocs/db';
 export type { Tx };
 export type LiveChange = typeof liveChange.$inferSelect;
 
@@ -492,4 +494,77 @@ export async function liveChangesOf(tx: Tx, siteId?: string) {
     .leftJoin(authUser, eq(authUser.id, liveChange.ownerId))
     .where(and(isNull(liveChange.archivedAt), siteId ? eq(liveChange.siteId, siteId) : undefined))
     .orderBy(desc(liveChange.plannedOn), site.projectId);
+}
+
+// Capability matrix (D-34 C9).
+/** The answer in force to the same question; the database compares it the same way (index capability_question). */
+export async function lockCapabilityOf(
+  tx: Tx,
+  q: {
+    feature: string;
+    model: string;
+    firmware?: string | undefined;
+    algorithmVersion?: string | undefined;
+    countryCode?: string | undefined;
+  },
+) {
+  return (
+    await tx
+      .select()
+      .from(capability)
+      .where(
+        and(
+          sql`lower(${capability.feature}) = lower(${q.feature})`,
+          sql`lower(${capability.model}) = lower(${q.model})`,
+          sql`lower(coalesce(${capability.firmware}, '')) = lower(${q.firmware ?? ''})`,
+          sql`lower(coalesce(${capability.algorithmVersion}, '')) = lower(${q.algorithmVersion ?? ''})`,
+          sql`coalesce(${capability.countryCode}, '') = ${q.countryCode ?? ''}`,
+          isNull(capability.archivedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function lockCapability(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(capability)
+      .where(and(eq(capability.id, id), isNull(capability.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function insertCapability(tx: Tx, row: typeof capability.$inferInsert): Promise<boolean> {
+  const added = await tx
+    .insert(capability)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: capability.id });
+  return added.length > 0;
+}
+export async function archiveCapability(tx: Tx, id: string, archivedAt: Date): Promise<void> {
+  await tx.update(capability).set({ archivedAt }).where(eq(capability.id, id));
+}
+/** Answers in force and the ones they replaced, newest answer first within a feature. */
+export async function everyCapability(tx: Tx) {
+  return tx
+    .select({
+      id: capability.id,
+      feature: capability.feature,
+      model: capability.model,
+      firmware: capability.firmware,
+      algorithmVersion: capability.algorithmVersion,
+      countryCode: capability.countryCode,
+      status: capability.status,
+      note: capability.note,
+      evidence: capability.evidence,
+      ownerId: capability.ownerId,
+      owner: authUser.name,
+      answeredOn: capability.answeredOn,
+      changeReason: capability.changeReason,
+      archivedAt: capability.archivedAt,
+    })
+    .from(capability)
+    .leftJoin(authUser, eq(authUser.id, capability.ownerId))
+    .orderBy(capability.feature, capability.model, desc(capability.createdAt));
 }

@@ -51,6 +51,19 @@ export const devicesPermissions = {
     description: 'See the change calendar: planned and made changes to live devices (R22).',
     roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
   }),
+  recordCapability: permission('devices.capability.record', {
+    description:
+      'Record what a device model can do, with its evidence; another answer to the same question needs a reason (D-34 C9, R21).',
+    roles: ['director', 'rnd'],
+  }),
+  withdrawCapability: permission('devices.capability.archive', {
+    description: 'Withdraw an answer of the capability matrix, with the reason (D-34 C9).',
+    roles: ['director', 'rnd'],
+  }),
+  capabilities: permission('devices.capabilities.read', {
+    description: 'See the capability matrix: feature, device model, firmware, algorithm, country (D-34 C9).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
+  }),
   siteDevices: permission('devices.siteDevices.read', {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
     roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],

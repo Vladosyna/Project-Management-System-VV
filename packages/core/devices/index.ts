@@ -23,3 +23,5 @@ export {
   withdrawLiveChange,
 } from './commands/live-change.ts';
 export { liveChanges } from './queries/live-changes.ts';
+export { recordCapability, withdrawCapability } from './commands/capability.ts';
+export { capabilities } from './queries/capabilities.ts';
