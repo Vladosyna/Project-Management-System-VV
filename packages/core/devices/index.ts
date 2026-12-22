@@ -25,3 +25,5 @@ export {
 export { liveChanges } from './queries/live-changes.ts';
 export { recordCapability, withdrawCapability } from './commands/capability.ts';
 export { capabilities } from './queries/capabilities.ts';
+export { importDevices } from './commands/import-devices.ts';
+export { checkDeviceImport } from './queries/import-check.ts';
