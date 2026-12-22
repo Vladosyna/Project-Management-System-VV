@@ -96,6 +96,11 @@ export function DecisionCard(props: {
     props.error && props.error !== 'ok' ? `aiProposals.outcome.${props.error}` : null,
   );
   const what = t(`aiProposals.target.${p.targetCommand}` as MessageKey);
+  const title = proposalTitle(p.input, props.names, t('aiProposals.unknown'));
+  // The title is the heading already.
+  const lines = proposalLines(p.input, props.names, t('aiProposals.unknown')).filter(
+    (l) => !(['title', 'summary', 'body'].includes(l.key) && l.value === title),
+  );
   const decide = async (d: Decision) => {
     setError(null);
     const r = await props.decide(d);
@@ -149,7 +154,7 @@ export function DecisionCard(props: {
             </>
           ) : null}
         </p>
-        <h3 className="ui-heading">{proposalTitle(p.input, props.names, t('aiProposals.unknown'))}</h3>
+        <h3 className="ui-heading">{title}</h3>
       </header>
       {mode === 'edit' ? (
         Object.entries(fields)
@@ -168,7 +173,7 @@ export function DecisionCard(props: {
       ) : (
         <table className="ocs-diff ui-table">
           <tbody>
-            {proposalLines(p.input, props.names, t('aiProposals.unknown')).map((l) => (
+            {lines.map((l) => (
               <tr key={l.key}>
                 <th scope="row">{label(l.key)}</th>
                 <td>{l.value}</td>
