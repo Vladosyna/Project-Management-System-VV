@@ -2163,6 +2163,32 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await expect(results).toContainText('Nothing found.');
 });
 
+test('A client and a store are added by hand; the store gets its Project ID (E1)', async ({ page }) => {
+  await signInWithPassword(page);
+  await page.goto('/projects');
+  await page.getByText('Add a store', { exact: true }).click();
+  await page.getByText('The client is new').click();
+  await page.getByLabel('Client name').fill('Client N');
+  await page.getByLabel('Client code').fill('clientn');
+  await page.getByRole('button', { name: 'Add client' }).click();
+  await expect(page.getByLabel('Client of the store').locator('option:checked')).toHaveText(
+    'CLIENTN — Client N',
+  );
+  await page.getByLabel('Store name').fill('Store Porto');
+  await page.getByLabel('Country code').fill('pt');
+  await page.getByLabel('City', { exact: true }).fill('Porto');
+  await page.getByLabel('City code').fill('opo');
+  await expect(page.getByText(/^Project ID: CLIENTN-PT-OPO-…/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/new-store-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Add store' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText('CLIENTN-PT-OPO-001').first()).toBeVisible();
+  await page.goto(page.url().replace(/overview$/, 'settings'));
+  await page.getByLabel('Store standard').selectOption('L');
+  await page.getByRole('button', { name: 'Save standard' }).click();
+  await expect(page.getByText('Standard L').first()).toBeVisible();
+});
+
 test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
   page,
 }) => {

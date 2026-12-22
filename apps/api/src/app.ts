@@ -125,7 +125,16 @@ import {
   setJobStatus,
   siteJobs,
 } from '@ocs/core/installers';
-import { clientList, setComplianceScope, setDeviceAlerts, setSiteStatus, siteList } from '@ocs/core/org';
+import {
+  changeStandard,
+  clientList,
+  createClient,
+  createSite,
+  setComplianceScope,
+  setDeviceAlerts,
+  setSiteStatus,
+  siteList,
+} from '@ocs/core/org';
 import {
   addComment,
   companyFeed,
@@ -496,6 +505,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/ticket-links/:linkId/archive', async (c) => {
     const input = { linkId: c.req.param('linkId') };
     return c.json(await rt.kernel.execute(unlinkTicket, c.get('actor'), input, 'web'));
+  });
+  // E1: clients and stores added by hand; the store's Project ID comes from OCS (SOP-DEL-02 §5).
+  api.post('/clients', async (c) =>
+    c.json(await rt.kernel.execute(createClient, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/sites', async (c) =>
+    c.json(await rt.kernel.execute(createSite, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/sites/:siteId/standard', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(changeStandard, c.get('actor'), input, 'web'));
   });
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
   api.post('/cases', async (c) =>
