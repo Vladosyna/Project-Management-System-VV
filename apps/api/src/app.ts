@@ -147,6 +147,7 @@ import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
+import type { FileScanner } from './file-scanner.ts';
 import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
@@ -161,6 +162,8 @@ export interface AppOptions {
   readonly introspection?: IntrospectionClient;
   /** D-46: EU object storage for attached files; without it, uploads answer 503. */
   readonly fileStore?: ObjectStore;
+  /** 03 §7: the virus scan of files from outside; without it, the market's page takes no files. */
+  readonly fileScanner?: FileScanner;
   /** E14: DHL Push webhook; without a token every call is refused (401). */
   readonly dhlHook?: DhlHookOptions;
   /**
@@ -269,8 +272,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // MI-5: the market's page; no route at all until its security review (core/permissions MARKET_ACCESS_ENABLED).
   if (rt.marketAccess) {
-    const { mailer, clientIpHeader } = options;
-    app.route('/api/market', marketRoutes({ kernel: rt.kernel, publicUrl, mailer, clientIpHeader }));
+    const { mailer, clientIpHeader, fileStore: store, fileScanner: scanner } = options;
+    const files = store && scanner ? { store, scanner } : undefined;
+    app.route('/api/market', marketRoutes({ kernel: rt.kernel, publicUrl, mailer, files, clientIpHeader }));
   }
 
   app.post('/api/invitations/accept', async (c) => {

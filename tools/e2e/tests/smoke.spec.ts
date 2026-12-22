@@ -5,6 +5,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
 import { readXlsxParts } from '@ocs/testing';
+import { acceptInvite } from '../accept-invite.ts';
 import { MARKET_API_PORT } from '../playwright.config.ts';
 
 const PASSWORD = 'correct horse battery staple';
@@ -1585,20 +1586,7 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
   const { link } = (await res.json()) as { link: string };
   const page = await (await contextWithSections(browser)).newPage();
   await page.goto(link);
-  await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByLabel('Repeat password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Set up two-factor authentication' })).toBeVisible();
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
-  const secret = (await page.getByTestId('totp-secret').textContent()) ?? '';
-  await page
-    .getByLabel('Code from your authenticator app')
-    .fill(new TOTP({ secret: Secret.fromBase32(secret.trim()) }).generate());
-  await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByTestId('signed-in-user')).toContainText(name);
+  await acceptInvite(page, name, PASSWORD);
   return page;
 }
 

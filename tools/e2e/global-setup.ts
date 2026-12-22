@@ -100,6 +100,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     OCS_AUTH_SECRET: auth.secret,
     OCS_PUBLIC_URL: webOrigin,
     OCS_E2E_CODES_FILE: codes,
+    OCS_FILE_STORE_DIR: path.join(root, 'tools/e2e/test-results/files'),
     PORT: String(MARKET_API_PORT),
   });
   const vite = path.join(root, 'apps/web/node_modules/vite/bin/vite.js');
