@@ -403,3 +403,52 @@ export async function marketSessionPerson(tx: Tx, tokenHash: string, now: Date):
     );
   return row?.id;
 }
+
+// MI-5: read as the market. Row-level security limits every row to its link (0058); the functions leave out what is not
+// for it: the site table and the settings' reasons stay closed.
+export async function marketSites(tx: Tx) {
+  const { rows } = await tx.execute<{ id: string; projectId: string; name: string; city: string }>(
+    sql`SELECT id, project_id AS "projectId", name, city_name AS city FROM app.market_sites() ORDER BY project_id`,
+  );
+  return rows;
+}
+/** The switches in force for the scope, newest first. */
+export async function marketSettings(tx: Tx) {
+  const { rows } = await tx.execute<{
+    fieldId: string;
+    siteId: string | null;
+    countryCode: string | null;
+    action: 'disable' | 'enable' | 'change';
+    requirement: string | null;
+  }>(sql`SELECT field_id AS "fieldId", site_id AS "siteId", country_code AS "countryCode", action, requirement
+         FROM app.market_settings() ORDER BY created_at DESC`);
+  return rows;
+}
+export async function marketRequests(tx: Tx) {
+  return tx
+    .select({
+      id: formRequest.id,
+      siteId: formRequest.siteId,
+      templateId: formRequest.templateId,
+      name: formTemplate.name,
+      status: formRequest.status,
+      dueOn: formRequest.dueOn,
+    })
+    .from(formRequest)
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .orderBy(asc(formRequest.createdAt));
+}
+/** The market's questions of a template for one store, in order. */
+export async function marketFields(tx: Tx, templateId: string, siteId: string) {
+  return tx
+    .select()
+    .from(formField)
+    .where(
+      and(
+        eq(formField.templateId, templateId),
+        isNull(formField.archivedAt),
+        or(isNull(formField.siteId), eq(formField.siteId, siteId)),
+      ),
+    )
+    .orderBy(asc(formField.sortOrder), asc(formField.createdAt));
+}

@@ -81,5 +81,15 @@ export const formsPermissions = {
     description: 'Find the person behind a market session (D-37, MI-5); the system only.',
     roles: ['system'],
   }),
+  marketForms: permission('forms.market.read', {
+    description:
+      "The market's own page (D-37, MI-5): the stores of its link with the questions it answers, their answers and what is missing; nothing internal.",
+    roles: ['market'],
+  }),
+  saveMarketAnswers: permission('forms.marketAnswer.save', {
+    description:
+      'Save answers through a market link under the person\'s own name (D-37, MI-5); "later, does not block" waits for the PM (D-70).',
+    roles: ['market'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
