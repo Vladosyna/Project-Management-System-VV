@@ -32,6 +32,16 @@ export const lifecyclePermissions = {
       'For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3).',
     roles: ['system'],
   }),
+  formRechecks: permission('lifecycle.formRechecks.read', {
+    description:
+      "For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37).",
+    roles: ['system'],
+  }),
+  reopenGoNoGo: permission('lifecycle.goNoGo.reopen', {
+    description:
+      'Take a recorded go/no-go back from D−2 because a readiness item no longer holds (R43, D-37); the system only, a person records it again.',
+    roles: ['system'],
+  }),
   programmeTracker: permission('lifecycle.programmeTracker.read', {
     description:
       'The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country',

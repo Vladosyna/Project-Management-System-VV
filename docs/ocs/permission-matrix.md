@@ -112,9 +112,11 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.handoverNeeded.read` | See whether a project's market uses the handover (D-71) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |  |
 | `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `lifecycle.gateTemplate.save` | Create or replace the gate template of a scope: base, client, programme, country (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `lifecycle.gateTemplates.read` | See the gate templates and their scopes (D-32) | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
+| `lifecycle.goNoGo.reopen` | Take a recorded go/no-go back from D−2 because a readiness item no longer holds (R43, D-37); the system only, a person records it again. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.installation.agree` | Record that the planned installation date is agreed with the market (R8, D-44 (4)); a new planned date clears it. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.installation.plan` | Set the planned installation date, only once the site card is complete (SOP-DEL-04 §1) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.installationPoint.archive` | Archive a numbered sensor point of an active proposal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |

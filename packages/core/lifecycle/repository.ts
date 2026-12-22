@@ -438,3 +438,15 @@ export async function readinessItemsOf(
     return requirement === null ? [] : [{ ...r, requirement }];
   });
 }
+
+/** R43: the go/no-go steps of these projects, archived ones too, and whether they are installed. */
+export async function goNoGoSteps(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  return tx
+    .select()
+    .from(siteStep)
+    .where(and(inArray(siteStep.siteId, [...siteIds]), inArray(siteStep.step, ['go_no_go', 'installed'])));
+}
+export async function archiveStep(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(siteStep).set({ archivedAt: at }).where(eq(siteStep.id, id));
+}
