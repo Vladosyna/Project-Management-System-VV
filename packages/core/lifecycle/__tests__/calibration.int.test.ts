@@ -80,6 +80,12 @@ it('with the DPIA: access for 48 hours, then done', async () => {
   await expect(complete()).rejects.toBeInstanceOf(RuleViolation); // no access recorded yet
   expect(await open()).toMatchObject({ accessUntil: '2027-02-12T08:00:00.000Z' });
   clock.set(new Date('2027-02-12T03:00:00Z'));
+  // Other hours replace the first ones; one calibration stays under way.
+  const first = (await t.kernel.read(siteCalibration, pm, { siteId })).running?.id;
+  await open();
+  const { running } = await t.kernel.read(siteCalibration, pm, { siteId });
+  expect(running?.id).not.toBe(first);
+  expect(running).toMatchObject({ requestRef: 'Message 0001' });
   await expect(complete('2027-02-08')).rejects.toBeInstanceOf(ValidationFailed);
   await complete('2027-02-11');
   expect(await t.kernel.read(siteCalibration, pm, { siteId })).toMatchObject({

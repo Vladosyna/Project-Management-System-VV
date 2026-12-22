@@ -72,11 +72,17 @@ export const openCalibrationAccess = defineCommand({
     await needsDpia(ctx.tx, i.siteId);
     const accessFrom = new Date(i.from);
     const set = { accessFrom, accessUntil: new Date(accessFrom.getTime() + i.hours * 3_600_000) };
-    await updateCalibration(ctx.tx, row.id, set);
+    // Other hours start a row of their own, so that the warning for the earlier hours ends and a new one can come (R11).
+    const again = row.accessFrom !== null;
+    const next = again ? { ...row, ...set, id: ctx.newId(), createdAt: ctx.now } : row;
+    if (again) {
+      await updateCalibration(ctx.tx, row.id, { archivedAt: ctx.now });
+      await insertCalibration(ctx.tx, next);
+    } else await updateCalibration(ctx.tx, row.id, set);
     ctx.emit('lifecycle.calibration.accessOpened', { siteId: row.siteId }, row.clientId);
     return {
-      result: { id: row.id, accessUntil: set.accessUntil.toISOString() },
-      audit: audit(row, row, set),
+      result: { id: next.id, accessUntil: set.accessUntil.toISOString() },
+      audit: audit(next, row, { ...set, replaces: again ? row.id : null }),
     };
   },
 });
