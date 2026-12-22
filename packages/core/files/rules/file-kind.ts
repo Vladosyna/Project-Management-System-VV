@@ -20,7 +20,6 @@ const KINDS = new Map<string, { mime: Mime; fits: (data: Uint8Array) => boolean 
   ['xlsx', { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', fits: zip }],
   ['zip', { mime: 'application/zip', fits: zip }],
 ]);
-export const OUTSIDE_FILE_ENDINGS: readonly string[] = [...KINDS.keys()];
 
 /** The accepted type of a file from outside; undefined when it is not one OCS accepts. */
 export function kindOfFile(name: string, data: Uint8Array): Mime | undefined {
