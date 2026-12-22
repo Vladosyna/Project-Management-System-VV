@@ -344,7 +344,8 @@ export async function findSitePm(tx: Tx, id: string) {
 }
 
 /**
- * The action already raised for this alert, if any (open or done). Serialised per alert ref for the rest of the
+ * The action already raised for this alert, if any (open or done). A withdrawn one does not count: when the same problem
+ * comes back, it is raised again. Serialised per alert ref for the rest of the
  * transaction, so two runs of the alert job cannot both create it.
  */
 export async function lockAlertAction(tx: Tx, alertRef: string) {
@@ -353,7 +354,14 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
     await tx
       .select({ id: action.id, title: action.title, status: action.status })
       .from(action)
-      .where(and(eq(action.sourceKind, 'alert'), eq(action.sourceRef, alertRef), isNull(action.archivedAt)))
+      .where(
+        and(
+          eq(action.sourceKind, 'alert'),
+          eq(action.sourceRef, alertRef),
+          isNull(action.archivedAt),
+          sql`${action.status} <> 'cancelled'`,
+        ),
+      )
   )[0];
 }
 

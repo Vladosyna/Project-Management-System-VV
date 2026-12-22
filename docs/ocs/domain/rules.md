@@ -50,6 +50,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R42 | Installer invoice above quote | A store's share of a confirmed installer invoice exceeds its share of the confirmed installer quote it settles (D-66) | P1 | V1 |
 | R43 | Form changed after it was accepted | An answer behind the installation date, readiness, the visit or the network changed after Vionvision accepted the store's form. From D−2 (2 working days) a readiness item that changed after the go/no-go and is no longer settled reopens the go/no-go (D-37 decision 5) | P1; P0 from D−2 | V1 |
 | R44 | Devices short before installation | From 10 working days before the installer job's date (else the planned installation): the plan's items minus what was sent to or used at the store, minus the installer's free stock, earlier installations first; in transit counts (D-59). One internal action, its title follows what is short | P1 | V1 |
+| R45 | Role in a client system ends | From 7 days before the end of a role one of us holds in a client's system, and after it, to its holder; a role of somebody who left, to who recorded it (I6, D-58) | P1 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

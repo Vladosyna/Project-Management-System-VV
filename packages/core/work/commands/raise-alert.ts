@@ -7,12 +7,18 @@
 // record per run. System only (worker alert jobs).
 import { z } from 'zod';
 import { addWorkingDays, calendarOfCountry, localDateIn } from '../../calendar/index.ts';
-import { defineCommand } from '../../kernel/index.ts';
+import { defineCommand, type CommandContext } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { findSitePm, insertAction, lockAlertAction, retitleAction } from '../repository.ts';
+import { activeClientId, findSitePm, insertAction, lockAlertAction, retitleAction } from '../repository.ts';
 
 /** domain/rules.md levels: working days until the action is due (P2 "within the week" = 5 working days). */
 const WORKING_DAYS = { P0: 0, P1: 2, P2: 5 } as const;
+/** An alert about a client has no store: no PM, due by our own working days (the team is in China). */
+async function clientAsProject(tx: CommandContext['tx'], clientId: string | undefined) {
+  const id = clientId ? await activeClientId(tx, clientId) : undefined;
+  return id ? { id: null, clientId: id, pmId: null, countryCode: 'CN', status: 'open' as const } : undefined;
+}
+
 export const raiseAlert = defineCommand({
   name: 'work.alert.raise',
   permission: workPermissions.raiseAlert,
@@ -20,7 +26,9 @@ export const raiseAlert = defineCommand({
     alerts: z
       .array(
         z.object({
-          siteId: z.uuid(),
+          siteId: z.uuid().optional(),
+          /** Without a store (R45: a role in the client's system): its client, and then an owner. */
+          clientId: z.uuid().optional(),
           /** Stable per alert episode, e.g. "R15:<deviceId>:<offlineSince ISO>". */
           ref: z.string().trim().min(1).max(300),
           title: z.string().trim().min(1).max(300),
@@ -51,7 +59,9 @@ export const raiseAlert = defineCommand({
         }
         continue;
       }
-      const project = await findSitePm(ctx.tx, alert.siteId);
+      const project = alert.siteId
+        ? await findSitePm(ctx.tx, alert.siteId)
+        : await clientAsProject(ctx.tx, alert.clientId);
       if (!project) {
         skipped.push({ ref: alert.ref, reason: 'no_project' });
         continue;
