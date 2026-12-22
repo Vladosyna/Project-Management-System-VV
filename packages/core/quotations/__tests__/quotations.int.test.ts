@@ -67,6 +67,7 @@ beforeAll(async () => {
     quotationList.permission,
     quotationDocument.permission,
     saveProposal.permission,
+    saveSitePricing.permission,
   );
   ({ id: clientId } = await t.kernel.execute(
     createClient,
@@ -328,5 +329,52 @@ describe('client quotations (D-40)', () => {
       basis: 'actual',
       pricingReason: 'Installer report',
     });
+  });
+
+  it("a draft takes each store's own planned pricing, one installation line per rate (D-63)", async () => {
+    const [, , third, fourth] = stores;
+    const own = (siteId: string | undefined, more: Record<string, unknown>) =>
+      t.kernel.execute(
+        saveSitePricing,
+        pm,
+        { siteId, basis: 'planned', reason: 'Night work', ...more },
+        'test',
+      );
+    const two = [third, fourth].map((s) => ({ siteId: s?.siteId, scope: 'full' }));
+    const given = { stores: [{ ...two[0], devices: [{ model: 'G6', count: 6 }] }, fourth] };
+    // Planned hours and devices of one store; the other by the time standard: 5 sensors → 12 h.
+    await own(third?.siteId, {
+      hours: 20,
+      devices: [
+        { model: 'G6', count: 7 },
+        { model: 'CBox', count: 0 },
+      ],
+    });
+    const q = await draft({ stores: [two[0], fourth] });
+    expect(q).toMatchObject({ standardHours: 28, quotedHours: 32 });
+    expect(q.lines.map((l) => [l.kind, l.units])).toEqual([
+      ['device', 12],
+      ['installation', 32],
+    ]);
+    const doc = await t.kernel.read(quotationDocument, pm, { quotationId: q.id });
+    expect(doc.internal.hoursReason).toBe('CLIENTA-ES-MAD-003: Night work');
+    // Devices given by hand go before the planned ones.
+    expect((await draft(given)).lines[0]?.units).toBe(11);
+    await expect(draft({ stores: [two[0], fourth], quotedHours: 30 })).rejects.toThrow('planned hours (32)');
+
+    // An own rate (100 + 21 % VAT) makes a second line; hours for the whole batch are then refused.
+    await own(third?.siteId, { hours: 20, hourlyRate: '100', devices: [{ model: 'G6', count: 7 }] });
+    const split = await draft({ stores: [two[0], fourth] });
+    expect(split.lines.slice(1).map((l) => [l.unitPrice, l.units, l.subtotal])).toEqual([
+      ['121.00', 20, '2420.00'],
+      ['657.28', 12, '7887.36'],
+    ]);
+    await expect(draft({ stores: [two[0], fourth], quotedHours: 30, hoursReason: 'Agreed' })).rejects.toThrow(
+      'different hourly rates',
+    );
+
+    // As installed is for billing: the draft goes back to the plan, which this store does not have.
+    await own(third?.siteId, { basis: 'actual', hours: 20 });
+    await expect(draft({ stores: [two[0], fourth] })).rejects.toThrow('has no proposal');
   });
 });
