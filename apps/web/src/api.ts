@@ -63,7 +63,12 @@ export interface SiteSummary {
   readonly deviceAlertsEnabled?: boolean;
   /** Staff only: the project's PM. */
   readonly pmId?: string | null;
+  /** Staff only (D-69): on hold and closed carry the reason and the day it began. */
+  readonly status?: StoreStatus;
+  readonly statusReason?: string | null;
+  readonly statusSince?: string | null;
 }
+export type StoreStatus = 'open' | 'on_hold' | 'closed';
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path, { credentials: 'same-origin' });
@@ -791,6 +796,7 @@ export interface ProgrammeTrackerRow {
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;
   readonly readinessAtRisk: boolean;
+  readonly status: StoreStatus;
 }
 
 /**
@@ -1400,6 +1406,19 @@ export async function loadMarketCosts(
 }
 
 /** Vlad (22 Dec): the director names a store's project manager; null removes it. */
+export async function saveSiteStatus(
+  siteId: string,
+  body: { status: StoreStatus; reason?: string },
+): Promise<WriteOutcome | 'conflict'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/status`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 409) return 'conflict';
+  return writeOutcome(res, 'PUT', 'site status');
+}
 export async function savePm(siteId: string, pmId: string | null): Promise<WriteOutcome> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/pm`, {
     method: 'PUT',

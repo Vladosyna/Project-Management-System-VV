@@ -18,6 +18,7 @@ const row = (siteId: string, over: Partial<ProgrammeTrackerRow> = {}): Programme
   plannedInstallationDate: null,
   workingDaysToInstallation: null,
   readinessAtRisk: false,
+  status: 'open',
   ...over,
 });
 const facts: ViewFacts = {
@@ -32,6 +33,7 @@ describe('project views', () => {
       row('1', { plannedInstallationDate: '2027-01-05', readinessAtRisk: true }),
       row('2', { plannedInstallationDate: '2027-01-06' }),
       row('3'),
+      row('4', { status: 'on_hold' }),
     ];
     expect(Object.fromEntries(viewCounts(rows, facts).map((v) => [v.view, v.count]))).toEqual({
       all: 3,
@@ -40,6 +42,7 @@ describe('project views', () => {
       noDate: 1,
       noPm: 2,
       noPo: 2,
+      paused: 1,
     });
   });
 
@@ -51,7 +54,7 @@ describe('project views', () => {
 
   it('leaves out views the person has no data for', () => {
     const views = viewCounts([], { ...facts, pmOf: undefined, hasPo: undefined }).map((v) => v.view);
-    expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate']);
+    expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate', 'paused']);
   });
 
   it('shows gates as passed, current and to do; the current one at risk when readiness is late', () => {

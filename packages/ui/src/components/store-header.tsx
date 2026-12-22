@@ -15,7 +15,15 @@ export function StoreHeader(props: {
   installation: ReactNode;
   pm: ReactNode;
   gates?: readonly GateMark[] | undefined;
-  next?: { readonly text: string; readonly who: string; readonly late: boolean } | undefined;
+  next?:
+    | {
+        readonly text: string;
+        readonly who: string;
+        readonly late: boolean;
+        /** Instead of "Next step": the store is on hold or closed, and this is why. */
+        readonly label?: string;
+      }
+    | undefined;
   actions?: ReactNode;
   /** The sections of the store, a nav with class ocs-tabs. */
   tabs: ReactNode;
@@ -49,7 +57,7 @@ export function StoreHeader(props: {
       </dl>
       {props.next ? (
         <div className={`ocs-store__next${props.next.late ? ' ocs-store__next--late' : ''}`}>
-          <span className="ui-label">{t('store.nextStep')}</span>
+          <span className="ui-label">{props.next.label ?? t('store.nextStep')}</span>
           <span>{props.next.text}</span>
           <span className="ui-table ocs-store__who">{props.next.who}</span>
         </div>

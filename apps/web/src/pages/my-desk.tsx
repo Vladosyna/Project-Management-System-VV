@@ -54,7 +54,10 @@ export function MyDesk(props: { userId: string }) {
         actions: actions.value,
         projects: tracker.value.filter(
           (r) =>
-            mine.has(r.siteId) && !installed(r) && (r.readinessAtRisk || r.plannedInstallationDate === null),
+            r.status === 'open' &&
+            mine.has(r.siteId) &&
+            !installed(r) &&
+            (r.readinessAtRisk || r.plannedInstallationDate === null),
         ),
         cases: cases.value.filter((c) => c.ownerId === props.userId && c.status !== 'closed'),
         next: tracker.value

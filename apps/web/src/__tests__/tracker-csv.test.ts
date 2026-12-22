@@ -14,6 +14,7 @@ const row = (over: Partial<ProgrammeTrackerRow>): ProgrammeTrackerRow => ({
   cityName: 'Madrid',
   standard: 'L',
   stage: null,
+  status: 'open',
   gates: [],
   plannedInstallationDate: null,
   workingDaysToInstallation: null,

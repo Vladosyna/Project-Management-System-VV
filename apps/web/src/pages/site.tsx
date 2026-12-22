@@ -34,6 +34,7 @@ import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { SiteIntake } from './site-intake.tsx';
 import { SiteLifecycle, STEP_LABELS } from './site-lifecycle.tsx';
+import { SiteStatus } from './site-status.tsx';
 import { SiteNetwork } from './site-network.tsx';
 import { SiteActions } from './site-actions.tsx';
 import { SiteCommercial } from './site-commercial.tsx';
@@ -129,12 +130,14 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
           .filter(Boolean)
           .join(', ')}
         stage={
-          life
-            ? {
-                tone: life.stage === 'installed' || life.stage === 'accepted' ? 'ok' : 'progress',
-                text: life.stage ? stepName(life.stage) : t('site.tile.notStarted'),
-              }
-            : undefined
+          site.status && site.status !== 'open'
+            ? { tone: 'wait', text: t(`site.status.${site.status}`) }
+            : life
+              ? {
+                  tone: life.stage === 'installed' || life.stage === 'accepted' ? 'ok' : 'progress',
+                  text: life.stage ? stepName(life.stage) : t('site.tile.notStarted'),
+                }
+              : undefined
         }
         installation={
           life?.plannedInstallationDate ? (
@@ -155,13 +158,20 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         }
         gates={life ? storeGates(life, (d) => dayLabel(d, language)) : undefined}
         next={
-          next
+          site.status && site.status !== 'open'
             ? {
-                text: next.title,
-                who: [next.owner.name, dayLabel(next.due, language)].filter(Boolean).join(', '),
-                late: next.overdue,
+                text: site.statusReason ?? '',
+                who: dayLabel(site.statusSince ?? '', language),
+                late: false,
+                label: t(`site.status.${site.status}`),
               }
-            : undefined
+            : next
+              ? {
+                  text: next.title,
+                  who: [next.owner.name, dayLabel(next.due, language)].filter(Boolean).join(', '),
+                  late: next.overdue,
+                }
+              : undefined
         }
         actions={
           life && tab !== 'lifecycle' ? (
@@ -295,6 +305,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
               canAssign={props.roles.includes('director')}
               onDone={reload}
             />
+            <SiteStatus site={site} onDone={reload} />
             <DeviceAlerts site={site} onDone={reload} />
           </Card>
         ) : null}
