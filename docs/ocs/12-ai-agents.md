@@ -53,6 +53,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | store details: address, opening hours, network, PoE, access, ceiling, project contacts | `forms_answer_propose` on the store's Market Input form | the PM accepts each answer; contacts only here (rule 5) |
 | planned equipment, sensor models and counts | `quotations_proposal_save` (model × count) | if the model is unclear, an action for the PM |
 | a readiness checklist item of a store | `forms_answer_propose`, value `{done: true, evidence}`, `{done: false, later: {on, blocks}}` or `{done: false, notApplicable: reason}` | only what the market wrote; `blocks: false` only if it says so, and the PM agrees by accepting (D-70) |
+| change the readiness or acceptance checklist: add an item, switch one off or on, required or optional | read the form (`forms_siteForms_read`, `forms_request_read`), then `work_proposal_create` with target `forms.field.add` or `forms.field.setUp` (give `item`, its English name) | `appliesTo`: store, market (country) or client; asked for in chat: source kind `chat`; a director or the sponsor accepts it (D-72) |
 | the client confirmed readiness or acceptance | `lifecycle_step_record` | `evidenceKind` (email, file, record) and `evidence`: which e-mail, file or record; never without one (D-70) |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |

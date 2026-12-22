@@ -12,7 +12,7 @@ const isId = (v: string) =>
     .split('-')
     .map((part) => part.length)
     .join() === '8,4,4,4,12';
-const HIDDEN = new Set(['siteId', 'source', 'sourceRef']);
+const HIDDEN = new Set(['siteId', 'requestId', 'source', 'sourceRef']);
 
 export const isPlain = (v: unknown): v is string | number | boolean =>
   (typeof v === 'string' && !isId(v)) || typeof v === 'number' || typeof v === 'boolean';
@@ -48,7 +48,7 @@ export function proposalTitle(
   names: ReadonlyMap<string, string>,
   unknown: string,
 ): string {
-  for (const key of ['title', 'summary', 'body', 'sn'])
+  for (const key of ['title', 'summary', 'body', 'sn', 'item', 'labelEn'])
     if (typeof input[key] === 'string' && input[key]) return input[key];
   return proposalLines(input, names, unknown)[0]?.value ?? '';
 }
