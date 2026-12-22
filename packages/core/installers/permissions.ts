@@ -89,5 +89,15 @@ export const installersPermissions = {
     description: 'D-59: what each installer holds and has on its way, per item, and the latest entries.',
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  recordTerms: permission('installers.terms.record', {
+    description:
+      'I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived.',
+    roles: ['director', 'finance'],
+  }),
+  terms: permission('installers.terms.read', {
+    description:
+      "I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
