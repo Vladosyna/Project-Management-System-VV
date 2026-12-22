@@ -56,6 +56,17 @@ export async function draftQuotation(
   return res.ok ? body : { refused: body.message ?? '' };
 }
 
+/** Takes a wrong draft out of the list; the reason goes to the audit log. */
+export async function archiveQuotation(id: string, reason: string): Promise<'ok' | 'failed'> {
+  const res = await fetch(`/api/quotations/${encodeURIComponent(id)}/archive`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  return res.ok ? 'ok' : 'failed';
+}
+
 export async function markQuotationSent(id: string): Promise<'ok' | 'forbidden'> {
   const res = await fetch(`/api/quotations/${encodeURIComponent(id)}/sent`, {
     method: 'POST',

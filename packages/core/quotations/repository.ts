@@ -184,6 +184,10 @@ export async function markQuotationSent(tx: Tx, id: string, by: string, at: Date
     .where(eq(clientQuotation.id, id));
 }
 
+export async function archiveQuotationRow(tx: Tx, id: string, at: Date) {
+  await tx.update(clientQuotation).set({ archivedAt: at }).where(eq(clientQuotation.id, id));
+}
+
 /** E15 AC1: a client's active settings per country and active model prices (the settings screen, the draft). */
 export async function activeSettingsOf(tx: Tx, clientId: string) {
   const configs = await tx

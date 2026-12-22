@@ -1,11 +1,16 @@
 // /client-quotations/$quotationId — E15 AC3, AC4: the quotation as the client gets it. Print → save as PDF (as the weekly
 // report, E11 AC1). The document is always English; what staff see around it is never printed. OCS does not send it: a
 // person does, then records it here.
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { translate, type MessageKey } from '@ocs/i18n';
-import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
-import { loadQuotation, markQuotationSent, type QuotationDocument } from '../quotations-api.ts';
+import { Button, Card, Form, FormMessage, PageHeader, TextField, useI18n } from '@ocs/ui';
+import {
+  archiveQuotation,
+  loadQuotation,
+  markQuotationSent,
+  type QuotationDocument,
+} from '../quotations-api.ts';
 
 const en = (key: MessageKey, params?: Record<string, string>) => translate('en', key, params);
 
@@ -18,11 +23,46 @@ function Party(props: { title: string; values: Record<string, string>; keys: rea
   );
 }
 
+/** A wrong draft leaves the list, with a reason; a quotation the client has stays. */
+function ArchiveDraft(props: { quotationId: string; onCancel: () => void }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [reason, setReason] = useState('');
+  const [failed, setFailed] = useState(false);
+  const submit = async () => {
+    const r = await archiveQuotation(props.quotationId, reason.trim()).catch(() => 'failed' as const);
+    setFailed(r === 'failed');
+    if (r === 'ok') await navigate({ to: '/client-quotations' });
+  };
+  return (
+    <Form onSubmit={submit}>
+      <TextField
+        id="quote-archive-reason"
+        label={t('clientQuotes.archiveReason')}
+        hint={t('clientQuotes.archiveHint')}
+        value={reason}
+        onChange={(e) => {
+          setReason(e.currentTarget.value);
+        }}
+      />
+      <div>
+        <Button type="submit" disabled={reason.trim() === ''}>
+          {t('clientQuotes.archiveYes')}
+        </Button>{' '}
+        <Button variant="secondary" onClick={props.onCancel}>
+          {t('commercial.cancel')}
+        </Button>
+      </div>
+      {failed ? <FormMessage tone="error">{t('clientQuotes.notArchived')}</FormMessage> : null}
+    </Form>
+  );
+}
+
 export function ClientQuotationDocumentPage(props: { quotationId: string }) {
   const { t } = useI18n();
   const [q, setQ] = useState<QuotationDocument | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'sent' | 'archive' | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     loadQuotation(props.quotationId).then(setQ, () => {
@@ -40,7 +80,7 @@ export function ClientQuotationDocumentPage(props: { quotationId: string }) {
     document.title = before;
   };
   const sent = async () => {
-    setAsking(false);
+    setAsking(null);
     const r = await markQuotationSent(q.id).catch(() => 'failed' as const);
     setFailed(r !== 'ok');
     setVersion((v) => v + 1);
@@ -62,25 +102,43 @@ export function ClientQuotationDocumentPage(props: { quotationId: string }) {
           <Button variant="primary" onClick={print}>
             {t('clientQuotes.print')}
           </Button>{' '}
-          {q.status === 'draft' && !asking ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setAsking(true);
-              }}
-            >
-              {t('clientQuotes.markSent')}
-            </Button>
+          {q.status === 'draft' && asking === null ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAsking('sent');
+                }}
+              >
+                {t('clientQuotes.markSent')}
+              </Button>{' '}
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setAsking('archive');
+                }}
+              >
+                {t('clientQuotes.archive')}
+              </Button>
+            </>
           ) : null}
         </p>
-        {asking ? (
+        {asking === 'archive' ? (
+          <ArchiveDraft
+            quotationId={q.id}
+            onCancel={() => {
+              setAsking(null);
+            }}
+          />
+        ) : null}
+        {asking === 'sent' ? (
           <p>
             {t('clientQuotes.markSentAsk')}{' '}
             <Button onClick={() => void sent()}>{t('clientQuotes.markSentYes')}</Button>{' '}
             <Button
               variant="secondary"
               onClick={() => {
-                setAsking(false);
+                setAsking(null);
               }}
             >
               {t('commercial.cancel')}

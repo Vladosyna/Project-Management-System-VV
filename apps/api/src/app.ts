@@ -96,6 +96,7 @@ import {
 } from '@ocs/core/forms';
 import {
   draftQuotation,
+  archiveQuotation,
   markSent,
   quotationDocument,
   quotationList,
@@ -620,6 +621,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(markSent, c.get('actor'), { quotationId: c.req.param('quotationId') }, 'web'),
     ),
   );
+  api.post('/quotations/:quotationId/archive', async (c) => {
+    const input = {
+      ...(await c.req.json<Record<string, unknown>>()),
+      quotationId: c.req.param('quotationId'),
+    };
+    return c.json(await rt.kernel.execute(archiveQuotation, c.get('actor'), input, 'web'));
+  });
   // D-62: calculated amounts and sent quotations of the stores a PO covers.
   api.post('/store-amounts', async (c) =>
     c.json(await rt.kernel.read(storeAmounts, c.get('actor'), await c.req.json<Record<string, unknown>>())),
