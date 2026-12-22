@@ -18,6 +18,7 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { SectionTabs, TODAY_TABS } from '../section-tabs.tsx';
 import { loadPart } from '../load-part.ts';
 
 type Kind = 'alert' | 'atRisk' | 'noDate' | 'case';
@@ -135,6 +136,7 @@ export function BlockersPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('blockers.title')}`} title={t('blockers.title')} />
+      <SectionTabs tabs={TODAY_TABS} section="today" />
       {data.failed ? (
         <LoadFailed
           onRetry={() => {

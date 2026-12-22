@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, PageHeader, StatusChip, useI18n } from '@ocs/ui';
 import { completeActionOf, loadActions, type OpenAction } from '../api.ts';
+import { SectionTabs, TODAY_TABS } from '../section-tabs.tsx';
 import { sourceLabel } from '../source.ts';
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'loaded'; actions: OpenAction[] };
@@ -18,14 +19,13 @@ function columnOf(a: OpenAction): Column {
 
 export function ActionsPage() {
   const { t } = useI18n();
-  const [mine, setMine] = useState(false);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [version, setVersion] = useState(0);
   const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     setState({ kind: 'loading' });
-    loadActions(mine).then(
+    loadActions(false).then(
       (actions) => {
         setState({ kind: 'loaded', actions });
       },
@@ -33,7 +33,7 @@ export function ActionsPage() {
         setState({ kind: 'failed' });
       },
     );
-  }, [mine, version]);
+  }, [version]);
   const done = async (id: string) => {
     setRefused(false);
     const r = await completeActionOf(id).catch(() => 'failed' as const);
@@ -41,32 +41,10 @@ export function ActionsPage() {
     else setRefused(true);
   };
 
-  const filter = (
-    <div role="group" aria-label={t('actions.owner')}>
-      <Button
-        variant={mine ? 'secondary' : 'primary'}
-        aria-pressed={!mine}
-        onClick={() => {
-          setMine(false);
-        }}
-      >
-        {t('actions.all')}
-      </Button>{' '}
-      <Button
-        variant={mine ? 'primary' : 'secondary'}
-        aria-pressed={mine}
-        onClick={() => {
-          setMine(true);
-        }}
-      >
-        {t('actions.mine')}
-      </Button>
-    </div>
-  );
-
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('nav.actions')}`} title={t('actions.heading')} actions={filter} />
+      <PageHeader eyebrow={`/ ${t('nav.today')}`} title={t('actions.heading')} />
+      <SectionTabs tabs={TODAY_TABS} section="today" />
       <p>{t('actions.intro')}</p>
       {state.kind === 'loading' ? <p>{t('common.loading')}</p> : null}
       {state.kind === 'failed' ? <FormMessage tone="error">{t('actions.failed')}</FormMessage> : null}

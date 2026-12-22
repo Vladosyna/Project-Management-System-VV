@@ -47,12 +47,11 @@ import { GlobalSearch } from './global-search.tsx';
  *  client summary and the tracker (was Portfolio, Projects, Sites); Commercial and Reports hold their screens as tabs
  *  (SectionTabs); Quotation settings is on Admin; AI agents, passkey and sign out are under the person's name. Old
  *  addresses still work. Client portal, Partner app and Knowledge return with their epics. */
+// Today = Home, Actions and Blockers as tabs (Vlad, 22 Dec).
 const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] = [
-  { label: 'nav.home', href: '/' },
+  { label: 'nav.today', href: '/', also: ['/actions', '/blockers'] },
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
-  { label: 'nav.actions', href: '/actions' },
-  { label: 'nav.blockers', href: '/blockers' },
   { label: 'nav.proposals', href: '/proposals' },
   { label: 'nav.cases', href: '/cases' },
   {
