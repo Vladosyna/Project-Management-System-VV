@@ -191,10 +191,6 @@ export const en = {
   'status.breach': 'Overdue',
   'status.escalated': 'Escalated',
 
-  'home.greeting.morning': 'Good morning, {name}',
-  'home.greeting.afternoon': 'Good afternoon, {name}',
-  'home.greeting.evening': 'Good evening, {name}',
-
   'common.loading': 'Loading…',
   'auth.email': 'Email',
   'auth.password': 'Password',

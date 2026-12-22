@@ -225,7 +225,6 @@ export function ProposalsPage() {
                 },
               ]),
         ]}
-        {...(tab === 'ai' ? { result: t('decisions.keys') } : {})}
       />
       {tab === 'ai' ? (
         open === 'failed' ? (
@@ -233,7 +232,10 @@ export function ProposalsPage() {
         ) : open === null ? (
           <p>{t('common.loading')}</p>
         ) : (
-          <DecisionInbox proposals={shown} onSent={reload} />
+          <>
+            <DecisionInbox proposals={shown} onSent={reload} />
+            <p className="ocs-keys ui-caption ocs-muted">{t('decisions.keys')}</p>
+          </>
         )
       ) : null}
       {tab === 'decided' ? (

@@ -1185,3 +1185,14 @@ a.ocs-source {
   padding-top: var(--ocs-space-4);
   border-top: 1px solid var(--ocs-rule);
 }
+@media (max-width: 800px) {
+  .ocs-inbox__detail {
+    order: -1;
+    padding: var(--ocs-space-4);
+    border-bottom: 1px solid var(--ocs-rule);
+  }
+  .ocs-keys,
+  .ocs-inbox .ocs-kbd {
+    display: none;
+  }
+}

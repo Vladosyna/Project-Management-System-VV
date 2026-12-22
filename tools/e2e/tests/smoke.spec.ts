@@ -1285,7 +1285,8 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
     .getByRole('navigation', { name: 'Case views' })
     .getByRole('link', { name: /^Closed/ })
     .click();
-  await expect(row).toContainText('Closed');
+  await expect(row).toBeVisible();
+  await expect(card.locator('header')).toContainText('Closed');
   await card.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(card).toBeHidden();
   await pm.goBack();

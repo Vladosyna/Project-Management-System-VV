@@ -192,10 +192,6 @@ export const zh = {
   'status.breach': '已逾期',
   'status.escalated': '已升级',
 
-  'home.greeting.morning': '早上好，{name}',
-  'home.greeting.afternoon': '下午好，{name}',
-  'home.greeting.evening': '晚上好，{name}',
-
   'common.loading': '加载中…',
   'auth.email': '电子邮箱',
   'auth.password': '密码',
