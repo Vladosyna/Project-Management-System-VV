@@ -75,6 +75,22 @@ export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: nu
   return out;
 }
 
+/** Accepted form answers come by the hundred: one line per store, person and day, with their number. */
+export function groupedDecided(rows: readonly Confirmation[]): { r: Confirmation; n: number }[] {
+  const lines = new Map<string, { r: Confirmation; n: number }>();
+  for (const r of rows) {
+    const d = r.decided;
+    const many = r.kind === 'formAnswer' && d?.decision === 'accepted';
+    const key = many
+      ? `${r.siteId ?? r.clientId}:${d.by}:${d.at.slice(0, 10)}`
+      : `${r.kind}:${r.id}:${d?.at ?? ''}`;
+    const line = lines.get(key);
+    if (line) line.n += 1;
+    else lines.set(key, { r, n: 1 });
+  }
+  return [...lines.values()];
+}
+
 /** One line of the Decided tab: a decided AI proposal or a record that was confirmed or decided. */
 interface Past {
   readonly id: string;
@@ -180,12 +196,12 @@ export function ProposalsPage() {
         by: p.decidedBy,
         at: p.decidedAt,
       })),
-    ...doneRecords.flatMap((r) =>
+    ...groupedDecided(doneRecords).flatMap(({ r, n }) =>
       r.decided && (!clientId || r.clientId === clientId)
         ? [
             {
               id: `${r.kind}:${r.id}:${r.decided.at}`,
-              what: r.label,
+              what: n > 1 ? t('proposals.answers', { n: String(n) }) : r.label,
               type: r.kind,
               typeLabel: t(`proposals.kind.${r.kind}` as MessageKey),
               store: target(r),
