@@ -140,6 +140,10 @@ import {
   recordStock,
   stock,
   recordTerms,
+  archiveChange,
+  decideChange,
+  recordChange,
+  siteChanges,
   terms as installerTerms,
 } from '@ocs/core/installers';
 import {
@@ -1175,6 +1179,22 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
   );
+  // I2 (D-58): work an installer bills outside its approved quote.
+  api.get('/sites/:siteId/installer-changes', async (c) =>
+    c.json(await rt.kernel.read(siteChanges, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/installer-changes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(recordChange, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/installer-changes/:changeId/decision', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), changeId: c.req.param('changeId') };
+    return c.json(await rt.kernel.execute(decideChange, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-changes/:changeId/archive', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), changeId: c.req.param('changeId') };
+    return c.json(await rt.kernel.execute(archiveChange, c.get('actor'), input, 'web'));
+  });
   // I1 (D-58): the terms agreed with each installer and what is open against them.
   api.get('/installer-terms', async (c) => c.json(await rt.kernel.read(installerTerms, c.get('actor'), {})));
   api.post('/installer-terms', async (c) =>
