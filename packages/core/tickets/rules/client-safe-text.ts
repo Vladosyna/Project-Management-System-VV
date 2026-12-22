@@ -3,20 +3,21 @@
 // not a replacement for reading the preview.
 export type Unsafe = 'installer' | 'price' | 'email';
 
-const CURRENCY = String.raw`(?:€|£|\$|¥|\b(?:EUR|GBP|USD|PLN|CNY|RMB|CHF)\b)`;
-const PRICE = new RegExp(String.raw`${CURRENCY}\s?\d|\d\s?${CURRENCY}`, 'i');
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
-const escape = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CURRENCIES = new Set(['€', '£', '$', '¥', 'eur', 'gbp', 'usd', 'pln', 'cny', 'rmb', 'chf']);
+/** Words, numbers and currency signs in order, so "€120", "120.00 EUR" and "120EUR" read the same. */
+const parts = (text: string): string[] => text.toLowerCase().match(/\p{L}+|\p{N}+|[€£$¥]/gu) ?? [];
+const isNumber = (part: string | undefined) => part !== undefined && part >= '0' && part < ':';
+/** Whole words only: a short installer name inside another word is not that installer. */
+const asWords = (text: string) => ` ${parts(text).join(' ')} `;
 
 export function unsafeText(text: string, installerNames: readonly string[]): Unsafe[] {
-  const names = installerNames.map((n) => n.trim()).filter((n) => n !== '');
-  // Whole words only: a short installer name inside another word is not that installer.
-  const named = names.some((n) =>
-    new RegExp(String.raw`(?<![\p{L}\p{N}])${escape(n)}(?![\p{L}\p{N}])`, 'iu').test(text),
-  );
+  const words = parts(text);
   const found: Unsafe[] = [];
-  if (named) found.push('installer');
-  if (PRICE.test(text)) found.push('price');
-  if (EMAIL.test(text)) found.push('email');
+  if (installerNames.some((n) => parts(n).length > 0 && asWords(text).includes(asWords(n))))
+    found.push('installer');
+  if (words.some((w, i) => CURRENCIES.has(w) && (isNumber(words[i - 1]) || isNumber(words[i + 1]))))
+    found.push('price');
+  if (text.split(/\s+/).some((w) => w.indexOf('@') > 0 && w.lastIndexOf('.') > w.indexOf('@') + 1))
+    found.push('email');
   return found;
 }

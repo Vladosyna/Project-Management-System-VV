@@ -9,6 +9,9 @@ it.each([
   ['example installers, again', ['installer']],
   ['The visit costs €120', ['price']],
   ['The visit costs 120.00 EUR', ['price']],
+  ['The visit costs 120EUR', ['price']],
+  ['Example-Installers will come', ['installer']],
+  ['Meet @ 10. Thanks', []],
   ['Write to person@example.com', ['email']],
   ['We are in Europe 24 hours a day.', []],
 ])('%s', (text, found) => {
