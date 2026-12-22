@@ -1,8 +1,11 @@
 // MI-2 (D-37): the logic of the staff Market input tab, kept apart from the screen so it is tested on its own.
-import type { MarketForm } from './api.ts';
+import type { MarketField } from './api.ts';
 
 /** The fields to show: the missing required ones first, then the rest in template order; one not applying is hidden. */
-export function shownFields(form: MarketForm) {
+export function shownFields<F extends MarketField>(form: {
+  readonly missing: readonly string[];
+  readonly fields: readonly F[];
+}) {
   const missing = new Set(form.missing);
   const applying = form.fields.filter((f) => f.applies);
   return [
@@ -69,6 +72,11 @@ export function checklistEntry(value: unknown): ChecklistEntry {
   if (v.later) return { choice: v.later.blocks ? 'later_blocks' : 'later', on: v.later.on, text: '' };
   if (v.notApplicable !== undefined) return { choice: 'na', on: '', text: v.notApplicable };
   return { choice: v.done === true ? 'true' : 'false', on: '', text: v.evidence ?? '' };
+}
+
+/** D-70 (2): the market says "later, does not block"; it blocks until a PM or director agrees. */
+export function awaitsAgreement(value: unknown): boolean {
+  return (value as { later?: { agreed?: boolean } } | null | undefined)?.later?.agreed === false;
 }
 
 /** What the entry saves as; undefined while a date or a reason is still missing. */

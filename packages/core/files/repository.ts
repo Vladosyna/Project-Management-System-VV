@@ -29,6 +29,15 @@ export async function findActiveSite(tx: Tx, id: string) {
   )[0];
 }
 
+export async function activeFile(tx: Tx, id: string): Promise<FileRow | undefined> {
+  return (
+    await tx
+      .select()
+      .from(storedFile)
+      .where(and(eq(storedFile.id, id), isNull(storedFile.archivedAt)))
+  )[0];
+}
+
 export async function lockActiveFile(tx: Tx, id: string): Promise<FileRow | undefined> {
   return (
     await tx

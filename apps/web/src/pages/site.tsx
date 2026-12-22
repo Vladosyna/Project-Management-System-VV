@@ -44,6 +44,7 @@ import { SiteInstallers } from './site-installers.tsx';
 import { SiteFiles } from './site-files.tsx';
 import { SiteInstallation } from './site-installation.tsx';
 import { SiteForms } from './site-forms.tsx';
+import { MarketLinkCard } from './market-link.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteTickets } from './site-tickets.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
@@ -241,6 +242,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'forms' ? (
           <Card title={t('site.tab.forms')} titleId="site-forms">
+            <MarketLinkCard
+              clientId={site.clientId}
+              countryCode={site.countryCode}
+              canIssue={props.roles.some((r) => r === 'director' || r === 'pm')}
+            />
             <SiteForms siteId={props.siteId} canSetUp={setsRules} />
           </Card>
         ) : null}

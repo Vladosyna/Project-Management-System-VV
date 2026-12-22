@@ -81,6 +81,9 @@ import {
   saveAnswers,
   setUpField,
   siteForms,
+  createMarketLink,
+  marketLinks,
+  revokeMarketLink,
 } from '@ocs/core/forms';
 import {
   draftQuotation,
@@ -141,7 +144,7 @@ import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
-import { receiveFile } from './files.ts';
+import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
@@ -343,6 +346,22 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/forms/requests/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await rt.kernel.execute(saveAnswers, c.get('actor'), input, 'web'));
+  });
+  // MI-5 (D-37 decision 1): a market's link. It is returned once, to the person who sends it; none is issued while the
+  // market's page is closed (core/permissions MARKET_ACCESS_ENABLED).
+  api.get('/clients/:clientId/market-links', async (c) => {
+    const links = await rt.kernel.read(marketLinks, c.get('actor'), { clientId: c.req.param('clientId') });
+    return c.json({ open: rt.marketAccess, links });
+  });
+  api.post('/clients/:clientId/market-links', async (c) => {
+    if (!rt.marketAccess) return c.json({ error: 'closed' }, 409);
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    const { token, ...link } = await rt.kernel.execute(createMarketLink, c.get('actor'), input, 'web');
+    return c.json({ ...link, link: `${publicUrl}/market#${token}` }, 201);
+  });
+  api.post('/market-links/:linkId/revoke', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), linkId: c.req.param('linkId') };
+    return c.json(await rt.kernel.execute(revokeMarketLink, c.get('actor'), input, 'web'));
   });
   // E1: what the actor may see of clients and sites (RLS limits the rows).
   api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
@@ -806,6 +825,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.get('/sites/:siteId/files', async (c) =>
     c.json(await rt.kernel.read(siteFiles, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.get('/files/:fileId/content', async (c) =>
+    options.fileStore
+      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('fileId'))
+      : c.json({ error: 'file storage is not configured' }, 503),
   );
   api.post('/files/:fileId/confirm', async (c) =>
     c.json(await rt.kernel.execute(confirmFile, c.get('actor'), { fileId: c.req.param('fileId') }, 'web')),

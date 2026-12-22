@@ -1009,6 +1009,8 @@ export interface SiteFile {
   readonly uploadedVia: string;
   readonly createdOn: string;
   readonly confirmed: boolean;
+  /** A copy is kept in OCS and opens there. */
+  readonly stored: boolean;
   readonly dingtalkUrl: string | null;
   readonly upload: 'none' | 'pending' | 'uploaded' | 'failed';
 }

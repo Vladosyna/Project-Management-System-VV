@@ -23,6 +23,11 @@ export const filesPermissions = {
       'The files of one project (D-46): name, SOP-DEL-02 folder, version, who confirmed it, whether it is in DingTalk with its link, and the upload state. Staff only.',
     roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
   }),
+  storedCopy: permission('files.storedCopy.read', {
+    description:
+      'Open the copy of a project file kept in OCS, for example a photo to check before confirming it (D-46). Staff only.',
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+  }),
   pendingUploads: permission('files.pendingUploads.read', {
     description:
       'For the upload worker (D-46): files a person asked to put into DingTalk, each with its SOP-DEL-02 folder path, file name and stored copy.',

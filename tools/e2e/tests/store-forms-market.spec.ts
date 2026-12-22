@@ -1,0 +1,103 @@
+// MI-5 (D-37 decisions 1 and 3, D-70, D-73): the market's page in a browser, from the link to "fill for all open stores".
+// The market link is switched off on the server until its security review, so the page's /api/market calls go to
+// a second, test-only API on the same database (apps/api market-server.ts). Runs after smoke.spec (one worker, by name).
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { createMarketLink, createTemplate, openRequest } from '@ocs/core/forms';
+import { createClient, createSite } from '@ocs/core/org';
+import { createRuntime, type Runtime } from '@ocs/core/runtime';
+import { aStaffActor } from '@ocs/testing';
+import { MARKET_API_PORT } from '../playwright.config.ts';
+
+const director = aStaffActor({ roles: ['director'] });
+let rt: Runtime;
+let token = '';
+
+test.beforeAll(async () => {
+  const databaseUrl = process.env.OCS_E2E_DATABASE_URL ?? '';
+  rt = createRuntime({
+    databaseUrl,
+    auth: { secret: randomBytes(32).toString('hex'), baseURL: 'http://localhost' },
+  });
+  const client = { shortCode: 'CLIENTM', name: 'Client M' };
+  const { id: clientId } = await rt.kernel.execute(createClient, director, client, 'test');
+  const field = { section: 'A4', labelZh: '问题', requirement: 'required', answeredBy: 'market' };
+  const fields = [
+    { ...field, key: 'network_contact_name', labelEn: 'Network contact', type: 'text' },
+    { ...field, key: 'opening_hours', labelEn: 'Opening hours', type: 'text' },
+    { ...field, key: 'ladder', labelEn: 'Ladder', type: 'checklist_item', dueOffset: 'd_minus_2' },
+  ];
+  const template = { name: 'Store form', version: 1, clientId, fields };
+  const { id: templateId } = await rt.kernel.execute(createTemplate, director, template, 'test');
+  for (const [cityCode, cityName] of [
+    ['LIS', 'Lisbon'],
+    ['OPO', 'Porto'],
+  ]) {
+    const site = { clientId, countryCode: 'PT', cityCode, cityName, name: `Store ${String(cityCode)}` };
+    const { id: siteId } = await rt.kernel.execute(createSite, director, { ...site, standard: 'S' }, 'test');
+    await rt.kernel.execute(openRequest, director, { siteId, templateId }, 'test');
+  }
+  const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+  const link = { clientId, countryCode: 'PT', lastDay };
+  ({ token } = await rt.kernel.execute(createMarketLink, director, link, 'test'));
+});
+test.afterAll(async () => {
+  await rt.close();
+});
+
+test('while the market link is switched off, the page opens nothing', async ({ page }) => {
+  await page.goto(`/market#${token}`);
+  await page.getByLabel('Your name').fill('Person 01');
+  await page.getByLabel('Work e-mail').fill('person01@example.test');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByText('This link is not open.', { exact: false })).toBeVisible();
+});
+
+test('a person of the market signs in with a code, fills a store and then all open stores', async ({
+  page,
+}) => {
+  await page.route('**/api/market/**', async (route) => {
+    const url = new URL(route.request().url());
+    url.port = String(MARKET_API_PORT);
+    await route.fulfill({ response: await route.fetch({ url: url.href }) });
+  });
+  await page.goto(`/market#${token}`);
+  await page.getByLabel('Your name').fill('Person 01');
+  await page.getByLabel('Work e-mail').fill('person01@example.test');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Code from the e-mail')).toBeVisible(); // the code has been sent
+  const codes = await readFile(process.env.OCS_E2E_CODES_FILE ?? '', 'utf8');
+  await page.getByLabel('Code from the e-mail').fill(codes.trim());
+  await page.getByRole('button', { name: 'Open the forms' }).click();
+
+  await expect(page.getByRole('heading', { name: 'All stores' })).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(3);
+  await expect(page.getByRole('row').filter({ hasText: 'Lisbon' })).toContainText('0 of 3');
+  await page.screenshot({ path: 'test-results/market-all-en.png', fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/market-all-phone-en.png', fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('button', { name: 'Store LIS' }).click();
+  await page.getByLabel(/^Network contact/).fill('Person 02');
+  await page.getByLabel(/^Network contact/).press('Tab');
+  await page.getByRole('button', { name: 'Fill for all open stores (1)' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Store OPO · Porto' })).toBeChecked();
+  await page.screenshot({ path: 'test-results/market-store-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Fill (1)' }).click();
+  await expect(page.getByText('Stores filled: 1.')).toBeVisible();
+
+  // D-70 (2): the market cannot decide alone that an item does not block.
+  await page.getByLabel(/^Ladder/).selectOption({ label: 'Will be done later, does not block' });
+  await page.getByLabel('Done by').fill('2027-01-15');
+  await page.getByRole('button', { name: 'Save item' }).click();
+  await expect(page.getByText('Blocks until a Vionvision PM agrees')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Agree: does not block' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'All stores' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Porto' })).toContainText('1 of 3');
+  // The cookie opens nothing of the staff.
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+});

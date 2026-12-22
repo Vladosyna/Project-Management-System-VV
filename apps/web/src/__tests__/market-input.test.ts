@@ -3,7 +3,7 @@
 // Anonymised data only.
 import { describe, expect, it } from 'vitest';
 import type { MarketField, MarketForm } from '../api.ts';
-import { checklistEntry, checklistValue, answerFrom, shownFields } from '../market-input.ts';
+import { awaitsAgreement, checklistEntry, checklistValue, answerFrom, shownFields } from '../market-input.ts';
 
 const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   key,
@@ -85,4 +85,13 @@ it('a checklist item is typed and read back the same (D-70); it waits for its da
   for (const v of values) expect(checklistValue(checklistEntry(v))).toEqual(v);
   expect(checklistValue({ choice: 'later', on: '', text: '' })).toBeUndefined();
   expect(checklistValue({ choice: 'na', on: '', text: ' ' })).toBeUndefined();
+});
+
+it('the market\'s "later, does not block" waits; what the PM saves by agreeing no longer does (D-70 (2))', () => {
+  const later = { on: '2027-01-15', blocks: false };
+  const fromMarket = { done: false, later: { ...later, agreed: false } };
+  expect(awaitsAgreement(fromMarket)).toBe(true);
+  const agreed = checklistValue(checklistEntry(fromMarket));
+  expect(agreed).toEqual({ done: false, later });
+  expect([agreed, null, undefined, 'yes'].map(awaitsAgreement)).toEqual([false, false, false, false]);
 });
