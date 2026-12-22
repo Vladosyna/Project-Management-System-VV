@@ -18,6 +18,8 @@ const field = (value?: string, over: Partial<MarketPageField> = {}): MarketPageF
   common: true,
   answer: value === undefined ? null : { value, via: 'link', at: '2026-12-22T10:00:00Z' },
   files: [],
+  comments: [],
+  answeredBy: 'market',
   ...over,
 });
 const store = (id: string, f: MarketPageField, status = 'in_progress'): MarketStore => ({
@@ -30,6 +32,8 @@ const store = (id: string, f: MarketPageField, status = 'in_progress'): MarketSt
       requestId: `r-${id}`,
       name: 'Market Input',
       status,
+      submitted: false,
+      toSubmit: [],
       dueOn: '2027-01-15',
       progress: { answered: f.answer ? 1 : 0, required: 1, tbc: 0 },
       missing: f.answer ? [] : [f.key],

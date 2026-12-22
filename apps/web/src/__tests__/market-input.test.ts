@@ -20,6 +20,8 @@ const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   pending: false,
   answer: null,
   files: [],
+  comments: [],
+  answeredBy: 'market',
   ...over,
 });
 
@@ -28,6 +30,8 @@ const form = (fields: MarketField[], missing: string[]): MarketForm => ({
   siteId: 's',
   status: 'in_progress',
   dueOn: null,
+  submitted: false,
+  revisions: [],
   template: { name: 'Market Input', version: 1 },
   progress: { answered: 0, required: 0, tbc: 0 },
   missing,

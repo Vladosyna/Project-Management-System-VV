@@ -125,6 +125,24 @@ test('a person of the market signs in with a code, fills a store and then all op
   await page.screenshot({ path: 'test-results/market-files-phone-en.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  // MI-6: submitting waits for the required answers; a change after it is recorded; a comment goes with the question.
+  const submit = page.getByRole('button', { name: 'Submit the form' });
+  await expect(submit).toBeDisabled();
+  await expect(page.getByText('Before you can submit, answer: Opening hours')).toBeVisible();
+  await page.getByLabel(/^Opening hours/).fill('9 to 18');
+  await page.getByLabel(/^Opening hours/).press('Tab');
+  await page.getByRole('button', { name: 'Comment: Opening hours' }).click();
+  await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Shorter on holidays');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(page.getByText('Shorter on holidays')).toBeVisible();
+  await submit.click();
+  await expect(page.getByText('Submitted. Vionvision is reviewing it.', { exact: false })).toBeVisible();
+  await page.getByLabel('Why does it change? (optional)').fill('New winter hours');
+  await page.getByLabel(/^Opening hours/).fill('10 to 18');
+  await page.getByLabel(/^Opening hours/).press('Tab');
+  await expect(page.getByText('Submitted, then changed.', { exact: false })).toBeVisible();
+  await page.screenshot({ path: 'test-results/market-submitted-en.png', fullPage: true });
+
   await page.getByRole('button', { name: 'All stores' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Porto' })).toContainText('1 of 4');
   // The cookie opens nothing of the staff.

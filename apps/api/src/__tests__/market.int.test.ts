@@ -158,6 +158,25 @@ it('refuses a program named .jpg, a virus, a file too big, another question and 
   expect(stored.size).toBe(before);
 });
 
+it('MI-6: comments, submits when complete, and staff return it through their own route', async () => {
+  const path = `/forms/${requestId}`;
+  expect((await call('POST', `${path}/submit`, {})).status).toBeGreaterThanOrEqual(400); // photos are missing
+  expect((await send('entrance.jpg', JPEG)).status).toBe(201);
+  expect((await call('POST', `${path}/comments`, { field: 'contact', body: 'Until 5 pm' })).status).toBe(201);
+  expect((await call('POST', `${path}/submit`, {}, { cookie: '' })).status).toBe(401);
+  expect((await call('POST', `${path}/submit`, {})).text).toBe('{"status":"submitted","revision":1}');
+  expect((await call('POST', `${path}/submit`, {})).status).toBe(409);
+  const page = await call('GET', '/forms/all');
+  expect(page.text).toContain('Until 5 pm');
+  // The market's cookie does not review.
+  const review = { method: 'POST', headers: { origin: O, 'content-type': 'application/json', cookie } };
+  const res = await app.request(`${O}/api/forms/requests/${requestId}/review`, {
+    ...review,
+    body: '{"decision":"reviewed"}',
+  });
+  expect(res.status).toBe(401);
+});
+
 it('without a virus scanner the page takes no files', async () => {
   const bare = createApp(rt, { mailer, fileStore });
   const request = (path: string, method: string) =>
