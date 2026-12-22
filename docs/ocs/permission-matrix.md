@@ -116,6 +116,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `lifecycle.formReminders.read` | For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `lifecycle.gateTemplate.save` | Create or replace the gate template of a scope: base, client, programme, country (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `lifecycle.gateTemplates.read` | See the gate templates and their scopes (D-32) | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |

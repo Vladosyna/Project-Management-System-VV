@@ -10,6 +10,7 @@ import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runFormRecheckJob } from './jobs/form-recheck.ts';
+import { runFormRemindersJob } from './jobs/form-reminders.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
@@ -186,6 +187,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runReadinessAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'readiness-alerts', ...run }));
+    },
+  },
+  {
+    // R34, R35, R38, R39 (D-37): what the market still owes on a store's form.
+    name: 'form-reminders',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runFormRemindersJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'form-reminders', ...run }));
     },
   },
   {

@@ -1764,6 +1764,7 @@ export const en = {
   'mi.setup.failed': 'Not saved. Reload the page and try again.',
   'mi.setup.offTitle': 'Switched off',
   'mi.laterOn': 'Done by',
+  'mi.promisedOn': 'Will be sent by',
   'mi.evidence': 'Evidence',
   'mi.evidenceHint':
     'Who confirmed it and where: e-mail and date, photo, document. Without it the item stays open.',

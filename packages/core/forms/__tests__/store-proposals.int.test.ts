@@ -10,6 +10,7 @@ import {
   openTestKernel,
   RuleViolation,
   systemActor,
+  ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite, siteList } from '../../org/index.ts';
@@ -87,6 +88,8 @@ it('a proposed store waits for a person, who creates it with its Project ID', as
   await expect(decide(id, accept, { ...staff, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
   await expect(decide(id, { ...accept, name: 'store  01' })).rejects.toBeInstanceOf(Conflict);
   await expect(decide(id, { ...accept, cityCode: 'S1' })).rejects.toBeInstanceOf(RuleViolation);
+  for (const half of [{ decision: 'accept', cityCode: 'SVQ' }, { decision: 'reject' }])
+    await expect(decide(id, half)).rejects.toBeInstanceOf(ValidationFailed);
   expect(await decide(id, accept)).toMatchObject({ status: 'accepted', projectId: 'CLIENTA-ES-SVQ-002' });
   await expect(decide(id, accept)).rejects.toBeInstanceOf(Conflict);
 

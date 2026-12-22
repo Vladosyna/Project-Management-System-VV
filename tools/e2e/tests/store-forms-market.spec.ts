@@ -100,6 +100,16 @@ test('a person of the market signs in with a code, fills a store and then all op
   await expect(page.getByText('Blocks until a Vionvision PM agrees')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Agree: does not block' })).toHaveCount(0);
 
+  // R38: a file that comes later is promised for a day.
+  await page.getByLabel(/^Photos of the entrance/).selectOption({ label: 'To be provided' });
+  await page.getByLabel('Will be sent by').fill('2027-01-12');
+  const kept = page.waitForResponse(
+    (r) => r.ok() && (r.request().postData() ?? '').includes('"on":"2027-01-12"'),
+  );
+  await page.getByLabel('Will be sent by').blur(); // Tab only moves between day, month and year
+  await kept;
+  await page.screenshot({ path: 'test-results/market-promised-en.png', fullPage: true });
+
   // Photos and files under their question: several at once, a refused one is named, a wrong one is taken back.
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
   const file = (name: string, more = name) => ({
@@ -117,6 +127,7 @@ test('a person of the market signs in with a code, fills a store and then all op
   await expect(page.getByText('infected.jpg: the virus scan refused this file.')).toBeVisible();
   await expect(page.getByText('program.jpg: this type is not accepted.', { exact: false })).toBeVisible();
   await expect(page.getByLabel(/^Photos of the entrance/)).toHaveValue('included');
+  await expect(page.getByLabel('Will be sent by')).toHaveCount(0);
   await page.getByRole('button', { name: 'Take back: wrong store.jpg' }).click();
   await expect(page.getByText('wrong store.jpg')).toHaveCount(0);
   await expect(page.getByText('entrance.jpg')).toBeVisible();

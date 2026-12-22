@@ -3,7 +3,15 @@
 // Anonymised data only.
 import { describe, expect, it } from 'vitest';
 import type { MarketField, MarketForm } from '../api.ts';
-import { awaitsAgreement, checklistEntry, checklistValue, answerFrom, shownFields } from '../market-input.ts';
+import {
+  answerText,
+  awaitsAgreement,
+  checklistEntry,
+  checklistValue,
+  answerFrom,
+  promisedOn,
+  shownFields,
+} from '../market-input.ts';
 
 const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   key,
@@ -100,4 +108,14 @@ it('the market\'s "later, does not block" waits; what the PM saves by agreeing n
   const agreed = checklistValue(checklistEntry(fromMarket));
   expect(agreed).toEqual({ done: false, later });
   expect([agreed, null, undefined, 'yes'].map(awaitsAgreement)).toEqual([false, false, false, false]);
+});
+
+it('a file "to be provided" shows the day it is promised for (R38)', () => {
+  const t = (k: string) => k;
+  const type = 'attachment_slot';
+  expect(answerText(type, { status: 'to_be_provided', on: '2026-12-20' }, t)).toBe(
+    'mi.value.to_be_provided · 2026-12-20',
+  );
+  expect(promisedOn(type, { status: 'to_be_provided' })).toBe('');
+  expect(promisedOn(type, { status: 'included' })).toBeNull();
 });
