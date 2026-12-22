@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { bootstrapAdmin } from '@ocs/core/identity';
 import { systemActor } from '@ocs/core/kernel';
 import { createRuntime, migrateDatabase } from '@ocs/core/runtime';
+import { syncTickets } from '@ocs/core/tickets';
 import { loadSeed } from '@ocs/seed';
 import { createTestDatabase, startPostgresServer } from '@ocs/testing';
 import { API_PORT, WEB_PORT } from './playwright.config.ts';
@@ -64,6 +65,15 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     'system',
   );
   await loadSeed(runtime.kernel); // the anonymised seed world (F0.11: e2e sees the seed)
+  // Two platform tickets as the worker would read them (D-65), anonymised.
+  const ticket = (externalId: string, title: string) => ({
+    ...{ externalId, title, description: null, category: null, priority: 'P1', status: 'ASSIGNED' },
+    ...{ platformName: null, accountName: 'account-a', storeRef: null, storeName: 'Store A' },
+    ...{ storeCode: 'A-1', deviceSn: null, handlerName: null, reopenCount: 0, deadline: null },
+    ...{ ticketCreatedAt: '2026-11-28T10:00:00Z', ticketResolvedAt: null, ticketClosedAt: null },
+  });
+  const tickets = [ticket('9001', 'Counts lower than expected'), ticket('9002', 'No data since Monday')];
+  await runtime.kernel.execute(syncTickets, systemActor('e2e'), { center: 'eu', tickets }, 'system');
   await runtime.close();
   process.env.OCS_E2E_INVITE_TOKEN = invite.token;
   process.env.OCS_E2E_ADMIN_EMAIL = ADMIN_EMAIL;

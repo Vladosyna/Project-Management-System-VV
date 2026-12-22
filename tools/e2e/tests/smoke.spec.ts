@@ -2139,6 +2139,21 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.screenshot({ path: 'test-results/store-next-step-en.png', fullPage: true });
   await page.goto('/projects');
   await expect(held).toContainText('Book the crew');
+  // D-65 (2): a platform ticket is linked to a store by a person, and shows on the store.
+  await page.goto('/cases');
+  await page.getByRole('link', { name: 'Platform tickets', exact: true }).click();
+  await page.getByRole('link', { name: '9001', exact: true }).click();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
+  await page.getByLabel('Country', { exact: true }).selectOption({ label: 'Spain' });
+  const store = page.getByLabel('Store', { exact: true });
+  await store.selectOption({ label: await store.locator('option', { hasText: 'MAD-002' }).innerText() });
+  await page.getByRole('button', { name: 'Link ticket' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove link: CLIENTA-ES-MAD-002' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: '9002' })).toContainText('Probably Client A');
+  await page.screenshot({ path: 'test-results/tickets-en.png', fullPage: true });
+  await page.goto(settings.replace(/settings$/, 'open'));
+  await expect(page.getByRole('link', { name: '9001 Counts lower than expected' })).toBeVisible();
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');
   await page.getByRole('checkbox', { name: 'Select all' }).check();

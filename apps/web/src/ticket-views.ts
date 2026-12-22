@@ -26,6 +26,19 @@ export function inTicketView(
   return view === 'all' || linksOnMine(x, sites, userId).length > 0;
 }
 
+const DAY_MS = 86_400_000;
+/** Tickets linked to this person's stores in the last seven days: the notice of D-65 (2), inside OCS only. */
+export function newOnMine(
+  tickets: readonly PlatformTicket[],
+  sites: readonly SiteSummary[],
+  userId: string,
+  now: number,
+): number {
+  return tickets.filter((x) =>
+    linksOnMine(x, sites, userId).some((l) => now - Date.parse(l.linkedAt) < 7 * DAY_MS),
+  ).length;
+}
+
 /** The centre is read every 5 minutes: after half an hour without a good read the list is old. */
 export const isStale = (sync: TicketList['sync'], now: number): boolean =>
   sync.lastOkAt === null || now - Date.parse(sync.lastOkAt) > 30 * 60_000;

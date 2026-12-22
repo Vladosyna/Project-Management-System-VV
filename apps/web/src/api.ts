@@ -1138,6 +1138,13 @@ export interface TicketList {
 }
 export const loadTickets = (siteId?: string) =>
   getJson<TicketList>(`/api/tickets${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`);
+export const linkTicket = (
+  id: string,
+  to: { siteId: string } | { clientId: string; countryCode: string },
+): Promise<WriteOutcome> => send('POST', `/api/tickets/${encodeURIComponent(id)}/links`, to);
+export const unlinkTicket = (linkId: string): Promise<WriteOutcome> =>
+  send('POST', `/api/ticket-links/${encodeURIComponent(linkId)}/archive`, {});
+
 export const loadCases = () => getOrForbidden<CaseRow[]>('/api/cases');
 export const loadCase = (id: string) => getOrForbidden<CaseDetail>(`/api/cases/${encodeURIComponent(id)}`);
 export const loadCaseThread = (id: string) =>

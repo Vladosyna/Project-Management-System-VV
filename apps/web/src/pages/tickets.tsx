@@ -16,6 +16,7 @@ import { loadPart } from '../load-part.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { inTicketView, isStale, TICKET_VIEWS, ticketViewOf } from '../ticket-views.ts';
 import { useAddress } from '../use-address.ts';
+import { TicketPanel } from './ticket-panel.tsx';
 
 export function TicketsPage(props: { userId: string; roles: readonly string[] }) {
   const { t, language } = useI18n();
@@ -142,6 +143,19 @@ export function TicketsPage(props: { userId: string; roles: readonly string[] })
                 />
               )}
             </div>
+            {chosen ? (
+              <TicketPanel
+                key={chosen.id}
+                ticket={chosen}
+                clients={places.clients}
+                sites={places.sites}
+                canLink={props.roles.some((r) => r === 'director' || r === 'pm')}
+                onChanged={reload}
+                onClose={() => {
+                  address.open({ ticket: '' });
+                }}
+              />
+            ) : null}
           </div>
         </>
       ) : null}
