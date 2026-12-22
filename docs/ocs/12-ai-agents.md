@@ -45,6 +45,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | installer / supplier quote | `installers_quote_propose` | money |
 | shipment (carrier, AWB, devices) | `shipments_shipment_propose` | |
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
+| what R&D needs to know about a case | `cases_caseFacts_save`, then `cases_workItem_add` | the case detail lists `missingFacts`; never fill them with a guess; ask the person |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
 | a question somebody has to decide (go on without a PO, who pays) | `work_decision_open`: the question, 2 to 6 options, who decides (`work_staff_list`), by when | show the question and options and wait for the person's OK; the options come from them or the source, never invented; only the person who decides answers, on Decisions → Questions; read with `work_decision_list` |

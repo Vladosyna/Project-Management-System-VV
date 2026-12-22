@@ -15,3 +15,5 @@ export { archiveTest, recordAccuracyTest, setAccuracyThreshold } from './command
 export { accuracy } from './queries/accuracy.ts';
 export { archiveFirmwareIssue } from './commands/archive-firmware-issue.ts';
 export { batchIssues } from './queries/batch-issues.ts';
+export { importDevices } from './commands/import-devices.ts';
+export { checkDeviceImport } from './queries/import-check.ts';
