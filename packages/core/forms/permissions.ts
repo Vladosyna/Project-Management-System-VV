@@ -106,5 +106,19 @@ export const formsPermissions = {
       "Submit a store's form through a market link once every required question is answered (D-37, MI-6); the answers are frozen as a revision.",
     roles: ['market'],
   }),
+  addMarketComment: permission('forms.marketComment.add', {
+    description: "Comment under a question of the store's form through a market link (D-37, MI-5).",
+    roles: ['market'],
+  }),
+  addFormComment: permission('forms.comment.add', {
+    description:
+      "Comment to the market under a question of a store's form (D-37, MI-5); the market reads it on its page, OCS sends nothing. A person only.",
+    roles: ['director', 'pm'],
+  }),
+  reviewRequest: permission('forms.request.review', {
+    description:
+      'Accept a form the market submitted, or return it with what to fix under each question (D-37, MI-6). A person only.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

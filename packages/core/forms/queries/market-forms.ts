@@ -7,7 +7,7 @@ import { marketFormOf } from '../market-form.ts';
 import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { marketCommonFields } from '../market-link.config.ts';
 import { formsPermissions } from '../permissions.ts';
-import { marketRequests, marketSettings, marketSites } from '../repository.ts';
+import { commentsOf, marketRequests, marketSettings, marketSites } from '../repository.ts';
 
 export const marketForms = defineQuery({
   name: 'forms.market.read',
@@ -21,6 +21,7 @@ export const marketForms = defineQuery({
       const forms = [];
       for (const r of requests.filter((x) => x.siteId === store.id)) {
         const files = await filesOfRequest(ctx.tx, r.id);
+        const comments = await commentsOf(ctx.tx, r.id);
         const view = await marketFormOf(ctx.tx, r, settings);
         forms.push({
           requestId: r.id,
@@ -32,6 +33,9 @@ export const marketForms = defineQuery({
             ...f,
             common: marketCommonFields.has(f.key),
             files: filesUnder(files, id),
+            comments: comments
+              .filter((c) => c.fieldId === id)
+              .map((c) => ({ id: c.id, side: c.side, body: c.body, at: c.createdAt.toISOString() })),
           })),
         });
       }
