@@ -95,6 +95,7 @@ it('a person links to a project once, never across clients', async () => {
   await expect(link({ ticketId, siteId: a1 })).rejects.toBeInstanceOf(Conflict);
   await expect(link({ ticketId, siteId: b1 })).rejects.toBeInstanceOf(RuleViolation);
   await expect(link({ ticketId, clientId: clientA, countryCode: 'FR' })).rejects.toBeInstanceOf(NotFound);
+  await expect(link({ ticketId, clientId: clientA })).rejects.toBeInstanceOf(ValidationFailed);
   await expect(link({ ticketId, siteId: a1 }, aStaffActor())).rejects.toBeInstanceOf(Forbidden);
   expect(await byNumber('1')).toMatchObject({
     clientId: clientA,
