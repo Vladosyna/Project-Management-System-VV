@@ -3,6 +3,7 @@
 import {
   and,
   asc,
+  auditEvent,
   authUser,
   CASE_STATUSES,
   CASE_TYPES,
@@ -11,8 +12,11 @@ import {
   client,
   desc,
   eq,
+  gt,
   inArray,
+  isNotNull,
   isNull,
+  or,
   site,
   supportCase,
   workItem,
@@ -220,4 +224,62 @@ export async function openBlockingItems(tx: Tx) {
       ),
     )
     .orderBy(asc(workItem.team));
+}
+
+/** R17–R20: every case not closed, or closed since `closedSince`, with its work items, their ETAs and its updates. */
+export async function casesForAlerts(tx: Tx, closedSince: Date) {
+  const cases = await tx
+    .select({ c: supportCase, countryCode: site.countryCode })
+    .from(supportCase)
+    .leftJoin(site, eq(site.id, supportCase.siteId))
+    .where(
+      and(
+        isNull(supportCase.archivedAt),
+        or(isNull(supportCase.closedAt), gt(supportCase.closedAt, closedSince)),
+      ),
+    );
+  const caseIds = cases.map((x) => x.c.id);
+  if (caseIds.length === 0) return { cases, items: [], etas: [], accepted: [], updates: [] };
+  const items = await tx
+    .select()
+    .from(workItem)
+    .where(and(inArray(workItem.caseId, caseIds), isNull(workItem.archivedAt)));
+  const itemIds = items.map((w) => w.id);
+  const etas =
+    itemIds.length === 0
+      ? []
+      : await tx
+          .select({ workItemId: workItemEta.workItemId, eta: workItemEta.eta })
+          .from(workItemEta)
+          .where(inArray(workItemEta.workItemId, itemIds))
+          .orderBy(asc(workItemEta.setAt));
+  // An item without an owner: when a team first took it, from the audit log.
+  const unowned = items.filter((w) => w.ownerId === null && w.eta === null).map((w) => w.id);
+  const accepted =
+    unowned.length === 0
+      ? []
+      : await tx
+          .select({ workItemId: auditEvent.objectId, at: auditEvent.at })
+          .from(auditEvent)
+          .where(
+            and(
+              eq(auditEvent.objectType, 'work_item'),
+              eq(auditEvent.command, 'cases.workItemStatus.set'),
+              inArray(auditEvent.objectId, unowned),
+            ),
+          )
+          .orderBy(asc(auditEvent.at));
+  const updates = await tx
+    .select({ caseId: caseComment.caseId, at: caseComment.publishedAt })
+    .from(caseComment)
+    .where(
+      and(
+        inArray(caseComment.caseId, caseIds),
+        eq(caseComment.authorKind, 'staff'),
+        eq(caseComment.audience, 'client'),
+        isNotNull(caseComment.publishedAt),
+        isNull(caseComment.archivedAt),
+      ),
+    );
+  return { cases, items, etas, accepted, updates };
 }

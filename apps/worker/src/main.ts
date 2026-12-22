@@ -6,6 +6,7 @@ import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
+import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
@@ -214,6 +215,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runInstallerAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'installer-alerts', ...run }));
+    },
+  },
+  {
+    // R17–R20 (case-rules.md): hourly, like the other alert rules (E8 AC1).
+    name: 'case-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runCaseAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'case-alerts', ...run }));
     },
   },
   {

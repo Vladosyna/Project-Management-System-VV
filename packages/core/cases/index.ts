@@ -15,4 +15,5 @@ export { caseThread } from './queries/case-thread.ts';
 export { setCaseVisibility } from './commands/set-case-visibility.ts';
 export { clientCaseComment } from './commands/client-case-comment.ts';
 export { clientCases } from './queries/client-cases.ts';
+export { caseAlerts, type CaseAlert } from './queries/case-alerts.ts';
 export { caseList } from './queries/case-list.ts';
