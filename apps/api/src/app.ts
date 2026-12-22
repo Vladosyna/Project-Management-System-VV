@@ -361,6 +361,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/forms/requests/:requestId', async (c) =>
     c.json(await rt.kernel.read(requestForm, c.get('actor'), { requestId: c.req.param('requestId') })),
   );
+  // MI-6: one submission, for the page a person prints.
+  api.get('/forms/requests/:requestId/revisions/:revision', async (c) =>
+    c.json(await rt.kernel.read(revisionFile, c.get('actor'), c.req.param())),
+  );
   // MI-6: one submission as an Excel file, for the client's record; a person sends it.
   api.get('/forms/requests/:requestId/revisions/:revision/export.xlsx', async (c) => {
     const submission = await rt.kernel.read(revisionFile, c.get('actor'), c.req.param());
