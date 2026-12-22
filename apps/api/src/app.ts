@@ -1114,18 +1114,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/decisions', async (c) =>
     c.json(await rt.kernel.execute(openDecision, c.get('actor'), await c.req.json(), 'web'), 201),
   );
-  api.post('/decisions/:decisionId/decide', async (c) => {
-    const input = {
-      ...(await c.req.json<Record<string, unknown>>()),
-      decisionId: c.req.param('decisionId'),
-    };
+  api.post('/decisions/:id/decide', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
     return c.json(await rt.kernel.execute(decide, c.get('actor'), input, 'web'));
   });
-  api.post('/decisions/:decisionId/withdraw', async (c) => {
-    const input = {
-      ...(await c.req.json<Record<string, unknown>>()),
-      decisionId: c.req.param('decisionId'),
-    };
+  api.post('/decisions/:id/withdraw', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
     return c.json(await rt.kernel.execute(withdrawDecision, c.get('actor'), input, 'web'));
   });
   // D-69 (2): which open action is the store's next step.
