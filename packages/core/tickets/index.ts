@@ -7,3 +7,7 @@ export { linkTicket } from './commands/link-ticket.ts';
 export { unlinkTicket } from './commands/unlink-ticket.ts';
 export { ticketList } from './queries/ticket-list.ts';
 export { recordSyncFailure } from './commands/record-sync-failure.ts';
+export { sendMessage } from './commands/send-message.ts';
+export { claimMessage } from './commands/claim-message.ts';
+export { finishMessage } from './commands/finish-message.ts';
+export { messageList } from './queries/message-list.ts';

@@ -31,5 +31,21 @@ export const ticketsPermissions = {
       'The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7)',
     roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
   }),
+  sendMessage: permission('tickets.message.send', {
+    description: 'Send a comment to a platform ticket; the client reads it. A person only (D-65 (3))',
+    roles: ['director', 'pm'],
+  }),
+  claimMessage: permission('tickets.message.claim', {
+    description: 'Take the next ticket comment to send, once (system only, D-65 (3))',
+    roles: ['system'],
+  }),
+  finishMessage: permission('tickets.message.finish', {
+    description: 'Record whether a ticket comment arrived; a person settles an unclear one (D-65 (3))',
+    roles: ['system', 'director', 'pm'],
+  }),
+  messageList: permission('tickets.message.list', {
+    description: 'The comments OCS sent to a ticket and who wrote them (staff, D-65 (3))',
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

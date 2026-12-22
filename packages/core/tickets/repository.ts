@@ -1,12 +1,16 @@
 // tickets repository — the only place in this module that touches tables.
 import {
   and,
+  asc,
   desc,
   eq,
   inArray,
   isNull,
+  or,
+  partner,
   platformTicket,
   platformTicketLink,
+  platformTicketMessage,
   platformTicketSync,
   site,
   sql,
@@ -200,4 +204,60 @@ export async function listTickets(
         linkedAt: link.createdAt.toISOString(),
       })),
   }));
+}
+
+type MessageRow = typeof platformTicketMessage.$inferSelect;
+
+/** Every installer's real name, former ones included: none may reach a client (CLAUDE.md rule 5). */
+export async function installerNames(tx: Tx): Promise<string[]> {
+  return (await tx.select({ name: partner.realName }).from(partner)).map((p) => p.name);
+}
+
+/** D-65 (3): false when the same words already wait or stand on the ticket (platform_ticket_message_once). */
+export async function insertMessage(
+  tx: Tx,
+  row: typeof platformTicketMessage.$inferInsert,
+): Promise<boolean> {
+  const done = await tx
+    .insert(platformTicketMessage)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: platformTicketMessage.id });
+  return done.length > 0;
+}
+
+/** The oldest comment that waits, or was taken before `lostBefore` and never finished; another worker's is skipped. */
+export async function lockNextMessage(tx: Tx, lostBefore: Date) {
+  const m = platformTicketMessage;
+  const rows = await tx
+    .select({ message: m, externalId: platformTicket.externalId })
+    .from(m)
+    .innerJoin(platformTicket, eq(platformTicket.id, m.ticketId))
+    .where(
+      and(
+        isNull(m.archivedAt),
+        or(eq(m.status, 'queued'), and(eq(m.status, 'sending'), sql`${m.attemptedAt} < ${lostBefore}`)),
+      ),
+    )
+    .orderBy(asc(m.createdAt))
+    .limit(1)
+    .for('update', { of: m, skipLocked: true });
+  return rows[0];
+}
+
+export async function lockMessage(tx: Tx, id: string): Promise<MessageRow | undefined> {
+  const live = and(eq(platformTicketMessage.id, id), isNull(platformTicketMessage.archivedAt));
+  return (await tx.select().from(platformTicketMessage).where(live).for('update'))[0];
+}
+
+export async function updateMessage(tx: Tx, id: string, set: Partial<MessageRow>): Promise<void> {
+  await tx.update(platformTicketMessage).set(set).where(eq(platformTicketMessage.id, id));
+}
+
+export async function messagesOf(tx: Tx, ticketId: string): Promise<MessageRow[]> {
+  return tx
+    .select()
+    .from(platformTicketMessage)
+    .where(and(eq(platformTicketMessage.ticketId, ticketId), isNull(platformTicketMessage.archivedAt)))
+    .orderBy(asc(platformTicketMessage.createdAt));
 }
