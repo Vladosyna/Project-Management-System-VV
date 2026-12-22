@@ -166,3 +166,11 @@ it('gate templates have a scope: base, client, programme, country; one active pe
     asStaff((tx) => tx.insert(gateTemplate).values(of({ clientId: null, programmeId: randomUUID() }))),
   ).rejects.toThrow();
 });
+
+it('the kind of a proof is known and never stands without the proof (D-70)', async () => {
+  const add = (more: Partial<typeof siteStep.$inferInsert>) =>
+    asStaff((tx) => tx.insert(siteStep).values(stepOf(clientA, siteA, 'kind_test', more)));
+  await expect(add({ evidenceKind: 'email' })).rejects.toThrow();
+  await expect(add({ evidence: 'x', evidenceKind: 'other' as 'email' })).rejects.toThrow();
+  await add({ evidence: 'E-mail of 3 Dec', evidenceKind: 'email' });
+});

@@ -288,7 +288,12 @@ export const zh = {
   'lifecycle.col.step': '步骤',
   'lifecycle.col.date': '日期',
   'lifecycle.col.evidence': '证据',
-  'lifecycle.evidenceHint': '文件夹路径或文件名。验收需要安装验收单（S）或验收证书（L）。',
+  'lifecycle.evidenceHint':
+    '在哪里可以找到：邮件的发件人和日期、文件夹路径或其他记录。就绪和验收需要客户的书面确认；验收也可用已签署的安装验收单（S）或验收证书（L）。',
+  'lifecycle.evidenceKind': '确认依据',
+  'lifecycle.evidenceKind.email': '邮件',
+  'lifecycle.evidenceKind.file': '文件',
+  'lifecycle.evidenceKind.record': '其他记录',
   'lifecycle.record': '记录步骤',
   'lifecycle.recordSave': '记录',
   'lifecycle.planSave': '设置安装日期',
@@ -309,7 +314,8 @@ export const zh = {
   'lifecycle.step.accepted': '已验收',
   'lifecycle.outcome.ok': '已保存。',
   'lifecycle.outcome.forbidden': '您的角色无权修改。',
-  'lifecycle.outcome.rule': '暂不允许：步骤需按顺序，验收需要证据，安装日期需要完整的信息卡（SOP-DEL-04）。',
+  'lifecycle.outcome.rule':
+    '暂不允许：步骤需按顺序，就绪和验收需要客户的确认，安装日期需要完整的信息卡（SOP-DEL-04）。',
   'lifecycle.outcome.conflict': '该步骤已记录。',
   'lifecycle.outcome.invalid': '请检查填写内容。',
   'lifecycle.outcome.failed': '保存失败，请重试。',

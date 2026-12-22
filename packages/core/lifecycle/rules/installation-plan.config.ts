@@ -19,6 +19,13 @@ export const installationPlanRule = {
   ] as const,
   /** Base steps no later step needs (Vlad 29 Nov, R7 option (a)): projects may start at card_received. */
   optionalSteps: ['card_requested'] as const,
-  /** E3 AC4: acceptance needs its evidence — S: Installation Acceptance Form, L: Acceptance Certificate. */
+  /**
+   * D-70: steps the client confirms. They need the reference and its kind: SOP-DEL-04 §3 step 6 "confirmed by the client
+   * in writing", step 8 acceptance (SOP-DEL-02 slot 08: a signed scan or an acceptance e-mail).
+   */
+  confirmedByClient: ['readiness_confirmed', 'accepted'] as const,
+  /** D-70: where the proof is — an e-mail, a file, or another record (a DingTalk message, a call note, a case). */
+  evidenceKinds: ['email', 'file', 'record'] as const,
+  /** E3 AC4: the acceptance document — S: Installation Acceptance Form, L: Acceptance Certificate. */
   acceptanceEvidence: { S: 'Installation Acceptance Form', L: 'Acceptance Certificate' } as const,
 } as const;

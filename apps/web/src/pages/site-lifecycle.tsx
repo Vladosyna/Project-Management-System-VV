@@ -2,7 +2,7 @@
 // installation date with R9 readiness, and forms to record the next step or set the date.
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, StatusChip, TextField, useI18n } from '@ocs/ui';
-import { loadLifecycle, writeLifecycle, type SiteLifecycle as Lifecycle } from '../api.ts';
+import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 
 export const STEP_LABELS: Record<
   string,
@@ -17,6 +17,10 @@ export const STEP_LABELS: Record<
   accepted: 'lifecycle.step.accepted',
 };
 
+const KINDS: readonly EvidenceKind[] = ['email', 'file', 'record'];
+/** SOP-DEL-04 §3, D-70: the client confirms these, so the proof is needed. */
+const CONFIRMED = ['readiness_confirmed', 'accepted'];
+
 type Outcome = 'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid' | 'failed';
 
 export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) {
@@ -26,6 +30,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const [step, setStep] = useState('');
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
+  const [kind, setKind] = useState<EvidenceKind | ''>('');
   const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -50,6 +55,12 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
     const base = STEP_LABELS[key];
     return gate ?? (base ? t(base) : key);
   };
+  const proof = (key: string) => {
+    const s = done.get(key);
+    if (!s?.evidence) return '';
+    return s.evidenceKind ? `${t(`lifecycle.evidenceKind.${s.evidenceKind}`)}: ${s.evidence}` : s.evidence;
+  };
+  const noProof = evidence.trim() === '' || kind === '';
   const send = async (run: () => ReturnType<typeof writeLifecycle>) => {
     setOutcome(null);
     try {
@@ -122,7 +133,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             <tr key={key}>
               <td>{label(key)}</td>
               <td>{done.get(key)?.doneOn ?? '—'}</td>
-              <td>{done.get(key)?.evidence ?? ''}</td>
+              <td>{proof(key)}</td>
             </tr>
           ))}
         </tbody>
@@ -150,6 +161,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               step,
               doneOn,
               ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
+              ...(kind ? { evidenceKind: kind } : {}),
             }),
           )
         }
@@ -173,6 +185,18 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             setDoneOn(e.currentTarget.value);
           }}
         />
+        <SelectField
+          id="lifecycle-evidence-kind"
+          label={t('lifecycle.evidenceKind')}
+          value={kind}
+          options={[
+            { value: '', label: '—' },
+            ...KINDS.map((k) => ({ value: k, label: t(`lifecycle.evidenceKind.${k}`) })),
+          ]}
+          onChange={(e) => {
+            setKind(KINDS.find((k) => k === e.currentTarget.value) ?? '');
+          }}
+        />
         <TextField
           id="lifecycle-evidence"
           label={t('lifecycle.col.evidence')}
@@ -183,7 +207,15 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           }}
         />
         <div>
-          <Button type="submit" disabled={step === '' || doneOn === ''}>
+          <Button
+            type="submit"
+            disabled={
+              step === '' ||
+              doneOn === '' ||
+              (CONFIRMED.includes(step) && noProof) ||
+              (kind !== '' && evidence.trim() === '')
+            }
+          >
             {t('lifecycle.recordSave')}
           </Button>
         </div>

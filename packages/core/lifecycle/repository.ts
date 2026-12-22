@@ -161,6 +161,7 @@ export async function activeSteps(tx: Tx, siteId: string) {
       doneOn: siteStep.doneOn,
       actorId: siteStep.actorId,
       evidence: siteStep.evidence,
+      evidenceKind: siteStep.evidenceKind,
       note: siteStep.note,
     })
     .from(siteStep)

@@ -291,7 +291,11 @@ export const en = {
   'lifecycle.col.date': 'Date',
   'lifecycle.col.evidence': 'Evidence',
   'lifecycle.evidenceHint':
-    'Folder path or document name. Acceptance needs the Installation Acceptance Form (S) or Acceptance Certificate (L).',
+    "Where to find it: sender and date of the e-mail, folder path, or the record. Readiness and acceptance need the client's written confirmation; for acceptance also the signed Installation Acceptance Form (S) or Acceptance Certificate (L).",
+  'lifecycle.evidenceKind': 'Confirmed by',
+  'lifecycle.evidenceKind.email': 'E-mail',
+  'lifecycle.evidenceKind.file': 'File',
+  'lifecycle.evidenceKind.record': 'Other record',
   'lifecycle.record': 'Record a step',
   'lifecycle.recordSave': 'Record step',
   'lifecycle.planSave': 'Set installation date',
@@ -313,7 +317,7 @@ export const en = {
   'lifecycle.outcome.ok': 'Saved.',
   'lifecycle.outcome.forbidden': 'Your role cannot change this.',
   'lifecycle.outcome.rule':
-    'Not allowed yet: steps go in order, acceptance needs its evidence, and the installation date needs a complete card (SOP-DEL-04).',
+    "Not allowed yet: steps go in order, readiness and acceptance need the client's confirmation, and the installation date needs a complete card (SOP-DEL-04).",
   'lifecycle.outcome.conflict': 'This step is already recorded.',
   'lifecycle.outcome.invalid': 'Check the entries.',
   'lifecycle.outcome.failed': 'Could not save. Try again.',
