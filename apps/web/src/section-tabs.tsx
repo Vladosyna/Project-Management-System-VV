@@ -8,6 +8,12 @@ export interface SectionTab {
   readonly label: MessageKey;
 }
 
+/** Today (Vlad, 22 Dec): my work, the team's actions, everything that blocks a project. */
+export const TODAY_TABS: readonly SectionTab[] = [
+  { href: '/', label: 'today.tab.mine' },
+  { href: '/actions', label: 'today.tab.team' },
+  { href: '/blockers', label: 'nav.blockers' },
+];
 export const COMMERCIAL_TABS: readonly SectionTab[] = [
   { href: '/commercial', label: 'section.commercial.overview' },
   { href: '/client-quotations', label: 'clientQuotes.title' },
@@ -22,7 +28,10 @@ export const REPORT_TABS: readonly SectionTab[] = [
   { href: '/intake-register', label: 'nav.intakeRegister' },
 ];
 
-export function SectionTabs(props: { tabs: readonly SectionTab[]; section: 'commercial' | 'reports' }) {
+export function SectionTabs(props: {
+  tabs: readonly SectionTab[];
+  section: 'today' | 'commercial' | 'reports';
+}) {
   const { t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (

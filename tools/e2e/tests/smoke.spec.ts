@@ -33,7 +33,7 @@ const code_ = code;
 
 async function expectShell(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
 }
 
@@ -74,7 +74,7 @@ test('invited admin: accept invitation, set up TOTP, land in the shell', async (
 test('the shell switches to 中文 and back, and navigation marks the current screen', async ({ page }) => {
   await signInWithPassword(page);
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
-  await expect(page.getByRole('link', { name: '首页' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: '今日' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
   await expect(page.getByTestId('signed-in-user')).toContainText('管理员');
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
@@ -83,11 +83,9 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   // Interface revision (21 Dec): one menu item per area; it stays marked on every tab of its area.
   const main = page.getByRole('navigation', { name: 'Main' });
   await expect(main.getByRole('link')).toHaveText([
-    'Home',
+    'Today',
     'Projects',
     'Installation schedule',
-    'Actions & alerts',
-    'Blockers',
     'Proposals',
     'Cases',
     'Commercial',
@@ -141,7 +139,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 
 test('Actions shows open actions in columns with owner, date and source (E5)', async ({ page }) => {
   await signInWithPassword(page);
-  await page.getByRole('link', { name: 'Actions & alerts' }).click();
+  await page.goto('/actions'); // the old address still works; Team is its tab on Today (Vlad, 22 Dec)
   for (const column of [/^Open · 2$/, /^Waiting on someone · 1$/]) {
     await expect(page.getByRole('heading', { level: 2, name: column })).toBeVisible();
   }
@@ -150,8 +148,9 @@ test('Actions shows open actions in columns with owner, date and source (E5)', a
   await expect(page.getByText('Overdue')).toBeVisible();
   await page.screenshot({ path: 'test-results/actions-en.png', fullPage: true });
   // The signed-in admin owns none of the seeded actions.
-  await page.getByRole('button', { name: 'Mine' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: /^Open · 0$/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Mine', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'My work' })).toBeVisible();
+  await expect(page.getByText('Provide the floor plan')).toBeHidden();
 });
 
 test('a Site page shows its timeline with the source on every item (E5 AC4)', async ({ page }) => {
@@ -229,10 +228,11 @@ test('a PM comments on a Site with a mention turns it into an action and records
     .filter({ hasText: 'Action' })
     .filter({ hasText: 'Ceiling height checked — 4.2 m' });
   await expect(action.getByText('Source: Comment')).toBeVisible();
-  await pm.getByRole('link', { name: 'Actions & alerts' }).click();
-  await pm.getByRole('button', { name: 'Mine' }).click();
-  await expect(pm.getByText('Ceiling height checked — 4.2 m')).toBeVisible();
-  await expect(pm.getByText('Person 02 · due 2099-11-20')).toBeVisible();
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }).click();
+  await expect(
+    pm.getByRole('region', { name: 'My work' }).getByText('Ceiling height checked — 4.2 m'),
+  ).toBeVisible();
+  await expect(pm.getByRole('list', { name: /^Later · / }).getByText('due 2099-11-20')).toBeVisible();
 
   // Record a visit (SOP-DEL-03 §5.1): a shortfall without a reason is refused; with it, the record and its
   // action item land on the timeline.
@@ -510,9 +510,11 @@ test('a director leaves a task in a project for a PM; the PM sees it in Mine and
   await director.getByLabel('Due date').fill(new Date().toISOString().slice(0, 10));
   await director.getByRole('button', { name: 'Create task' }).click();
   await expect(director.getByText('Enter the client PO and DPIA status')).toBeVisible();
-  await pm.getByRole('link', { name: 'Actions & alerts' }).click();
-  await pm.getByRole('button', { name: 'Mine' }).click();
-  await expect(pm.getByText('Enter the client PO and DPIA status')).toBeVisible();
+  // Today is open already: it reads the work again when the person comes back to the tab.
+  await pm.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(
+    pm.getByRole('region', { name: 'My work' }).getByText('Enter the client PO and DPIA status'),
+  ).toBeVisible();
   await pm.getByRole('button', { name: 'Done: Enter the client PO and DPIA status' }).click();
   await expect(pm.getByText('Enter the client PO and DPIA status')).toBeHidden();
 });
@@ -1288,7 +1290,7 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
   await page.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
   });
-  await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeInViewport();
+  await expect(menu.getByRole('link', { name: 'Today', exact: true })).toBeInViewport();
   await expect(page.getByRole('combobox', { name: 'Search' })).toBeInViewport();
 });
 
@@ -1322,21 +1324,24 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
 
-test('Home shows my desk: my actions, my projects that need attention, my open cases', async ({ page }) => {
+test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22 Dec)', async ({ page }) => {
   await signInWithPassword(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
-  for (const name of ['My actions', 'My projects that need attention', 'My open cases'])
-    await expect(page.getByRole('region', { name })).toBeVisible();
-  await expect(page.getByText(/\d+ overdue · \d+ due in the next 7 days/)).toBeVisible();
-  await page.getByRole('link', { name: 'All actions →' }).click();
+  const main = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' });
+  await main.click();
+  await expect(page.getByRole('region', { name: 'My work' })).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Today sections' });
+  await tabs.getByRole('link', { name: 'Team' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
   ).toBeVisible();
+  await tabs.getByRole('link', { name: 'Blockers' }).click();
+  await expect(page).toHaveURL(/\/blockers$/);
+  await expect(main).toHaveAttribute('aria-current', 'page');
 });
 
 test('Blockers: every project blocker in one list, filtered by client (Vlad, 30 Nov)', async ({ page }) => {
   await signInWithPassword(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Blockers' }).click();
+  await page.goto('/blockers');
   await expect(page.getByRole('heading', { level: 1, name: 'Blockers' })).toBeVisible();
   await expect(
     page.getByText(/Alert: \d+ · Readiness at risk: \d+ · No installation date: \d+ · Case: \d+/),
@@ -1424,7 +1429,10 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-21');
   await pm.getByRole('button', { name: 'Save schedule' }).click();
   await expect(row).toContainText('2027-01-21');
-  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Today', exact: true })
+    .click();
   await pm
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
@@ -1802,7 +1810,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
 
   await director
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Home', exact: true })
+    .getByRole('link', { name: 'Today', exact: true })
     .click();
   const desk = director.getByRole('region', { name: /^AI proposals to decide/ });
   const toReject = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to reject' });
