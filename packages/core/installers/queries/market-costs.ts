@@ -1,12 +1,13 @@
 // installers.marketCosts.read — D-66 (3), (5): one market's installer quotes and invoices, and per store the quoted
 // and invoiced share in EUR, the difference, the outcome and R42. Only confirmed documents count; AI proposals are
-// listed apart. Internal only (partner names never reach a client, rule 5).
+// listed apart. I2 (D-58): each store's planned date, and where quote and plan disagree. Internal only (partner names never reach a client, rule 5).
 import { z } from 'zod';
 import { documentShares, fmtCents, signedCents, toEurCents } from '../../commercial/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { legacyMarketDocuments, marketDocuments, marketSites } from '../repository.ts';
 import { invoiceAboveQuote } from '../rules/invoice-above-quote.ts';
+import { quotePlanGap } from '../rules/quote-plan.ts';
 
 export const marketCosts = defineQuery({
   name: 'installers.marketCosts.read',
@@ -76,7 +77,12 @@ export const marketCosts = defineQuery({
         })),
       ],
       stores: stores
-        .filter((s) => quoted.has(s.id) || invoiced.has(s.id))
+        .filter(
+          (s) =>
+            quoted.has(s.id) ||
+            invoiced.has(s.id) ||
+            (quoted.size > 0 && s.status === 'open' && s.plannedInstallationDate !== null),
+        )
         .map((s) => {
           const q = quoted.get(s.id) ?? null;
           const inv = invoiced.get(s.id) ?? null;
@@ -89,6 +95,14 @@ export const marketCosts = defineQuery({
             outcome: outcome.get(s.id) ?? null,
             /** R42 (D-66 (3)). */
             aboveQuote: inv !== null && invoiceAboveQuote({ quotedCents: q, invoicedCents: inv }),
+            plannedInstallationDate: s.plannedInstallationDate,
+            planGap: quotePlanGap({
+              quoted: q !== null,
+              visited: inv !== null && outcome.get(s.id) !== 'skipped',
+              planned: s.plannedInstallationDate !== null,
+              status: s.status,
+              marketQuoted: quoted.size > 0,
+            }),
           };
         }),
     };

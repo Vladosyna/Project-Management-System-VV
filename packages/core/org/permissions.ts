@@ -24,6 +24,10 @@ export const orgPermissions = {
     description: "Change a site's standard L ↔ S (D-25)",
     roles: ['director', 'admin', 'pm'],
   }),
+  programmeList: permission('org.programme.list', {
+    description: "See a client's programmes, to place a store in one (SOP-DEL-02 §3)",
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   createProgramme: permission('org.programme.create', {
     description: 'Create a programme under a client (optional level, SOP-DEL-02 §3)',
     roles: ['director', 'admin'],
