@@ -98,6 +98,8 @@ export async function listOpenActions(
       and(
         inArray(action.status, ['open', 'in_progress']),
         isNull(action.archivedAt),
+        // D-69 (3): alerts of a store on hold or closed rest; tasks people gave each other stay.
+        sql`(${action.sourceKind} <> 'alert' OR ${site.id} IS NULL OR ${site.status} = 'open')`,
         filter.siteId ? eq(action.siteId, filter.siteId) : undefined,
         filter.ownerId ? eq(action.ownerId, filter.ownerId) : undefined,
       ),
@@ -298,7 +300,13 @@ export async function listActiveStaff(tx: Tx): Promise<{ id: string; name: strin
 export async function findSitePm(tx: Tx, id: string) {
   return (
     await tx
-      .select({ id: site.id, clientId: site.clientId, pmId: site.pmId, countryCode: site.countryCode })
+      .select({
+        id: site.id,
+        clientId: site.clientId,
+        pmId: site.pmId,
+        countryCode: site.countryCode,
+        status: site.status,
+      })
       .from(site)
       .where(and(eq(site.id, id), isNull(site.archivedAt)))
   )[0];

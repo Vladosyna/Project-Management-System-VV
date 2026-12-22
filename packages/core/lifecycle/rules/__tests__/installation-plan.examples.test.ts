@@ -10,7 +10,7 @@ describe('SOP-DEL-04 §1 installation date', () => {
     ['nothing yet → refused', [], false],
   ] as const)('%s', (_n, reached, ok) => {
     const run = () => {
-      checkInstallationPlan({ reached });
+      checkInstallationPlan({ reached, status: 'open' });
     };
     if (ok) expect(run).not.toThrow();
     else expect(run).toThrow(RuleViolation);
@@ -35,4 +35,11 @@ describe('E3 AC1/AC4 steps', () => {
     if (ok) expect(run).not.toThrow();
     else expect(run).toThrow(RuleViolation);
   });
+});
+
+it('a store on hold or closed gets no installation date (D-69 (3))', () => {
+  for (const status of ['on_hold', 'closed'])
+    expect(() => {
+      checkInstallationPlan({ reached: ['card_received', 'card_complete'], status });
+    }).toThrow(/on hold or closed/);
 });

@@ -6,8 +6,10 @@ export type BaseStep = (typeof rule.baseSteps)[number];
 export const isBaseStep = (step: string): step is BaseStep =>
   (rule.baseSteps as readonly string[]).includes(step);
 
-/** An installation date only once the site card is complete. */
-export function checkInstallationPlan(input: { reached: readonly string[] }): void {
+/** An installation date only for an open store (D-69 (3)), once its site card is complete. */
+export function checkInstallationPlan(input: { reached: readonly string[]; status: string }): void {
+  if (input.status !== 'open')
+    throw new RuleViolation('D-69 (3)', 'This store is on hold or closed; open it again first');
   if (!input.reached.includes(rule.requiredStep)) {
     throw new RuleViolation(rule.cite, 'No completed Site Information Card, no installation date');
   }

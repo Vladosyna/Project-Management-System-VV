@@ -14,6 +14,7 @@ import { Forbidden, openTestKernel, type TestKernel } from '../../kernel/index.t
 import { createClient, createProgramme, createSite } from '../../org/index.ts';
 import { programmeTracker } from '../queries/programme-tracker.ts';
 import { programmeTrackerCsv } from '../queries/programme-tracker-csv.ts';
+import { installationSchedules } from '../queries/installation-schedules.ts';
 import { siteLifecycle } from '../queries/site-lifecycle.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -148,11 +149,11 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
     const rows = await read({ programmeId: programme });
     const [head, line] = programmeTrackerCsv(rows).slice(1).split('\r\n');
     expect(head).toBe(
-      '"projectId","site","country","city","standard","stage","cardReceived","readinessConfirmed",' +
+      '"projectId","site","country","city","standard","stage","status","cardReceived","readinessConfirmed",' +
         '"plannedInstallation","installed","accepted","readinessAtRisk","Gate 1","Gate 2","Gate 3"',
     );
     expect(line).toMatch(
-      /^"CLIENTA-GB-LON-\d{3}","Store 001","GB","London","S","card_complete","2026-11-20","","2026-12-09","","","yes","passed 2026-11-26","current","not_started"$/,
+      /^"CLIENTA-GB-LON-\d{3}","Store 001","GB","London","S","card_complete","open","2026-11-20","","2026-12-09","","","yes","passed 2026-11-26","current","not_started"$/,
     );
   });
 
@@ -164,5 +165,24 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
     expect(head).toMatch(/"poCount","poEur","dpia","lpa"$/);
     expect(line).toContain(`"'=HYPERLINK(""x"")"`);
     expect(line).toMatch(/"1","100.00","","approved"$/);
+  });
+
+  it('a store on hold keeps its row and date, is not at risk, and leaves the schedule (D-69)', async () => {
+    const before = await t.kernel.read(installationSchedules, pm, {});
+    const [row] = await read({ programmeId: programme });
+    if (!row) throw new Error('no row');
+    expect(before.map((r) => r.siteId)).toContain(row.siteId);
+    await runAsOwner(
+      testDb.url,
+      `UPDATE site SET status = 'on_hold', status_reason = 'Client moved the opening', status_since = '2026-12-01' WHERE id = $1`,
+      [row.siteId],
+    );
+    expect((await read({ programmeId: programme }))[0]).toMatchObject({
+      status: 'on_hold',
+      readinessAtRisk: false,
+      plannedInstallationDate: row.plannedInstallationDate,
+    });
+    const after = await t.kernel.read(installationSchedules, pm, {});
+    expect(after.map((r) => r.siteId)).not.toContain(row.siteId);
   });
 });

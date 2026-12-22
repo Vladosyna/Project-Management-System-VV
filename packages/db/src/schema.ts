@@ -139,6 +139,12 @@ export const site = pgTable('site', {
   plannedInstallationDate: date('planned_installation_date'),
   /** R8 (0030, D-44): when the planned date was agreed with the market; NULL = not agreed. */
   installationAgreedOn: date('installation_agreed_on', { mode: 'string' }),
+  /** Migration 0050 (D-69 (3)): on hold and closed carry a reason and leave the counts, alerts and schedule. */
+  status: text('status', { enum: ['open', 'on_hold', 'closed'] })
+    .notNull()
+    .default('open'),
+  statusReason: text('status_reason'),
+  statusSince: date('status_since', { mode: 'string' }),
   visibility: text('visibility', { enum: ['internal', 'client'] })
     .notNull()
     .default('internal'),

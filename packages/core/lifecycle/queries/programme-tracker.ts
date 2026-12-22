@@ -31,6 +31,14 @@ export const programmeTracker = defineQuery({
     const coverage = await commercialCoverage(ctx.tx);
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
+      const view = lifecycleView({
+        steps: mine,
+        gates: pickTemplate(templates, s)?.gates ?? [],
+        plannedInstallationDate: s.plannedInstallationDate,
+        countryCode: s.countryCode,
+        now: ctx.now,
+        covered: gateCoverage(coverage.get(s.id)),
+      });
       return {
         siteId: s.id,
         projectId: s.projectId,
@@ -42,14 +50,10 @@ export const programmeTracker = defineQuery({
         standard: s.standard,
         /** The date each base step was recorded (SOP-DEL-04 §1), for the key-date columns. */
         stepDates: Object.fromEntries(mine.map((st) => [st.step, st.doneOn])),
-        ...lifecycleView({
-          steps: mine,
-          gates: pickTemplate(templates, s)?.gates ?? [],
-          plannedInstallationDate: s.plannedInstallationDate,
-          countryCode: s.countryCode,
-          now: ctx.now,
-          covered: gateCoverage(coverage.get(s.id)),
-        }),
+        ...view,
+        // D-69 (3): on hold or closed; nothing is at risk while nobody works on the store.
+        status: s.status,
+        readinessAtRisk: s.status === 'open' && view.readinessAtRisk,
       };
     });
   },
