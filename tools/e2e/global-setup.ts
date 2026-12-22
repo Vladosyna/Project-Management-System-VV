@@ -2,6 +2,7 @@
 // The invitation token reaches the tests through process.env (workers inherit it).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bootstrapAdmin } from '@ocs/core/identity';
@@ -10,7 +11,7 @@ import { createRuntime, migrateDatabase } from '@ocs/core/runtime';
 import { syncTickets } from '@ocs/core/tickets';
 import { loadSeed } from '@ocs/seed';
 import { createTestDatabase, startPostgresServer } from '@ocs/testing';
-import { API_PORT, WEB_PORT } from './playwright.config.ts';
+import { API_PORT, MARKET_API_PORT, WEB_PORT } from './playwright.config.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const webOrigin = `http://localhost:${String(WEB_PORT)}`;
@@ -77,6 +78,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   await runtime.close();
   process.env.OCS_E2E_INVITE_TOKEN = invite.token;
   process.env.OCS_E2E_ADMIN_EMAIL = ADMIN_EMAIL;
+  process.env.OCS_E2E_DATABASE_URL = db.url;
 
   // Node itself runs both servers (one process each, no shell): node_modules/.bin entries are shell scripts that
   // Windows cannot spawn, and a shell wrapper would leave the server running when the run stops it.
@@ -89,16 +91,28 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     OCS_FILE_STORE_DIR: path.join(root, 'tools/e2e/test-results/files'),
     PORT: String(API_PORT),
   });
+  const codes = path.join(root, 'tools/e2e/test-results/market-codes.txt');
+  await mkdir(path.dirname(codes), { recursive: true });
+  await writeFile(codes, '');
+  process.env.OCS_E2E_CODES_FILE = codes;
+  const market = start(process.execPath, ['--import', 'tsx', 'apps/api/src/__tests__/market-server.ts'], {
+    OCS_DATABASE_URL: db.url,
+    OCS_AUTH_SECRET: auth.secret,
+    OCS_PUBLIC_URL: webOrigin,
+    OCS_E2E_CODES_FILE: codes,
+    PORT: String(MARKET_API_PORT),
+  });
   const vite = path.join(root, 'apps/web/node_modules/vite/bin/vite.js');
   const web = start(process.execPath, [vite, '--config', 'apps/web/vite.config.ts', 'apps/web'], {
     OCS_API_URL: `http://localhost:${String(API_PORT)}`,
     PORT: String(WEB_PORT),
   });
   await waitFor(`http://localhost:${String(API_PORT)}/api/me`, api);
+  await waitFor(`http://localhost:${String(MARKET_API_PORT)}/api/me`, market);
   await waitFor(webOrigin, web);
 
   return async () => {
-    await Promise.all([stop(web), stop(api)]); // before dropping the database the API is connected to
+    await Promise.all([stop(web), stop(api), stop(market)]); // before dropping the database the API is connected to
     await db.drop();
     await server.stop();
   };
