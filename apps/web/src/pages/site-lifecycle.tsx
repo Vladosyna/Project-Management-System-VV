@@ -75,7 +75,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const missing = data.baseSteps
     .slice(0, Math.max(0, data.baseSteps.indexOf(step)))
     .filter((k) => !data.optionalSteps.includes(k) && !done.has(k));
-  const cardMissing = !done.has('card_complete');
+  const cardMissing = !data.optionalSteps.includes('card_complete') && !done.has('card_complete');
   const noProof = evidence.trim() === '' || kind === '';
   const send = async (run: () => ReturnType<typeof writeLifecycle>) => {
     setOutcome(null);

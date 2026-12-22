@@ -7,19 +7,28 @@ export type EvidenceKind = (typeof rule.evidenceKinds)[number];
 export const isBaseStep = (step: string): step is BaseStep =>
   (rule.baseSteps as readonly string[]).includes(step);
 
-/** An installation date only for an open store (D-69 (3)), once its site card is complete. */
-export function checkInstallationPlan(input: { reached: readonly string[]; status: string }): void {
+/** The base steps no later step needs; D-74: the site card is one of them where the handover is off. */
+export const optionalSteps = (handoverOff: boolean): readonly BaseStep[] =>
+  handoverOff ? rule.optionalWithoutHandover : rule.optionalSteps;
+
+/** An installation date only for an open store (D-69 (3)), once its site card is complete, if it needs one (D-74). */
+export function checkInstallationPlan(input: {
+  reached: readonly string[];
+  status: string;
+  handoverOff: boolean;
+}): void {
   if (input.status !== 'open')
     throw new RuleViolation('D-69 (3)', 'This store is on hold or closed; open it again first');
+  if (optionalSteps(input.handoverOff).includes(rule.requiredStep)) return;
   if (!input.reached.includes(rule.requiredStep)) {
     throw new RuleViolation(rule.cite, 'No completed Site Information Card, no installation date');
   }
 }
 
 /** The required base steps before this one that are not recorded yet, in order. Empty for a gate. */
-export function missingBefore(step: string, reached: readonly string[]): BaseStep[] {
+export function missingBefore(step: string, reached: readonly string[], handoverOff: boolean): BaseStep[] {
   if (!isBaseStep(step)) return [];
-  const optional: readonly string[] = rule.optionalSteps;
+  const optional = optionalSteps(handoverOff);
   return rule.baseSteps
     .slice(0, rule.baseSteps.indexOf(step))
     .filter((s) => !optional.includes(s) && !reached.includes(s));
@@ -32,9 +41,10 @@ export function checkStep(input: {
   standard: 'L' | 'S';
   evidence: string | null;
   evidenceKind: EvidenceKind | null;
+  handoverOff: boolean;
 }): void {
   if (!isBaseStep(input.step)) return;
-  const before = missingBefore(input.step, input.reached).at(-1);
+  const before = missingBefore(input.step, input.reached, input.handoverOff).at(-1);
   if (before !== undefined) {
     throw new RuleViolation('E3 AC1', `"${input.step}" needs "${before}" first`);
   }

@@ -27,6 +27,7 @@ import {
   saveAnswers,
 } from '../../forms/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { setHandoverNeeded } from '../../intake/index.ts';
 import { planInstallation } from '../commands/plan-installation.ts';
 import { recordStep } from '../commands/record-step.ts';
 import { siteLifecycle } from '../queries/site-lifecycle.ts';
@@ -151,6 +152,26 @@ describe('lifecycle (E3)', () => {
       'readiness_confirmed',
     ]);
     expect(await countRows(testDb.url, `audit_event WHERE object_id = $1`, [done.id])).toBe(1);
+  });
+
+  it('D-74: where the handover is off the site card holds neither the steps nor the date, and is not made up', async () => {
+    const market = { clientId, countryCode: 'PT' };
+    const store = { ...market, cityCode: 'LIS', cityName: 'Lisbon', name: 'No card', standard: 'S' };
+    const { id } = await t.kernel.execute(createSite, setup, store, 'test');
+    const plan = () => t.kernel.execute(planInstallation, pm, { siteId: id, date: '2026-11-25' }, 'test');
+    await expect(plan()).rejects.toBeInstanceOf(RuleViolation);
+    t.grant(setup, setHandoverNeeded.permission);
+    const off = { ...market, needed: false, reason: 'The market has no handover' };
+    await t.kernel.execute(setHandoverNeeded, setup, off, 'test');
+    expect((await read(id)).optionalSteps).toContain('card_complete');
+    await plan();
+    await step(id, 'go_no_go', { ...mail, withEarlier: true });
+    await step(id, 'installed');
+    expect((await read(id)).steps.map((s) => s.step).sort()).toEqual([
+      'go_no_go',
+      'installed',
+      'readiness_confirmed',
+    ]);
   });
 
   it('R9: installation within the readiness window without confirmed readiness is at risk (template D−2)', async () => {

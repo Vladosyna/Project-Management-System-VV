@@ -1,5 +1,6 @@
 // E3, SOP-DEL-04 §1 and R8: tentative and confirmed use the same guarded site date.
 // Blocked and unscheduled withdraw the active date; blocked keeps the original in the schedule.
+import { isHandoverOff } from '../../intake/index.ts';
 import { InstallationScheduleInput } from '@ocs/contracts';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
@@ -43,6 +44,7 @@ export const saveInstallationSchedule = defineCommand({
       checkInstallationPlan({
         reached: (await activeSteps(ctx.tx, siteId)).map((step) => step.step),
         status: site.status,
+        handoverOff: await isHandoverOff(ctx.tx, site),
       });
     }
     const changed = site.plannedInstallationDate !== date;

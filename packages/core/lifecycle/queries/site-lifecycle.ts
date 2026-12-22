@@ -1,10 +1,12 @@
 // lifecycle.siteLifecycle.read — E3: a project's steps, its gates (passed / current / not started), the planned
 // installation date and R9 readiness, for the Lifecycle tab and the overview stage.
 import { z } from 'zod';
+import { isHandoverOff } from '../../intake/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, findActiveSite, readinessItemsOf, templateFor } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
+import { optionalSteps } from '../rules/installation-plan.ts';
 import { stepChecklist } from '../rules/step-checklist.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
@@ -35,7 +37,7 @@ export const siteLifecycle = defineQuery({
       steps,
       baseSteps: installationPlanRule.baseSteps,
       /** Base steps no later step needs. */
-      optionalSteps: installationPlanRule.optionalSteps,
+      optionalSteps: optionalSteps(await isHandoverOff(ctx.tx, project)),
       /** D-70: what the store's checklist says about each step the client confirms; null = none open. */
       checklists: {
         readiness_confirmed: stepChecklist('readiness_confirmed', project.standard, items),
