@@ -13,3 +13,5 @@ export { recordedDevice } from './recorded-device.ts';
 export { searchDevices } from './repository.ts';
 export { archiveTest, recordAccuracyTest, setAccuracyThreshold } from './commands/accuracy.ts';
 export { accuracy } from './queries/accuracy.ts';
+export { importDevices } from './commands/import-devices.ts';
+export { checkDeviceImport } from './queries/import-check.ts';
