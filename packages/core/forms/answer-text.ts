@@ -23,7 +23,7 @@ const joined = (...parts: (string | undefined)[]) => parts.filter((p) => p !== u
 export function plainAnswer(type: string, value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value !== 'object') {
-    const text = String(value);
+    const text = typeof value === 'string' ? value : JSON.stringify(value);
     return type === 'yes_no_tbc' ? (WORD[text] ?? text) : text;
   }
   const v = value as Structured;
