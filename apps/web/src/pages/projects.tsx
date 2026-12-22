@@ -109,6 +109,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
   };
   const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
+  const inWork = filtered.filter((r) => r.status === 'open');
   const shown = filtered.filter((r) => inView(r, view, facts));
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
@@ -124,6 +125,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       const step = rest ? STEP_LABELS[rest] : undefined;
       return step ? t(step) : (rest ?? '');
     }
+    if (head === 'status') return t(`site.status.${rest as 'on_hold' | 'closed'}`);
     if (head === 'gate') return t(`lifecycle.gate.${rest as 'passed' | 'current' | 'not_started'}`);
     const fixed = {
       projectId: t('portfolio.col.projectId'),
@@ -196,6 +198,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       label: t('projects.col.stage'),
       sortValue: (r) => r.stage ?? '',
       render: (r) => {
+        if (r.status !== 'open') return <StatusChip tone="wait">{t(`site.status.${r.status}`)}</StatusChip>;
         const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
         return stage ? t(stage) : <span className="ocs-muted">{t('projects.notStarted')}</span>;
       },
@@ -227,7 +230,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   ];
   const undated = (rows: readonly ProgrammeTrackerRow[]) =>
     rows.filter((r) => r.plannedInstallationDate === null).length;
-  const installed = filtered.filter((r) => r.stage === 'installed' || r.stage === 'accepted').length;
+  const installed = inWork.filter((r) => r.stage === 'installed' || r.stage === 'accepted').length;
   const mayAssign = pms !== null && props.roles.includes('director');
 
   return (
@@ -237,13 +240,13 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
           loaded
             ? t('projects.meta', {
                 installed: String(installed),
-                dated: String(filtered.length - undated(filtered)),
-                undated: String(undated(filtered)),
+                dated: String(inWork.length - undated(inWork)),
+                undated: String(undated(inWork)),
               })
             : ''
         }
         title={t('projects.title')}
-        {...(loaded ? { count: filtered.length } : {})}
+        {...(loaded ? { count: inWork.length } : {})}
       />
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}

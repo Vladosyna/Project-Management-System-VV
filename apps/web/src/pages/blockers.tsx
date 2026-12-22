@@ -92,7 +92,9 @@ export function BlockersPage() {
         when: t('blockers.due', { date: dayLabel(a.due, language) }),
       })),
     ...data.tracker
-      .filter((r) => !installed(r) && inScope(data.sites.find((s) => s.id === r.siteId)))
+      .filter(
+        (r) => r.status === 'open' && !installed(r) && inScope(data.sites.find((s) => s.id === r.siteId)),
+      )
       .flatMap((r): Blocker[] => {
         const pm = name(data.sites.find((s) => s.id === r.siteId)?.pmId);
         const gate = r.gates.find((g) => g.status === 'current')?.name ?? t('blockers.noGate');

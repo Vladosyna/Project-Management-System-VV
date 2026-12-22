@@ -3,7 +3,7 @@
 import type { GateMark } from '@ocs/ui';
 import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
-export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo'] as const;
+export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo', 'paused'] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export interface ViewFacts {
@@ -18,6 +18,8 @@ const isDone = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage ==
 
 export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts): boolean {
   const date = r.plannedInstallationDate;
+  // D-69 (3): a store on hold or closed is in its own view and in no other count.
+  if (r.status !== 'open' || view === 'paused') return r.status !== 'open' && view === 'paused';
   if (view === 'all') return true;
   if (view === 'noPm') return f.pmOf !== undefined && !f.pmOf.get(r.siteId);
   if (isDone(r)) return false;

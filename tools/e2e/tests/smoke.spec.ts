@@ -2103,6 +2103,29 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.screenshot({ path: 'test-results/assign-pm-en.png' });
   await page.reload();
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
+  // D-69 (3): on hold needs a reason; the store leaves the list for its own view, and comes back when opened again.
+  const storeStatus = page.getByLabel('Store status', { exact: true });
+  const saveStatus = page.getByRole('button', { name: 'Save store status' });
+  await storeStatus.selectOption({ label: 'On hold' });
+  await saveStatus.click();
+  await expect(page.getByText('Type a reason.')).toBeVisible();
+  await page.getByLabel('Reason', { exact: true }).fill('Client moved the opening');
+  await saveStatus.click();
+  await expect(page.getByText('Store status saved.')).toBeVisible();
+  await expect(page.getByRole('banner').filter({ hasText: 'CLIENTA-ES-MAD-002' })).toContainText(
+    'Client moved the opening',
+  );
+  await page.screenshot({ path: 'test-results/store-on-hold-en.png', fullPage: true });
+  await page.goto('/projects');
+  const held = page.getByRole('row').filter({ hasText: 'CLIENTA-ES-MAD-002' });
+  await expect(page.getByRole('row').filter({ hasText: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  await expect(held).toBeHidden();
+  await page.getByRole('link', { name: /^On hold, closed 1$/ }).click();
+  await expect(held).toContainText('On hold');
+  await page.goto(settings);
+  await storeStatus.selectOption({ label: 'Open' });
+  await saveStatus.click();
+  await expect(page.getByText('Store status saved.')).toBeVisible();
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');
   await page.getByRole('checkbox', { name: 'Select all' }).check();

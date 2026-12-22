@@ -90,7 +90,7 @@ export function InstallationSchedulePage() {
         if (active)
           setData({
             ...schedule,
-            sites: portfolio.sites,
+            sites: portfolio.sites.filter((s) => (s.status ?? 'open') === 'open'),
             complete: ids((r) => r.stage === 'card_complete'),
             atRisk: ids((r) => r.readinessAtRisk),
           });

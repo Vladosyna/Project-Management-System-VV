@@ -33,7 +33,7 @@ export function trackerCsv(
     r.countryCode,
     r.cityName,
     r.standard,
-    r.stage ? label(`stage.${r.stage}`) : '',
+    r.status !== 'open' ? label(`status.${r.status}`) : r.stage ? label(`stage.${r.stage}`) : '',
     r.plannedInstallationDate ?? '',
     r.workingDaysToInstallation === null ? '' : String(r.workingDaysToInstallation),
     r.readinessAtRisk ? label('atRisk') : '',
