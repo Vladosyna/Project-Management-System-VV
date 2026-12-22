@@ -1667,15 +1667,36 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
 
   await pm.reload();
   const list = pm.getByRole('region', { name: 'AI proposals to decide (1)' });
-  await expect(list.getByText('sn: SN-E2E-AI-1 · model: G6')).toBeVisible();
+  await expect(list.getByText('Serial number: SN-E2E-AI-1 · Model: G6')).toBeVisible();
   await expect(list.getByText(/from Partner A mail$/)).toBeVisible();
   await list.getByRole('button', { name: 'Edit: Register device' }).click();
-  await list.getByLabel('sn').fill('SN-E2E-AI-2');
+  await list.getByLabel('Serial number').fill('SN-E2E-AI-2');
   await list.getByRole('button', { name: 'Save and accept' }).click();
   await expect(pm.getByRole('region', { name: /^AI proposals to decide/ })).toBeHidden();
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
   ).toBeVisible();
+});
+
+test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', async ({ page, browser }) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.loadfail.e2e@example.com', 'Person 39', ['pm']);
+  await pm.route(/\/api\/(actions|programme-tracker|cases|proposals|confirmations)/, (r) =>
+    r.fulfill({ status: 500, body: '{}' }),
+  );
+  for (const [path, allClear] of [
+    ['/', 'Nothing here.'],
+    ['/blockers', 'Nothing blocks a project right now.'],
+    ['/proposals', 'Nothing waiting for confirmation.'],
+    ['/cases', 'Your role may not see cases.'],
+  ] as const) {
+    await pm.goto(path);
+    await expect(pm.getByRole('alert').first()).toContainText('Could not load everything');
+    await expect(pm.getByText(allClear)).toBeHidden();
+  }
+  await pm.unroute(/\/api\/(actions|programme-tracker|cases|proposals|confirmations)/);
+  await pm.getByRole('button', { name: 'Try again' }).first().click();
+  await expect(pm.getByRole('alert')).toBeHidden();
 });
 
 test('My desk and Overview: a director rejects one AI proposal on Home and accepts another on the store (D-58, issue 295)', async ({
