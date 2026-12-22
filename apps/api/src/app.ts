@@ -111,6 +111,7 @@ import {
   companyFeed,
   decideAiProposal,
   openAiProposals,
+  setNextStep,
   assignPm,
   assignPmBulk,
   openConfirmations,
@@ -947,6 +948,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
   );
+  // D-69 (2): which open action is the store's next step.
+  api.post('/actions/:actionId/next-step', async (c) => {
+    const input = { actionId: c.req.param('actionId') };
+    return c.json(await rt.kernel.execute(setNextStep, c.get('actor'), input, 'web'));
+  });
   // D-69 (3): on hold, closed (with a reason) or open again.
   api.put('/sites/:siteId/status', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };

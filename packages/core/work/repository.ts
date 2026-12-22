@@ -37,6 +37,25 @@ export async function findActiveSite(
   )[0];
 }
 
+/** D-69 (2): this action becomes the store's next step; returns the one chosen before. Serialised per store. */
+export async function chooseNextStep(tx: Tx, siteId: string, id: string): Promise<string | null> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`next-step:${siteId}`}))`);
+  const before = await tx
+    .update(action)
+    .set({ isNextStep: false })
+    .where(
+      and(
+        eq(action.siteId, siteId),
+        eq(action.isNextStep, true),
+        inArray(action.status, ['open', 'in_progress']),
+        isNull(action.archivedAt),
+      ),
+    )
+    .returning({ id: action.id });
+  await tx.update(action).set({ isNextStep: true }).where(eq(action.id, id));
+  return before[0]?.id ?? null;
+}
+
 export async function insertAction(tx: Tx, row: typeof action.$inferInsert): Promise<void> {
   await tx.insert(action).values(row);
 }

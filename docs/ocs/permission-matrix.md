@@ -149,6 +149,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.action.complete` | Mark an action done (its owner, or a director or PM) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.create` | Create an action with one owner and a due date (SOP-DEL-03) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.action.list` | See open actions by project or owner | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.action.setNextStep` | Choose which open action is a store's next step (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `work.alert.raise` | Raise an automatic alert (e.g. R15 device offline) as an internal action owned by the project's PM or a named owner (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.alert.resolve` | Withdraw the open actions of alerts that cleared, e.g. a device back online (system only) |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `work.comment.add` | Comment on a project, @mentioning staff (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |  |

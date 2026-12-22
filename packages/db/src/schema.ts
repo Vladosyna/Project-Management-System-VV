@@ -374,6 +374,8 @@ export const action = pgTable('action', {
   sourceRef: text('source_ref'),
   commentId: uuid('comment_id'),
   visitId: uuid('visit_id'),
+  /** 0051 (D-69 (2)): the store's next step; at most one open action per store. */
+  isNextStep: boolean('is_next_step').notNull().default(false),
   visibility: text('visibility', { enum: ['internal', 'client'] })
     .notNull()
     .default('internal'),

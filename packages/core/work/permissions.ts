@@ -11,6 +11,10 @@ export const workPermissions = {
     description: 'Mark an action done (its owner, or a director or PM)',
     roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
   }),
+  setNextStep: permission('work.action.setNextStep', {
+    description: "Choose which open action is a store's next step (D-69)",
+    roles: ['director', 'pm'],
+  }),
   openActions: permission('work.action.list', {
     description: 'See open actions by project or owner',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
