@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { formView } from '../form-view.ts';
+import { marketCommonFields } from '../market-link.config.ts';
 import { overrideOf, requirementOf } from '../overrides.ts';
 import { formsPermissions } from '../permissions.ts';
 import {
@@ -30,7 +31,14 @@ export const marketForms = defineQuery({
           return requirement === null ? [] : [{ ...f, requirement: requirement as typeof f.requirement }];
         });
         const view = formView(fields, await currentAnswersOf(ctx.tx, r.id));
-        forms.push({ requestId: r.id, name: r.name, status: r.status, dueOn: r.dueOn, ...view });
+        forms.push({
+          requestId: r.id,
+          name: r.name,
+          status: r.status,
+          dueOn: r.dueOn,
+          ...view,
+          fields: view.fields.map((f) => ({ ...f, common: marketCommonFields.has(f.key) })),
+        });
       }
       stores.push({ ...store, forms });
     }

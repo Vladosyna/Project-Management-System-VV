@@ -10,3 +10,27 @@ export const marketLinkPolicy = {
   /** After the code, the person works this long before a new one. */
   sessionHours: 12,
 } as const;
+
+/**
+ * D-37 decision 3: the questions whose answer is usually the same for every store of a country; the market's page offers
+ * "fill for all open stores" on these alone. Address, on-site contact, opening hours, ceiling, ports, files and the
+ * readiness checklist differ by store.
+ */
+export const marketCommonFields: ReadonlySet<string> = new Set([
+  'market_contact_name',
+  'market_contact_email',
+  'market_contact_phone',
+  'finance_contact_name',
+  'finance_contact_email',
+  'finance_contact_phone',
+  'network_contact_name',
+  'network_contact_email',
+  'network_contact_phone',
+  'static_ip',
+  'access_requirements',
+  'install_window',
+  'install_allowed',
+  'night_window',
+  'power_solution',
+  'cable_category',
+]);

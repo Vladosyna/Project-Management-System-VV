@@ -1,8 +1,11 @@
 // MI-2 (D-37): the logic of the staff Market input tab, kept apart from the screen so it is tested on its own.
-import type { MarketForm } from './api.ts';
+import type { MarketField } from './api.ts';
 
 /** The fields to show: the missing required ones first, then the rest in template order; one not applying is hidden. */
-export function shownFields(form: MarketForm) {
+export function shownFields<F extends MarketField>(form: {
+  readonly missing: readonly string[];
+  readonly fields: readonly F[];
+}) {
   const missing = new Set(form.missing);
   const applying = form.fields.filter((f) => f.applies);
   return [
