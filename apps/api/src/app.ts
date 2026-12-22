@@ -155,6 +155,10 @@ import {
   projectFeed,
   recordVisit,
   staffList,
+  flagLeaver,
+  leavers,
+  transferOwner,
+  withdrawLeaver,
 } from '@ocs/core/work';
 import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtime';
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
@@ -570,6 +574,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), shipmentId: c.req.param('shipmentId') };
     return c.json(await rt.kernel.execute(confirmArrival, c.get('actor'), input, 'web'));
   });
+  // D-34 C8 / E13 AC3: people who leave, and the one step that hands over what they own.
+  api.get('/leavers', async (c) => c.json(await rt.kernel.read(leavers, c.get('actor'), {})));
+  api.post('/leavers', async (c) =>
+    c.json(await rt.kernel.execute(flagLeaver, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/leavers/:userId/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawLeaver, c.get('actor'), { userId: c.req.param('userId') }, 'web')),
+  );
+  api.post('/leavers/:fromUserId/transfer', async (c) =>
+    c.json(await rt.kernel.execute(transferOwner, c.get('actor'), c.req.param(), 'web')),
+  );
   api.get('/staff', async (c) => c.json(await rt.kernel.read(staffList, c.get('actor'), {})));
   api.post('/sites/:siteId/comments', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();

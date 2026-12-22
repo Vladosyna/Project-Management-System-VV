@@ -2178,6 +2178,35 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await expect(results).toContainText('Nothing found.');
 });
 
+test('Somebody leaves: a director records it and hands everything over in one step (D-34 C8)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.leaving@example.com', 'Person 66', ['director']);
+  await join(browser, page, 'leaver.e2e@example.com', 'Person 67', ['pm']);
+  await join(browser, page, 'stayer.e2e@example.com', 'Person 68', ['pm']);
+  await director.goto('/projects');
+  await director.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
+  await expect(director).toHaveURL(/\/overview$/);
+  await director.goto(director.url().replace(/overview$/, 'settings'));
+  const pm = director.getByLabel('Project manager', { exact: true });
+  await pm.selectOption({ label: 'Person 67' });
+  await director.getByRole('button', { name: 'Save project manager' }).click();
+  await expect(director.getByText(/Person 67/).first()).toBeVisible();
+  await director.goto('/admin');
+  const card = director.getByRole('region', { name: 'Somebody leaves' });
+  await card.getByText('Record who is leaving').click();
+  await card.getByLabel('Who is leaving').selectOption({ label: 'Person 67' });
+  await card.getByLabel('Last day').fill('2027-01-29');
+  await card.getByLabel('Who takes over').selectOption({ label: 'Person 68' });
+  await card.getByRole('button', { name: 'Save who is leaving' }).click();
+  await expect(card.getByText('Still owns: actions 0, stores 1, cases 0, work items 0')).toBeVisible();
+  await director.screenshot({ path: 'test-results/leaving-en.png', fullPage: true });
+  await card.getByRole('button', { name: 'Hand over everything: Person 67' }).click();
+  await expect(card.getByText('Nothing left to hand over.')).toBeVisible();
+});
+
 test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
   page,
 }) => {
