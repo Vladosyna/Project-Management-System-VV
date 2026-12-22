@@ -38,6 +38,7 @@ import { ClientOverviewPage } from './pages/client-overview.tsx';
 import { CompanyFeedPage } from './pages/company-feed.tsx';
 import { ProposalsPage } from './pages/proposals.tsx';
 import { UserMenu } from './user-menu.tsx';
+import { GlobalSearch } from './global-search.tsx';
 // gen:screen-imports
 
 /** Navigation (interface revision, Vlad 21 Dec): one item per area, no copies, no empty screens. Projects holds the
@@ -127,6 +128,7 @@ function Shell() {
       }))}
       user={{ name: me.name, roles: me.roles }}
       userMenu={<UserMenu />}
+      search={<GlobalSearch />}
       renderLink={routerLink}
     >
       <Outlet />

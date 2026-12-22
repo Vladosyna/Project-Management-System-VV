@@ -78,6 +78,8 @@ export function AppShell(props: {
   renderLink?: LinkRenderer;
   /** The signed-in user's own links and buttons (AI agents, passkey, sign out), under their name. */
   userMenu?: ReactNode;
+  /** The top-bar search box with its results (the app supplies it; a plain box otherwise). */
+  search?: ReactNode;
   children: ReactNode;
 }) {
   const { t, language, setLanguage } = useI18n();
@@ -137,15 +139,19 @@ export function AppShell(props: {
       </nav>
       <main className="ocs-main">
         <header className="ocs-topbar">
-          <label htmlFor="ocs-search" className="ocs-visually-hidden">
-            {t('shell.search.label')}
-          </label>
-          <input
-            id="ocs-search"
-            type="search"
-            className="ocs-topbar__search"
-            placeholder={t('shell.search.placeholder')}
-          />
+          {props.search ?? (
+            <>
+              <label htmlFor="ocs-search" className="ocs-visually-hidden">
+                {t('shell.search.label')}
+              </label>
+              <input
+                id="ocs-search"
+                type="search"
+                className="ocs-topbar__search"
+                placeholder={t('shell.search.placeholder')}
+              />
+            </>
+          )}
           <span className="ocs-topbar__clocks">
             {CLOCKS.map((c) => `${t(c.label)} ${time(c.zone)}`).join(' · ')}
           </span>

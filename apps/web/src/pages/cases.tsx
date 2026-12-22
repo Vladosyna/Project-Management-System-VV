@@ -32,7 +32,10 @@ const TEAMS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as c
 export function CasesPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState<CaseRow[] | 'forbidden' | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  // The top-bar search opens a case with ?case=<id> (Vlad, 22 Dec).
+  const [chosen, setChosen] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get('case') ?? null,
+  );
   const [opened, setOpened] = useState(0);
   useEffect(() => {
     loadCases().then(
