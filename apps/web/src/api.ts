@@ -1382,3 +1382,14 @@ export async function inviteStaff(
   if (!res.ok) throw new Error(`POST invitation → ${String(res.status)}`);
   return { link: ((await res.json()) as { link: string }).link };
 }
+
+/** Top-bar search on the server: device SN / MAC and PO / invoice references (Vlad, 22 Dec). */
+export interface ServerSearchHit {
+  readonly kind: 'device' | 'commercial';
+  readonly siteId: string;
+  readonly label: string;
+}
+export async function searchServer(q: string): Promise<ServerSearchHit[]> {
+  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
+  return res.ok ? ((await res.json()) as ServerSearchHit[]) : [];
+}

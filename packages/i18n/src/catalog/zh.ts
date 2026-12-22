@@ -92,7 +92,7 @@ export const zh = {
   'nav.admin': '系统管理',
 
   'shell.search.label': '搜索',
-  'shell.search.placeholder': '搜索项目、门店、客户、工单、运单号、人员…',
+  'shell.search.placeholder': '搜索项目、门店、工单、SN / MAC、PO、运单号、人员…',
   'shell.search.results': '搜索结果',
   'shell.search.none': '未找到。',
   'shell.search.kind.project': '项目',
@@ -100,6 +100,8 @@ export const zh = {
   'shell.search.kind.case': '工单',
   'shell.search.kind.shipment': '发货',
   'shell.search.kind.person': '人员',
+  'shell.search.kind.device': '设备',
+  'shell.search.kind.commercial': '订单 / 发票',
   'shell.notifications': '通知',
   'shell.signedInAs': '当前用户：{name}',
   'shell.clock.beijing': '北京',

@@ -92,7 +92,7 @@ export const en = {
   'nav.admin': 'Admin',
 
   'shell.search.label': 'Search',
-  'shell.search.placeholder': 'Search projects, stores, clients, cases, AWB, people…',
+  'shell.search.placeholder': 'Search projects, stores, cases, SN / MAC, PO, AWB, people…',
   'shell.search.results': 'Search results',
   'shell.search.none': 'Nothing found.',
   'shell.search.kind.project': 'Project',
@@ -100,6 +100,8 @@ export const en = {
   'shell.search.kind.case': 'Case',
   'shell.search.kind.shipment': 'Shipment',
   'shell.search.kind.person': 'Person',
+  'shell.search.kind.device': 'Device',
+  'shell.search.kind.commercial': 'PO / invoice',
   'shell.notifications': 'Notifications',
   'shell.signedInAs': 'Signed in as {name}',
   'shell.clock.beijing': 'Beijing',

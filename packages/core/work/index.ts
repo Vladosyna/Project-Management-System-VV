@@ -24,3 +24,4 @@ export { createAiProposal } from './commands/create-proposal.ts';
 export { decideAiProposal } from './commands/decide-proposal.ts';
 export { openAiProposals } from './queries/open-proposals.ts';
 export { openConfirmations, type Confirmation } from './queries/confirmations.ts';
+export { search, type SearchHit } from './queries/search.ts';

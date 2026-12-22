@@ -16,7 +16,7 @@ How to use OCS today: what is there, where to click, who may do what. Button and
 
 Your name and role are shown bottom left. **中文** (top right) switches the language.
 
-**Search** (top bar): type part of a Project ID, store name, city, client, case number or title, AWB or a person's name; results appear under the box — click one or press Enter for the first. It finds only what your role may see. Serial numbers and PO numbers are not searchable yet.
+**Search** (top bar): type part of a Project ID, store name, city, client, case number or title, device SN or MAC, PO or invoice reference, AWB or a person's name; results appear under the box — click one or press Enter for the first. It finds only what your role may see.
 
 ## 2. The left menu
 

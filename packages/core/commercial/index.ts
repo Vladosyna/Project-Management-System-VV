@@ -16,4 +16,4 @@ export { linkSites } from './commands/link-sites.ts';
 export { unlinkSite } from './commands/unlink-site.ts';
 export { commercialCoverage, type StoreCoverage } from './coverage.ts';
 export { countryCompliance } from './queries/country-compliance.ts';
-export { pendingCommercial, pendingCountryCompliance } from './repository.ts';
+export { pendingCommercial, pendingCountryCompliance, searchCommercial } from './repository.ts';

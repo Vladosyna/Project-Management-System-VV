@@ -106,5 +106,10 @@ export const workPermissions = {
       'Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one',
     roles: ['director'],
   }),
+  search: permission('work.search.run', {
+    description:
+      'Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
