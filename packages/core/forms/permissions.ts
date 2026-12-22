@@ -43,5 +43,10 @@ export const formsPermissions = {
       "A person accepts or rejects an AI agent's proposed answer (D-56 (2)): accepting makes it the current answer (the old one is superseded and kept); rejecting needs a reason. A decided proposal stays as history and is never decided again.",
     roles: ['director', 'pm'],
   }),
+  setUpField: permission('forms.field.setUp', {
+    description:
+      "Switch a form field or checklist item off or on, or make it required or optional, for one store or for the client's whole market (D-37 decision 4, D-70); a person only, with a reason. The template and the answers stay as they are.",
+    roles: ['director', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

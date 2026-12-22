@@ -2,7 +2,7 @@
 // and "Open a form" for a template that applies to it. The chosen form shows "x of y required · TBC n", the missing
 // required fields first, an input by field type, and saves each answer when it is changed (autosave; history is kept).
 // A field whose condition is not met is hidden. The API decides who may write. i18n keys only; labels in EN / 中文.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   loadMarketForm,
@@ -14,6 +14,7 @@ import {
   type SiteForms,
 } from '../api.ts';
 import { ChecklistInput } from './checklist-input.tsx';
+import { FieldSetup } from './field-setup.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { answerFrom, entryOf, shownFields } from '../market-input.ts';
@@ -28,6 +29,7 @@ const CHOICES: Record<string, readonly string[]> = {
 function FieldInput(props: {
   field: MarketField;
   missing: boolean;
+  setup: ReactNode;
   onSave: (value: unknown) => Promise<Outcome>;
 }) {
   const { t, language } = useI18n();
@@ -117,6 +119,7 @@ function FieldInput(props: {
         {(language === 'zh' ? f.guidanceZh : f.guidanceEn) ?? ''}
         {f.answer?.via === 'agent' ? ` · ${t('mi.byAgent')}` : ''}
       </div>
+      {props.setup}
       {outcome ? (
         <FormMessage tone={outcome === 'saved' ? 'ok' : 'error'}>{t(`mi.${outcome}`)}</FormMessage>
       ) : null}
@@ -124,8 +127,8 @@ function FieldInput(props: {
   );
 }
 
-export function SiteForms(props: { siteId: string }) {
-  const { t } = useI18n();
+export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
+  const { t, language } = useI18n();
   const [list, setList] = useState<SiteForms | 'forbidden' | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [form, setForm] = useState<MarketForm | null>(null);
@@ -236,6 +239,16 @@ export function SiteForms(props: { siteId: string }) {
                 key={field.key}
                 field={field}
                 missing={missing}
+                setup={
+                  props.canSetUp && field.type === 'checklist_item' ? (
+                    <FieldSetup
+                      form={form}
+                      field={field.key}
+                      settings={['off', field.required ? 'optional' : 'required']}
+                      onDone={reloadForm}
+                    />
+                  ) : null
+                }
                 onSave={async (value) => {
                   const r = await saveMarketAnswer(form.id, field.key, value);
                   if (r === 'ok') reloadForm();
@@ -244,6 +257,23 @@ export function SiteForms(props: { siteId: string }) {
               />
             ))}
           </ul>
+          {form.off.length > 0 ? (
+            <>
+              <h3>{t('mi.setup.offTitle')}</h3>
+              <ul className="ocs-board__list">
+                {form.off.map((o) => (
+                  <li key={o.key} className="ocs-board__card">
+                    <div>
+                      {language === 'zh' ? o.labelZh : o.labelEn} · {t(`mi.setup.${o.scope}`)} · {o.reason}
+                    </div>
+                    {props.canSetUp ? (
+                      <FieldSetup form={form} field={o.key} settings={['on']} onDone={reloadForm} />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </>
       ) : null}
     </div>

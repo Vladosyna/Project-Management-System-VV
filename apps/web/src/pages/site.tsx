@@ -59,6 +59,7 @@ type State =
 
 export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly string[] }) {
   const tab = props.tab ?? 'overview';
+  const setsRules = props.roles.some((r) => r === 'director' || r === 'sponsor');
   const showInstallation = props.roles.some((role) => role === 'director' || role === 'pm' || role === 'rnd');
   const { t, language } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -228,22 +229,19 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
-            <SiteIntake
-              siteId={props.siteId}
-              canSwitch={props.roles.some((r) => r === 'director' || r === 'sponsor')}
-            />
+            <SiteIntake siteId={props.siteId} canSwitch={setsRules} />
           </Card>
         ) : null}
         {tab === 'installation' ? (
           showInstallation ? (
-            <SiteInstallation key={props.siteId} site={site} />
+            <SiteInstallation key={props.siteId} site={site} canSetUp={setsRules} />
           ) : (
             <FormMessage tone="error">{t('workbench.forbidden')}</FormMessage>
           )
         ) : null}
         {tab === 'forms' ? (
           <Card title={t('site.tab.forms')} titleId="site-forms">
-            <SiteForms siteId={props.siteId} />
+            <SiteForms siteId={props.siteId} canSetUp={setsRules} />
           </Card>
         ) : null}
         {tab === 'lifecycle' ? (

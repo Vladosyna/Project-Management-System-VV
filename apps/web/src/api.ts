@@ -1324,8 +1324,27 @@ export interface MarketForm {
   readonly progress: { answered: number; required: number; tbc: number };
   readonly missing: readonly string[];
   readonly tbc: readonly string[];
+  /** Fields switched off for this store or its whole market (D-37 decision 4). */
+  readonly off: readonly {
+    readonly key: string;
+    readonly labelEn: string;
+    readonly labelZh: string;
+    readonly scope: 'store' | 'market';
+    readonly reason: string;
+  }[];
   readonly fields: readonly MarketField[];
 }
+export type FieldSetting = 'off' | 'on' | 'required' | 'optional';
+export const setUpMarketField = (
+  requestId: string,
+  input: {
+    siteId: string;
+    field: string;
+    scope: 'store' | 'market';
+    setting: FieldSetting;
+    reason: string;
+  },
+) => send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/fields`, input);
 export const loadSiteForms = (siteId: string) =>
   getOrForbidden<SiteForms>(`/api/sites/${encodeURIComponent(siteId)}/forms`);
 export const loadMarketForm = (requestId: string) =>

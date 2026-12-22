@@ -15,13 +15,13 @@ import { SiteFiles } from './site-files.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteLifecycle } from './site-lifecycle.tsx';
 
-export function SiteInstallation({ site }: { site: SiteSummary }) {
+export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSetUp: boolean }) {
   const { t } = useI18n();
   return (
     <>
       <InstallationPoints siteId={site.id} />
       <Card title={t('site.tab.forms')} titleId="installation-market-input">
-        <SiteForms siteId={site.id} />
+        <SiteForms siteId={site.id} canSetUp={canSetUp} />
       </Card>
       <Card title={t('workbench.acceptance')} titleId="installation-acceptance">
         <SiteFiles siteId={site.id} fixedFolder="08" />

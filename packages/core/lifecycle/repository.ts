@@ -22,6 +22,7 @@ import {
   storedFile,
   type Tx,
 } from '@ocs/db';
+import { overrideOf, requirementOf } from '../forms/index.ts';
 
 export async function savedSchedule(tx: Tx, siteId: string) {
   return (await tx.select().from(installationSchedule).where(eq(installationSchedule.siteId, siteId)))[0];
@@ -402,6 +403,7 @@ export async function readinessItemsOf(
       countryCode: formFieldOverride.countryCode,
       fieldId: formFieldOverride.fieldId,
       action: formFieldOverride.action,
+      requirement: formFieldOverride.requirement,
     })
     .from(formFieldOverride)
     .where(
@@ -419,10 +421,11 @@ export async function readinessItemsOf(
         .where(inArray(site.id, [...siteIds]))
     ).map((s) => [s.id, s.countryCode]),
   );
-  return rows.filter((r) => {
-    const mine = overrides.filter((o) => o.fieldId === r.fieldId && o.clientId === r.clientId);
-    const own = mine.find((o) => o.siteId === r.siteId);
-    const batch = mine.find((o) => o.siteId === null && o.countryCode === countries.get(r.siteId));
-    return (own ?? batch)?.action !== 'disable';
+  return rows.flatMap((r) => {
+    const mine = overrides.filter(
+      (o) => o.clientId === r.clientId && (o.siteId !== null || o.countryCode === countries.get(r.siteId)),
+    );
+    const requirement = requirementOf(r.requirement, overrideOf(r.fieldId, r.siteId, mine));
+    return requirement === null ? [] : [{ ...r, requirement }];
   });
 }
