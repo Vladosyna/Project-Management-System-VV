@@ -6,7 +6,7 @@ import { ChecklistValue } from './checklist.ts';
 import type { CommandContext } from '../kernel/index.ts';
 import {
   currentAnswersOf,
-  fieldsOfTemplate,
+  type fieldsOfTemplate,
   insertAnswers,
   setRequestStatus,
   supersedeAnswers,
@@ -17,8 +17,6 @@ type Status = Parameters<typeof setRequestStatus>[2];
 interface Request {
   id: string;
   clientId: string;
-  siteId: string;
-  templateId: string;
   status: Status;
 }
 
@@ -39,15 +37,12 @@ const VALUE: Record<string, z.ZodType> = {
   checklist_item: ChecklistValue,
 };
 
-/** Each answer checked against its field of the request's template; the issues name the answer. */
-export async function checkAnswers(
-  ctx: CommandContext,
-  request: Request,
+/** Each answer checked against its field of the request's form; the issues name the answer. */
+export function checkAnswers(
+  formFields: readonly Field[],
   answers: readonly { field: string; value: unknown }[],
 ) {
-  const fields = new Map(
-    (await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId)).map((f) => [f.key, f]),
-  );
+  const fields = new Map(formFields.map((f) => [f.key, f]));
   const issues: { path: string; message: string }[] = [];
   const valid = answers.flatMap((a, n) => {
     const field = fields.get(a.field);
@@ -78,7 +73,7 @@ export async function writeAnswers(
   ctx: CommandContext,
   request: Request,
   valid: readonly { field: Field; value: unknown }[],
-  via: 'staff' | 'agent',
+  via: 'staff' | 'agent' | 'link',
 ) {
   const current = new Map((await currentAnswersOf(ctx.tx, request.id)).map((a) => [a.fieldId, a]));
   const changed = valid.filter(

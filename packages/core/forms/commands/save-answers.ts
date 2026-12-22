@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { checkAnswers, writeAnswers } from '../answers.ts';
 import { formsPermissions } from '../permissions.ts';
-import { lockRequest } from '../repository.ts';
+import { fieldsOfTemplate, lockRequest } from '../repository.ts';
 
 export const saveAnswers = defineCommand({
   name: 'forms.answer.save',
@@ -26,7 +26,10 @@ export const saveAnswers = defineCommand({
       throw new Forbidden('forms.answer.save (an AI agent proposes answers: forms.answer.propose, D-56 (2))');
     const request = await lockRequest(ctx.tx, i.requestId);
     if (!request) throw new NotFound('form_request', i.requestId);
-    const { valid, issues } = await checkAnswers(ctx, request, i.answers);
+    const { valid, issues } = checkAnswers(
+      await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId),
+      i.answers,
+    );
     if (issues.length > 0) throw new ValidationFailed(issues);
     const { changed, superseded, next } = await writeAnswers(ctx, request, valid, 'staff');
     ctx.emit(
