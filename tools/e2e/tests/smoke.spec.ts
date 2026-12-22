@@ -318,6 +318,21 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Firmware', { exact: true }).first().fill('3.2.1');
   await pm.getByRole('button', { name: 'Save versions' }).click();
   await expect(pm.getByRole('cell', { name: /^3\.2\.1/ })).toBeVisible();
+  // E4 AC2: a list pasted from Excel; the preview comes first, the import does the same.
+  await pm.getByText('Import a device list').click();
+  await pm
+    .getByLabel('Device list', { exact: true })
+    .fill('SN\tModel\tPort\tShelf\nSN-E2E-0001\t\t12\t1\nSN-E2E-0003\t\t\t2');
+  await expect(pm.getByText('Columns left out: Shelf.')).toBeVisible();
+  await pm.getByRole('button', { name: 'Preview' }).click();
+  const preview = pm.getByRole('table', { name: 'What the import will do' });
+  await expect(preview.getByRole('row', { name: /SN-E2E-0001 Changed switchPort: — → 12/ })).toBeVisible();
+  await expect(
+    preview.getByRole('row', { name: /SN-E2E-0003 Left out a new device needs its model/ }),
+  ).toBeVisible();
+  await pm.getByLabel('Where the list comes from').fill('As-built list 0001');
+  await pm.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(pm.getByText('Imported.')).toBeVisible();
   await pm.getByLabel('What goes wrong').fill('Counts drop after 72 h');
   await pm.getByLabel('Model', { exact: true }).last().fill('G6');
   await pm.getByLabel('Firmware', { exact: true }).last().fill('3.2.1');
@@ -369,7 +384,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   const base = director.getByRole('row', { name: /^All projects \(base\) Standard/ });
   await expect(base.getByText('Site survey → Training done')).toBeVisible();
   // The same client in Spain gets its own gates.
-  await director.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await director.getByLabel('Country').fill('es');
   await director.getByLabel('Template name').fill('Client A Spain');
   await director.getByRole('button', { name: 'Add gate' }).click();
@@ -879,7 +894,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
   await pm.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Weekly report' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Weekly report' })).toBeVisible();
-  await pm.getByLabel('Client').selectOption({ label: 'CLIENTA — Client A' });
+  await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
   const projects = pm.getByRole('region', { name: 'Projects' });
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
@@ -2041,7 +2056,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   const pm = await join(browser, page, 'pm.costs.e2e@example.com', 'Person 31', ['pm']);
   await pm.getByRole('link', { name: 'Commercial', exact: true }).click();
   await pm.getByRole('link', { name: 'Installation costs' }).click();
-  await pm.getByLabel('Client').selectOption({ label: 'Client A' });
+  await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
   await pm.getByLabel('Market').selectOption('ES');
   // The installer job of CLIENTA-ES-MAD-001 (E12 test above): approved quote 320.00, invoice 336.00; the disputed
   // 400.00 invoice is not a cost.

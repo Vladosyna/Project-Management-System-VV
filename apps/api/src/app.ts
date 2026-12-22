@@ -26,7 +26,14 @@ import {
   saveHandoverCard,
   submitHandoverCard,
 } from '@ocs/core/intake';
-import { recordFirmwareIssue, registerDevice, setVersions, siteDevices } from '@ocs/core/devices';
+import {
+  checkDeviceImport,
+  importDevices,
+  recordFirmwareIssue,
+  registerDevice,
+  setVersions,
+  siteDevices,
+} from '@ocs/core/devices';
 import {
   archiveGateTemplate,
   gateTemplates,
@@ -795,6 +802,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/sites/:siteId/devices', async (c) =>
     c.json(await rt.kernel.read(siteDevices, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
+
+  // E4 AC2: a device list, first the dry run, then the import.
+  api.post('/sites/:siteId/device-import/check', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.read(checkDeviceImport, c.get('actor'), input));
+  });
+  api.post('/sites/:siteId/device-import', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(importDevices, c.get('actor'), input, 'web'));
+  });
 
   // E4 AC1 / D-29 fallback: register a device by SN when it is not (yet) on the device platform.
   api.post('/sites/:siteId/devices', async (c) => {
