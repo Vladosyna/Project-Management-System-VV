@@ -1595,6 +1595,23 @@ export const installerChange = pgTable('installer_change', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** R3, R10, R11 (0069): a store's calibration: requested, access opened for some hours, done. Internal only. */
+export const calibration = pgTable('calibration', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  requestedOn: date('requested_on', { mode: 'string' }).notNull(),
+  requestRef: text('request_ref').notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  accessFrom: timestamp('access_from', { withTimezone: true }),
+  accessUntil: timestamp('access_until', { withTimezone: true }),
+  doneOn: date('done_on', { mode: 'string' }),
+  result: text('result'),
+  doneBy: uuid('done_by'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** I3 (0065, D-58): a letter of commitment instead of the client PO until a due date. Internal only. */
 export const poException = pgTable('po_exception', {
   id: uuid('id').primaryKey(),
