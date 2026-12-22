@@ -19,6 +19,7 @@ import {
   type MarketStore,
 } from '../market-page.ts';
 import { useAddress } from '../use-address.ts';
+import { AddStore } from './market-add-store.tsx';
 import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
 import { FillForAll } from './market-fill.tsx';
@@ -319,7 +320,10 @@ function Stores(props: MarketData & { reload: () => void; onSignedOut: () => voi
       {store ? (
         store.forms.map((form) => <StoreForm key={form.requestId} {...props} form={form} />)
       ) : (
-        <Overview stores={props.stores} onOpen={open} />
+        <>
+          <Overview stores={props.stores} onOpen={open} />
+          <AddStore proposed={props.proposed} onDone={props.reload} onSignedOut={props.onSignedOut} />
+        </>
       )}
       {store?.forms.length === 0 ? <p>{t('market.noForm')}</p> : null}
     </PublicPage>

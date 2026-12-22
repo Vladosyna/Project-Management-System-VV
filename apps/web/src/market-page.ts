@@ -35,8 +35,17 @@ const call = (path: string, body?: unknown) =>
       : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   });
 
+/** A store the market proposed: waiting, or refused with the reason. A created one is in the list of stores. */
+export interface ProposedStore {
+  readonly id: string;
+  readonly name: string;
+  readonly city: string;
+  readonly status: 'open' | 'rejected';
+  readonly reason: string | null;
+}
 export interface MarketData {
   readonly stores: readonly MarketStore[];
+  readonly proposed: readonly ProposedStore[];
   /** The server takes photos and files. */
   readonly files: boolean;
 }
@@ -118,6 +127,17 @@ export const submitMarketForm = async (requestId: string) =>
   outcome(await call(`/forms/${encodeURIComponent(requestId)}/submit`, {}));
 export const commentToVionvision = async (requestId: string, field: string, body: string) =>
   outcome(await call(`/forms/${encodeURIComponent(requestId)}/comments`, { field, body }));
+const PROPOSED: Record<number, 'ok' | 'signed_out' | 'known' | 'too_many'> = {
+  201: 'ok',
+  401: 'signed_out',
+  409: 'known',
+  422: 'too_many',
+};
+/** Empty fields are left out. */
+export async function proposeMarketStore(entry: Record<string, string>) {
+  const filled = Object.entries(entry).filter(([, value]) => value.trim() !== '');
+  return PROPOSED[(await call('/forms/stores', Object.fromEntries(filled))).status] ?? ('failed' as const);
+}
 
 const CLOSED = ['submitted', 'reviewed', 'changed_review_needed'];
 export interface FillTarget {

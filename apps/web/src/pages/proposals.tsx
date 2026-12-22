@@ -36,6 +36,7 @@ import { proposalTitle } from '../proposal-text.ts';
 import { useAddress } from '../use-address.ts';
 import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
+import { StoreProposalReview } from './store-proposal.tsx';
 
 const TABS = ['ai', 'records', 'decided'] as const;
 
@@ -208,6 +209,7 @@ export function ProposalsPage() {
             search={(prev: Record<string, unknown>) =>
               ({ ...prev, tab: x === 'ai' ? undefined : x }) as never
             }
+            activeOptions={{ exact: true, includeSearch: true, explicitUndefined: true }}
             aria-current={x === tab ? 'page' : undefined}
           >
             {t(`decisions.tab.${x}`)} <span className="ocs-tabs__count">{counts[x]}</span>
@@ -280,7 +282,9 @@ export function ProposalsPage() {
                     >
                       {t('proposals.confirmOne')}
                     </Button>
-                  ) : r.kind === 'formReview' ? null : (
+                  ) : r.kind === 'formReview' ? null : r.kind === 'marketStore' ? (
+                    <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
+                  ) : (
                     <ProposalReview
                       requestId={r.label}
                       onDone={() => {

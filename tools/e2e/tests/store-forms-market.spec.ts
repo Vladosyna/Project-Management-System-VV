@@ -156,6 +156,16 @@ test('a person of the market signs in with a code, fills a store and then all op
 
   await page.getByRole('button', { name: 'All stores' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Porto' })).toContainText('1 of 4');
+
+  // A store missing from the list is proposed; the second time it is refused as known.
+  for (const outcome of ['Waiting for Vionvision', 'This store is in the list or proposed already.']) {
+    await page.getByRole('button', { name: 'Add a store' }).click();
+    await page.getByLabel('Store name').fill('Store Braga');
+    await page.getByLabel('City', { exact: true }).fill('Braga');
+    await page.getByRole('button', { name: 'Propose the store' }).click();
+    await expect(page.getByText(outcome)).toBeVisible();
+  }
+  await page.screenshot({ path: 'test-results/market-add-store-en.png', fullPage: true });
   // The cookie opens nothing of the staff.
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
@@ -187,4 +197,17 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   await page.getByRole('button', { name: 'Return the form' }).click();
   await expect(page.getByText('Add the Sunday hours')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept the form' })).toHaveCount(0);
+
+  // MI-5: the store the market proposed gets its Project ID from a person.
+  await page.goto('/proposals?tab=records');
+  await expect(page.locator('.ocs-tabs [aria-current=page]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Check the store: Store Braga, Braga' }).click();
+  await expect(page.getByText('Proposed by Person 01, of the market')).toBeVisible();
+  await page.getByLabel('City code').fill('BRG');
+  await page.getByLabel('Folder standard').selectOption('S');
+  await page.screenshot({ path: 'test-results/market-store-decide-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Create the store' }).click();
+  await expect(page.getByText('Store Braga, Braga')).toHaveCount(0);
+  await page.goto('/projects');
+  await expect(page.getByText('CLIENTM-PT-BRG-001').first()).toBeVisible();
 });
