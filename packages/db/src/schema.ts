@@ -912,6 +912,8 @@ export const formRequest = pgTable('form_request', {
   dueOn: date('due_on', { mode: 'string' }),
   status: text('status', { enum: FORM_REQUEST_STATUSES }).notNull().default('not_started'),
   currentRevision: integer('current_revision').notNull().default(0),
+  /** MI-6 (0063): when Vionvision last accepted the form; null = never. */
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
