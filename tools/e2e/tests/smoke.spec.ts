@@ -421,7 +421,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   ).toBeVisible();
   await sales.screenshot({ path: 'test-results/intake-submitted-en.png', fullPage: true });
   // Another salesperson sees the card, never the notes.
-  const other = await join(browser, page, 'sales2.e2e@example.com', 'Person 69', ['sales']);
+  const other = await join(browser, page, 'sales69.e2e@example.com', 'Person 69', ['sales']);
   await other.goto(sales.url());
   await expect(other.getByText(/^Status: Submitted — under review/)).toBeVisible();
   await expect(other.getByRole('heading', { name: 'Restricted notes' })).toHaveCount(0);
