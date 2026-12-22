@@ -1595,6 +1595,26 @@ export const installerChange = pgTable('installer_change', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+export const CAPABILITY_STATUSES = ['available', 'beta', 'roadmap', 'not_possible'] as const;
+/** Capability matrix (0071, D-34 C9): the answer in force to "can we?", one per question (R21). No client data; internal only. */
+export const capability = pgTable('capability', {
+  id: uuid('id').primaryKey(),
+  feature: text('feature').notNull(),
+  model: text('model').notNull(),
+  firmware: text('firmware'),
+  algorithmVersion: text('algorithm_version'),
+  countryCode: text('country_code'),
+  status: text('status', { enum: CAPABILITY_STATUSES }).notNull(),
+  note: text('note'),
+  evidence: text('evidence').notNull(),
+  ownerId: uuid('owner_id').notNull(),
+  answeredOn: date('answered_on', { mode: 'string' }).notNull(),
+  changeReason: text('change_reason'),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 export const LIVE_CHANGE_KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
 export const NOTICE_KINDS = ['notice', 'approval', 'contract'] as const;
 export const CHANGE_OUTCOMES = ['succeeded', 'failed', 'rolled_back'] as const;
