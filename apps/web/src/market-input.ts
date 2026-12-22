@@ -1,4 +1,5 @@
 // MI-2 (D-37): the logic of the staff Market input tab, kept apart from the screen so it is tested on its own.
+import type { MessageKey } from '@ocs/i18n';
 import type { MarketField } from './api.ts';
 
 /** The fields to show: the missing required ones first, then the rest in template order; one not applying is hidden. */
@@ -44,6 +45,14 @@ export function entryOf(type: string, value: unknown): string {
   if (type === 'checklist_item') return checklistEntry(value).choice;
   if (type === 'date_window') return `${v.from ?? ''}/${v.to ?? ''}`;
   return '';
+}
+
+/** An answer as read, for suggestions and the change history. */
+export function answerText(type: string, value: unknown, t: (k: MessageKey) => string): string {
+  const entry = entryOf(type, value);
+  if (['yes_no_tbc', 'attachment_slot', 'checklist_item'].includes(type) && entry)
+    return t(`mi.value.${entry}` as MessageKey);
+  return entry.replace('/', ' – ') || '—';
 }
 
 /** MI-3 (D-56 (2)): the body of a decision on an AI suggestion; undefined for a rejection without a reason. */

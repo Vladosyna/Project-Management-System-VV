@@ -77,7 +77,9 @@ import {
   marketInputV2,
   openProposals,
   openRequest,
+  addFormComment,
   requestForm,
+  reviewRequest,
   saveAnswers,
   setUpField,
   siteForms,
@@ -350,6 +352,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/forms/requests/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await rt.kernel.execute(saveAnswers, c.get('actor'), input, 'web'));
+  });
+  // MI-6 (D-37 decision 5): accept a submitted form or return it with what to fix; MI-5: a comment to the market.
+  api.post('/forms/requests/:requestId/review', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await rt.kernel.execute(reviewRequest, c.get('actor'), input, 'web'));
+  });
+  api.post('/forms/requests/:requestId/comments', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await rt.kernel.execute(addFormComment, c.get('actor'), input, 'web'), 201);
   });
   // MI-5 (D-37 decision 1): a market's link. It is returned once, to the person who sends it; none is issued while the
   // market's page is closed (core/permissions MARKET_ACCESS_ENABLED).
