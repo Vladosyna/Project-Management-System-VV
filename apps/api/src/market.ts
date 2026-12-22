@@ -12,6 +12,7 @@ import {
   marketActor,
   marketFilePolicy,
   marketForms,
+  proposeStore,
   requestMarketCode,
   saveMarketAnswers,
   submitMarketForm,
@@ -118,9 +119,12 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
     return undefined;
   });
   app.get('/forms/all', async (c) => {
-    const { stores } = await kernel.read(marketForms, c.get('market'), {});
-    return c.json({ stores, files: options.files !== undefined });
+    const page = await kernel.read(marketForms, c.get('market'), {});
+    return c.json({ ...page, files: options.files !== undefined });
   });
+  app.post('/forms/stores', async (c) =>
+    c.json(await kernel.execute(proposeStore, c.get('market'), await c.req.json<unknown>(), 'web'), 201),
+  );
   app.post('/forms/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await kernel.execute(saveMarketAnswers, c.get('market'), input, 'web'));

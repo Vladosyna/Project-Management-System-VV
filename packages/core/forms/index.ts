@@ -33,3 +33,4 @@ export { submittedForms } from './recheck.ts';
 export { owedForms } from './owed.ts';
 export { formsToReview, pendingFormAnswers } from './repository.ts';
 export { checklistState, type ChecklistState } from './checklist.ts';
+export { proposeStore } from './commands/propose-store.ts';

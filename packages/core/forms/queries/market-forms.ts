@@ -7,7 +7,13 @@ import { marketFormOf } from '../market-form.ts';
 import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { marketCommonFields } from '../market-link.config.ts';
 import { formsPermissions } from '../permissions.ts';
-import { commentsOf, marketRequests, marketSettings, marketSites } from '../repository.ts';
+import {
+  commentsOf,
+  marketRequests,
+  marketSettings,
+  marketSites,
+  marketStoreProposals,
+} from '../repository.ts';
 
 export const marketForms = defineQuery({
   name: 'forms.market.read',
@@ -41,6 +47,8 @@ export const marketForms = defineQuery({
       }
       stores.push({ ...store, forms });
     }
-    return { stores };
+    // An accepted one is in the list of stores already.
+    const proposed = (await marketStoreProposals(ctx.tx)).filter((p) => p.status !== 'accepted');
+    return { stores, proposed };
   },
 });

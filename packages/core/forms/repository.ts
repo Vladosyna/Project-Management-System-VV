@@ -20,6 +20,7 @@ import {
   marketContributor,
   marketLink,
   marketSession,
+  marketStoreProposal,
   isNull,
   or,
   programme,
@@ -527,6 +528,31 @@ export async function formsToReview(
       ),
     );
   return rows.map((r) => ({ kind: 'formReview', ...r }));
+}
+
+// MI-5: stores the market proposes.
+/** The market's client and country, from its link; none when the link is closed. */
+export async function marketScope(tx: Tx) {
+  const { rows } = await tx.execute<{ clientId: string; countryCode: string }>(
+    sql`SELECT client_id AS "clientId", country_code AS "countryCode" FROM app.market_scope()`,
+  );
+  return rows[0];
+}
+export async function insertStoreProposal(tx: Tx, row: typeof marketStoreProposal.$inferInsert) {
+  await tx.insert(marketStoreProposal).values(row);
+}
+/** For the market's page: no name of staff. */
+export async function marketStoreProposals(tx: Tx) {
+  return tx
+    .select({
+      id: marketStoreProposal.id,
+      name: marketStoreProposal.name,
+      city: marketStoreProposal.cityName,
+      status: marketStoreProposal.status,
+      reason: marketStoreProposal.rejectReason,
+    })
+    .from(marketStoreProposal)
+    .orderBy(asc(marketStoreProposal.createdAt));
 }
 
 // R43: what changed after a form was accepted.

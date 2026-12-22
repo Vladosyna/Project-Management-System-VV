@@ -120,5 +120,10 @@ export const formsPermissions = {
       'Accept a form the market submitted, or return it with what to fix under each question (D-37, MI-6). A person only.',
     roles: ['director', 'pm'],
   }),
+  proposeStore: permission('forms.marketStore.propose', {
+    description:
+      "Propose a store that is missing from the market's list, through a market link (D-37, MI-5); a person at Vionvision creates it.",
+    roles: ['market'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
