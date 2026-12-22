@@ -559,6 +559,22 @@ export const en = {
   'users.inviteFailed':
     'Could not create the invitation. Check the email; the person may already have an account.',
   'users.title': 'Users and roles',
+  'leaving.title': 'Somebody leaves',
+  'leaving.intro':
+    'What a person owns goes to a successor in one step: open actions, stores, cases and work items.',
+  'leaving.line': 'leaves on {date}; {successor} takes over',
+  'leaving.nothingLeft': 'Nothing left to hand over.',
+  'leaving.owns': 'Still owns: actions {actions}, stores {sites}, cases {cases}, work items {workItems}',
+  'leaving.transfer': 'Hand over everything',
+  'leaving.withdraw': 'Not leaving',
+  'leaving.flag': 'Record who is leaving',
+  'leaving.who': 'Who is leaving',
+  'leaving.date': 'Last day',
+  'leaving.successor': 'Who takes over',
+  'leaving.note': 'Handover note',
+  'leaving.save': 'Save who is leaving',
+  'leaving.saved': 'Saved.',
+  'leaving.failed': 'Not saved. The successor must be somebody who stays.',
   'users.intro':
     'Tick the roles of each person and save. A removed role is revoked, never deleted; every change is in the audit. OCS always keeps at least one admin.',
   'users.person': 'Person',

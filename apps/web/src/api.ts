@@ -237,6 +237,38 @@ export async function loadStaff(): Promise<StaffMember[]> {
   return getJson<StaffMember[]>('/api/staff');
 }
 
+/** D-34 C8: a person flagged as leaving and what they still own. */
+export interface Leaver {
+  readonly userId: string;
+  readonly name: string;
+  readonly leftOn: string;
+  readonly successorId: string | null;
+  readonly handoverNote: string | null;
+  readonly owns: {
+    readonly actions: number;
+    readonly sites: number;
+    readonly cases: number;
+    readonly workItems: number;
+  };
+}
+export const loadLeavers = () => getOrForbidden<Leaver[]>('/api/leavers');
+export const flagLeaver = (l: {
+  readonly userId: string;
+  readonly leftOn: string;
+  readonly successorId: string;
+  readonly handoverNote: string;
+}) =>
+  send('POST', '/api/leavers', {
+    userId: l.userId,
+    leftOn: l.leftOn,
+    successorId: l.successorId,
+    ...(l.handoverNote.trim() ? { handoverNote: l.handoverNote } : {}),
+  });
+export const withdrawLeaver = (id: string) =>
+  send('POST', `/api/leavers/${encodeURIComponent(id)}/withdraw`, {});
+export const transferOwner = (id: string) =>
+  send('POST', `/api/leavers/${encodeURIComponent(id)}/transfer`, {});
+
 /** Adds a comment to a project, @mentioning these staff members. 'forbidden' when the user may not comment. */
 export async function addComment(
   siteId: string,
