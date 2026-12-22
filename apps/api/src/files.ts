@@ -50,7 +50,7 @@ export async function receiveFile(
 const SHOWN = ['image/jpeg', 'image/png'];
 
 /** The bytes of a stored file for a person who may see the project's files (files.storedCopy.read). */
-export async function sendFile(
+export async function fileResponse(
   rt: Pick<Runtime, 'kernel'>,
   store: ObjectStore,
   actor: Actor,

@@ -9,7 +9,7 @@ import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@
 import { Forbidden, openTestKernel, RuleViolation, type TestKernel } from '@ocs/core/kernel';
 import { createClient, createSite } from '@ocs/core/org';
 import { storedCopy, storeFile } from '@ocs/core/files';
-import { receiveFile, sendFile } from '../files.ts';
+import { receiveFile, fileResponse } from '../files.ts';
 import { localObjectStore } from '../object-store.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -79,7 +79,7 @@ describe('receiveFile (D-46)', () => {
     const store = localObjectStore(dir);
     const send = async (name: string, type: string) => {
       const { body } = await receiveFile(t, store, pm, siteId, form(name, type, `bytes of ${name}`));
-      return sendFile(t, store, pm, (body as { id: string }).id);
+      return fileResponse(t, store, pm, (body as { id: string }).id);
     };
     const photo = await send('Lager – 1.jpg', 'image/jpeg');
     expect(await photo.text()).toBe('bytes of Lager – 1.jpg');
@@ -90,7 +90,7 @@ describe('receiveFile (D-46)', () => {
     expect(sheet.headers.get('content-disposition')).toMatch(/^attachment; /);
     expect(sheet.headers.get('x-content-type-options')).toBe('nosniff');
     const stranger = aStaffActor({ roles: ['rnd'] });
-    await expect(sendFile(t, store, stranger, randomUUID())).rejects.toBeInstanceOf(Forbidden);
+    await expect(fileResponse(t, store, stranger, randomUUID())).rejects.toBeInstanceOf(Forbidden);
   });
 
   it('a refused file leaves nothing in the store', async () => {
