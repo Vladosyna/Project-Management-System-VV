@@ -45,6 +45,12 @@ a:hover {
   gap: 2px;
   padding: 20px 10px;
   box-sizing: border-box;
+  /* The menu and the search stay in view on a long page (UX audit, item 17). */
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .ocs-nav__brand {
@@ -124,6 +130,9 @@ a:hover {
   align-items: center;
   gap: 12px;
   padding: 14px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
   background: var(--ocs-surface);
   border-bottom: 1px solid var(--ocs-rule);
 }
@@ -132,7 +141,7 @@ a:hover {
   flex: 1 1 320px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--ocs-rule);
+  border: 1px solid var(--ocs-control-border);
   border-radius: var(--ocs-radius-sm);
   font-size: 14px;
   font-family: inherit;
@@ -334,6 +343,12 @@ a:hover {
   flex-direction: column;
   gap: 14px;
 }
+.ocs-form > .ocs-button {
+  align-self: flex-start;
+}
+.ocs-auth__card .ocs-form > .ocs-button {
+  align-self: stretch;
+}
 .ocs-field {
   display: flex;
   flex-direction: column;
@@ -346,7 +361,7 @@ a:hover {
 .ocs-field__input {
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--ocs-rule);
+  border: 1px solid var(--ocs-control-border);
   border-radius: var(--ocs-radius-sm);
   font-size: 14px;
   font-family: inherit;
@@ -499,6 +514,55 @@ a:hover {
   margin-top: 8px;
 }
 
+/* The menu button exists on a narrow screen only. */
+.ocs-topbar__menu {
+  display: none;
+}
+
+/* A wide table scrolls inside its card, never the page. */
+.ocs-card {
+  overflow-x: auto;
+}
+
+/* Phone and narrow window (UX audit, item 6): the page first, the menu behind a button. */
+@media (max-width: 800px) {
+  .ocs-shell {
+    display: block;
+  }
+  .ocs-topbar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .ocs-topbar__menu {
+    display: inline-flex;
+  }
+  .ocs-topbar__clocks {
+    display: none;
+  }
+  .ocs-topbar .ocs-search {
+    flex: 1 1 100%;
+    order: 1;
+  }
+  .ocs-nav {
+    display: none;
+    position: static;
+    max-width: none;
+    height: auto;
+  }
+  .ocs-nav--open {
+    display: flex;
+  }
+  .ocs-content {
+    padding: 12px;
+    gap: 12px;
+  }
+  .ocs-button,
+  .ocs-field__input,
+  .ocs-topbar__search {
+    min-height: 44px;
+  }
+}
+
 /* Print (E11 AC1: the Friday report is printed or saved as PDF): the page content only — no menu, top bar or
    controls; a card is not split across pages. */
 @media print {
@@ -512,6 +576,7 @@ a:hover {
     display: block;
   }
   .ocs-card {
+    overflow: visible;
     break-inside: avoid;
   }
 }

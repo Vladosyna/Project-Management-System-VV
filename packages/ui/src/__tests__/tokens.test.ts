@@ -61,6 +61,12 @@ describe('matches the Vionvision design system reference', () => {
   });
 });
 
+it('a control border reaches 3:1 on the page and on a card, in both themes (WCAG 1.4.11)', () => {
+  for (const theme of ['light', 'dark'] as const)
+    for (const ground of ['surface', 'surface-alt'] as const)
+      expect(contrast(colors['control-border'][theme], colors[ground][theme])).toBeGreaterThanOrEqual(3);
+});
+
 describe('text contrast ≥ 4.5:1 where the UI uses it', () => {
   const c = (name: keyof typeof colors) => colors[name].light;
   const pairs: [string, string, string][] = [

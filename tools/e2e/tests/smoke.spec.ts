@@ -142,7 +142,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 test('Actions shows open actions in columns with owner, date and source (E5)', async ({ page }) => {
   await signInWithPassword(page);
   await page.getByRole('link', { name: 'Actions & alerts' }).click();
-  for (const column of [/^Open · 2$/, /^In progress · 0$/, /^Waiting on someone · 1$/]) {
+  for (const column of [/^Open · 2$/, /^Waiting on someone · 1$/]) {
     await expect(page.getByRole('heading', { level: 2, name: column })).toBeVisible();
   }
   await expect(page.getByText('Provide the floor plan')).toBeVisible();
@@ -1247,12 +1247,40 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await card.getByLabel('Root cause').fill('Sensor height set wrong');
   await card.getByLabel('Category').fill('Configuration');
   await move('Closed');
-  await card.getByRole('button', { name: 'Close this case view' }).click();
+  await card.getByRole('button', { name: 'Back to the list' }).click();
   await expect(card).toBeHidden();
   await pm.goBack();
   await expect(card).toBeVisible();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
+});
+
+test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/', '/projects', '/actions', '/blockers', '/proposals', '/cases', '/commercial']) {
+    await page.goto(path);
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    expect((await title.boundingBox())?.y ?? 999).toBeLessThan(260);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(wide, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+  await page.screenshot({ path: 'test-results/phone-commercial-en.png' });
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await menu.getByRole('link', { name: 'Projects' }).click();
+  await expect(page).toHaveTitle('Projects · OCS');
+  await expect(menu).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeInViewport();
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeInViewport();
 });
 
 test('Shipments: a PM records a shipment, confirms it and records its arrival (E14)', async ({

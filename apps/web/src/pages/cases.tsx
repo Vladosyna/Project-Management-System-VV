@@ -72,6 +72,7 @@ export function CasesPage() {
       {adding ? null : (
         <div>
           <Button
+            variant="primary"
             onClick={() => {
               setAdding(true);
             }}
