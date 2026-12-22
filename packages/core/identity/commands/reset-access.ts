@@ -1,5 +1,5 @@
 // identity.user.resetAccess — an admin issues a one-time link for a staff user who cannot sign in (Vlad, 8 Dec: no
-// self-service reset, no email from OCS). The link is an invitation with no roles for the existing account: accepting
+// self-service reset; D-73: OCS e-mails the link when mail is set up). The link is an invitation with no roles for the existing account: accepting
 // it sets a new password, removes the MFA factor and ends all sessions; the roles stay as they are.
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
@@ -43,7 +43,7 @@ export const resetAccess = defineCommand({
     ctx.emit('identity.access.resetIssued', { invitationId: id, userId: user.id });
     return {
       // Like an invitation token: returned once, to the admin, never stored or audited.
-      result: { invitationId: id, token, expiresAt },
+      result: { invitationId: id, token, expiresAt, email: user.email },
       audit: {
         objectType: 'user',
         objectId: user.id,

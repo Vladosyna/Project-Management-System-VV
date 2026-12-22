@@ -1417,13 +1417,19 @@ export function loadUsers(): Promise<UserWithRoles[]> {
   return getJson<UserWithRoles[]>('/api/admin/users');
 }
 
+/** A link shown once; `emailed` when OCS also sent it to the person (D-73). */
+export interface IssuedLink {
+  readonly link: string;
+  readonly emailed: boolean;
+}
+
 /** Issues a one-time access reset link for a staff user (admin); the link is shown once. */
-export async function resetUserAccess(userId: string): Promise<{ link: string; expiresAt: string } | null> {
+export async function resetUserAccess(userId: string): Promise<IssuedLink | null> {
   const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/reset`, {
     method: 'POST',
     credentials: 'same-origin',
   });
-  return res.ok ? ((await res.json()) as { link: string; expiresAt: string }) : null;
+  return res.ok ? ((await res.json()) as IssuedLink) : null;
 }
 
 /** Sets a staff user's roles; 'invalid' also when it would leave OCS without an admin. */
@@ -1544,11 +1550,11 @@ export async function savePm(siteId: string, pmId: string | null): Promise<Write
   return 'ok';
 }
 
-/** Vlad (22 Dec): invite a staff member; the link is shown once to the inviter, who sends it — OCS never emails it. */
+/** Vlad (22 Dec): invite a staff member; the link is shown once; OCS e-mails it when mail is set up (D-73). */
 export async function inviteStaff(
   email: string,
   roles: readonly string[],
-): Promise<{ link: string } | WriteOutcome> {
+): Promise<IssuedLink | WriteOutcome> {
   const res = await fetch('/api/users/invitations', {
     method: 'POST',
     credentials: 'same-origin',
@@ -1558,7 +1564,7 @@ export async function inviteStaff(
   if (res.status === 403) return 'forbidden';
   if (res.status === 400 || res.status === 409) return 'invalid';
   if (!res.ok) throw new Error(`POST invitation → ${String(res.status)}`);
-  return { link: ((await res.json()) as { link: string }).link };
+  return (await res.json()) as IssuedLink;
 }
 
 /** Top-bar search on the server: device SN / MAC and PO / invoice references (Vlad, 22 Dec). */
