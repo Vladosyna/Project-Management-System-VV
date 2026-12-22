@@ -12,6 +12,8 @@ export { createMarketLink } from './commands/create-market-link.ts';
 export { requestMarketCode } from './commands/request-market-code.ts';
 export { confirmMarketCode } from './commands/confirm-market-code.ts';
 export { marketActor } from './queries/market-actor.ts';
+export { saveMarketAnswers } from './commands/save-market-answers.ts';
+export { marketForms } from './queries/market-forms.ts';
 export { revokeMarketLink } from './commands/revoke-market-link.ts';
 export { marketLinks } from './queries/market-links.ts';
 export { setUpField } from './commands/set-up-field.ts';
