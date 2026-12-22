@@ -1,6 +1,6 @@
 // HTTP API (ADR-001 P-03). Thin: session → actor → core command/query → JSON. No business logic here.
 import { bodyLimit } from 'hono/body-limit';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import {
   assignRoles,
@@ -41,6 +41,11 @@ import {
   archiveGateTemplate,
   gateTemplates,
   agreeInstallation,
+  completeCalibration,
+  openCalibrationAccess,
+  requestCalibration,
+  siteCalibration,
+  withdrawCalibration,
   installationSchedules,
   archiveInstallationPoint,
   installAtPoint,
@@ -862,6 +867,27 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.post('/accuracy-thresholds', async (c) =>
     c.json(await rt.kernel.execute(setAccuracyThreshold, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+
+  // R3, R10, R11 (D-34 C2): a store's calibration, one command per step.
+  api.get('/sites/:siteId/calibration', async (c) =>
+    c.json(await rt.kernel.read(siteCalibration, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  const calibrationInput = async (c: Context) => ({
+    ...(await c.req.json<object>()),
+    siteId: c.req.param('siteId'),
+  });
+  api.post('/sites/:siteId/calibration/request', async (c) =>
+    c.json(await rt.kernel.execute(requestCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/access', async (c) =>
+    c.json(await rt.kernel.execute(openCalibrationAccess, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/complete', async (c) =>
+    c.json(await rt.kernel.execute(completeCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawCalibration, c.get('actor'), await calibrationInput(c), 'web')),
   );
 
   // E4 AC1 / D-29 fallback: register a device by SN when it is not (yet) on the device platform.

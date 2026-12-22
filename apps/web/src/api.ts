@@ -1769,6 +1769,35 @@ export const archiveAccuracyTest = (id: string, reason: string) =>
 export const setAccuracyThreshold = (input: Record<string, unknown>) =>
   send('POST', '/api/accuracy-thresholds', input);
 
+/** R3, R10, R11: a store's calibrations. */
+interface CalibrationRow {
+  readonly id: string;
+  readonly requestedOn: string;
+  readonly requestRef: string;
+  readonly accessFrom: string | null;
+  readonly accessUntil: string | null;
+  readonly doneOn: string | null;
+  readonly result: string | null;
+}
+export interface SiteCalibration {
+  readonly dpiaApproved: boolean;
+  readonly running: CalibrationRow | null;
+  readonly done: readonly CalibrationRow[];
+}
+export async function loadCalibration(siteId: string): Promise<SiteCalibration | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/calibration`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET calibration → ${String(res.status)}`);
+  return (await res.json()) as SiteCalibration;
+}
+export const writeCalibration = (
+  siteId: string,
+  step: 'request' | 'access' | 'complete' | 'withdraw',
+  input: Record<string, unknown>,
+) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/calibration/${step}`, input);
+
 /** I1: the terms agreed with an installer and what is open against them. */
 export interface InstallerTerms {
   readonly partnerId: string;
