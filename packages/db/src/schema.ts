@@ -981,6 +981,8 @@ export const storedFile = pgTable('stored_file', {
     enum: ['web', 'ai', 'market_link', 'mail', 'dingtalk_audit'],
   }).notNull(),
   sourceRef: text('source_ref'),
+  /** 0061 (MI-5): the question of the form the file answers. */
+  fieldId: uuid('field_id'),
   confirmedBy: uuid('confirmed_by'),
   confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

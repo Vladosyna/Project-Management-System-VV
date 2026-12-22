@@ -19,6 +19,7 @@ import {
   marketSession,
   migrateUp,
   site,
+  storedFile,
   type Database,
   type DbActor,
 } from '../index.ts';
@@ -188,8 +189,14 @@ it('no other table lets the market in', async () => {
     `SELECT tablename, coalesce(qual, '') || ' ' || coalesce(with_check, '') AS rule FROM pg_policies`,
   );
   const open = rows.filter((r) => r.rule.includes("'market'::text")).map((r) => r.tablename);
-  expect([...new Set(open)].sort()).toEqual(['form_answer', 'form_field', 'form_request', 'form_template']);
-  // Every table with rows here, read as the market: only those four answer.
+  expect([...new Set(open)].sort()).toEqual([
+    'form_answer',
+    'form_field',
+    'form_request',
+    'form_template',
+    'stored_file',
+  ]);
+  // Every table with rows here, read as the market: only the form's own answer (no file is stored yet).
   const tables = [...new Set(rows.map((r) => r.tablename))];
   const readable: string[] = [];
   for (const table of tables) {
@@ -261,6 +268,71 @@ it('0060: sees the form in use and the settings of its scope, never their reason
   expect(await settings(staff)).toEqual([]);
   const templates = await as(person, (tx) => tx.select().from(formTemplate));
   expect(templates.map((r) => r.id)).toEqual([template]);
+});
+
+it('0061: sends files for its own questions, sees only those, and takes one back until it is confirmed', async () => {
+  const [spainStore, franceStore] = [stores[0]?.id ?? '', stores[1]?.id ?? ''];
+  const file = (more: Partial<typeof storedFile.$inferInsert> = {}) => ({
+    id: randomUUID(),
+    clientId: clientA,
+    siteId: spainStore,
+    ownerType: 'form_request' as const,
+    ownerId: spain,
+    fieldId: asked,
+    sopFolder: '02',
+    objectKey: `sites/${randomUUID()}`,
+    sha256: randomBytes(32).toString('hex'),
+    sizeBytes: 10,
+    mimeType: 'image/jpeg',
+    originalName: 'photo.jpg',
+    uploadedBy: person.id,
+    uploadedVia: 'market_link' as const,
+    ...more,
+  });
+  const send = (more: Partial<typeof storedFile.$inferInsert> = {}, actor = person) =>
+    as(actor, (tx) => tx.insert(storedFile).values(file(more)));
+  const visible = (actor: DbActor) => as(actor, (tx) => tx.select().from(storedFile));
+  await as(staff, (tx) =>
+    tx
+      .insert(storedFile)
+      .values([
+        file({ uploadedVia: 'web', uploadedBy: staff.id }),
+        file({ siteId: franceStore, ownerId: france, uploadedBy: staff.id }),
+      ]),
+  );
+  for (const refused of [
+    { siteId: franceStore, ownerId: france },
+    { siteId: franceStore },
+    { fieldId: internal },
+    { fieldId: null },
+    { ownerType: 'commercial_record' as const, fieldId: null },
+    { uploadedBy: staff.id },
+    { uploadedVia: 'web' as const },
+    { confirmedBy: person.id, confirmedAt: new Date() },
+    { dingtalkUrl: 'https://example.test/x' },
+  ])
+    await expect(send(refused), JSON.stringify(refused)).rejects.toThrow();
+  await expect(send({}, unverified)).rejects.toThrow();
+  await send();
+  await send({ originalName: 'mistake.jpg' });
+  expect((await visible(person)).map((f) => f.originalName).sort()).toEqual(['mistake.jpg', 'photo.jpg']);
+  expect(await visible(otherMarket)).toEqual([]);
+
+  const byName = (name: string) => sql`${storedFile.originalName} = ${name} AND uploaded_via = 'market_link'`;
+  await expect(
+    as(person, (tx) => tx.update(storedFile).set({ originalName: 'x' }).where(byName('photo.jpg'))),
+  ).rejects.toThrow();
+  const takeBack = (name: string) =>
+    as(
+      person,
+      async (tx) =>
+        (await tx.update(storedFile).set({ archivedAt: new Date() }).where(byName(name))).rowCount,
+    );
+  expect(await takeBack('mistake.jpg')).toBe(1);
+  await as(staff, (tx) =>
+    tx.update(storedFile).set({ confirmedBy: staff.id, confirmedAt: new Date() }).where(byName('photo.jpg')),
+  );
+  expect(await takeBack('photo.jpg')).toBe(0);
 });
 
 it('codes and sessions (0059) are for the system alone: not for the market, nor for staff', async () => {
