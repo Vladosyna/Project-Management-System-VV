@@ -141,7 +141,6 @@ export interface TicketLink {
   readonly countryCode: string;
   readonly siteId: string | null;
   readonly projectId: string | null;
-  readonly siteName: string | null;
   /** Made by OCS from an earlier link, not by a person. */
   readonly automatic: boolean;
   readonly linkedAt: string;
@@ -175,7 +174,7 @@ export async function listTickets(
     .limit(q.limit);
   if (tickets.length === 0) return [];
   const links = await tx
-    .select({ link: platformTicketLink, projectId: site.projectId, siteName: site.name })
+    .select({ link: platformTicketLink, projectId: site.projectId })
     .from(platformTicketLink)
     .leftJoin(site, eq(site.id, platformTicketLink.siteId))
     .where(
@@ -192,12 +191,11 @@ export async function listTickets(
     ticket,
     links: links
       .filter((l) => l.link.ticketId === ticket.id)
-      .map(({ link, projectId, siteName }) => ({
+      .map(({ link, projectId }) => ({
         id: link.id,
         countryCode: link.countryCode,
         siteId: link.siteId,
         projectId,
-        siteName,
         automatic: link.createdBy === SYSTEM_ID,
         linkedAt: link.createdAt.toISOString(),
       })),
