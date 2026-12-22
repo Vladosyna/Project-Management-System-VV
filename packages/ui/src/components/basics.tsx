@@ -2,16 +2,18 @@
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 
+/** `eyebrow` says where the page belongs; it stands under the title and is left out when it only repeats it (D-69). */
 export function PageHeader(props: { eyebrow: string; title: string; actions?: ReactNode }) {
   // The browser tab says which page it is (UX audit, item 19).
   useEffect(() => {
     document.title = `${props.title} · OCS`;
   }, [props.title]);
+  const where = (props.eyebrow.startsWith('/') ? props.eyebrow.slice(1) : props.eyebrow).trim();
   return (
     <div className="ocs-page-header">
       <div>
-        <div className="ocs-page-header__eyebrow">{props.eyebrow}</div>
         <h1 className="ocs-page-header__title">{props.title}</h1>
+        {where && where !== props.title ? <p className="ocs-page-header__eyebrow">{where}</p> : null}
       </div>
       {props.actions ? <div className="ocs-page-header__actions">{props.actions}</div> : null}
     </div>
