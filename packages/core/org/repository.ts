@@ -109,6 +109,14 @@ export async function findActiveProgrammeOf(tx: Tx, clientId: string, id: string
   )[0];
 }
 
+export async function programmesOf(tx: Tx, clientId: string) {
+  return tx
+    .select({ id: programme.id, name: programme.name })
+    .from(programme)
+    .where(and(eq(programme.clientId, clientId), isNull(programme.archivedAt)))
+    .orderBy(programme.name);
+}
+
 export async function insertProgramme(tx: Tx, row: typeof programme.$inferInsert): Promise<void> {
   await tx.insert(programme).values(row);
 }

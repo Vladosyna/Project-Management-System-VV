@@ -37,6 +37,11 @@ export const lifecyclePermissions = {
     description: "See a store's calibrations and whether its DPIA allows one.",
     roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
   }),
+
+  publicHolidays: permission('lifecycle.publicHolidays.read', {
+    description: 'Public holidays on weekdays in the given countries, for planning installations (E3).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   saveGateTemplate: permission('lifecycle.gateTemplate.save', {
     description: 'Create or replace the gate template of a scope: base, client, programme, country (D-32)',
     roles: ['director', 'sponsor'],
