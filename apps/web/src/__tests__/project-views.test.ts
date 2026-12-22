@@ -54,7 +54,7 @@ describe('project views', () => {
 
   it('leaves out views the person has no data for', () => {
     const views = viewCounts([], { ...facts, pmOf: undefined, hasPo: undefined }).map((v) => v.view);
-    expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate']);
+    expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate', 'paused']);
   });
 
   it('shows gates as passed, current and to do; the current one at risk when readiness is late', () => {

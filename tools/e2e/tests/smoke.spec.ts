@@ -2112,9 +2112,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.getByLabel('Reason', { exact: true }).fill('Client moved the opening');
   await saveStatus.click();
   await expect(page.getByText('Store status saved.')).toBeVisible();
-  await expect(page.getByRole('banner').filter({ hasText: 'CLIENTA-ES-MAD-002' })).toContainText(
-    'Client moved the opening',
-  );
+  await expect(page.locator('.ocs-store')).toContainText('Client moved the opening');
   await page.screenshot({ path: 'test-results/store-on-hold-en.png', fullPage: true });
   await page.goto('/projects');
   const held = page.getByRole('row').filter({ hasText: 'CLIENTA-ES-MAD-002' });
