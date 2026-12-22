@@ -1295,8 +1295,10 @@ export const en = {
   'weeklyReport.change.proposed': 'Added (AI proposal, not confirmed)',
   'weeklyReport.change.confirmed': 'Confirmed',
   'weeklyReport.change.archived': 'Archived',
-  'weeklyReport.cases': 'Cases',
-  'weeklyReport.casesLater': 'Cases are not in OCS yet; they join this report once they are.',
+  'weeklyReport.cases': 'Open cases',
+  'weeklyReport.noCases': 'No open case.',
+  'weeklyReport.noCaseAccess': 'Your role cannot see cases.',
+  'weeklyReport.internalCase': 'internal, not printed',
   'countryCompliance.title': 'DPIA / LPA by country',
   'countryCompliance.intro':
     'Some clients agree DPIA and LPA once per country: one country record then covers every store of the client there. Others agree them per store, on each store’s Commercial tab.',

@@ -884,7 +884,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
-  await expect(pm.getByText('Cases are not in OCS yet; they join this report once they are.')).toBeVisible();
+  await expect(pm.getByRole('region', { name: 'Open cases' })).toBeVisible();
   await expect(
     pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
   ).toBeVisible();
