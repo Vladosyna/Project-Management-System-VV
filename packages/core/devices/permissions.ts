@@ -24,6 +24,29 @@ export const devicesPermissions = {
     description: 'Projects linked to a mall on the device platform, with their alerts switch (system only)',
     roles: ['system'],
   }),
+  planLiveChange: permission('devices.liveChange.plan', {
+    description:
+      'Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  giveChangeNotice: permission('devices.liveChange.giveNotice', {
+    description:
+      'Record that the client was told of a change, approved it, or leaves it to Vionvision by contract (R22). OCS sends nothing.',
+    roles: ['director', 'pm'],
+  }),
+  executeLiveChange: permission('devices.liveChange.execute', {
+    description: 'Record a change to live devices as made; refused without the client notice (R22).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  confirmLiveChange: permission('devices.liveChange.confirm', {
+    description:
+      'Record how a change went, with the on-site check or platform log that shows it (Change-management SOP, step 6).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  withdrawLiveChange: permission('devices.liveChange.withdraw', {
+    description: 'Withdraw a planned change that is not made yet, with the reason.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   siteDevices: permission('devices.siteDevices.read', {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
     roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],

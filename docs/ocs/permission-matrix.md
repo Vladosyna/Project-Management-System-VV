@@ -45,6 +45,11 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.archive` | I9: archive a known problem that is solved or was wrong, with the reason. | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.confirm` | Record how a change went, with the on-site check or platform log that shows it (Change-management SOP, step 6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.execute` | Record a change to live devices as made; refused without the client notice (R22). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.giveNotice` | Record that the client was told of a change, approved it, or leaves it to Vionvision by contract (R22). OCS sends nothing. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `devices.liveChange.plan` | Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.withdraw` | Withdraw a planned change that is not made yet, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
