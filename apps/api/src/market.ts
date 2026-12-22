@@ -2,32 +2,39 @@
 // the staff session: a person signs in with the link and a one-time code e-mailed to them (D-73) and gets a cookie that
 // opens only these routes. Closed (404) until the security review switches market access on (core/permissions). Tokens,
 // codes and addresses are never logged.
-import { Hono, type Context } from 'hono';
+import { Hono, type Context, type Env } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Actor } from '@ocs/contracts';
 import {
   confirmMarketCode,
   marketActor,
+  marketFilePolicy,
   marketForms,
   requestMarketCode,
   saveMarketAnswers,
+  takeBackMarketFile,
 } from '@ocs/core/forms';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import type { Mailer } from './mailer.ts';
+import { receiveMarketFile, type MarketFileStore } from './market-files.ts';
 
 export interface MarketOptions {
   readonly kernel: Kernel;
   readonly publicUrl: string;
   readonly mailer?: Mailer | undefined;
+  /** Without it, the page offers no files. */
+  readonly files?: MarketFileStore | undefined;
   /** The header the proxy sets to the client address; without it all callers share one limit. */
   readonly clientIpHeader?: string | undefined;
 }
 
 const COOKIE = 'ocs_market';
 const SIGN_IN = ['/code', '/session'] as const;
-/** Per client address and minute: signing in, and everything else. In memory, like the staff sign-in limits. */
-const LIMITS = { signIn: 10, page: 300 } as const;
+/** A form with one file: the file and a little around it. */
+const UPLOAD_BYTES = marketFilePolicy.maxBytes + 64 * 1024;
+/** Per client address and minute: signing in, files, and everything else. In memory, like the staff sign-in limits. */
+const LIMITS = { signIn: 10, upload: 60, page: 300 } as const;
 
 function limiter() {
   let minute = 0;
@@ -57,17 +64,20 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
   const allowed = limiter();
   const app = new Hono<{ Variables: { market: Actor } }>();
 
-  app.use('*', bodyLimit({ maxSize: 256 * 1024 }), async (c, next) => {
+  const maxBody = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => c.json({ error: 'too_big' }, 413) });
+  const [smallBody, fileBody] = [maxBody(256 * 1024), maxBody(UPLOAD_BYTES)];
+  app.use('*', async (c, next) => {
     const address = (options.clientIpHeader && c.req.header(options.clientIpHeader)) ?? 'shared';
     const signIn = c.req.method === 'POST' && SIGN_IN.some((end) => c.req.path.endsWith(end));
-    const kind = signIn ? 'signIn' : 'page';
+    const upload = c.req.method === 'POST' && c.req.path.endsWith('/files');
+    const kind = signIn ? 'signIn' : upload ? 'upload' : 'page';
     if (!allowed(`${kind} ${address}`, LIMITS[kind])) return c.json({ error: 'too_many' }, 429);
     // A write comes from our own page only.
     if (c.req.method !== 'GET' && c.req.header('origin') !== url.origin)
       return c.json({ error: 'forbidden' }, 403);
     c.header('cache-control', 'no-store');
-    await next();
-    return undefined;
+    return (upload ? fileBody : smallBody)(c as Context<Env, string>, next);
   });
 
   app.post('/code', async (c) => {
@@ -105,10 +115,28 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
     await next();
     return undefined;
   });
-  app.get('/forms/all', async (c) => c.json(await kernel.read(marketForms, c.get('market'), {})));
+  app.get('/forms/all', async (c) => {
+    const { stores } = await kernel.read(marketForms, c.get('market'), {});
+    return c.json({ stores, files: options.files !== undefined });
+  });
   app.post('/forms/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await kernel.execute(saveMarketAnswers, c.get('market'), input, 'web'));
   });
+  app.post('/forms/:requestId/files', async (c) => {
+    if (!options.files) return c.json({ error: 'files_off' }, 503);
+    const form = await c.req.formData();
+    const out = await receiveMarketFile(
+      kernel,
+      options.files,
+      c.get('market'),
+      c.req.param('requestId'),
+      form,
+    );
+    return c.json(out.body, out.status);
+  });
+  app.post('/forms/:requestId/files/:fileId/take-back', async (c) =>
+    c.json(await kernel.execute(takeBackMarketFile, c.get('market'), c.req.param(), 'web')),
+  );
   return app;
 }

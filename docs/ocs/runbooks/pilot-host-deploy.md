@@ -54,3 +54,19 @@ client address from a header the reverse proxy sets:
 
 Without step 2 every client shares one limit per path: guessing is still stopped, but one guesser can block sign-in
 for everyone for a minute. Without step 1 a client could choose its own address and dodge the limit.
+
+## Files from the market: virus scan (MI-5, 03-engineering-rules §7)
+
+The market's page takes photos and files only when the API has file storage **and** a virus scanner; without them it says
+to send files by e-mail. Do this once, as root, before market access is switched on:
+
+1. Free memory: ClamAV keeps its signatures in memory, about 1.5 GB (`free -h` first).
+2. Install ClamAV with its daemon and updater from the system's packages (Debian / Ubuntu: `apt install clamav-daemon
+   clamav-freshclam`; Alibaba Cloud Linux / RHEL family: `clamd` and `clamav-update` from EPEL).
+3. In the daemon's `clamd.conf`: `TCPSocket 3310`, `TCPAddr 127.0.0.1` (never a public address), `StreamMaxLength 30M`.
+   Start the daemon and the updater and enable both at boot.
+4. nginx: `client_max_body_size 30m;` for the `/ocs/api/` location, else larger photos are refused (default 1 MB).
+5. `~/ocs-shared/ocs.env`: `OCS_CLAMAV_HOST=127.0.0.1` (`OCS_CLAMAV_PORT` only if not 3310) and `OCS_FILE_STORE_DIR` or
+   `OCS_S3_*`, then `pm2 restart ocs-api --update-env`.
+
+If the scanner stops, uploads fail and nothing unscanned is kept.
