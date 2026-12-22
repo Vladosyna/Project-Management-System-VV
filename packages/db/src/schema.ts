@@ -1340,6 +1340,21 @@ export const platformTicketLink = pgTable('platform_ticket_link', {
   ),
 });
 
+/** D-65 (3) (0053): a comment a person writes on a ticket; stored before it is sent, sent once. Internal. */
+export const platformTicketMessage = pgTable('platform_ticket_message', {
+  id: uuid('id').primaryKey(),
+  ticketId: uuid('ticket_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  body: text('body').notNull(),
+  status: text('status', { enum: ['queued', 'sending', 'sent', 'failed', 'unclear'] }).notNull(),
+  error: text('error'),
+  writtenBy: uuid('written_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  attemptedAt: timestamp('attempted_at', { withTimezone: true }),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** D-65 (0046): last full read and last failure per ticket centre. */
 export const platformTicketSync = pgTable('platform_ticket_sync', {
   center: text('center', { enum: ['eu'] }).primaryKey(),
