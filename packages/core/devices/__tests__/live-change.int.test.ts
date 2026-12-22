@@ -83,7 +83,7 @@ const confirm = (changeIds: string[]) =>
   );
 
 it('several stores together; not made without the notice, nor before it (R22)', async () => {
-  const { groupId, changeIds } = await plan();
+  const { changeIds } = await plan();
   expect(changeIds).toHaveLength(2);
   await expect(execute(changeIds)).rejects.toBeInstanceOf(RuleViolation);
   await notice(changeIds.slice(0, 1));
