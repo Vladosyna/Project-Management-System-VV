@@ -10,6 +10,7 @@ import {
   loadHandoverNeeded,
   type HandoverCardView,
   type HandoverNeeded,
+  type StaffMember,
 } from '../api.ts';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
@@ -74,13 +75,14 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
+export function SiteIntake(props: { siteId: string; canSwitch: boolean; staff: readonly StaffMember[] }) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
   const [market, setMarket] = useState<HandoverNeeded>();
   const [name, setName] = useState('');
   const [type, setType] = useState('');
+  const [owner, setOwner] = useState('');
   const [flags, setFlags] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, Row>>(rowsOf(null));
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -93,6 +95,7 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
         if (c) {
           setName(c.content.identification?.projectName ?? '');
           setType(c.content.identification?.projectType ?? '');
+          setOwner(c.content.identification?.salesOwnerId ?? '');
           setRows(rowsOf(c));
         }
       },
@@ -131,9 +134,13 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
   const save = () =>
     run('handover-card', {
       content: {
+        // The sections this form does not show (Annex B, filled by an AI agent) stay as they are.
+        ...card?.content,
         identification: {
+          ...card?.content.identification,
           ...(name.trim() ? { projectName: name.trim() } : {}),
           ...(type ? { projectType: type } : {}),
+          ...(owner ? { salesOwnerId: owner } : {}),
         },
       },
       items: CODES.flatMap((code: Code): ItemInput[] => {
@@ -190,6 +197,15 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
             ]}
             onChange={(e) => {
               setType(e.currentTarget.value);
+            }}
+          />
+          <SelectField
+            id="intake-owner"
+            label={t('intake.salesOwner')}
+            value={owner}
+            options={[{ value: '', label: '—' }, ...props.staff.map((s) => ({ value: s.id, label: s.name }))]}
+            onChange={(e) => {
+              setOwner(e.currentTarget.value);
             }}
           />
           <CheckboxGroup

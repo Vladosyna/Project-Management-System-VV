@@ -33,6 +33,7 @@ import { AssignPm } from './assign-pm.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
+import { RestrictedNotes } from './restricted-notes.tsx';
 import { SiteIntake } from './site-intake.tsx';
 import { SiteLifecycle, STEP_LABELS } from './site-lifecycle.tsx';
 import { SiteStatus } from './site-status.tsx';
@@ -231,9 +232,10 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
-            <SiteIntake siteId={props.siteId} canSwitch={setsRules} />
+            <SiteIntake siteId={props.siteId} canSwitch={setsRules} staff={staff} />
           </Card>
         ) : null}
+        {tab === 'intake' ? <RestrictedNotes siteId={props.siteId} /> : null}
         {tab === 'installation' ? (
           showInstallation ? (
             <SiteInstallation key={props.siteId} site={site} canSetUp={setsRules} />
