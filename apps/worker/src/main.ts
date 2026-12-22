@@ -11,6 +11,7 @@ import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runFormRecheckJob } from './jobs/form-recheck.ts';
 import { runFormRemindersJob } from './jobs/form-reminders.ts';
+import { runLeaverAlertsJob } from './jobs/leaver-alerts.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
@@ -187,6 +188,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runReadinessAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'readiness-alerts', ...run }));
+    },
+  },
+  {
+    // R33 (D-34 C8): hourly, like the other alert rules (E8 AC1).
+    name: 'leaver-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runLeaverAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'leaver-alerts', ...run }));
     },
   },
   {
