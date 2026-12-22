@@ -38,12 +38,10 @@ function ItemRow(props: { item: WorkItem; owner: string; save: Save }) {
         <details className="ocs-more">
           <summary>{t('caseItems.change', { number: w.number })}</summary>
           <Form
-            onSubmit={() =>
-              props.save(`work-items/${id(w.id)}/status`, {
-                status: to,
-                ...(reason.trim() ? { reason } : {}),
-              })
-            }
+            onSubmit={async () => {
+              const body = { status: to, ...(reason.trim() ? { reason } : {}) };
+              await props.save(`work-items/${id(w.id)}/status`, body);
+            }}
           >
             <SelectField
               id={`item-status-${w.id}`}
