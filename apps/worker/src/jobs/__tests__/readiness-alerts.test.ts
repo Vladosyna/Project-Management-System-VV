@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agreedDateRef,
   cardRequestRef,
+  lateInstallationRef,
   readinessD20Ref,
   readinessEvidenceRef,
   readinessRef,
@@ -51,6 +52,23 @@ describe('readiness alerts job (R9)', () => {
     expect(resolve.refs).toEqual([readinessRef('s2')]);
   });
 
+  it('raises R4 (level P2) once the planned day has passed unrecorded', async () => {
+    const site = { siteId: 's1', projectId: 'CLIENTA-GB-LON-001', plannedInstallationDate: '2026-12-09' };
+    const k = recordingKernel([{ ...site, r31: [], r4: true }]);
+    await runReadinessAlertsJob(k.kernel);
+    expect(k.calls[0]?.input).toEqual({
+      alerts: [
+        {
+          siteId: 's1',
+          ref: lateInstallationRef('s1'),
+          level: 'P2',
+          title:
+            'CLIENTA-GB-LON-001: installation was planned for 2026-12-09 and is not recorded — record it, or set the new date (R4)',
+        },
+      ],
+    });
+  });
+
   it('raises R32 (level P1) at D−20 without readiness (D-47); withdraws it on the others', async () => {
     const sites = [
       {
@@ -95,6 +113,8 @@ describe('readiness alerts job (R9)', () => {
       cardRequestRef('s2'),
       agreedDateRef('s1'),
       agreedDateRef('s2'),
+      lateInstallationRef('s1'),
+      lateInstallationRef('s2'),
     ]);
   });
 
