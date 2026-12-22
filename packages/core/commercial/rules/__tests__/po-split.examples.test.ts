@@ -1,6 +1,6 @@
 // D-44 (3), D-62 — a PO split by our quotation per store (Vlad, 16 Dec). Invented figures only.
 import { describe, expect, it } from 'vitest';
-import { splitPo, type SplitStore } from '../po-split.ts';
+import { splitBatch, splitPo, type SplitStore } from '../po-split.ts';
 
 const own = (siteId: string, number: string, total: string, currency = 'EUR'): SplitStore => ({
   siteId,
@@ -66,6 +66,31 @@ describe('splitPo', () => {
     expect([...odd.shares.values()].reduce((x, y) => x + y, 0n)).toBe(100n);
     const gbp = po('1.00', [own('a', 'Q-1', '1', 'GBP')]);
     expect(gbp).toMatchObject({ noQuote: ['a'], quoted: null });
-    expect(gbp.shares.size).toBe(0);
+    expect(gbp.equal).toBe(true);
+  });
+});
+
+describe('no amounts of ours, and quotations / invoices over several stores (Vlad, 22 Dec)', () => {
+  const batch = (kind: string, stores: SplitStore[]) =>
+    splitBatch(kind, { eurCents: 10000n, amount: '100.00', currency: 'EUR', stores });
+
+  it('a PO without any quotation is split equally, the rest to the first store, and reported', () => {
+    const out = po('100.00', [none('a'), none('b'), none('c')]);
+    expect([...out.shares.values()]).toEqual([3334n, 3333n, 3333n]);
+    expect(out).toMatchObject({ equal: true, noQuote: ['a', 'b', 'c'] });
+  });
+
+  it('a quotation is split by the calculated amounts, equally when a store has none', () => {
+    const by = batch('client_quote', [shared('a', '30.00'), shared('b', '10.00')]);
+    expect([...by.shares.values()]).toEqual([7500n, 2500n]);
+    const equal = batch('client_quote', [shared('a', '30.00'), shared('b', null)]);
+    expect([...equal.shares.values()]).toEqual([5000n, 5000n]);
+  });
+
+  it('an invoice is split by our quotations, equally when a store has none', () => {
+    const by = batch('client_invoice', [own('a', 'Q-1', '30.00'), own('b', 'Q-2', '10.00')]);
+    expect([...by.shares.values()]).toEqual([7500n, 2500n]);
+    const equal = batch('client_invoice', [own('a', 'Q-1', '30.00'), none('b')]);
+    expect([...equal.shares.values()]).toEqual([5000n, 5000n]);
   });
 });

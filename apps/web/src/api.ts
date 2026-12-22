@@ -449,6 +449,8 @@ export interface CommercialRecord {
   /** P3: further stores a batch PO or invoice covers; and, for a record entered on another store, that store. */
   readonly linkedSites: readonly LinkedStore[];
   readonly linkedFrom: LinkedStore | null;
+  /** This store's part of a record over several stores; `equal`: we had no amounts to split by. */
+  readonly share: { readonly eur: string; readonly equal: boolean } | null;
 }
 export const linkStores = (recordId: string, siteIds: string[]) =>
   send('POST', `/api/commercial/${encodeURIComponent(recordId)}/sites`, { siteIds });

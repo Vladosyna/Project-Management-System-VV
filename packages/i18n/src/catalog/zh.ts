@@ -956,6 +956,8 @@ export const zh = {
   'commercial.outcome.invalid': '请检查编号、日期、金额、币种和汇率。同一客户的报价编号只能记录一次。',
   'commercial.outcome.failed': '无法保存，请重试。',
   'commercial.outcome.reason': '请填写移除该门店的原因。',
+  'commercial.share': '本门店：{eur} EUR',
+  'commercial.shareEqual': '本门店：{eur} EUR（平均分摊）',
   'commercial.col.stores': '覆盖门店',
   'commercial.part': '工作部分',
   'commercial.part.all': '全部',

@@ -973,6 +973,8 @@ export const en = {
     'Check the entries: number, date, amount, currency and rate. A quotation number can be recorded once per client.',
   'commercial.outcome.failed': 'Could not save. Try again.',
   'commercial.outcome.reason': 'Type why the store is taken off.',
+  'commercial.share': 'This store: {eur} EUR',
+  'commercial.shareEqual': 'This store: {eur} EUR (split equally)',
   'commercial.col.stores': 'Stores covered',
   'commercial.part': 'Part of the work',
   'commercial.part.all': 'all',
