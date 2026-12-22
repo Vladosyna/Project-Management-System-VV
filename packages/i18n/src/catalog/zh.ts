@@ -1275,8 +1275,10 @@ export const zh = {
   'weeklyReport.change.proposed': '新增（AI 提议，未确认）',
   'weeklyReport.change.confirmed': '已确认',
   'weeklyReport.change.archived': '已归档',
-  'weeklyReport.cases': '案例',
-  'weeklyReport.casesLater': '案例尚未进入 OCS，上线后会加入本报告。',
+  'weeklyReport.cases': '未关闭的案例',
+  'weeklyReport.noCases': '没有未关闭的案例。',
+  'weeklyReport.noCaseAccess': '您的角色无权查看案例。',
+  'weeklyReport.internalCase': '内部，不打印',
   'countryCompliance.title': '各国 DPIA / LPA',
   'countryCompliance.intro':
     '有些客户按国家签一次 DPIA 和 LPA：一条国家记录覆盖该客户在这个国家的所有门店。其他客户按门店签，记在各门店的商务页。',
