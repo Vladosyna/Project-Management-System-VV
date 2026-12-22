@@ -14,6 +14,9 @@ export function shownFields<F extends MarketField>(form: {
   ];
 }
 
+/** The questions that take files: a file asked for, and a checklist item's evidence (D-70). */
+export const takesFiles = (type: string) => type === 'attachment_slot' || type === 'checklist_item';
+
 /**
  * What a typed entry saves as, by the field's type (forms/answers.ts checks it again); undefined saves nothing. A date
  * window is typed as "from/to"; an attachment slot as its status. A checklist item has its own input (checklistValue).

@@ -453,6 +453,20 @@ a:hover {
   padding: 8px;
 }
 
+/* Files under a question of a form: name, size, state and one action per line; wraps on a phone. */
+.ocs-file-list {
+  list-style: none;
+  margin: var(--ocs-space-2) 0;
+  padding: 0;
+}
+.ocs-file-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ocs-space-2);
+  overflow-wrap: anywhere;
+}
+
 /* Board: columns of small cards (Actions mockup) */
 .ocs-board {
   display: grid;

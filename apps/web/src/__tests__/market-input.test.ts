@@ -19,6 +19,7 @@ const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   required: true,
   pending: false,
   answer: null,
+  files: [],
   ...over,
 });
 
