@@ -516,6 +516,17 @@ export const siteStep = pgTable('site_step', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** D-71 (0055): the handover is off for one client's market; switching it on again archives the row. Internal. */
+export const handoverOff = pgTable('handover_off', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  reason: text('reason').notNull(),
+  setBy: uuid('set_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** Migration 0021. Client data: RLS in the migration; archive, never delete. */
 export const intakeDispute = pgTable('intake_dispute', {
   id: uuid('id').primaryKey(),
