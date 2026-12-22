@@ -103,7 +103,7 @@ export const workPermissions = {
   }),
   confirmations: permission('work.confirmation.list', {
     description:
-      'List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295)',
+      'List the records waiting for a person to confirm, with their client and store, or those decided in the last seven days; each kind only for roles that may confirm it (issue 295, D-69)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
   assignPm: permission('work.site.assignPm', {

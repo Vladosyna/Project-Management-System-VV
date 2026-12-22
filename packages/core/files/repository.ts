@@ -136,6 +136,7 @@ export async function activeSitesOf(tx: Tx, ids: readonly string[]) {
 
 export async function pendingFiles(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -145,7 +146,11 @@ export async function pendingFiles(
       label: sql<string>`${storedFile.originalName}`,
     })
     .from(storedFile)
-    .where(and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)));
+    .where(
+      ids
+        ? inArray(storedFile.id, [...ids])
+        : and(isNull(storedFile.confirmedAt), isNull(storedFile.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'file', ...r }));
 }
 

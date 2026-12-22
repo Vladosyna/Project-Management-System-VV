@@ -2111,6 +2111,14 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.goBack();
   await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
   await expect(row).toBeHidden();
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Decided/ })
+    .click();
+  const done = director.getByRole('row', { name: /PO-E2E-INBOX/ });
+  await expect(done).toContainText('Confirmed');
+  await expect(done).toContainText('Person 41');
+  await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
 });
 
 test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 Dec)', async ({ page }) => {

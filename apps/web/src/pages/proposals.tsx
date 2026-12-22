@@ -1,9 +1,9 @@
 // /proposals, "Decisions" in the menu (D-69) — issue 295 (D-58 steps 3–4): one place for everything that waits for a
 // person, in three tabs. The open AI proposals of every store the person may see; every other record not yet confirmed (commercial records, country
 // DPIA/LPA, installer quotes, invoices and documents, files, shipments, suggested form answers), one line each,
-// confirmed here with the same command as on its own page, or opened there; what was decided in the last seven days. Every string is an i18n key.
+// confirmed here with the same command as on its own page, or opened there; what was decided in the last seven days, proposals and records together. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Button,
   Card,
@@ -22,6 +22,7 @@ import {
   loadAiProposals,
   loadConfirmations,
   loadDecidedProposals,
+  loadDecidedRecords,
   loadPortfolio,
   loadStaff,
   type AiProposal,
@@ -74,6 +75,20 @@ export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: nu
   return out;
 }
 
+/** One line of the Decided tab: a decided AI proposal or a record that was confirmed or decided. */
+interface Past {
+  readonly id: string;
+  readonly what: string;
+  readonly type: string;
+  readonly typeLabel: string;
+  readonly store: ReactNode;
+  readonly storeSort: string;
+  readonly status: 'open' | 'accepted' | 'edited' | 'rejected' | 'confirmed' | 'returned';
+  readonly reason: string | null;
+  readonly by: string | null;
+  readonly at: string | null;
+}
+
 export function ProposalsPage() {
   const { t, language } = useI18n();
   const [version, setVersion] = useState(0);
@@ -84,6 +99,7 @@ export function ProposalsPage() {
   });
   const [open, setOpen] = useState<AiProposal[] | 'failed' | null>(null);
   const [decided, setDecided] = useState<AiProposal[] | 'failed'>([]);
+  const [doneRecords, setDoneRecords] = useState<Confirmation[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const address = useAddress();
   const tab = TABS.find((x) => x === address.get('tab')) ?? 'ai';
@@ -100,9 +116,11 @@ export function ProposalsPage() {
       loadPart(loadAiProposals(), []),
       loadPart(loadDecidedProposals(), []),
       loadPart(loadStaff(), []),
-    ]).then(([c, p, ai, done, people]) => {
+      loadPart(loadDecidedRecords(), []),
+    ]).then(([c, p, ai, done, people, records]) => {
       setOpen(ai.failed ? 'failed' : ai.value);
-      setDecided(done.failed ? 'failed' : done.value);
+      setDecided(done.failed || records.failed ? 'failed' : done.value);
+      setDoneRecords(records.value);
       setStaff(people.value);
       setRows(c.failed || p.failed ? 'failed' : c.value);
       setNames(p.value);
@@ -136,32 +154,65 @@ export function ProposalsPage() {
   const ofType = (p: AiProposal) => !type || p.targetCommand === type;
   const all = Array.isArray(open) ? open : [];
   const shown = all.filter((p) => ofClient(p.siteId) && ofType(p));
-  const past = (Array.isArray(decided) ? decided : []).filter((p) => ofClient(p.siteId) && ofType(p));
   const records = grouped(Array.isArray(rows) ? rows : []).filter(
     ({ r }) => !clientId || r.clientId === clientId,
   );
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
-  const columns: Column<AiProposal>[] = [
-    {
-      key: 'title',
-      label: t('decisions.col.what'),
-      phone: 'title',
-      render: (p) => proposalTitle(p.input, byId, t('aiProposals.unknown')),
-    },
-    { key: 'type', label: t('decisions.type'), render: (p) => kind(p.targetCommand) },
-    {
-      key: 'store',
-      label: t('decisions.col.store'),
-      sortValue: (p) => p.projectId ?? '',
-      render: (p) =>
-        p.siteId ? (
+  const everyPast: Past[] = [
+    ...(Array.isArray(decided) ? decided : [])
+      .filter((p) => ofClient(p.siteId))
+      .map((p) => ({
+        id: p.id,
+        what: proposalTitle(p.input, byId, t('aiProposals.unknown')),
+        type: p.targetCommand,
+        typeLabel: kind(p.targetCommand),
+        store: p.siteId ? (
           <Link className="ui-code" to="/sites/$siteId" params={{ siteId: p.siteId }}>
             {p.projectId}
           </Link>
         ) : (
           '—'
         ),
+        storeSort: p.projectId ?? '',
+        status: p.status,
+        reason: p.rejectReason,
+        by: p.decidedBy,
+        at: p.decidedAt,
+      })),
+    ...doneRecords.flatMap((r) =>
+      r.decided && (!clientId || r.clientId === clientId)
+        ? [
+            {
+              id: `${r.kind}:${r.id}:${r.decided.at}`,
+              what: r.label,
+              type: r.kind,
+              typeLabel: t(`proposals.kind.${r.kind}` as MessageKey),
+              store: target(r),
+              storeSort: siteOf.get(r.siteId ?? '')?.projectId ?? client(r.clientId),
+              status: r.decided.decision,
+              reason: r.decided.reason,
+              by: r.decided.by,
+              at: r.decided.at,
+            },
+          ]
+        : [],
+    ),
+  ].sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
+  const past = everyPast.filter((p) => !type || p.type === type);
+  const types = new Map(
+    tab === 'decided'
+      ? everyPast.map((p) => [p.type, p.typeLabel])
+      : all.map((p) => [p.targetCommand, kind(p.targetCommand)]),
+  );
+  const columns: Column<Past>[] = [
+    { key: 'title', label: t('decisions.col.what'), phone: 'title', render: (p) => p.what },
+    { key: 'type', label: t('decisions.type'), render: (p) => p.typeLabel },
+    {
+      key: 'store',
+      label: t('decisions.col.store'),
+      sortValue: (p) => p.storeSort,
+      render: (p) => p.store,
     },
     {
       key: 'status',
@@ -169,23 +220,23 @@ export function ProposalsPage() {
       sortValue: (p) => p.status,
       render: (p) => (
         <>
-          <StatusChip tone={p.status === 'rejected' ? 'breach' : 'ok'}>
+          <StatusChip tone={p.status === 'rejected' || p.status === 'returned' ? 'breach' : 'ok'}>
             {t(`decisions.status.${p.status}`)}
           </StatusChip>{' '}
-          {p.rejectReason}
+          {p.reason}
         </>
       ),
     },
     {
       key: 'by',
       label: t('decisions.col.by'),
-      render: (p) => (p.decidedBy ? (byId.get(p.decidedBy) ?? '—') : '—'),
+      render: (p) => (p.by ? (byId.get(p.by) ?? '—') : '—'),
     },
     {
       key: 'at',
       label: t('decisions.col.at'),
-      sortValue: (p) => p.decidedAt ?? '',
-      render: (p) => (p.decidedAt ? dayLabel(p.decidedAt.slice(0, 10), language) : '—'),
+      sortValue: (p) => p.at ?? '',
+      render: (p) => (p.at ? dayLabel(p.at.slice(0, 10), language) : '—'),
     },
   ];
   // A number that could not be read is left out, never shown as zero.
@@ -207,7 +258,7 @@ export function ProposalsPage() {
             key={x}
             to="/proposals"
             search={(prev: Record<string, unknown>) =>
-              ({ ...prev, tab: x === 'ai' ? undefined : x }) as never
+              ({ ...prev, type: undefined, tab: x === 'ai' ? undefined : x }) as never
             }
             activeOptions={{ exact: true, includeSearch: true, explicitUndefined: true }}
             aria-current={x === tab ? 'page' : undefined}
@@ -231,9 +282,9 @@ export function ProposalsPage() {
                 {
                   key: 'type',
                   label: t('decisions.type'),
-                  options: [...new Set([...all, ...past].map((p) => p.targetCommand))]
-                    .sort()
-                    .map((x) => ({ value: x, label: kind(x) })),
+                  options: [...types]
+                    .sort(([, a], [, b]) => a.localeCompare(b))
+                    .map(([value, label]) => ({ value, label })),
                 },
               ]),
         ]}

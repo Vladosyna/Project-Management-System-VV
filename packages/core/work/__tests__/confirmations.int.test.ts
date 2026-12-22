@@ -2,7 +2,7 @@
 // shows only to roles that may confirm it. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
-import { proposeRecord } from '../../commercial/index.ts';
+import { confirmRecord, proposeRecord } from '../../commercial/index.ts';
 import { openConfirmations } from '../queries/confirmations.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
@@ -13,7 +13,7 @@ let w: WorkWorld;
 
 beforeAll(async () => {
   w = await openWorkWorld();
-  w.t.grant(pm, proposeRecord.permission, openConfirmations.permission);
+  w.t.grant(pm, proposeRecord.permission, confirmRecord.permission, openConfirmations.permission);
   w.t.grant(rnd, openConfirmations.permission);
   for (const reference of ['PO-1', 'PO-2']) {
     await w.t.kernel.execute(
@@ -42,5 +42,17 @@ describe('work.confirmation.list', () => {
   it('leaves out kinds the role may not confirm', async () => {
     const rows = await w.t.kernel.read(openConfirmations, rnd, {});
     expect(rows.some((r) => r.kind === 'commercial')).toBe(false);
+  });
+
+  it('a confirmed record moves to the decided ones, with who and when; not for a role that may not confirm', async () => {
+    const record = (await w.t.kernel.read(openConfirmations, pm, {})).find((r) => r.label.includes('PO-2'));
+    await w.t.kernel.execute(confirmRecord, pm, { recordId: record?.id }, 'test');
+    const open = await w.t.kernel.read(openConfirmations, pm, {});
+    expect(open.some((r) => r.id === record?.id)).toBe(false);
+    const decided = await w.t.kernel.read(openConfirmations, pm, { state: 'decided' });
+    expect(decided).toMatchObject([
+      { ...record, decided: { decision: 'confirmed', by: pm.id, reason: null } },
+    ]);
+    expect(await w.t.kernel.read(openConfirmations, rnd, { state: 'decided' })).toEqual([]);
   });
 });

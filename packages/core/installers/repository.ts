@@ -386,6 +386,7 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
 
 export async function pendingInstallerQuotes(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -395,12 +396,17 @@ export async function pendingInstallerQuotes(
       label: sql<string>`concat_ws(' ', ${priceProposal.amount}, ${priceProposal.currency}, ${priceProposal.sourceRef})`,
     })
     .from(priceProposal)
-    .where(and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)));
+    .where(
+      ids
+        ? inArray(priceProposal.id, [...ids])
+        : and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'installerQuote', ...r }));
 }
 
 export async function pendingSupplierInvoices(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -410,12 +416,17 @@ export async function pendingSupplierInvoices(
       label: sql<string>`concat_ws(' ', ${supplierInvoice.reference}, ${supplierInvoice.amount}, ${supplierInvoice.currency})`,
     })
     .from(supplierInvoice)
-    .where(and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)));
+    .where(
+      ids
+        ? inArray(supplierInvoice.id, [...ids])
+        : and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'supplierInvoice', ...r }));
 }
 
 export async function pendingInstallerDocuments(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -425,6 +436,10 @@ export async function pendingInstallerDocuments(
       label: sql<string>`concat_ws(' ', ${installerDocument.countryCode}, ${installerDocument.kind}, ${installerDocument.reference}, ${installerDocument.amount}, ${installerDocument.currency})`,
     })
     .from(installerDocument)
-    .where(and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)));
+    .where(
+      ids
+        ? inArray(installerDocument.id, [...ids])
+        : and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'installerDocument', ...r }));
 }

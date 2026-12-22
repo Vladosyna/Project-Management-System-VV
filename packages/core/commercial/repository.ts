@@ -381,6 +381,7 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
 
 export async function pendingCommercial(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -390,12 +391,17 @@ export async function pendingCommercial(
       label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
     })
     .from(commercialRecord)
-    .where(and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)));
+    .where(
+      ids
+        ? inArray(commercialRecord.id, [...ids])
+        : and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'commercial', ...r }));
 }
 
 export async function pendingCountryCompliance(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -405,7 +411,11 @@ export async function pendingCountryCompliance(
       label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.reference})`,
     })
     .from(countryCompliance)
-    .where(and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)));
+    .where(
+      ids
+        ? inArray(countryCompliance.id, [...ids])
+        : and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'countryCompliance', ...r }));
 }
 
