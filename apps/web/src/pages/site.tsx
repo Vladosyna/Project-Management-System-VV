@@ -66,6 +66,8 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   const { t, language } = useI18n();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
+  /** Saving the card can name the Sales owner, who then reads the restricted notes (D-28). */
+  const [cardSaved, setCardSaved] = useState(0);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [formsRead, setFormsRead] = useState(0); // read again after answers came from a workbook
   const [body, setBody] = useState('');
@@ -232,10 +234,17 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
-            <SiteIntake siteId={props.siteId} canSwitch={setsRules} staff={staff} />
+            <SiteIntake
+              siteId={props.siteId}
+              canSwitch={setsRules}
+              staff={staff}
+              onSaved={() => {
+                setCardSaved((v) => v + 1);
+              }}
+            />
           </Card>
         ) : null}
-        {tab === 'intake' ? <RestrictedNotes siteId={props.siteId} /> : null}
+        {tab === 'intake' ? <RestrictedNotes key={cardSaved} siteId={props.siteId} /> : null}
         {tab === 'installation' ? (
           showInstallation ? (
             <SiteInstallation key={props.siteId} site={site} canSetUp={setsRules} />

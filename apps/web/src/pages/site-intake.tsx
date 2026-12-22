@@ -12,6 +12,7 @@ import {
   type HandoverNeeded,
   type StaffMember,
 } from '../api.ts';
+import { cardContent } from '../card-content.ts';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
@@ -75,7 +76,12 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string; canSwitch: boolean; staff: readonly StaffMember[] }) {
+export function SiteIntake(props: {
+  siteId: string;
+  canSwitch: boolean;
+  staff: readonly StaffMember[];
+  onSaved: () => void;
+}) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
@@ -126,23 +132,17 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean; staff: r
     try {
       const r = await intakeWrite(props.siteId, path, body);
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r === 'ok') {
+        setVersion((v) => v + 1);
+        props.onSaved();
+      }
     } catch {
       setOutcome('failed');
     }
   };
   const save = () =>
     run('handover-card', {
-      content: {
-        // The sections this form does not show (Annex B, filled by an AI agent) stay as they are.
-        ...card?.content,
-        identification: {
-          ...card?.content.identification,
-          ...(name.trim() ? { projectName: name.trim() } : {}),
-          ...(type ? { projectType: type } : {}),
-          ...(owner ? { salesOwnerId: owner } : {}),
-        },
-      },
+      content: cardContent(card?.content, { projectName: name, projectType: type, salesOwnerId: owner }),
       items: CODES.flatMap((code: Code): ItemInput[] => {
         const r = rows[code];
         if (!r || r.state === 'none') return [];
