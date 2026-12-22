@@ -13,6 +13,7 @@ const rolesForKind: Record<Actor['kind'], readonly Role[]> = {
   staff: staffRoles,
   client: ['client'],
   partner: ['partner'],
+  market: ['market'],
   system: systemRoles,
 };
 

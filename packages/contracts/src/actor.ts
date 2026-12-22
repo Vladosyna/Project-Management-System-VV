@@ -4,7 +4,7 @@ import { RoleSchema } from './roles.ts';
 /** Who performs an operation (02-architecture §4). Built by the API/worker/MCP from the session; never from user input. */
 export const ActorSchema = z.object({
   id: z.uuid(),
-  kind: z.enum(['staff', 'client', 'partner', 'system']),
+  kind: z.enum(['staff', 'client', 'partner', 'system', 'market']),
   /** Clients the actor belongs to — external actors only; empty for staff and system. */
   clientIds: z.array(z.uuid()).readonly(),
   /** Roles from the user's account; permissions come from these (core/permissions). */

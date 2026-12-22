@@ -20,7 +20,7 @@ const checker = createRoleChecker();
 const key = (k: string) => k as PermissionKey;
 
 const kindOf = (role: Role): Actor['kind'] =>
-  role === 'client' ? 'client' : role === 'partner' ? 'partner' : role === 'system' ? 'system' : 'staff';
+  role === 'client' || role === 'partner' || role === 'market' || role === 'system' ? role : 'staff';
 const actorWith = (role: Role, kind = kindOf(role)): Actor => ({
   id: '00000000-0000-4000-8000-000000000001',
   kind,
@@ -52,7 +52,7 @@ describe('registry', () => {
 });
 
 describe('role × permission', () => {
-  const internalRoles = roles.filter((r) => r !== 'client' && r !== 'partner');
+  const internalRoles = roles.filter((r) => r !== 'client' && r !== 'partner' && r !== 'market');
   for (const grant of grants) {
     for (const role of internalRoles) {
       const expected = grant.roles.includes(role);
@@ -69,6 +69,7 @@ describe('guards', () => {
     for (const grant of grants) {
       expect(checker.has(actorWith('client'), key(grant.key))).toBe(false);
       expect(checker.has(actorWith('partner'), key(grant.key))).toBe(false);
+      expect(checker.has(actorWith('market'), key(grant.key))).toBe(false);
     }
   });
 

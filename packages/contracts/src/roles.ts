@@ -12,8 +12,11 @@ export const staffRoles = [
   'admin', // user and role administration
 ] as const;
 
-/** External roles — defined now, usable only after the independent security review (V1.1). */
-export const externalRoles = ['client', 'partner'] as const;
+/**
+ * External roles — defined now, usable only after the independent security review (V1.1). `market` is a named person
+ * filling forms through a market link (D-37), after its own scoped review (03-engineering-rules §7).
+ */
+export const externalRoles = ['client', 'partner', 'market'] as const;
 
 /** Integrations and the central AI agent act as the system actor with this role. */
 export const systemRoles = ['system'] as const;

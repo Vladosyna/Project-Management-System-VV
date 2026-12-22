@@ -1,0 +1,236 @@
+// The market as an actor (0058; 03-engineering-rules §7 "Scoped external token", 04-testing §3) — MI-5: through a link it
+// sees and answers only the forms of its client and country, and nothing once the link is closed. Anonymised data only.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { createTestDatabase, type TestDatabase } from '@ocs/testing';
+import {
+  client,
+  createDatabase,
+  formAnswer,
+  formField,
+  formRequest,
+  formTemplate,
+  inActorTransaction,
+  marketContributor,
+  marketLink,
+  migrateUp,
+  site,
+  type Database,
+  type DbActor,
+} from '../index.ts';
+
+type Tx = Parameters<Parameters<typeof inActorTransaction>[2]>[0];
+const staff: DbActor = { id: randomUUID(), kind: 'staff', clientIds: [] };
+const market = (): DbActor => ({ id: randomUUID(), kind: 'market', clientIds: [] });
+const [person, unverified, expired, otherMarket] = [market(), market(), market(), market()];
+const [clientA, clientB] = [randomUUID(), randomUUID()];
+const [template, templateB] = [randomUUID(), randomUUID()];
+const [asked, internal, ofFrance, ofClientB] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+const stores = [
+  { clientId: clientA, countryCode: 'ES', code: 'CLIENTA-ES-MAD-001', city: 'MAD', no: 1 },
+  { clientId: clientA, countryCode: 'FR', code: 'CLIENTA-FR-PAR-001', city: 'PAR', no: 1 },
+  { clientId: clientB, countryCode: 'ES', code: 'CLIENTB-ES-MAD-001', city: 'MAD', no: 1 },
+].map((s) => ({ ...s, id: randomUUID(), request: randomUUID() }));
+const spain = stores[0]?.request ?? '';
+const france = stores[1]?.request ?? '';
+const linkA = randomUUID();
+let testDb: TestDatabase;
+let database: Database;
+const as = <T>(actor: DbActor, work: (tx: Tx) => Promise<T>) => inActorTransaction(database.db, actor, work);
+const answer = (more: Partial<typeof formAnswer.$inferInsert> = {}) => ({
+  id: randomUUID(),
+  clientId: clientA,
+  requestId: spain,
+  fieldId: asked,
+  value: 'Store manager',
+  answeredBy: person.id,
+  answeredVia: 'link' as const,
+  ...more,
+});
+const seen = (actor: DbActor) =>
+  as(actor, async (tx) => ({
+    stores: (await tx.execute(sql`SELECT project_id FROM app.market_sites()`)).rows.map((r) => r.project_id),
+    requests: (await tx.select().from(formRequest)).map((r) => r.id),
+    fields: (await tx.select().from(formField)).map((f) => f.id),
+    answers: (await tx.select().from(formAnswer)).length,
+  }));
+const nothing = { stores: [], requests: [], fields: [], answers: 0 };
+
+beforeAll(async () => {
+  testDb = await createTestDatabase(inject('postgresUrl'));
+  database = createDatabase(testDb.url);
+  await migrateUp(database.pool);
+  await as(staff, async (tx) => {
+    await tx.insert(client).values([
+      { id: clientA, shortCode: 'CLIENTA', name: 'Client A' },
+      { id: clientB, shortCode: 'CLIENTB', name: 'Client B' },
+    ]);
+    for (const s of stores)
+      await tx.insert(site).values({
+        id: s.id,
+        clientId: s.clientId,
+        projectId: s.code,
+        countryCode: s.countryCode,
+        cityCode: s.city,
+        cityName: 'City',
+        runningNo: s.no,
+        name: 'Store',
+        standard: 'S',
+      });
+    await tx.insert(formTemplate).values([
+      { id: template, name: 'Market Input', version: 1, createdBy: staff.id },
+      { id: templateB, clientId: clientB, name: 'Client B form', version: 1, createdBy: staff.id },
+    ]);
+    const field = (id: string, more: Partial<typeof formField.$inferInsert> = {}) => ({
+      id,
+      templateId: template,
+      key: `x_${id.slice(0, 8)}`,
+      section: 'A1',
+      sortOrder: 1,
+      labelEn: 'Store contact',
+      labelZh: '门店联系人',
+      type: 'text' as const,
+      requirement: 'required' as const,
+      answeredBy: 'market' as const,
+      ...more,
+    });
+    await tx
+      .insert(formField)
+      .values([
+        field(asked),
+        field(internal, { answeredBy: 'vionvision' }),
+        field(ofFrance, { clientId: clientA, countryCode: 'FR' }),
+        field(ofClientB, { templateId: templateB }),
+      ]);
+    for (const s of stores) {
+      await tx.insert(formRequest).values({
+        id: s.request,
+        clientId: s.clientId,
+        siteId: s.id,
+        templateId: template,
+        createdBy: staff.id,
+      });
+      await tx
+        .insert(formAnswer)
+        .values(
+          answer({ clientId: s.clientId, requestId: s.request, answeredBy: staff.id, answeredVia: 'staff' }),
+        );
+    }
+    await tx
+      .insert(formAnswer)
+      .values(answer({ fieldId: internal, answeredBy: staff.id, answeredVia: 'staff' }));
+    const link = (id: string, clientId: string, countryCode: string, days: number) => ({
+      id,
+      clientId,
+      countryCode,
+      tokenHash: randomBytes(32).toString('hex'),
+      createdBy: staff.id,
+      createdAt: new Date(Date.now() - 10 * 86_400_000),
+      expiresAt: new Date(Date.now() + days * 86_400_000),
+    });
+    const [linkOld, linkB] = [randomUUID(), randomUUID()];
+    await tx
+      .insert(marketLink)
+      .values([
+        link(linkA, clientA, 'ES', 30),
+        link(linkOld, clientA, 'FR', -1),
+        link(linkB, clientB, 'ES', 30),
+      ]);
+    const contributor = (actor: DbActor, linkId: string, verifiedAt: Date | null = new Date()) => ({
+      id: actor.id,
+      linkId,
+      name: 'Person',
+      email: `${actor.id}@example.test`,
+      verifiedAt,
+    });
+    await tx
+      .insert(marketContributor)
+      .values([
+        contributor(person, linkA),
+        contributor(unverified, linkA, null),
+        contributor(expired, linkOld),
+        contributor(otherMarket, linkB),
+      ]);
+  });
+});
+
+afterAll(async () => {
+  await database.close();
+  await testDb.drop();
+});
+
+it('sees the stores, forms and own questions of its client and country only', async () => {
+  expect(await seen(person)).toEqual({
+    stores: ['CLIENTA-ES-MAD-001'],
+    requests: [spain],
+    fields: [asked],
+    answers: 1,
+  });
+  expect(await seen(otherMarket)).toMatchObject({
+    stores: ['CLIENTB-ES-MAD-001'],
+    fields: [asked],
+    answers: 1,
+  });
+});
+
+it('sees nothing before the e-mail is confirmed, after the link expired, or with an unknown id', async () => {
+  for (const actor of [unverified, expired, market()]) expect(await seen(actor)).toEqual(nothing);
+  // The scope belongs to the market kind: the same id under another kind opens nothing.
+  expect(await seen({ ...person, kind: 'client' })).toEqual(nothing);
+});
+
+it('no other table lets the market in', async () => {
+  const { rows } = await database.pool.query<{ tablename: string; rule: string }>(
+    `SELECT tablename, coalesce(qual, '') || ' ' || coalesce(with_check, '') AS rule FROM pg_policies`,
+  );
+  const open = rows.filter((r) => r.rule.includes("'market'::text")).map((r) => r.tablename);
+  expect([...new Set(open)].sort()).toEqual(['form_answer', 'form_field', 'form_request']);
+  // Every table with rows here, read as the market: only those three answer.
+  const tables = [...new Set(rows.map((r) => r.tablename))];
+  const readable: string[] = [];
+  for (const table of tables) {
+    const n = await as(person, (tx) => tx.execute(sql`SELECT 1 FROM ${sql.identifier(table)} LIMIT 1`)).then(
+      (r) => r.rows.length,
+      () => 0,
+    );
+    if (n > 0) readable.push(table);
+  }
+  expect(readable.sort()).toEqual(['form_answer', 'form_field', 'form_request']);
+});
+
+it('answers under its own name through the link, by superseding, in its scope only', async () => {
+  const insert = (more: Partial<typeof formAnswer.$inferInsert>) =>
+    as(person, (tx) => tx.insert(formAnswer).values(answer({ supersededAt: new Date(), ...more })));
+  await expect(insert({ requestId: france })).rejects.toThrow();
+  await expect(insert({ fieldId: internal })).rejects.toThrow();
+  await expect(insert({ answeredBy: staff.id })).rejects.toThrow();
+  await expect(insert({ answeredVia: 'staff' })).rejects.toThrow();
+  await expect(as(person, (tx) => tx.update(formAnswer).set({ value: 'Changed' }))).rejects.toThrow();
+  await as(person, async (tx) => {
+    await tx.update(formAnswer).set({ supersededAt: new Date() });
+    await tx.insert(formAnswer).values(answer());
+  });
+  // Only the Spanish answer was superseded: France, Client B and the internal one stand.
+  const current = await as(staff, (tx) =>
+    tx
+      .select()
+      .from(formAnswer)
+      .where(sql`${formAnswer.supersededAt} IS NULL`),
+  );
+  expect(current).toHaveLength(4);
+  await as(person, (tx) => tx.update(formRequest).set({ status: 'in_progress' }));
+  const requests = await as(staff, (tx) => tx.select().from(formRequest));
+  expect(requests.filter((r) => r.status === 'in_progress').map((r) => r.id)).toEqual([spain]);
+});
+
+it('revoking the link closes it at once', async () => {
+  await as(staff, (tx) =>
+    tx
+      .update(marketLink)
+      .set({ revokedAt: new Date(), revokedBy: staff.id })
+      .where(sql`${marketLink.id} = ${linkA}`),
+  );
+  expect(await seen(person)).toEqual(nothing);
+  await expect(as(person, (tx) => tx.insert(formAnswer).values(answer()))).rejects.toThrow();
+});
