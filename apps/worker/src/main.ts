@@ -15,6 +15,7 @@ import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
 import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
+import { runStockCheckJob } from './jobs/stock-check.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 import { localObjectReader } from './adapters/object-store/local-read.ts';
@@ -223,6 +224,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runShipmentAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'shipment-alerts', ...run }));
+    },
+  },
+  {
+    // R44 (D-59): devices short 10 working days before installation; hourly, like the other alert rules (E8 AC1).
+    name: 'stock-check',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runStockCheckJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'stock-check', ...run }));
     },
   },
   ...noticeJobs,

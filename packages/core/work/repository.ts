@@ -351,10 +351,15 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${alertRef}))`);
   return (
     await tx
-      .select({ id: action.id })
+      .select({ id: action.id, title: action.title, status: action.status })
       .from(action)
       .where(and(eq(action.sourceKind, 'alert'), eq(action.sourceRef, alertRef), isNull(action.archivedAt)))
   )[0];
+}
+
+/** The facts of an open alert changed (R44: another item is short): its action says the new ones. */
+export async function retitleAction(tx: Tx, id: string, title: string) {
+  await tx.update(action).set({ title }).where(eq(action.id, id));
 }
 
 /**

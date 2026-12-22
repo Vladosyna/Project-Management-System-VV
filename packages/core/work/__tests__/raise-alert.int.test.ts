@@ -59,6 +59,19 @@ describe('work.alert.raise', () => {
     expect(await actions(`source_ref = 'R5:p2' AND due = '2026-11-11'`, [])).toBe(1);
   });
 
+  it('an open alert whose facts changed takes the new title; a done one keeps its own', async () => {
+    const was = alert('R44:store');
+    await raise(was);
+    expect((await raise({ ...was, title: 'Short: 2 × G6-W' })).retitled).toHaveLength(1);
+    expect((await raise({ ...was, title: 'Short: 2 × G6-W' })).retitled).toEqual([]);
+    expect(await actions(`source_ref = 'R44:store' AND title = 'Short: 2 × G6-W'`)).toBe(1);
+    await runAsOwner(
+      w.testDb.url,
+      `UPDATE action SET status = 'done', done_at = now() WHERE source_ref = 'R44:store'`,
+    );
+    expect((await raise(was)).retitled).toEqual([]);
+  });
+
   it('the same episode is raised once, even after its action is done; a new episode raises a new one', async () => {
     await runAsOwner(
       w.testDb.url,
@@ -80,8 +93,8 @@ describe('work.alert.raise', () => {
       { ref: 'R15:dev-2:x', reason: 'no_pm' },
       { ref: 'R15:dev-3:x', reason: 'no_project' },
     ]);
-    // One audit record per run: the four runs so far in this file.
-    expect(await countRows(w.testDb.url, 'audit_event WHERE command = $1', [raiseAlert.name])).toBe(4);
+    // One audit record per run: the eight runs so far in this file.
+    expect(await countRows(w.testDb.url, 'audit_event WHERE command = $1', [raiseAlert.name])).toBe(8);
   });
 
   it('a store on hold raises nothing until it is open again, and its open alerts rest (D-69)', async () => {
