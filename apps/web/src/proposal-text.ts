@@ -5,15 +5,21 @@ export interface ProposalLine {
   readonly key: string;
   readonly value: string;
 }
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A record id: 36 characters in groups of 8-4-4-4-12. */
+const isId = (v: string) =>
+  v.length === 36 &&
+  v
+    .split('-')
+    .map((part) => part.length)
+    .join() === '8,4,4,4,12';
 const HIDDEN = new Set(['siteId', 'source', 'sourceRef']);
 
 export const isPlain = (v: unknown): v is string | number | boolean =>
-  (typeof v === 'string' && !UUID.test(v)) || typeof v === 'number' || typeof v === 'boolean';
+  (typeof v === 'string' && !isId(v)) || typeof v === 'number' || typeof v === 'boolean';
 
 function words(v: unknown, names: ReadonlyMap<string, string>, unknown: string): string {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'string') return UUID.test(v) ? (names.get(v) ?? unknown) : v;
+  if (typeof v === 'string') return isId(v) ? (names.get(v) ?? unknown) : v;
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   if (Array.isArray(v)) return v.map((x) => words(x, names, unknown)).join(', ');
   const o = v as Record<string, unknown>;
