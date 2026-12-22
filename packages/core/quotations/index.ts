@@ -10,6 +10,8 @@ export { designSensors } from './queries/design-sensors.ts';
 export { quotationSettings } from './queries/quotation-settings.ts';
 export { ProposalPointsExceeded, saveProposal } from './commands/save-proposal.ts';
 export { siteProposal } from './queries/site-proposal.ts';
+export { quotationList } from './queries/quotation-list.ts';
+export { quotationDocument } from './queries/quotation-document.ts';
 export { storeAmounts } from './queries/store-amounts.ts';
 export { saveSitePricing } from './commands/save-site-pricing.ts';
 /** R41 (D-62): a client PO exceeded by its stores' calculated or quoted amounts. */

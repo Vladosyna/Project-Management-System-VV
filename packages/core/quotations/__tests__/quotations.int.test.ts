@@ -18,6 +18,8 @@ import { markSent } from '../commands/mark-sent.ts';
 import { saveConfig } from '../commands/save-config.ts';
 import { savePrice } from '../commands/save-price.ts';
 import { saveProposal } from '../commands/save-proposal.ts';
+import { quotationDocument } from '../queries/quotation-document.ts';
+import { quotationList } from '../queries/quotation-list.ts';
 import { storeAmounts } from '../queries/store-amounts.ts';
 import { saveSitePricing } from '../commands/save-site-pricing.ts';
 
@@ -59,6 +61,8 @@ beforeAll(async () => {
     draftQuotation.permission,
     markSent.permission,
     storeAmounts.permission,
+    quotationList.permission,
+    quotationDocument.permission,
     saveProposal.permission,
   );
   ({ id: clientId } = await t.kernel.execute(
@@ -218,6 +222,26 @@ describe('client quotations (D-40)', () => {
     await expect(t.kernel.execute(markSent, pm, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
       Conflict,
     );
+    const listed = (await t.kernel.read(quotationList, pm, { clientId })).find((q) => q.id === id);
+    expect(listed).toMatchObject({ status: 'sent', sentBy: pm.id, countryCode: 'ES' });
+    expect(listed?.stores).toHaveLength(6);
+  });
+
+  it('the document keeps the settings it was drafted with after they are replaced (E15 AC3)', async () => {
+    const { id, number } = await draft();
+    const before = await t.kernel.read(quotationDocument, pm, { quotationId: id });
+    expect(before).toMatchObject({ number, taxMode: 'ddp_local_vat', internal: { standardHours: 72 } });
+    await runAsOwner(testDb.url, 'UPDATE client_quote_config SET archived_at = now() WHERE client_id = $1', [
+      clientId,
+    ]);
+    const after = await t.kernel.read(quotationDocument, pm, { quotationId: id });
+    await runAsOwner(testDb.url, 'UPDATE client_quote_config SET archived_at = NULL WHERE client_id = $1', [
+      clientId,
+    ]);
+    expect(after).toEqual(before);
+    await expect(
+      t.kernel.read(quotationDocument, aStaffActor({ roles: ['rnd'] }), { quotationId: id }),
+    ).rejects.toBeInstanceOf(Forbidden);
   });
 
   it('a store amount by the price list and the time standard, next to the sent quotation (D-62)', async () => {

@@ -88,7 +88,12 @@ export async function activePrice(tx: Tx, clientId: string, model: string, curre
 /** The active sites among ids, with client and country, to check they belong to the quotation's client and country. */
 export async function sitesOf(tx: Tx, ids: readonly string[]) {
   return tx
-    .select({ id: site.id, clientId: site.clientId, countryCode: site.countryCode })
+    .select({
+      id: site.id,
+      clientId: site.clientId,
+      countryCode: site.countryCode,
+      projectId: site.projectId,
+    })
     .from(site)
     .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
 }
@@ -128,6 +133,37 @@ export async function pricesOf(tx: Tx, clientId: string, models: readonly string
         isNull(sensorPrice.archivedAt),
       ),
     );
+}
+
+/** E15: active quotations with the settings they were drafted with (also when replaced since), newest first. */
+export async function quotationRows(tx: Tx, by: { readonly id?: string; readonly clientId?: string }) {
+  return tx
+    .select({ quotation: clientQuotation, config: clientQuoteConfig })
+    .from(clientQuotation)
+    .innerJoin(clientQuoteConfig, eq(clientQuoteConfig.id, clientQuotation.configId))
+    .where(
+      and(
+        isNull(clientQuotation.archivedAt),
+        by.id === undefined ? undefined : eq(clientQuotation.id, by.id),
+        by.clientId === undefined ? undefined : eq(clientQuotation.clientId, by.clientId),
+      ),
+    )
+    .orderBy(sql`${clientQuotation.issueDate} DESC, ${clientQuotation.number} DESC`);
+}
+
+export async function storesOfQuotations(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({
+      quotationId: clientQuotationSite.quotationId,
+      projectId: site.projectId,
+      name: site.name,
+      cityName: site.cityName,
+    })
+    .from(clientQuotationSite)
+    .innerJoin(site, eq(site.id, clientQuotationSite.siteId))
+    .where(inArray(clientQuotationSite.quotationId, [...ids]))
+    .orderBy(site.projectId);
 }
 
 /** E15 AC4: the active quotation, locked for marking it sent. */
