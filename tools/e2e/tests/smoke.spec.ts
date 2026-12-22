@@ -1593,6 +1593,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
+    'Installer stock',
   ]);
   await tabs.getByRole('link', { name: 'Shipments' }).click();
   await expect(nav.getByRole('link', { name: 'Commercial' })).toHaveAttribute('aria-current', 'page');
