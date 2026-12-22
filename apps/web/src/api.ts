@@ -668,6 +668,32 @@ export async function loadInstallerJobs(siteId: string): Promise<InstallerJob[] 
   return (await res.json()) as InstallerJob[];
 }
 
+/** E12 AC2: the site page of the installer's scope of work. */
+export interface InstallerPage {
+  readonly projectId: string;
+  readonly storeName: string;
+  readonly cityName: string;
+  readonly countryCode: string;
+  readonly plannedInstallationDate: string | null;
+  readonly jobs: readonly {
+    readonly scope: 'partial' | 'full';
+    readonly sensorCount: number;
+    readonly sowVersion: string | null;
+  }[];
+  readonly devices: readonly { readonly item: string; readonly count: number }[];
+  readonly facts: readonly { readonly label: string; readonly answer: string | null }[];
+  readonly readiness: readonly { readonly label: string; readonly answer: string | null }[];
+  readonly missing: readonly string[];
+}
+export async function loadInstallerPage(siteId: string): Promise<InstallerPage | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/installer-page`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET installer-page → ${String(res.status)}`);
+  return (await res.json()) as InstallerPage;
+}
+
 /** E12: installer companies to choose from (internal names, staff only). */
 export function loadInstallerPartners(): Promise<{ id: string; name: string; countryCode: string }[]> {
   return getJson('/api/installer-partners');
