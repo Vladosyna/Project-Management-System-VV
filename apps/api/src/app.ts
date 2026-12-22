@@ -42,6 +42,8 @@ import {
   weeklyReport,
 } from '@ocs/core/lifecycle';
 import {
+  closeCase,
+  setCaseStatus,
   addCaseComment,
   caseDetail,
   caseList,
@@ -380,6 +382,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/cases/:caseId/visibility', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
     return c.json(await rt.kernel.execute(setCaseVisibility, c.get('actor'), input, 'web'));
+  });
+  api.post('/cases/:caseId/status', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(setCaseStatus, c.get('actor'), input, 'web'));
+  });
+  api.post('/cases/:caseId/close', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(closeCase, c.get('actor'), input, 'web'));
   });
   api.post('/case-comments/:commentId/publish', async (c) =>
     c.json(

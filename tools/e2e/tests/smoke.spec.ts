@@ -1212,6 +1212,7 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await signInWithPassword(page);
   const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
+  await pm.getByRole('button', { name: 'Open a case' }).click();
   const form = pm.getByRole('region', { name: 'Open a case' });
   await form.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await form.getByLabel('Accountable owner').selectOption({ label: 'Person 19' });
@@ -1234,7 +1235,22 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await expect(card.getByText('Shown to the client as: Visitor counts lower than expected')).toBeVisible();
   await thread.getByRole('button', { name: 'Publish to the client' }).click();
   await expect(thread.getByText('shown to the client')).toBeVisible();
+  // UX audit, step 0: the case is in the address, moves along its states and closes here.
+  await expect(pm).toHaveURL(/\/cases\?case=/);
+  const move = async (to: string) => {
+    await card.getByLabel('Move to').selectOption({ label: to });
+    await card.getByRole('button', { name: 'Save status' }).click();
+    await expect(row).toContainText(to);
+  };
+  for (const s of ['Triaged', 'In progress', 'Fix ready', 'Verifying', 'Resolved']) await move(s);
   await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
+  await card.getByLabel('Root cause').fill('Sensor height set wrong');
+  await card.getByLabel('Category').fill('Configuration');
+  await move('Closed');
+  await card.getByRole('button', { name: 'Close this case view' }).click();
+  await expect(card).toBeHidden();
+  await pm.goBack();
+  await expect(card).toBeVisible();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
 });

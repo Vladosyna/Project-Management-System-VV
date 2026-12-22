@@ -5,33 +5,21 @@ import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { lockCase, updateCase } from '../repository.ts';
-
-const TARGETS = ['triaged', 'in_progress', 'waiting', 'fix_ready', 'verifying', 'resolved'] as const;
-type Status = (typeof TARGETS)[number] | 'new' | 'closed';
-const NEXT: Record<Status, readonly Status[]> = {
-  new: ['triaged', 'waiting'],
-  triaged: ['in_progress', 'waiting'],
-  in_progress: ['waiting', 'fix_ready'],
-  waiting: ['triaged', 'in_progress', 'fix_ready'],
-  fix_ready: ['verifying', 'in_progress'],
-  verifying: ['resolved', 'in_progress'],
-  resolved: ['in_progress'],
-  closed: [],
-};
+import { NEXT_STATUS, STATUS_TARGETS } from '../rules/case-states.config.ts';
 
 export const setCaseStatus = defineCommand({
   name: 'cases.caseStatus.set',
   permission: casesPermissions.setCaseStatus,
   input: z.object({
     caseId: z.uuid(),
-    status: z.enum(TARGETS),
+    status: z.enum(STATUS_TARGETS),
     waitingOn: z.enum(['client', 'partner', 'other_team']).optional(),
   }),
   describe: (i) => `Set case ${i.caseId} to ${i.status}`,
   handle: async (ctx, i) => {
     const c = await lockCase(ctx.tx, i.caseId);
     if (!c) throw new NotFound('case', i.caseId);
-    if (!NEXT[c.status].includes(i.status))
+    if (!NEXT_STATUS[c.status].includes(i.status))
       throw new RuleViolation('case-rules States', `a ${c.status} case cannot move to ${i.status}`);
     if ((i.status === 'waiting') !== (i.waitingOn !== undefined))
       throw new ValidationFailed([
