@@ -175,6 +175,12 @@ export function SiteCommercial(props: { siteId: string }) {
                         date: r.money.fxDate,
                       })
                     : ''}
+                  {r.share ? (
+                    <strong>
+                      {' '}
+                      {t(r.share.equal ? 'commercial.shareEqual' : 'commercial.share', { eur: r.share.eur })}
+                    </strong>
+                  ) : null}
                 </td>
                 <td>
                   {r.linkedFrom

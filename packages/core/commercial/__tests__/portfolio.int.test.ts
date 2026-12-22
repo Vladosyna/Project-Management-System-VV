@@ -6,6 +6,7 @@ import { createClient, createSite, setComplianceScope } from '../../org/index.ts
 import { proposeCountry } from '../commands/propose-country.ts';
 import { proposeRecord } from '../commands/propose-record.ts';
 import { linkSites } from '../commands/link-sites.ts';
+import { siteCommercial } from '../queries/site-commercial.ts';
 import { portfolio } from '../queries/portfolio.ts';
 import { draftQuotation, markSent, saveConfig, savePrice } from '../../quotations/index.ts';
 
@@ -107,15 +108,15 @@ describe('commercial.portfolio.read', () => {
   it('a PO is split by our quotation per store; a store without one is reported; a different total too (D-44 (3))', async () => {
     await t.kernel.execute(linkSites, pm, { recordId: po1, siteIds: [siteB] }, 'test');
     let rows = await t.kernel.read(portfolio, pm, {});
-    // No quotations yet: both stores are reported, PO-1 stays whole on A (with PO-2: 1260.00 EUR).
+    // No quotations yet: both stores are reported, PO-1 (1160.00 EUR) is split equally; A also has PO-2.
     expect(rows.find((r) => r.siteId === siteA)).toMatchObject({
       poCount: 2,
-      poEur: '1260.00',
+      poEur: '680.00',
       poNoQuote: true,
     });
     expect(rows.find((r) => r.siteId === siteB)).toMatchObject({
       poCount: 1,
-      poEur: '0.00',
+      poEur: '580.00',
       poNoQuote: true,
     });
 
@@ -177,6 +178,41 @@ describe('commercial.portfolio.read', () => {
     expect(Number(rb?.poEur)).toBeGreaterThan(0);
     expect(Number(ra?.poEur) - 100).toBeGreaterThan(Number(rb?.poEur));
     expect(Math.round((Number(ra?.poEur) + Number(rb?.poEur)) * 100)).toBe(126000);
+  });
+
+  it('a quotation and an invoice over two stores show on both; the parts add up to the document', async () => {
+    t.grant(pm, siteCommercial.permission);
+    const before = await t.kernel.read(portfolio, pm, {});
+    for (const kind of ['client_quote', 'client_invoice'] as const) {
+      const { id } = await t.kernel.execute(
+        proposeRecord,
+        pm,
+        {
+          siteId: siteA,
+          kind,
+          reference: `BATCH-${kind}`,
+          status: 'issued',
+          recordDate: '2026-11-21',
+          money: { amount: '100.01', currency: 'EUR' },
+        },
+        'test',
+      );
+      await t.kernel.execute(linkSites, pm, { recordId: id, siteIds: [siteB] }, 'test');
+    }
+    const after = await t.kernel.read(portfolio, pm, {});
+    const grew = (key: 'quoteEur' | 'invoicedEur') =>
+      [siteA, siteB].map((id) => {
+        const of = (rows: typeof after) => Number(rows.find((r) => r.siteId === id)?.[key]);
+        return (of(after) - of(before)).toFixed(2);
+      });
+    // Our amounts for these stores are in GBP: a EUR document is split equally, the odd cent on the first store.
+    expect(grew('quoteEur')).toEqual(['50.01', '50.00']);
+    expect(grew('invoicedEur')).toEqual(['50.01', '50.00']);
+    const onB = await t.kernel.read(siteCommercial, pm, { siteId: siteB });
+    expect(onB.find((r) => r.reference === 'BATCH-client_invoice')?.share).toEqual({
+      eur: '50.00',
+      equal: true,
+    });
   });
 
   it('only roles that work with the money may read it', async () => {

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { commercialPermissions } from '../permissions.ts';
+import { eurOf, sharesOf } from '../store-shares.ts';
 import { activeRecordsOfSite, linkedStoresOf, recordsLinkedTo, type CommercialRow } from '../repository.ts';
 
 interface Store {
@@ -47,9 +48,22 @@ export const siteCommercial = defineQuery({
       own.map((r) => r.id),
     );
     const fromOthers = await recordsLinkedTo(ctx.tx, i.siteId);
+    const otherLinks = await linkedStoresOf(
+      ctx.tx,
+      fromOthers.map((r) => r.record.id),
+    );
+    /** This store's part of a record over several stores, in EUR; null for a record of one store or without money. */
+    const shareHere = async (r: CommercialRow) => {
+      const stores = [...links, ...otherLinks].filter((l) => l.recordId === r.id).map((l) => l.siteId);
+      const out = stores.length > 0 ? await sharesOf(ctx, r, [...new Set([r.siteId, ...stores])]) : null;
+      return out ? { eur: eurOf(out.shares.get(i.siteId) ?? 0n), equal: out.equal } : null;
+    };
+    const shares = new Map<string, Awaited<ReturnType<typeof shareHere>>>();
+    for (const r of [...own, ...fromOthers.map((x) => x.record)]) shares.set(r.id, await shareHere(r));
     return [
       ...own.map((r) => ({
         ...view(r),
+        share: shares.get(r.id) ?? null,
         linkedFrom: null as Store | null,
         linkedSites: links
           .filter((l) => l.recordId === r.id)
@@ -57,6 +71,7 @@ export const siteCommercial = defineQuery({
       })),
       ...fromOthers.map(({ record, fromProjectId, fromName }) => ({
         ...view(record),
+        share: shares.get(record.id) ?? null,
         linkedFrom: { siteId: record.siteId, projectId: fromProjectId, name: fromName },
         linkedSites: [] as Store[],
       })),
