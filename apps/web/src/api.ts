@@ -374,6 +374,16 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  readonly decided?: {
+    readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
+    readonly by: string;
+    readonly at: string;
+    readonly reason: string | null;
+  };
+}
+/** Records confirmed or decided in the last seven days, the latest first. */
+export async function loadDecidedRecords(): Promise<Confirmation[] | undefined> {
+  return getOrForbidden<Confirmation[]>('/api/confirmations?state=decided');
 }
 /** Where each kind is confirmed (the same endpoints its own page uses); form answers are decided on the Forms tab. */
 const CONFIRM_PATH: Record<string, string> = {

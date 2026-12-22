@@ -262,6 +262,7 @@ export async function decideProposalRow(
 
 export async function pendingFormAnswers(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -269,11 +270,12 @@ export async function pendingFormAnswers(
       clientId: formAnswerProposal.clientId,
       siteId: formRequest.siteId,
       // The Proposals page opens the request's own review block with it (decided field by field).
-      label: sql<string>`${formAnswerProposal.requestId}`,
+      label: ids ? formField.labelEn : sql<string>`${formAnswerProposal.requestId}`,
     })
     .from(formAnswerProposal)
     .innerJoin(formRequest, eq(formRequest.id, formAnswerProposal.requestId))
-    .where(isNull(formAnswerProposal.decidedAt));
+    .innerJoin(formField, eq(formField.id, formAnswerProposal.fieldId))
+    .where(ids ? inArray(formAnswerProposal.id, [...ids]) : isNull(formAnswerProposal.decidedAt));
   return rows.map((r) => ({ kind: 'formAnswer', ...r }));
 }
 
@@ -555,6 +557,7 @@ export async function contributorNames(tx: Tx, ids: readonly string[]) {
 /** Submitted forms, and those changed after it, that wait for a review: for the Decisions page. */
 export async function formsToReview(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -566,10 +569,12 @@ export async function formsToReview(
     .from(formRequest)
     .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
     .where(
-      and(
-        isNull(formRequest.archivedAt),
-        inArray(formRequest.status, ['submitted', 'changed_review_needed']),
-      ),
+      ids
+        ? inArray(formRequest.id, [...ids])
+        : and(
+            isNull(formRequest.archivedAt),
+            inArray(formRequest.status, ['submitted', 'changed_review_needed']),
+          ),
     );
   return rows.map((r) => ({ kind: 'formReview', ...r }));
 }
@@ -598,7 +603,7 @@ export async function marketStoreProposals(tx: Tx) {
     .from(marketStoreProposal)
     .orderBy(asc(marketStoreProposal.createdAt));
 }
-export async function openStoreProposals(tx: Tx) {
+export async function openStoreProposals(tx: Tx, ids?: readonly string[]) {
   return tx
     .select({
       id: marketStoreProposal.id,
@@ -613,7 +618,7 @@ export async function openStoreProposals(tx: Tx) {
     })
     .from(marketStoreProposal)
     .innerJoin(marketContributor, eq(marketContributor.id, marketStoreProposal.proposedBy))
-    .where(eq(marketStoreProposal.status, 'open'))
+    .where(ids ? inArray(marketStoreProposal.id, [...ids]) : eq(marketStoreProposal.status, 'open'))
     .orderBy(asc(marketStoreProposal.createdAt));
 }
 /** The forms open at the active stores of a client's market: of each name the newest version in use there. */
@@ -640,8 +645,8 @@ export async function formsOfMarket(tx: Tx, clientId: string, countryCode: strin
     )
     .orderBy(asc(formTemplate.name), desc(formTemplate.version));
 }
-export async function pendingStoreProposals(tx: Tx) {
-  return (await openStoreProposals(tx)).map((p) => ({
+export async function pendingStoreProposals(tx: Tx, ids?: readonly string[]) {
+  return (await openStoreProposals(tx, ids)).map((p) => ({
     kind: 'marketStore',
     id: p.id,
     clientId: p.clientId,

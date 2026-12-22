@@ -151,6 +151,7 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
 
 export async function pendingShipments(
   tx: Tx,
+  ids?: readonly string[],
 ): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
   const rows = await tx
     .select({
@@ -160,6 +161,8 @@ export async function pendingShipments(
       label: sql<string>`concat_ws(' ', ${shipment.carrier}, ${shipment.awb})`,
     })
     .from(shipment)
-    .where(and(isNull(shipment.confirmedAt), isNull(shipment.archivedAt)));
+    .where(
+      ids ? inArray(shipment.id, [...ids]) : and(isNull(shipment.confirmedAt), isNull(shipment.archivedAt)),
+    );
   return rows.map((r) => ({ kind: 'shipment', ...r }));
 }
