@@ -1,4 +1,5 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
+import type { CardType, Code } from './card-content.ts';
 import type {
   InstallAtPointInput,
   InstallationPointRevision,
@@ -236,6 +237,38 @@ export interface StaffMember {
 export async function loadStaff(): Promise<StaffMember[]> {
   return getJson<StaffMember[]>('/api/staff');
 }
+
+/** D-34 C8: a person flagged as leaving and what they still own. */
+export interface Leaver {
+  readonly userId: string;
+  readonly name: string;
+  readonly leftOn: string;
+  readonly successorId: string | null;
+  readonly handoverNote: string | null;
+  readonly owns: {
+    readonly actions: number;
+    readonly sites: number;
+    readonly cases: number;
+    readonly workItems: number;
+  };
+}
+export const loadLeavers = () => getOrForbidden<Leaver[]>('/api/leavers');
+export const flagLeaver = (l: {
+  readonly userId: string;
+  readonly leftOn: string;
+  readonly successorId: string;
+  readonly handoverNote: string;
+}) =>
+  send('POST', '/api/leavers', {
+    userId: l.userId,
+    leftOn: l.leftOn,
+    successorId: l.successorId,
+    ...(l.handoverNote.trim() ? { handoverNote: l.handoverNote } : {}),
+  });
+export const withdrawLeaver = (id: string) =>
+  send('POST', `/api/leavers/${encodeURIComponent(id)}/withdraw`, {});
+export const transferOwner = (id: string) =>
+  send('POST', `/api/leavers/${encodeURIComponent(id)}/transfer`, {});
 
 /** Adds a comment to a project, @mentioning these staff members. 'forbidden' when the user may not comment. */
 export async function addComment(
@@ -894,12 +927,13 @@ export interface HandoverCardView {
   readonly status: CardStatus;
   readonly package: 'full' | 'light';
   readonly content: {
-    identification?: { projectName?: string; projectType?: string; salesOwnerId?: string };
+    identification?: { projectName?: string; projectType?: CardType; salesOwnerId?: string };
   };
   readonly items: readonly {
-    readonly code: string;
+    readonly code: Code;
     readonly status: 'provided' | 'na';
     readonly value: string | null;
+    readonly fileRef: string | null;
     readonly naReason: string | null;
   }[];
   readonly gaps: readonly { readonly code: string; readonly blocking: boolean }[];
@@ -1159,7 +1193,23 @@ export interface CaseRow {
   readonly teams: readonly string[];
   readonly eta: string | null;
 }
+/** E6 AC2: one team's task under a case. */
+export interface WorkItem {
+  readonly id: string;
+  readonly number: string;
+  readonly team: 'ALG' | 'PLT' | 'FW' | 'DEL' | 'TST';
+  readonly title: string;
+  readonly ownerId: string | null;
+  readonly status: string;
+  readonly blocking: boolean;
+  readonly eta: string | null;
+  readonly rejectReason: string | null;
+  readonly nextStatuses: readonly string[];
+}
 export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'teams'> {
+  readonly clientId: string;
+  readonly workItems: readonly WorkItem[];
+  readonly missingFacts: readonly string[];
   readonly devices: readonly string[];
   readonly nextStatuses: readonly string[];
 }
@@ -1678,3 +1728,86 @@ export interface RestrictedNote {
 }
 export const loadRestrictedNotes = (siteId: string) =>
   getOrForbidden<RestrictedNote[]>(`/api/sites/${encodeURIComponent(siteId)}/restricted-notes`);
+
+/** E1: adds a client or a store and returns its id; 'conflict' = the code or the store is there already. */
+export async function createRecord(
+  path: 'clients' | 'programmes' | 'sites',
+  body: Record<string, string>,
+): Promise<{ readonly id: string } | 'forbidden' | 'invalid' | 'conflict'> {
+  const res = await fetch(`/api/${path}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 400 || res.status === 404 || res.status === 422) return 'invalid';
+  if (!res.ok) throw new Error(`POST ${path} → ${String(res.status)}`);
+  return (await res.json()) as { id: string };
+}
+
+/** E1 AC4: a partner company as staff see it; clients know only the letter. */
+export interface Partner {
+  readonly id: string;
+  readonly realName: string;
+  readonly countryCode: string;
+  readonly labels: readonly { readonly clientId: string; readonly label: string }[];
+}
+export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');
+
+/** SOP-DEL-02 §3: a client's programmes; none for most clients. */
+export const loadProgrammes = (clientId: string) =>
+  getJson<{ readonly id: string; readonly name: string }[]>(
+    `/api/clients/${encodeURIComponent(clientId)}/programmes`,
+  );
+/** E4 AC2: what one row of a device list does. */
+export interface ImportedRow {
+  readonly sn: string;
+  readonly outcome: 'new' | 'changed' | 'unchanged' | 'refused';
+  readonly changes: readonly { readonly field: string; readonly from: string | null; readonly to: string }[];
+  readonly reason: string | null;
+}
+export async function checkDeviceList(
+  siteId: string,
+  rows: readonly object[],
+): Promise<ImportedRow[] | 'forbidden' | 'invalid'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/device-import/check`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ rows }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 422 || res.status === 400) return 'invalid';
+  if (!res.ok) throw new Error(`POST device-import/check → ${String(res.status)}`);
+  return (await res.json()) as ImportedRow[];
+}
+export const importDeviceList = (siteId: string, rows: readonly object[], source: string) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/device-import`, { rows, source });
+
+/** MI-6: one submission of a store's form, for the client's record. */
+export interface Submission {
+  readonly projectId: string;
+  readonly store: string;
+  readonly city: string;
+  readonly form: string;
+  readonly revision: number;
+  readonly at: string;
+  readonly by: string;
+  readonly answers: readonly {
+    readonly section: string;
+    readonly question: string;
+    readonly answer: string;
+  }[];
+  readonly changes: readonly {
+    readonly question: string;
+    readonly before: string;
+    readonly after: string;
+    readonly reason: string;
+  }[];
+}
+export const loadSubmission = (requestId: string, revision: string) =>
+  getJson<Submission>(
+    `/api/forms/requests/${encodeURIComponent(requestId)}/revisions/${encodeURIComponent(revision)}`,
+  );
