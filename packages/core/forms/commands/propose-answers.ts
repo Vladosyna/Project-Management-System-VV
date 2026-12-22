@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { checkAnswers } from '../answers.ts';
 import { formsPermissions } from '../permissions.ts';
-import { currentAnswersOf, insertProposals, lockRequest } from '../repository.ts';
+import { fieldsOfTemplate, currentAnswersOf, insertProposals, lockRequest } from '../repository.ts';
 
 export const proposeAnswers = defineCommand({
   name: 'forms.answer.propose',
@@ -29,7 +29,10 @@ export const proposeAnswers = defineCommand({
       throw new Forbidden('forms.answer.propose (an AI agent; a person saves answers: forms.answer.save)');
     const request = await lockRequest(ctx.tx, i.requestId);
     if (!request) throw new NotFound('form_request', i.requestId);
-    const { valid, issues } = await checkAnswers(ctx, request, i.answers);
+    const { valid, issues } = checkAnswers(
+      await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId),
+      i.answers,
+    );
     if (issues.length > 0) throw new ValidationFailed(issues);
     const current = new Map((await currentAnswersOf(ctx.tx, request.id)).map((a) => [a.fieldId, a.value]));
     const isRecorded = (a: (typeof valid)[number]) =>

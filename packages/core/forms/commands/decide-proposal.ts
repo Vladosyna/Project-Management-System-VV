@@ -32,9 +32,10 @@ export const decideProposal = defineCommand({
       const field = (await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId)).find(
         (f) => f.id === p.fieldId,
       );
-      const { valid, issues } = await checkAnswers(ctx, request, [
-        { field: field?.key ?? '', value: p.value },
-      ]);
+      const { valid, issues } = checkAnswers(
+        await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId),
+        [{ field: field?.key ?? '', value: p.value }],
+      );
       if (issues.length > 0) throw new ValidationFailed(issues);
       answerId = (await writeAnswers(ctx, request, valid, 'agent')).answerIds.get(p.fieldId) ?? null;
     }

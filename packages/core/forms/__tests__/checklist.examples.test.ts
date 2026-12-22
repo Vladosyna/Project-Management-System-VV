@@ -11,6 +11,12 @@ it.each([
   ['done with words', { done: true, evidence: 'E-mail of 3 Dec' }, false, 'in_place'],
   ['later, does not block', { done: false, later: { on, blocks: false } }, false, 'later'],
   ['later, blocks', { done: false, later: { on, blocks: true } }, false, 'blocking'],
+  [
+    'later, the PM has not agreed',
+    { done: false, later: { on, blocks: false, agreed: false } },
+    false,
+    'blocking',
+  ],
   ['does not apply', { done: false, notApplicable: 'Street store, no mall' }, false, 'not_applicable'],
 ])('%s', (_n, value, hasFile, state) => {
   expect(checklistState(value, hasFile)).toBe(state);
