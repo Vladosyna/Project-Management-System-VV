@@ -7,6 +7,7 @@ export { marketInputV1 } from './templates/market-input-v1.ts';
 export { acceptanceCertificateL, acceptanceFormS } from './templates/acceptance-v1.ts';
 export { marketInputV2 } from './templates/market-input-v2.ts';
 export { saveAnswers } from './commands/save-answers.ts';
+export { addField } from './commands/add-field.ts';
 export { setUpField } from './commands/set-up-field.ts';
 export { overrideOf, requirementOf } from './overrides.ts';
 export { requestForm } from './queries/request-form.ts';

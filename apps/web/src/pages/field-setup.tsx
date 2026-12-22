@@ -1,8 +1,10 @@
-// D-37 decision 4, D-70: a director or the sponsor sets a checklist item up for this store or the whole market: off,
+// D-37 decision 4, D-70: a director or the sponsor sets a checklist item up for this store, the market or the whole client: off,
 // required or optional, or on again, with a reason. The API refuses everyone else.
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { setUpMarketField, type FieldSetting, type MarketForm } from '../api.ts';
+
+const SCOPES = ['store', 'market', 'client'] as const;
 
 export function FieldSetup(props: {
   form: MarketForm;
@@ -13,7 +15,7 @@ export function FieldSetup(props: {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [setting, setSetting] = useState(props.settings[0]);
-  const [scope, setScope] = useState<'store' | 'market'>('store');
+  const [scope, setScope] = useState<(typeof SCOPES)[number]>('store');
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
   const id = `setup-${props.field}`;
@@ -30,7 +32,13 @@ export function FieldSetup(props: {
       </Button>
     );
   const save = async () => {
-    const input = { siteId: props.form.siteId, field: props.field, scope, setting, reason: reason.trim() };
+    const input = {
+      siteId: props.form.siteId,
+      field: props.field,
+      appliesTo: scope,
+      setting,
+      reason: reason.trim(),
+    };
     const r = await setUpMarketField(props.form.id, input).catch(() => 'failed' as const);
     setFailed(r !== 'ok');
     if (r === 'ok') {
@@ -54,12 +62,9 @@ export function FieldSetup(props: {
         id={`${id}-scope`}
         label={t('mi.setup.scope')}
         value={scope}
-        options={[
-          { value: 'store', label: t('mi.setup.store') },
-          { value: 'market', label: t('mi.setup.market') },
-        ]}
+        options={SCOPES.map((s) => ({ value: s, label: t(`mi.setup.${s}`) }))}
         onChange={(e) => {
-          setScope(e.currentTarget.value === 'market' ? 'market' : 'store');
+          setScope(SCOPES.find((s) => s === e.currentTarget.value) ?? 'store');
         }}
       />
       <TextField

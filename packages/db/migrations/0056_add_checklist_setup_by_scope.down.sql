@@ -13,3 +13,6 @@ ALTER TABLE form_field DROP CONSTRAINT form_field_scope, DROP CONSTRAINT form_fi
 ALTER TABLE ai_proposal DROP CONSTRAINT ai_proposal_target_command_check;
 ALTER TABLE ai_proposal ADD CONSTRAINT ai_proposal_target_command_check
   CHECK (target_command IN ('cases.case.open', 'cases.caseComment.add', 'work.action.create', 'devices.device.register', 'devices.firmwareIssue.record', 'quotations.proposal.save', 'installers.job.create', 'tickets.platform.linkTicket'));
+ALTER TABLE ai_proposal DROP CONSTRAINT ai_proposal_source_kind_check;
+ALTER TABLE ai_proposal ADD CONSTRAINT ai_proposal_source_kind_check
+  CHECK (source_kind IN ('mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'));

@@ -45,7 +45,12 @@ export const formsPermissions = {
   }),
   setUpField: permission('forms.field.setUp', {
     description:
-      "Switch a form field or checklist item off or on, or make it required or optional, for one store or for the client's whole market (D-37 decision 4, D-70); a person only, with a reason. The template and the answers stay as they are.",
+      "Switch a form field or checklist item off or on, or make it required or optional, for one store, the client's market or the whole client (D-37 decision 4, D-70, D-72); a person only, with a reason. The template and the answers stay as they are.",
+    roles: ['director', 'sponsor'],
+  }),
+  addField: permission('forms.field.add', {
+    description:
+      "Add a checklist item to a form for one store, the client's market or the whole client (D-72); a person only, with a reason. An AI agent proposes it instead (work.proposal.create).",
     roles: ['director', 'sponsor'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.

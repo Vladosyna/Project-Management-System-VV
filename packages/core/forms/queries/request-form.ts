@@ -24,7 +24,9 @@ export const requestForm = defineQuery({
   handle: async (ctx, i) => {
     const req = await requestWithTemplate(ctx.tx, i.requestId);
     if (!req) throw new NotFound('form_request', i.requestId);
-    const all = (await fieldsOfTemplate(ctx.tx, req.templateId)).filter((f) => f.archivedAt === null);
+    const all = (await fieldsOfTemplate(ctx.tx, req.templateId, req.siteId)).filter(
+      (f) => f.archivedAt === null,
+    );
     const store = { id: req.siteId, clientId: req.clientId, countryCode: req.countryCode };
     const overrides = await overridesFor(
       ctx.tx,
@@ -37,7 +39,7 @@ export const requestForm = defineQuery({
       key: string;
       labelEn: string;
       labelZh: string;
-      scope: 'store' | 'market';
+      scope: 'store' | 'market' | 'client';
       reason: string;
     }[] = [];
     for (const f of all) {
@@ -49,7 +51,7 @@ export const requestForm = defineQuery({
           key: f.key,
           labelEn: f.labelEn,
           labelZh: f.labelZh,
-          scope: o.siteId ? 'store' : 'market',
+          scope: o.siteId ? 'store' : o.countryCode ? 'market' : 'client',
           reason: o.reason,
         });
     }

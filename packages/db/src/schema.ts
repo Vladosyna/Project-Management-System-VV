@@ -1296,7 +1296,7 @@ export const AI_PROPOSAL_TARGETS = [
   'forms.field.setUp',
   'forms.field.add',
 ] as const;
-export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'] as const;
+export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat'] as const;
 export const aiProposal = pgTable('ai_proposal', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
