@@ -553,6 +553,52 @@ export async function marketStoreProposals(tx: Tx) {
     .from(marketStoreProposal)
     .orderBy(asc(marketStoreProposal.createdAt));
 }
+export async function openStoreProposals(tx: Tx) {
+  return tx
+    .select({
+      id: marketStoreProposal.id,
+      clientId: marketStoreProposal.clientId,
+      countryCode: marketStoreProposal.countryCode,
+      name: marketStoreProposal.name,
+      cityName: marketStoreProposal.cityName,
+      address: marketStoreProposal.address,
+      openingOn: marketStoreProposal.openingOn,
+      note: marketStoreProposal.note,
+      proposedBy: marketContributor.name,
+    })
+    .from(marketStoreProposal)
+    .innerJoin(marketContributor, eq(marketContributor.id, marketStoreProposal.proposedBy))
+    .where(eq(marketStoreProposal.status, 'open'))
+    .orderBy(asc(marketStoreProposal.createdAt));
+}
+export async function pendingStoreProposals(tx: Tx) {
+  return (await openStoreProposals(tx)).map((p) => ({
+    kind: 'marketStore',
+    id: p.id,
+    clientId: p.clientId,
+    siteId: null,
+    label: `${p.name}, ${p.cityName}`,
+  }));
+}
+export async function lockStoreProposal(tx: Tx, id: string) {
+  return (await tx.select().from(marketStoreProposal).where(eq(marketStoreProposal.id, id)).for('update'))[0];
+}
+export async function decideStoreProposal(
+  tx: Tx,
+  id: string,
+  decision: Pick<
+    typeof marketStoreProposal.$inferInsert,
+    'status' | 'decidedBy' | 'decidedAt' | 'rejectReason' | 'siteId'
+  >,
+) {
+  await tx.update(marketStoreProposal).set(decision).where(eq(marketStoreProposal.id, id));
+}
+export async function activeStoresIn(tx: Tx, clientId: string, countryCode: string) {
+  return tx
+    .select({ projectId: site.projectId, name: site.name, city: site.cityName })
+    .from(site)
+    .where(and(eq(site.clientId, clientId), eq(site.countryCode, countryCode), isNull(site.archivedAt)));
+}
 
 // R43: what changed after a form was accepted.
 /** Active forms submitted at least once. */

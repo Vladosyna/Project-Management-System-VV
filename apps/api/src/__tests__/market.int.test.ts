@@ -177,7 +177,7 @@ it('MI-6: comments, submits when complete, and staff return it through their own
   expect(res.status).toBe(401);
 });
 
-it('MI-5: proposes a store missing from its list', async () => {
+it('MI-5: proposes a store missing from its list; the decision is on the staff side alone', async () => {
   const store = { name: 'Store 02', cityName: 'Seville' };
   expect((await call('POST', '/forms/stores', store, { cookie: '' })).status).toBe(401);
   expect((await call('POST', '/forms/stores', store)).status).toBe(201);
@@ -185,6 +185,11 @@ it('MI-5: proposes a store missing from its list', async () => {
   expect((await call('POST', '/forms/stores', { name: 'Store 03' })).status).toBe(400);
   const { proposed } = JSON.parse((await call('GET', '/forms/all')).text) as { proposed: { id: string }[] };
   expect(proposed).toMatchObject([{ name: 'Store 02', city: 'Seville', status: 'open', reason: null }]);
+  const decide = `${O}/api/store-proposals/${proposed[0]?.id ?? ''}/decide`;
+  const headers = { origin: O, 'content-type': 'application/json', cookie };
+  const body = '{"decision":"accept","cityCode":"SVQ","standard":"S"}';
+  expect((await app.request(decide, { method: 'POST', headers, body })).status).toBe(401);
+  expect((await app.request(`${O}/api/store-proposals`, { headers })).status).toBe(401);
 });
 
 it('without a virus scanner the page takes no files', async () => {

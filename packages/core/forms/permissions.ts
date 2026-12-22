@@ -125,5 +125,14 @@ export const formsPermissions = {
       "Propose a store that is missing from the market's list, through a market link (D-37, MI-5); a person at Vionvision creates it.",
     roles: ['market'],
   }),
+  storeProposals: permission('forms.storeProposals.read', {
+    description: 'See the stores markets proposed that wait for a decision, with who proposed them (MI-5)',
+    roles: ['director', 'pm'],
+  }),
+  decideStore: permission('forms.storeProposal.decide', {
+    description:
+      'Create the store a market proposed, with its Project ID, or refuse it with a reason the market reads (D-37, MI-5: "the PM accepts"). A person only.',
+    roles: ['director', 'pm'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

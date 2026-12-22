@@ -80,6 +80,8 @@ import {
   addFormComment,
   requestForm,
   reviewRequest,
+  decideStore,
+  storeProposals,
   saveAnswers,
   setUpField,
   siteForms,
@@ -361,6 +363,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/forms/requests/:requestId/comments', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await rt.kernel.execute(addFormComment, c.get('actor'), input, 'web'), 201);
+  });
+  // MI-5: the stores a market proposed; a person creates one or refuses it.
+  api.get('/store-proposals', async (c) => c.json(await rt.kernel.read(storeProposals, c.get('actor'), {})));
+  api.post('/store-proposals/:proposalId/decide', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
+    return c.json(await rt.kernel.execute(decideStore, c.get('actor'), input, 'web'));
   });
   // MI-5 (D-37 decision 1): a market's link. It is returned once, to the person who sends it; none is issued while the
   // market's page is closed (core/permissions MARKET_ACCESS_ENABLED).
