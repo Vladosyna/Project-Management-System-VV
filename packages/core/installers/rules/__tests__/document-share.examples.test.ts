@@ -1,6 +1,6 @@
 // D-66 (2) and R42 — examples: a store's share, common lines split equally, cents exact. Invented figures only.
 import { describe, expect, it } from 'vitest';
-import { documentShares, fmtCents } from '../document-share.ts';
+import { documentShares, fmtCents } from '../../../commercial/index.ts';
 import { invoiceAboveQuote } from '../invoice-above-quote.ts';
 
 const shares = (ids: string[], lines: { siteId: string | null; amount: string }[]) =>

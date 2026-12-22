@@ -9,8 +9,10 @@ import { z } from 'zod';
 import { calendarOfCountry, localDateIn } from '../../calendar/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { commercialPermissions } from '../permissions.ts';
-import { activeLeaverIds, commercialGaps, directorIds } from '../repository.ts';
+import { activeLeaverIds, commercialGaps, directorIds, installerQuoteDocuments } from '../repository.ts';
 import { invoiceOverdue } from '../rules/invoice-ready.ts';
+import { eurOf, sharesOf } from '../store-shares.ts';
+import { documentShares, fmtCents, toEurCents } from '../rules/document-share.ts';
 import { invoiceReadyRule } from '../rules/invoice-ready.config.ts';
 import { negativeMargin } from '../rules/negative-margin.ts';
 import { poWithoutLpa } from '../rules/po-without-lpa.ts';
@@ -31,7 +33,7 @@ export const gaps = defineQuery({
      * D-45 (1): a client PO or client invoice also covers the stores linked to it (a batch), for R13, R14, R25 and R5.
      * A DPIA is never spread through links: it is per store or, for clients that agree it per country, per country
      * (D-45 (3)).
-     * R27 keeps the store's own records: a batch amount is for all its stores, not one.
+     * R27 takes each store's share of a batch (below), never the whole amount.
      */
     const covering = [
       ...records,
@@ -49,6 +51,30 @@ export const gaps = defineQuery({
     /** D-62: the client's approved country DPIA / LPA covers every store there, whatever the scope setting. */
     const inCountry = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
       countryApproved.has(`${s.clientId}:${s.countryCode}:${kind}`);
+    // R27 (Vlad, 22 Dec): the client price and the installer cost of a store are its shares of the documents that cover
+    // several stores (D-44 (3), D-66 (2)). A PO with an archived store stays on the store it was entered on.
+    const isActive = new Set(sites.map((s) => s.id));
+    const prices: { siteId: string; kind: string; eurAmount: string | null }[] = [];
+    for (const r of records) {
+      const siteIds = [
+        ...new Set([r.siteId, ...links.filter((l) => l.recordId === r.id).map((l) => l.siteId)]),
+      ];
+      const out =
+        siteIds.length > 1 && r.kind === 'client_po' && siteIds.every((id) => isActive.has(id))
+          ? await sharesOf(ctx, r, siteIds)
+          : null;
+      if (out === null) prices.push(r);
+      else for (const [siteId, c] of out.shares) prices.push({ siteId, kind: r.kind, eurAmount: eurOf(c) });
+    }
+    const costs = [
+      ...approvedCosts,
+      ...(await installerQuoteDocuments(ctx.tx)).flatMap((d) =>
+        [...documentShares(d.siteIds, d.lines)].map(([siteId, c]) => ({
+          siteId,
+          eurAmount: fmtCents(toEurCents(c, d.fxRate)),
+        })),
+      ),
+    ];
     const rows = sites.map((s) => ({
       siteId: s.id,
       projectId: s.projectId,
@@ -70,8 +96,8 @@ export const gaps = defineQuery({
       }),
       r13: inTwoPos(covering.filter((r) => r.siteId === s.id)),
       r27: negativeMargin({
-        approvedCostsEur: approvedCosts.filter((c) => c.siteId === s.id).map((c) => c.eurAmount),
-        clientPrices: records.filter((r) => r.siteId === s.id),
+        approvedCostsEur: costs.filter((c) => c.siteId === s.id).map((c) => c.eurAmount),
+        clientPrices: prices.filter((r) => r.siteId === s.id),
       }),
     }));
     /**

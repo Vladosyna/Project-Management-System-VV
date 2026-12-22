@@ -7,6 +7,9 @@ import {
   countryCompliance,
   eq,
   inArray,
+  installerDocument,
+  installerDocumentLine,
+  installerDocumentSite,
   installerJob,
   isNull,
   priceProposal,
@@ -179,6 +182,39 @@ export async function commercialGaps(tx: Tx, acceptedStep: string) {
     invoiced: new Set(invoiced.map((r) => r.siteId)),
     countryApproved: new Set(countryApproved.map((c) => `${c.clientId}:${c.countryCode}:${c.kind}`)),
   };
+}
+
+/** R27, D-66 (5): the confirmed, active installer quotes over several stores, with their stores and lines. */
+export async function installerQuoteDocuments(tx: Tx) {
+  const docs = await tx
+    .select({ id: installerDocument.id, fxRate: installerDocument.fxRate })
+    .from(installerDocument)
+    .where(
+      and(
+        eq(installerDocument.kind, 'quote'),
+        isNull(installerDocument.archivedAt),
+        sql`${installerDocument.confirmedAt} IS NOT NULL`,
+      ),
+    );
+  const ids = docs.map((d) => d.id);
+  if (ids.length === 0) return [];
+  const sites = await tx
+    .select({ documentId: installerDocumentSite.documentId, siteId: installerDocumentSite.siteId })
+    .from(installerDocumentSite)
+    .where(inArray(installerDocumentSite.documentId, ids));
+  const lines = await tx
+    .select({
+      documentId: installerDocumentLine.documentId,
+      siteId: installerDocumentLine.siteId,
+      amount: installerDocumentLine.amount,
+    })
+    .from(installerDocumentLine)
+    .where(inArray(installerDocumentLine.documentId, ids));
+  return docs.map((d) => ({
+    fxRate: d.fxRate,
+    siteIds: sites.filter((s) => s.documentId === d.id).map((s) => s.siteId),
+    lines: lines.filter((l) => l.documentId === d.id),
+  }));
 }
 
 /** R26: a site without an owner goes to the Delivery Directors. */

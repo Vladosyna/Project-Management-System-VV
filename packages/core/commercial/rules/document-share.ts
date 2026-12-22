@@ -7,7 +7,7 @@ export interface ShareLine {
   readonly amount: string;
 }
 
-export const toCents = (v: string): bigint => {
+export const signedCents = (v: string): bigint => {
   const neg = v.startsWith('-');
   const [whole = '0', frac = ''] = (neg ? v.slice(1) : v).split('.');
   const c = BigInt(whole + frac.padEnd(2, '0').slice(0, 2));
@@ -26,12 +26,12 @@ export function documentShares(siteIds: readonly string[], lines: readonly Share
   let common = 0n;
   for (const l of lines) {
     if (l.siteId === null) {
-      common += toCents(l.amount);
+      common += signedCents(l.amount);
       continue;
     }
     const was = out.get(l.siteId);
     if (was === undefined) throw new Error(`line names store ${l.siteId}, which the document does not cover`);
-    out.set(l.siteId, was + toCents(l.amount));
+    out.set(l.siteId, was + signedCents(l.amount));
   }
   if (siteIds.length === 0) return out;
   const n = BigInt(siteIds.length);
@@ -40,3 +40,11 @@ export function documentShares(siteIds: readonly string[], lines: readonly Share
   siteIds.forEach((id, i) => out.set(id, (out.get(id) ?? 0n) + each + (i === 0 ? rest : 0n)));
   return out;
 }
+
+/** Cents in the document currency → EUR cents at its rate (6 decimals), rounded half away from zero. */
+export const toEurCents = (c: bigint, rate: string) => {
+  const [w = '0', f = ''] = rate.split('.');
+  const micro = c * BigInt(w + f.padEnd(6, '0').slice(0, 6));
+  const half = micro < 0n ? -500_000n : 500_000n;
+  return (micro + half) / 1_000_000n;
+};

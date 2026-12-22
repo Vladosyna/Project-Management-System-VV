@@ -2,19 +2,11 @@
 // and invoiced share in EUR, the difference, the outcome and R42. Only confirmed documents count; AI proposals are
 // listed apart. Internal only (partner names never reach a client, rule 5).
 import { z } from 'zod';
+import { documentShares, fmtCents, signedCents, toEurCents } from '../../commercial/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { legacyMarketDocuments, marketDocuments, marketSites } from '../repository.ts';
-import { documentShares, fmtCents, toCents } from '../rules/document-share.ts';
 import { invoiceAboveQuote } from '../rules/invoice-above-quote.ts';
-
-/** Cents in the document currency → EUR cents at its rate (6 decimals), rounded half away from zero. */
-const eurCents = (c: bigint, rate: string) => {
-  const [w = '0', f = ''] = rate.split('.');
-  const micro = c * BigInt(w + f.padEnd(6, '0').slice(0, 6));
-  const half = micro < 0n ? -500_000n : 500_000n;
-  return (micro + half) / 1_000_000n;
-};
 
 export const marketCosts = defineQuery({
   name: 'installers.marketCosts.read',
@@ -34,14 +26,15 @@ export const marketCosts = defineQuery({
         lines.filter((l) => l.documentId === d.id),
       );
       const into = d.kind === 'quote' ? quoted : invoiced;
-      for (const [siteId, c] of shares) into.set(siteId, (into.get(siteId) ?? 0n) + eurCents(c, d.fxRate));
+      for (const [siteId, c] of shares) into.set(siteId, (into.get(siteId) ?? 0n) + toEurCents(c, d.fxRate));
       if (d.kind === 'invoice') for (const s of mine) if (s.outcome) outcome.set(s.siteId, s.outcome);
     }
     // One-store quotes and invoices of installer jobs, in EUR as recorded (D-66, Vlad 19 Dec).
     const legacy = await legacyMarketDocuments(ctx.tx, i.clientId, i.countryCode);
-    for (const q of legacy.quotes) quoted.set(q.siteId, (quoted.get(q.siteId) ?? 0n) + toCents(q.eurAmount));
+    for (const q of legacy.quotes)
+      quoted.set(q.siteId, (quoted.get(q.siteId) ?? 0n) + signedCents(q.eurAmount));
     for (const v of legacy.invoices) {
-      invoiced.set(v.siteId, (invoiced.get(v.siteId) ?? 0n) + toCents(v.eurAmount));
+      invoiced.set(v.siteId, (invoiced.get(v.siteId) ?? 0n) + signedCents(v.eurAmount));
       const visit = v.jobStatus === 'done' ? 'done' : v.jobStatus === 'attended_not_ready' ? 'skipped' : null;
       if (visit && !outcome.has(v.siteId)) outcome.set(v.siteId, visit);
     }
