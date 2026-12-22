@@ -1812,6 +1812,8 @@ export const zh = {
   'storeProposal.cityCode': '城市代码',
   'storeProposal.cityCodeHint': '三个字母，用于项目编号',
   'storeProposal.standard': '文件夹标准',
+  'storeProposal.forms': '为市场打开的表单',
+  'storeProposal.noForms': '该市场没有打开的表单：请在门店的“市场信息表”标签页中打开。',
   'storeProposal.create': '创建门店',
   'storeProposal.refuse': '拒绝',
   'storeProposal.refuseNow': '拒绝该门店',

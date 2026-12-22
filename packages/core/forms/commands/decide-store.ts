@@ -1,9 +1,11 @@
 // forms.storeProposal.decide — MI-5 (D-37 decision 1): a PM or director creates the store a market proposed, giving what
 // the market cannot (city code, standard L or S, SOP-DEL-02 §2.1 and §3), or refuses it with a reason the market reads
-// on its page. OCS sends nothing (rule 4). A person only.
+// on its page. The forms the person ticks are opened with the store, so the market can fill them in at once. OCS sends
+// nothing (rule 4). A person only.
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, type CommandOutcome } from '../../kernel/index.ts';
 import { addSite } from '../../org/index.ts';
+import { openForm } from '../open-form.ts';
 import { formsPermissions } from '../permissions.ts';
 import { activeStoresIn, decideStoreProposal, lockStoreProposal } from '../repository.ts';
 import { sameStore } from '../same-store.ts';
@@ -27,6 +29,8 @@ export const decideStore = defineCommand({
       /** With "accept": corrections of what the market wrote. */
       name: z.string().trim().min(1).max(200).optional(),
       cityName: z.string().trim().min(1).max(100).optional(),
+      /** With "accept": the forms to open for the store (forms.storeProposals.read offers those of its market). */
+      templateIds: z.array(z.uuid()).max(10).optional(),
       /** With "reject": why; the market reads it. */
       reason: z.string().trim().min(1).max(1000).optional(),
     })
@@ -77,11 +81,14 @@ export const decideStore = defineCommand({
       cityCode: i.cityCode ?? '',
       standard: i.standard ?? 'L',
     });
+    const forms: string[] = [];
+    for (const templateId of i.templateIds ?? [])
+      forms.push((await openForm(ctx, { siteId: site.id, templateId })).id);
     await decideStoreProposal(ctx.tx, p.id, { ...decided, status: 'accepted', siteId: site.id });
     ctx.emit('forms.marketStore.decided', { proposalId: p.id, status: 'accepted' }, p.clientId);
     return {
       result: { status: 'accepted', siteId: site.id, projectId: site.projectId },
-      audit: { ...audit, after: { status: 'accepted', site } },
+      audit: { ...audit, after: { status: 'accepted', site, forms } },
     };
   },
 });

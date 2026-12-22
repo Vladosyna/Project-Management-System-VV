@@ -1,7 +1,7 @@
 // MI-5 (D-37 decision 1): one store a market proposed, on Decisions → Records to confirm. The person checks what the
 // market wrote, adds the city code and the standard and creates the store, or refuses with a reason the market reads.
 import { useState } from 'react';
-import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, CheckboxGroup, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import { countryName } from '../dates.ts';
 import { decideStoreProposal, loadStoreProposals, type StoreProposal } from '../store-proposals.ts';
@@ -11,12 +11,14 @@ export function StoreProposalReview(props: { proposalId: string; label: string; 
   const [p, setP] = useState<StoreProposal | null>(null);
   const [mode, setMode] = useState<'accept' | 'reject'>('accept');
   const [entry, setEntry] = useState({ name: '', cityName: '', cityCode: '', standard: '', reason: '' });
+  const [forms, setForms] = useState<readonly string[]>([]);
   const [error, setError] = useState<MessageKey | null>(null);
   const open = async () => {
     const found = (await loadStoreProposals().catch(() => [])).find((x) => x.id === props.proposalId);
     setError(found ? null : 'storeProposal.failed');
     if (!found) return;
     setEntry((e) => ({ ...e, name: found.name, cityName: found.cityName }));
+    setForms(found.forms.map((f) => f.templateId));
     setP(found);
   };
   const text = (key: 'name' | 'cityName' | 'cityCode' | 'reason', hint?: MessageKey) => (
@@ -33,7 +35,8 @@ export function StoreProposalReview(props: { proposalId: string; label: string; 
   );
   const send = async () => {
     const { reason, ...store } = entry;
-    const input = mode === 'accept' ? { decision: mode, ...store } : { decision: mode, reason };
+    const input =
+      mode === 'accept' ? { decision: mode, ...store, templateIds: forms } : { decision: mode, reason };
     const r = await decideStoreProposal(props.proposalId, input).catch(() => 'failed' as const);
     if (r === 'ok') props.onDone();
     else setError(`storeProposal.${r}`);
@@ -83,6 +86,16 @@ export function StoreProposalReview(props: { proposalId: string; label: string; 
               setEntry((x) => ({ ...x, standard: value }));
             }}
           />
+          {p.forms.length > 0 ? (
+            <CheckboxGroup
+              legend={t('storeProposal.forms')}
+              options={p.forms.map((f) => ({ id: f.templateId, label: f.name }))}
+              value={forms}
+              onChange={setForms}
+            />
+          ) : (
+            <p>{t('storeProposal.noForms')}</p>
+          )}
         </>
       ) : (
         text('reason', 'storeProposal.reasonHint')

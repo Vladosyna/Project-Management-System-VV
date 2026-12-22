@@ -239,9 +239,12 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   await expect(page.getByText('Proposed by Person 01, of the market')).toBeVisible();
   await page.getByLabel('City code').fill('BRG');
   await page.getByLabel('Folder standard').selectOption('S');
+  await expect(page.getByRole('checkbox', { name: 'Store form' })).toBeChecked();
   await page.screenshot({ path: 'test-results/market-store-decide-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Create the store' }).click();
   await expect(page.getByText('Store Braga, Braga')).toHaveCount(0);
   await page.goto('/projects');
-  await expect(page.getByText('CLIENTM-PT-BRG-001').first()).toBeVisible();
+  await page.getByRole('link', { name: 'CLIENTM-PT-BRG-001', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Market input', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Store form v1' })).toBeVisible(); // opened with the store
 });
