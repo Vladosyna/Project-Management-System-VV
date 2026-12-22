@@ -1,4 +1,5 @@
 // HTTP API (ADR-001 P-03). Thin: session → actor → core command/query → JSON. No business logic here.
+import { bodyLimit } from 'hono/body-limit';
 import { Hono } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import {
@@ -81,6 +82,8 @@ import {
   requestForm,
   revisionFile,
   marketWorkbook,
+  compareWorkbook,
+  saveWorkbook,
   reviewRequest,
   decideStore,
   storeProposals,
@@ -152,6 +155,7 @@ import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
+import { readWorkbook, WORKBOOK_BYTES } from './read-workbook.ts';
 import { submissionXlsx, workbookXlsx } from './form-file.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { FileScanner } from './file-scanner.ts';
@@ -356,6 +360,22 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       'Content-Type': XLSX_TYPE,
       'Content-Disposition': `attachment; filename="${book.client}-${book.countryCode}-forms-${day}.xlsx"`,
     });
+  });
+  // MI-6: a workbook the market returned: what it would change (nothing is stored), then a store's chosen answers.
+  api.post(
+    '/clients/:clientId/markets/:countryCode/forms/compare',
+    bodyLimit({ maxSize: WORKBOOK_BYTES, onError: (c) => c.json({ error: 'too_big' }, 413) }),
+    async (c) => {
+      const file = (await c.req.formData()).get('file');
+      const sheets =
+        file instanceof File ? await readWorkbook(new Uint8Array(await file.arrayBuffer())) : undefined;
+      if (!sheets) return c.json({ error: 'not_a_workbook' }, 400);
+      return c.json(await rt.kernel.read(compareWorkbook, c.get('actor'), { ...c.req.param(), sheets }));
+    },
+  );
+  api.post('/forms/requests/:requestId/workbook', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await rt.kernel.execute(saveWorkbook, c.get('actor'), input, 'web'));
   });
   // MI-3 (D-56 (2)): an AI agent's open proposed answers on the request, for a person to accept or reject.
   api.get('/forms/requests/:requestId/proposals', async (c) =>
