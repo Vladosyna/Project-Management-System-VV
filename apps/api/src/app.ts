@@ -75,6 +75,10 @@ import {
   siteForms,
 } from '@ocs/core/forms';
 import {
+  draftQuotation,
+  markSent,
+  quotationDocument,
+  quotationList,
   quotationSettings,
   saveConfig,
   savePrice,
@@ -450,6 +454,29 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(proposeRecord, c.get('actor'), input, 'web'), 201);
   });
+  // E15 AC2–AC4: client quotations — draft, document, recorded as sent by a person (OCS never sends).
+  api.get('/quotations', async (c) => c.json(await rt.kernel.read(quotationList, c.get('actor'), {})));
+  api.post('/quotations', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        draftQuotation,
+        c.get('actor'),
+        await c.req.json<Record<string, unknown>>(),
+        'web',
+      ),
+      201,
+    ),
+  );
+  api.get('/quotations/:quotationId', async (c) =>
+    c.json(
+      await rt.kernel.read(quotationDocument, c.get('actor'), { quotationId: c.req.param('quotationId') }),
+    ),
+  );
+  api.post('/quotations/:quotationId/sent', async (c) =>
+    c.json(
+      await rt.kernel.execute(markSent, c.get('actor'), { quotationId: c.req.param('quotationId') }, 'web'),
+    ),
+  );
   // D-62: calculated amounts and sent quotations of the stores a PO covers.
   api.post('/store-amounts', async (c) =>
     c.json(await rt.kernel.read(storeAmounts, c.get('actor'), await c.req.json<Record<string, unknown>>())),

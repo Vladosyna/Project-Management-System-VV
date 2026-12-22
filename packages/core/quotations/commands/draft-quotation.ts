@@ -62,6 +62,7 @@ export const draftQuotation = defineCommand({
             i.stores.map((s) => s.siteId),
           )
         : [];
+    const nameOf = (id: string) => sites.find((x) => x.id === id)?.projectId ?? id;
     const wrong = i.stores.find((s) => {
       const found = sites.find((x) => x.id === s.siteId);
       return found?.clientId !== i.clientId || found.countryCode !== i.countryCode;
@@ -69,7 +70,7 @@ export const draftQuotation = defineCommand({
     if (wrong)
       throw new RuleViolation(
         'D-40',
-        `store ${wrong.siteId} is not an active site of this client in ${i.countryCode}`,
+        `store ${nameOf(wrong.siteId)} is not an active site of this client in ${i.countryCode}`,
       );
     const proposals = i.stores.some((s) => !s.devices)
       ? await proposalsOfSites(
@@ -81,7 +82,10 @@ export const draftQuotation = defineCommand({
       if (s.devices) return { ...s, devices: s.devices };
       const items = proposals.find((p) => p.siteId === s.siteId)?.items as PlanLine[] | undefined;
       if (!items)
-        throw new RuleViolation('D-43', `store ${s.siteId} has no proposal — record it or give the devices`);
+        throw new RuleViolation(
+          'D-43',
+          `store ${nameOf(s.siteId)} has no proposal — record it or give the devices`,
+        );
       // D-60: sensors and edge devices by model; accessories are not quoted.
       return { ...s, devices: quotedDevices(items) };
     });
@@ -89,7 +93,10 @@ export const draftQuotation = defineCommand({
     if (stores.length === 0) throw new RuleViolation('D-40', 'name the stores');
     const empty = stores.find((s) => sensorsOf(s.devices, std) === 0);
     if (empty)
-      throw new RuleViolation('D-42', `store ${empty.siteId} has no sensors in its proposal or given`);
+      throw new RuleViolation(
+        'D-42',
+        `store ${nameOf(empty.siteId)} has no sensors in its proposal or given`,
+      );
     const byModel = new Map<string, number>();
     for (const d of stores.flatMap((s) => s.devices))
       byModel.set(d.model, (byModel.get(d.model) ?? 0) + d.count);
