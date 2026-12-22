@@ -25,6 +25,7 @@ export interface MarketOptions {
 }
 
 const COOKIE = 'ocs_market';
+const SIGN_IN = ['/code', '/session'] as const;
 /** Per client address and minute: signing in, and everything else. In memory, like the staff sign-in limits. */
 const LIMITS = { signIn: 10, page: 300 } as const;
 
@@ -58,7 +59,7 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
 
   app.use('*', bodyLimit({ maxSize: 256 * 1024 }), async (c, next) => {
     const address = (options.clientIpHeader && c.req.header(options.clientIpHeader)) ?? 'shared';
-    const signIn = c.req.method === 'POST' && /\/(code|session)$/.test(c.req.path);
+    const signIn = c.req.method === 'POST' && SIGN_IN.some((end) => c.req.path.endsWith(end));
     const kind = signIn ? 'signIn' : 'page';
     if (!allowed(`${kind} ${address}`, LIMITS[kind])) return c.json({ error: 'too_many' }, 429);
     // A write comes from our own page only.
