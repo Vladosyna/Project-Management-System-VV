@@ -1,4 +1,5 @@
 // R31 (domain/rules.md §31, D-34 C3) — evaluator. Reads only ./readiness-evidence.config.ts. Decides; never throws.
+import { checklistState } from '../../forms/index.ts';
 import { readinessEvidenceRule as rule } from './readiness-evidence.config.ts';
 
 export interface ReadinessItem {
@@ -26,5 +27,10 @@ export function readinessItemsWithoutEvidence(input: ReadinessEvidenceInput): st
   if (input.workingDaysToInstallation === null) return [];
   if (input.reached.includes(rule.alertEndsAt)) return [];
   if (input.workingDaysToInstallation > rule.days) return [];
-  return input.items.filter((i) => !i.hasFile && !hasWrittenEvidence(i.value)).map((i) => i.key);
+  // D-70: an item that does not apply, or comes later without blocking (agreed by the PM), needs no evidence.
+  const settled = (i: ReadinessItem) =>
+    ['not_applicable', 'later'].includes(checklistState(i.value, i.hasFile));
+  return input.items
+    .filter((i) => !i.hasFile && !hasWrittenEvidence(i.value) && !settled(i))
+    .map((i) => i.key);
 }

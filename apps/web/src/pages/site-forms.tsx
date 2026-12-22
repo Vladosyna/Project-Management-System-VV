@@ -13,6 +13,7 @@ import {
   type MarketForm,
   type SiteForms,
 } from '../api.ts';
+import { ChecklistInput } from './checklist-input.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { answerFrom, entryOf, shownFields } from '../market-input.ts';
@@ -22,7 +23,6 @@ const INPUT: Record<string, string> = { email: 'email', date: 'date', number: 'n
 const CHOICES: Record<string, readonly string[]> = {
   yes_no_tbc: ['yes', 'no', 'tbc'],
   attachment_slot: ['included', 'not_included', 'to_be_provided'],
-  checklist_item: ['true', 'false'],
 };
 
 function FieldInput(props: {
@@ -52,7 +52,17 @@ function FieldInput(props: {
   const [from = '', to = ''] = entry.split('/');
   return (
     <li className="ocs-board__card">
-      {choices ? (
+      {f.type === 'checklist_item' ? (
+        <ChecklistInput
+          id={id}
+          label={label}
+          value={f.answer?.value}
+          onSave={async (value) => {
+            setOutcome(null);
+            setOutcome(await props.onSave(value).catch(() => 'failed' as const));
+          }}
+        />
+      ) : choices ? (
         <SelectField
           id={id}
           label={label}

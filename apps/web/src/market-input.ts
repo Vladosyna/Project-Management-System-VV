@@ -13,14 +13,13 @@ export function shownFields(form: MarketForm) {
 
 /**
  * What a typed entry saves as, by the field's type (forms/answers.ts checks it again); undefined saves nothing. A date
- * window is typed as "from/to"; a checklist item as "true" or "false"; an attachment slot as its status.
+ * window is typed as "from/to"; an attachment slot as its status. A checklist item has its own input (checklistValue).
  */
 export function answerFrom(type: string, raw: string): unknown {
   const s = raw.trim();
   if (s === '') return undefined;
   if (type === 'number') return Number.isFinite(Number(s)) ? Number(s) : undefined;
   if (type === 'attachment_slot') return { status: s };
-  if (type === 'checklist_item') return { done: s === 'true' };
   if (type === 'date_window') {
     const [from = '', to = ''] = s.split('/');
     return from && to ? { from, to } : undefined;
@@ -36,7 +35,7 @@ export function entryOf(type: string, value: unknown): string {
   if (typeof value !== 'object') return '';
   const v = value as { status?: string; done?: boolean; from?: string; to?: string };
   if (type === 'attachment_slot') return v.status ?? '';
-  if (type === 'checklist_item') return String(v.done === true);
+  if (type === 'checklist_item') return checklistEntry(value).choice;
   if (type === 'date_window') return `${v.from ?? ''}/${v.to ?? ''}`;
   return '';
 }
@@ -49,4 +48,35 @@ export function decisionInput(
   const r = reason.trim();
   if (decision === 'accepted') return { decision };
   return r ? { decision, reason: r } : undefined;
+}
+
+export const CHECKLIST_CHOICES = ['true', 'later', 'later_blocks', 'na', 'false'] as const;
+/** A checklist item as typed (D-70): the choice, the date for "later", the evidence or the reason. */
+export interface ChecklistEntry {
+  readonly choice: (typeof CHECKLIST_CHOICES)[number] | '';
+  readonly on: string;
+  readonly text: string;
+}
+
+export function checklistEntry(value: unknown): ChecklistEntry {
+  if (typeof value !== 'object' || value === null) return { choice: '', on: '', text: '' };
+  const v = value as {
+    done?: boolean;
+    evidence?: string;
+    later?: { on: string; blocks: boolean };
+    notApplicable?: string;
+  };
+  if (v.later) return { choice: v.later.blocks ? 'later_blocks' : 'later', on: v.later.on, text: '' };
+  if (v.notApplicable !== undefined) return { choice: 'na', on: '', text: v.notApplicable };
+  return { choice: v.done === true ? 'true' : 'false', on: '', text: v.evidence ?? '' };
+}
+
+/** What the entry saves as; undefined while a date or a reason is still missing. */
+export function checklistValue(e: ChecklistEntry): unknown {
+  const text = e.text.trim();
+  if (e.choice === '') return undefined;
+  if (e.choice === 'true') return { done: true, ...(text ? { evidence: text } : {}) };
+  if (e.choice === 'false') return { done: false };
+  if (e.choice === 'na') return text ? { done: false, notApplicable: text } : undefined;
+  return e.on ? { done: false, later: { on: e.on, blocks: e.choice === 'later_blocks' } } : undefined;
 }

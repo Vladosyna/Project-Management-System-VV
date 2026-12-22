@@ -8,10 +8,13 @@ import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { formsPermissions } from '../permissions.ts';
 import { currentAnswersOf, fieldsOfTemplate, requestWithTemplate } from '../repository.ts';
 
-/** TBC, or an attachment slot "to be provided": given, but not an answer yet. */
+/** TBC, an attachment slot "to be provided", or a checklist item that comes later and blocks: not an answer yet. */
 const isPending = (v: unknown) =>
   v === 'tbc' ||
-  (typeof v === 'object' && v !== null && (v as { status?: unknown }).status === 'to_be_provided');
+  (typeof v === 'object' &&
+    v !== null &&
+    ((v as { status?: unknown }).status === 'to_be_provided' ||
+      (v as { later?: { blocks?: unknown } }).later?.blocks === true));
 
 export const requestForm = defineQuery({
   name: 'forms.request.read',

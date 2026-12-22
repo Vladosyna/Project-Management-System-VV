@@ -3,7 +3,7 @@
 // Anonymised data only.
 import { describe, expect, it } from 'vitest';
 import type { MarketField, MarketForm } from '../api.ts';
-import { answerFrom, shownFields } from '../market-input.ts';
+import { checklistEntry, checklistValue, answerFrom, shownFields } from '../market-input.ts';
 
 const field = (key: string, over: Partial<MarketField> = {}): MarketField => ({
   key,
@@ -65,11 +65,23 @@ describe('answerFrom (MI-2)', () => {
     expect(answerFrom('number', 'x')).toBeUndefined();
     expect(answerFrom('yes_no_tbc', 'tbc')).toBe('tbc');
     expect(answerFrom('attachment_slot', 'to_be_provided')).toEqual({ status: 'to_be_provided' });
-    expect(answerFrom('checklist_item', 'true')).toEqual({ done: true });
     expect(answerFrom('date_window', '2026-12-10/2026-12-12')).toEqual({
       from: '2026-12-10',
       to: '2026-12-12',
     });
     expect(answerFrom('date_window', '2026-12-10/')).toBeUndefined();
   });
+});
+
+it('a checklist item is typed and read back the same (D-70); it waits for its date or reason', () => {
+  const values = [
+    { done: true, evidence: 'E-mail of 3 Dec' },
+    { done: false },
+    { done: false, later: { on: '2026-12-20', blocks: true } },
+    { done: false, later: { on: '2026-12-20', blocks: false } },
+    { done: false, notApplicable: 'Street store' },
+  ];
+  for (const v of values) expect(checklistValue(checklistEntry(v))).toEqual(v);
+  expect(checklistValue({ choice: 'later', on: '', text: '' })).toBeUndefined();
+  expect(checklistValue({ choice: 'na', on: '', text: ' ' })).toBeUndefined();
 });
