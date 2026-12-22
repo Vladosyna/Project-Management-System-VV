@@ -428,9 +428,19 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
     if ((await select.inputValue()) === 'none') await select.selectOption('provided');
   }
   await expect(sales.getByRole('row', { name: /^F1 Verbal commitments/ })).toContainText('restricted notes');
+  // Annex B §3 and §8: who is who, and what is still open.
+  await sales.getByLabel('Client (legal entity)').fill('Client A Iberia');
+  await sales.getByRole('button', { name: 'Add a person' }).click();
+  await sales.getByRole('group', { name: 'Person 1' }).getByLabel('Name').fill('Contact 01');
+  await sales.getByRole('button', { name: 'Add an open item' }).click();
+  await sales.getByLabel('Question, pending approval or blocker').fill('Who hires the lift?');
+  await sales.getByLabel('Who settles it').selectOption({ label: 'Person 04' });
+  await sales.getByLabel('Due', { exact: true }).fill('2027-01-15');
   await sales.getByRole('button', { name: 'Save draft' }).click();
   await expect(sales.getByText('Nothing missing: the card can be submitted.')).toBeVisible();
   await sales.getByRole('button', { name: 'Submit for intake review' }).click();
+  await expect(sales.getByRole('listitem').filter({ hasText: 'Decision maker: Contact 01' })).toBeVisible();
+  await expect(sales.getByText('Who hires the lift? · Person 04 · 2027-01-15')).toBeVisible();
   await expect(
     sales.getByText(/^Status: Submitted — under review · Version 1 · Package: Full/),
   ).toBeVisible();

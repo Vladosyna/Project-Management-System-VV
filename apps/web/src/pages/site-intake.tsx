@@ -12,8 +12,9 @@ import {
   type HandoverNeeded,
   type StaffMember,
 } from '../api.ts';
-import { cardContent, CODES, TYPES, type Code } from '../card-content.ts';
+import { cardContent, CODES, listContent, listsOf, TYPES, type Code, type Lists } from '../card-content.ts';
 import { CardItems } from './card-items.tsx';
+import { CardLists } from './card-lists.tsx';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
@@ -54,6 +55,9 @@ export function SiteIntake(props: {
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [owner, setOwner] = useState('');
+  const [legal, setLegal] = useState('');
+  const [addresses, setAddresses] = useState('');
+  const [lists, setLists] = useState<Lists>(listsOf(undefined));
   const [flags, setFlags] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, Row>>(rowsOf(null));
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -67,6 +71,9 @@ export function SiteIntake(props: {
           setName(c.content.identification?.projectName ?? '');
           setType(c.content.identification?.projectType ?? '');
           setOwner(c.content.identification?.salesOwnerId ?? '');
+          setLegal(c.content.identification?.clientLegalEntity ?? '');
+          setAddresses(c.content.identification?.siteAddresses ?? '');
+          setLists(listsOf(c.content));
           setRows(rowsOf(c));
         }
       },
@@ -107,7 +114,16 @@ export function SiteIntake(props: {
   };
   const save = () =>
     run('handover-card', {
-      content: cardContent(card?.content, { projectName: name, projectType: type, salesOwnerId: owner }),
+      content: {
+        ...cardContent(card?.content, {
+          projectName: name,
+          projectType: type,
+          clientLegalEntity: legal,
+          siteAddresses: addresses,
+          salesOwnerId: owner,
+        }),
+        ...listContent(lists),
+      },
       items: CODES.flatMap((code: Code): ItemInput[] => {
         const r = rows[code];
         if (!r || r.state === 'none') return [];
@@ -173,6 +189,22 @@ export function SiteIntake(props: {
               setOwner(e.currentTarget.value);
             }}
           />
+          <TextField
+            id="intake-legal"
+            label={t('cardLists.legalEntity')}
+            value={legal}
+            onChange={(e) => {
+              setLegal(e.currentTarget.value);
+            }}
+          />
+          <TextField
+            id="intake-addresses"
+            label={t('cardLists.addresses')}
+            value={addresses}
+            onChange={(e) => {
+              setAddresses(e.currentTarget.value);
+            }}
+          />
           <CheckboxGroup
             legend={t('intake.package')}
             options={[
@@ -235,6 +267,7 @@ export function SiteIntake(props: {
               })}
             </tbody>
           </table>
+          <CardLists lists={lists} onChange={setLists} />
           <div>
             <Button type="submit">{t('intake.save')}</Button>{' '}
             {card?.status === 'draft' ? (

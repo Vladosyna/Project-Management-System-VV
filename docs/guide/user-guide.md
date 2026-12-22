@@ -67,6 +67,7 @@ The header is the same on every section: stage, installation date and whether th
 A market that does not need the handover: a director or the sponsor opens **Intake** on any store there, presses **Switch the handover off for …** and gives the reason. It applies to all stores of that client in the country; the card disappears and no intake alerts are raised. The Site Information Card steps on the **Lifecycle** tab become optional: record readiness, go/no-go and installation, and set the installation date, without them (D-74). The same button switches it on again.
 - **Sales**: fill **Project name**, **Project type**, the two package questions, and every checklist item A1…G1: **Provided** (with a summary or folder link) or **N/A** (a reason is required). Group F items (verbal commitments, concessions, relationships) are only marked as recorded in the restricted notes — their text never goes on the card. **Sales owner**: a salesperson names themselves; a director names or changes anyone.
 - **Restricted notes** (below the card): verbal commitments, concessions, relationships, history. Only the project's Sales owner, its project manager, a director and the sponsor see the card. A note is not edited: write a new one, **Archive note** the old one.
+- Below the checklist: **Who is who** (decision maker, project owner, day-to-day contact…; business contacts only) and **Open items at handover** (question, who settles it, due), or tick **Nothing is open**.
 - The screen shows **Still missing before submission: …** until nothing is missing. **Save draft** any time; **Submit for intake review** when complete. A submitted card is read-only: every item with its summary or N/A reason stays on the screen for the review and later.
 - **Sponsor** (before acceptance): **Conditional Start** — tick the missing items, set a deadline (within 5 working days), give the DingTalk reference → **Authorise Conditional Start**.
 - **Delivery Director** (submitted card): **Decision** (Accepted / Accepted with conditions / Returned), folder standard, gaps or reasons; for conditions **Add condition** (item, what is missing, deadline within 5 working days) → **Record decision**. Items A1, A4, A6, C2, D1, F1 can never be conditions — OCS refuses and says why. Expired conditions create an action for the Sales owner and the director automatically.
@@ -171,9 +172,6 @@ The full list is generated from the code: `docs/ocs/permission-matrix.md`.
 ## 9. Coming — planned features
 
 Each section below is a placeholder for a feature on the roadmap (`docs/ocs/05-roadmap.md`). **Planned — not available yet** means exactly that: it is not in OCS today. When a feature ships, its placeholder is replaced by real instructions (screen, buttons, who may use it) in the same PR, and it moves up into the sections above. Targets are the roadmap's, not promises.
-
-### 9.3 Handover Card — full Annex B sections — Planned — not available yet
-Stakeholders, commercial details, communication rules, open items and the change log as form sections, in addition to today's checklist. *Target: pilot.*
 
 ### 9.6 Mail intake — Planned — not available yet
 The case mailbox is read automatically; emails attach to their case or wait in an inbox for a person to confirm (attach / new case / action / not a case). Client replies are prepared as **drafts in your own mailbox** — OCS never sends. *Target: January.*
