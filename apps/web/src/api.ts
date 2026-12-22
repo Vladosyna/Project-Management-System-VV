@@ -90,6 +90,16 @@ export function loadInstallationSchedules(siteId?: string) {
   return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>(`/api/installation-schedule${query}`);
 }
 
+export interface PublicHolidays {
+  readonly holidays: readonly { readonly date: string; readonly countryCode: string }[];
+  /** Countries OCS has no holiday calendar for. */
+  readonly withoutCalendar: readonly string[];
+}
+export const loadPublicHolidays = (countries: readonly string[], from: string, days: number) =>
+  getJson<PublicHolidays>(
+    `/api/public-holidays?${new URLSearchParams({ countries: countries.join(','), from, days: String(days) }).toString()}`,
+  );
+
 const installationPointsPath = (siteId: string) =>
   `/api/sites/${encodeURIComponent(siteId)}/installation-points`;
 

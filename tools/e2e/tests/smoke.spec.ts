@@ -1500,6 +1500,12 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .click();
   await expect(pm.getByLabel('Installation date', { exact: true })).toHaveValue('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
+  // A day being planned on a public holiday: a warning, and the date stays editable.
+  await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-01');
+  await expect(pm.getByText(/is a public holiday in/)).toBeVisible();
+  await pm.goto('/installation-schedule?week=2026-12-28');
+  await expect(pm.getByText(/^Public holidays in these weeks: .*1 Jan/)).toBeVisible();
+  await pm.screenshot({ path: 'test-results/schedule-holidays.png', fullPage: true });
   const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
     data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
   });

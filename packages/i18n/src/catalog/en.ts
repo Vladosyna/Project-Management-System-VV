@@ -99,6 +99,10 @@ export const en = {
   'today.confirmReadiness': 'Confirm readiness: {store}',
   'today.noDate': 'My stores without an installation date: {count} →',
   'nav.projects': 'Projects',
+  'schedule.holidays': 'Public holidays in these weeks: {list}.',
+  'schedule.noCalendar': 'OCS has no holiday calendar for {list}: check the holidays there yourself.',
+  'schedule.onHoliday':
+    '{date} is a public holiday in {country}. Check that the store and the installer work that day.',
   'schedule.title': 'Installation schedule',
   'schedule.summary': '{planned} stores planned, {confirmed} confirmed',
   'schedule.board': 'Board',
