@@ -334,6 +334,10 @@ export async function handoverOffFor(tx: Tx, clientId: string, countryCode: stri
   return rows[0];
 }
 
+/** D-74: for other modules, whether this project's market has the handover off. */
+export const isHandoverOff = async (tx: Tx, project: { clientId: string; countryCode: string }) =>
+  (await handoverOffFor(tx, project.clientId, project.countryCode)) !== undefined;
+
 /** D-71: a project's market and whether its handover is off. */
 export async function handoverOffAt(tx: Tx, siteId: string) {
   const market = (

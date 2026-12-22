@@ -64,7 +64,7 @@ The header is the same on every section: stage, installation date and whether th
 
 ### Intake — the Handover Card (SOP-DEL-01)
 
-A market that does not need the handover: a director or the sponsor opens **Intake** on any store there, presses **Switch the handover off for …** and gives the reason. It applies to all stores of that client in the country; the card disappears and no intake alerts are raised. The same button switches it on again.
+A market that does not need the handover: a director or the sponsor opens **Intake** on any store there, presses **Switch the handover off for …** and gives the reason. It applies to all stores of that client in the country; the card disappears and no intake alerts are raised. The Site Information Card steps on the **Lifecycle** tab become optional: record readiness, go/no-go and installation, and set the installation date, without them (D-74). The same button switches it on again.
 - **Sales**: fill **Project name**, **Project type**, the two package questions, and every checklist item A1…G1: **Provided** (with a summary or folder link) or **N/A** (a reason is required). Group F items (verbal commitments, concessions, relationships) are only marked as recorded in the restricted notes — their text never goes on the card.
 - The screen shows **Still missing before submission: …** until nothing is missing. **Save draft** any time; **Submit for intake review** when complete. A submitted card is read-only.
 - **Sponsor** (before acceptance): **Conditional Start** — tick the missing items, set a deadline (within 5 working days), give the DingTalk reference → **Authorise Conditional Start**.

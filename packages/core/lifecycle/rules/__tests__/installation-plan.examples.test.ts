@@ -1,7 +1,7 @@
 // SOP-DEL-04 §1, E3 AC1/AC4 — examples (ocs-sop-rule §3).
 import { describe, expect, it } from 'vitest';
 import { RuleViolation } from '../../../kernel/index.ts';
-import { checkInstallationPlan, checkStep } from '../installation-plan.ts';
+import { checkInstallationPlan, checkStep, missingBefore } from '../installation-plan.ts';
 
 describe('SOP-DEL-04 §1 installation date', () => {
   it.each([
@@ -10,7 +10,7 @@ describe('SOP-DEL-04 §1 installation date', () => {
     ['nothing yet → refused', [], false],
   ] as const)('%s', (_n, reached, ok) => {
     const run = () => {
-      checkInstallationPlan({ reached, status: 'open' });
+      checkInstallationPlan({ reached, status: 'open', handoverOff: false });
     };
     if (ok) expect(run).not.toThrow();
     else expect(run).toThrow(RuleViolation);
@@ -34,7 +34,7 @@ describe('E3 AC1/AC4 steps', () => {
     ['accepted without evidence', 'accepted', all, 'L', null, null, false],
   ] as const)('%s', (_n, step, reached, standard, evidence, evidenceKind, ok) => {
     const run = () => {
-      checkStep({ step, reached, standard, evidence, evidenceKind });
+      checkStep({ step, reached, standard, evidence, evidenceKind, handoverOff: false });
     };
     if (ok) expect(run).not.toThrow();
     else expect(run).toThrow(RuleViolation);
@@ -44,6 +44,18 @@ describe('E3 AC1/AC4 steps', () => {
 it('a store on hold or closed gets no installation date (D-69 (3))', () => {
   for (const status of ['on_hold', 'closed'])
     expect(() => {
-      checkInstallationPlan({ reached: ['card_received', 'card_complete'], status });
+      checkInstallationPlan({ reached: ['card_received', 'card_complete'], status, handoverOff: false });
     }).toThrow(/on hold or closed/);
+});
+
+it('where the handover is off the site card holds nothing; the later steps still go in order (D-74)', () => {
+  const run = (step: string, reached: readonly string[]) => () => {
+    checkStep({ step, reached, standard: 'S', evidence: 'E-mail', evidenceKind: 'email', handoverOff: true });
+  };
+  expect(run('readiness_confirmed', [])).not.toThrow();
+  expect(run('installed', ['readiness_confirmed'])).toThrow(/go_no_go/);
+  expect(missingBefore('installed', [], true)).toEqual(['readiness_confirmed', 'go_no_go']);
+  expect(() => {
+    checkInstallationPlan({ reached: [], status: 'open', handoverOff: true });
+  }).not.toThrow();
 });
