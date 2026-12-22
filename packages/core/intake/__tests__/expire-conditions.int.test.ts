@@ -9,10 +9,21 @@ import {
   runAsOwner,
   type TestDatabase,
 } from '@ocs/testing';
-import { Forbidden, grantOf, openTestKernel, systemActor, type TestKernel } from '../../kernel/index.ts';
+import {
+  Conflict,
+  Forbidden,
+  grantOf,
+  NotFound,
+  openTestKernel,
+  RuleViolation,
+  systemActor,
+  type TestKernel,
+} from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { decideIntake } from '../commands/decide-intake.ts';
 import { expireConditions } from '../commands/expire-conditions.ts';
+import { setHandoverNeeded } from '../commands/set-handover-needed.ts';
+import { handoverNeeded } from '../queries/handover-needed.ts';
 import { saveHandoverCard } from '../commands/save-handover-card.ts';
 import { submitHandoverCard } from '../commands/submit-handover-card.ts';
 import { itemCodes } from '../rules/handover-checklist.ts';
@@ -24,6 +35,7 @@ const clock = createFakeClock(new Date('2026-11-20T09:00:00Z'));
 let testDb: TestDatabase;
 let t: TestKernel;
 let siteA: string;
+let clientId: string;
 const expire = () => t.kernel.execute(expireConditions, job, {}, 'system');
 
 beforeAll(async () => {
@@ -31,6 +43,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url, { clock: clock.now });
   t.grant(director, createClient.permission, createSite.permission, decideIntake.permission);
   t.grant(sales, saveHandoverCard.permission, submitHandoverCard.permission);
+  t.grant(director, setHandoverNeeded.permission, handoverNeeded.permission);
   t.grant(job, expireConditions.permission);
   const a = await t.kernel.execute(
     createClient,
@@ -38,6 +51,7 @@ beforeAll(async () => {
     { shortCode: 'CLIENTA', name: 'Client A' },
     'test',
   );
+  clientId = a.id;
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'L' };
   ({ id: siteA } = await t.kernel.execute(createSite, director, { clientId: a.id, ...place }, 'test'));
   const items = itemCodes.map((code) =>
@@ -85,8 +99,32 @@ describe('intake.conditions.expire', () => {
     expect((await expire()).expired).toEqual([]);
   });
 
-  it('after the deadline the condition expires once, naming the Sales owner and the director to alert', async () => {
+  it('a market with the handover off gets no card and no alert until it is on again (D-71)', async () => {
     clock.advance({ hours: 24 });
+    const set = (needed: boolean, actor = director, countryCode = 'GB') =>
+      t.kernel.execute(
+        setHandoverNeeded,
+        actor,
+        { clientId, countryCode, needed, reason: 'Running rollout' },
+        'test',
+      );
+    const off = async () => (await t.kernel.read(handoverNeeded, director, { siteId: siteA })).off;
+    expect(grantOf(setHandoverNeeded.permission)?.roles).toEqual(['director', 'sponsor']);
+    await expect(set(false, { ...director, via: 'mcp:test-agent' })).rejects.toBeInstanceOf(Forbidden);
+    await expect(set(false, director, 'PT')).rejects.toBeInstanceOf(NotFound);
+    expect(await off()).toBeNull();
+    await set(false);
+    await expect(set(false)).rejects.toBeInstanceOf(Conflict);
+    expect(await off()).toEqual({ reason: 'Running rollout', since: '2026-11-25' });
+    expect((await expire()).expired).toEqual([]);
+    await expect(
+      t.kernel.execute(submitHandoverCard, sales, { siteId: siteA }, 'test'),
+    ).rejects.toBeInstanceOf(RuleViolation);
+    await set(true);
+    expect(await off()).toBeNull();
+  });
+
+  it('after the deadline the condition expires once, naming the Sales owner and the director to alert', async () => {
     const r = await expire();
     expect(r.expired.map((e) => [e.itemCode, e.deadline, [...e.notify].sort()])).toEqual([
       ['B2', '2026-11-24', [sales.id, director.id].sort()],

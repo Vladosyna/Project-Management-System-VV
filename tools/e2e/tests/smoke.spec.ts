@@ -443,6 +443,15 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   await director.getByRole('button', { name: 'Record decision' }).click();
   await expect(director.getByText(/^Status: Accepted with conditions/)).toBeVisible();
   await expect(director.getByText(`B2: Secondary contact — by ${today} (open)`)).toBeVisible();
+  // D-71: the director switches the handover off for the whole market, then on again.
+  await director.getByRole('button', { name: /^Switch the handover off for/ }).click();
+  await director.getByLabel('Reason', { exact: true }).last().fill('Running rollout');
+  await director.getByRole('button', { name: /^Switch the handover off for/ }).click();
+  await expect(director.getByText(/^The handover is off for all stores of this client/)).toBeVisible();
+  await director.getByRole('button', { name: /^Switch the handover on for/ }).click();
+  await director.getByLabel('Reason', { exact: true }).fill('Handover needed again');
+  await director.getByRole('button', { name: /^Switch the handover on for/ }).click();
+  await expect(director.getByRole('button', { name: /^Switch the handover off for/ })).toBeVisible();
   await director.screenshot({ path: 'test-results/intake-decided-en.png', fullPage: true });
   // SOP-DEL-01 §12: the submission is in the Intake Register.
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();

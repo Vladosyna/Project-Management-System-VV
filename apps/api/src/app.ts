@@ -19,6 +19,8 @@ import {
   decideIntake,
   raiseDispute,
   handoverCardView,
+  handoverNeeded,
+  setHandoverNeeded,
   intakeRegister,
   saveHandoverCard,
   submitHandoverCard,
@@ -820,6 +822,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/sites/:siteId/handover-card', async (c) =>
     c.json(await rt.kernel.read(handoverCardView, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
+  // D-71: whether the store's market uses the handover at all.
+  api.get('/sites/:siteId/handover-needed', async (c) =>
+    c.json(await rt.kernel.read(handoverNeeded, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/clients/:clientId/handover-needed', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(setHandoverNeeded, c.get('actor'), input, 'web'));
+  });
   api.post('/sites/:siteId/handover-card', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(saveHandoverCard, c.get('actor'), input, 'web'), 201);

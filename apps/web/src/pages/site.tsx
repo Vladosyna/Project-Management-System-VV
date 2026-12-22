@@ -228,7 +228,10 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
-            <SiteIntake siteId={props.siteId} />
+            <SiteIntake
+              siteId={props.siteId}
+              canSwitch={props.roles.some((r) => r === 'director' || r === 'sponsor')}
+            />
           </Card>
         ) : null}
         {tab === 'installation' ? (

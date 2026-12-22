@@ -898,6 +898,36 @@ export async function loadHandoverCard(siteId: string): Promise<HandoverCardView
   return (await res.json()) as HandoverCardView | null;
 }
 
+/** D-71: a store's market and, when the handover is switched off there, why and since when. */
+export interface HandoverNeeded {
+  readonly clientId: string;
+  readonly countryCode: string;
+  readonly off: { readonly reason: string; readonly since: string } | null;
+}
+
+export async function loadHandoverNeeded(siteId: string): Promise<HandoverNeeded | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/handover-needed`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET handover-needed → ${String(res.status)}`);
+  return (await res.json()) as HandoverNeeded;
+}
+
+export async function setHandoverNeeded(
+  market: HandoverNeeded,
+  needed: boolean,
+  reason: string,
+): Promise<boolean> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(market.clientId)}/handover-needed`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ countryCode: market.countryCode, needed, reason }),
+  });
+  return res.ok;
+}
+
 /** E2 writes on a project: 'rule' = refused by the SOP (422), 'conflict' = under review (409). */
 export async function intakeWrite(
   siteId: string,

@@ -10,3 +10,5 @@ export { expireConditions } from './commands/expire-conditions.ts';
 export { handoverCardView } from './queries/handover-card.ts';
 export { raiseDispute } from './commands/raise-dispute.ts';
 export { decideDispute } from './commands/decide-dispute.ts';
+export { setHandoverNeeded } from './commands/set-handover-needed.ts';
+export { handoverNeeded } from './queries/handover-needed.ts';
