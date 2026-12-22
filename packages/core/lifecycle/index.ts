@@ -27,4 +27,5 @@ export {
   installationPoints,
   saveInstallationPoint,
 } from './installation-points.ts';
+export { publicHolidays } from './queries/public-holidays.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';
