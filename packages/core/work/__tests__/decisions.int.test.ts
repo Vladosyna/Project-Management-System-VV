@@ -53,8 +53,8 @@ it('asks with real options, a real decider, a real store and a date not past', a
   await expect(ask({ options: ['Yes', 'Yes'] })).rejects.toBeInstanceOf(ValidationFailed);
   await expect(ask({ due: '2026-12-01' })).rejects.toBeInstanceOf(ValidationFailed);
   await expect(ask({ deciderId: randomUUID() })).rejects.toBeInstanceOf(RuleViolation);
-  await expect(ask({ siteId: randomUUID() })).rejects.toBeInstanceOf(NotFound);
-  await expect(ask({ clientId: randomUUID() })).rejects.toBeInstanceOf(NotFound);
+  for (const nowhere of [{ siteId: randomUUID() }, { clientId: randomUUID() }])
+    await expect(ask(nowhere)).rejects.toBeInstanceOf(NotFound);
   await expect(ask({}, sponsor)).rejects.toBeInstanceOf(Forbidden);
 });
 
@@ -93,9 +93,9 @@ it('who asked or a director withdraws it; open ones come first, the earliest due
   const { id: late } = await ask({ due: '2026-12-20', clientId: w.clientId });
   const { id: soon } = await ask({ due: '2026-12-15' });
   await expect(withdraw(soon, sponsor)).rejects.toBeInstanceOf(Forbidden);
-  const order = async () => (await w.t.kernel.read(decisions, pm, {})).map((d) => d.id);
-  expect((await order()).slice(0, 2)).toEqual([soon, late]);
+  const order = async () => (await w.t.kernel.read(decisions, pm, {})).map((d) => d.id).slice(0, 2);
+  expect(await order()).toEqual([soon, late]);
   now = new Date('2026-12-12T09:00:00Z');
   await withdraw(soon, director);
-  expect((await order()).slice(0, 2)).toEqual([late, soon]);
+  expect(await order()).toEqual([late, soon]);
 });
