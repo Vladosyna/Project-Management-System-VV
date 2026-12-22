@@ -9,6 +9,7 @@ import {
   FILE_OWNER_TYPES,
   fileWithObjectKey,
   findActiveSite,
+  hasCommercialRecord,
   insertFile,
   lockActiveFile,
   updateFile,
@@ -48,6 +49,12 @@ export const storeFile = defineCommand({
       throw new RuleViolation(filePolicy.cite, 'file larger than 100 MB; split it into parts');
     const place = await findActiveSite(ctx.tx, i.siteId);
     if (!place) throw new NotFound('site', i.siteId);
+    if (
+      i.ownerType === 'commercial_record' &&
+      i.ownerId &&
+      !(await hasCommercialRecord(ctx.tx, i.ownerId, place.clientId))
+    )
+      throw new NotFound('commercial_record', i.ownerId);
     let version = 1;
     if (i.supersedesId) {
       const previous = await lockActiveFile(ctx.tx, i.supersedesId);
