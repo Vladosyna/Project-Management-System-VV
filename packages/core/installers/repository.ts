@@ -2,6 +2,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   inArray,
   installerDocument,
@@ -10,13 +11,17 @@ import {
   installerJob,
   isNull,
   partner,
+  partnerStockEntry,
   priceProposal,
   quoteApproval,
   site,
   sql,
+  STOCK_ENTRY_KINDS,
   supplierInvoice,
   type Tx,
 } from '@ocs/db';
+
+export { STOCK_ENTRY_KINDS };
 
 export async function findActiveSite(tx: Tx, id: string) {
   return (
@@ -442,4 +447,50 @@ export async function pendingInstallerDocuments(
         : and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)),
     );
   return rows.map((r) => ({ kind: 'installerDocument', ...r }));
+}
+
+/** D-59: one installer's entries for one item; the lock keeps two people from using the same goods. */
+export async function lockStock(tx: Tx, partnerId: string, itemCode: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${partnerId}:${itemCode}`}, 59))`);
+  return tx
+    .select({ kind: partnerStockEntry.kind, quantity: partnerStockEntry.quantity })
+    .from(partnerStockEntry)
+    .where(and(eq(partnerStockEntry.partnerId, partnerId), eq(partnerStockEntry.itemCode, itemCode)));
+}
+export async function insertStockEntries(tx: Tx, rows: (typeof partnerStockEntry.$inferInsert)[]) {
+  await tx.insert(partnerStockEntry).values(rows);
+}
+/** Every entry with its installer, by installer and item. */
+export async function stockEntries(tx: Tx) {
+  return tx
+    .select({
+      partnerId: partnerStockEntry.partnerId,
+      partner: partner.realName,
+      itemCode: partnerStockEntry.itemCode,
+      kind: partnerStockEntry.kind,
+      quantity: partnerStockEntry.quantity,
+    })
+    .from(partnerStockEntry)
+    .innerJoin(partner, eq(partner.id, partnerStockEntry.partnerId))
+    .orderBy(asc(partner.realName), asc(partnerStockEntry.itemCode));
+}
+/** The latest entries, newest first, with the store and who recorded them. */
+export async function recentStock(tx: Tx, limit: number) {
+  return tx
+    .select({
+      id: partnerStockEntry.id,
+      partner: partner.realName,
+      itemCode: partnerStockEntry.itemCode,
+      kind: partnerStockEntry.kind,
+      quantity: partnerStockEntry.quantity,
+      projectId: site.projectId,
+      reason: partnerStockEntry.reason,
+      recordedBy: partnerStockEntry.recordedBy,
+      recordedAt: partnerStockEntry.recordedAt,
+    })
+    .from(partnerStockEntry)
+    .innerJoin(partner, eq(partner.id, partnerStockEntry.partnerId))
+    .leftJoin(site, eq(site.id, partnerStockEntry.siteId))
+    .orderBy(desc(partnerStockEntry.recordedAt))
+    .limit(limit);
 }

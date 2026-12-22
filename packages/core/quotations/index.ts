@@ -16,6 +16,8 @@ export { quotationList } from './queries/quotation-list.ts';
 export { quotationDocument } from './queries/quotation-document.ts';
 export { storeAmounts } from './queries/store-amounts.ts';
 export { saveSitePricing } from './commands/save-site-pricing.ts';
+/** D-60: the codes an installation plan and an installer's stock (D-59) are counted in. */
+export { CATALOGUE_CODES } from './rules/catalogue.config.ts';
 /** R41 (D-62): a client PO exceeded by its stores' calculated or quoted amounts. */
 export { poOverrun } from './rules/po-overrun.ts';
 export { poOverrunRule } from './rules/po-overrun.config.ts';
