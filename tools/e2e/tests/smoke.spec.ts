@@ -2189,6 +2189,25 @@ test('A client and a store are added by hand; the store gets its Project ID (E1)
   await expect(page.getByText('Standard L').first()).toBeVisible();
 });
 
+test('Partners: a company gets the next letter of a client; its name stays with staff (E1 AC4)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Partners' }).click();
+  const card = page.getByRole('region', { name: 'Partner companies' });
+  await card.getByLabel('Company name').fill('Installer Company Nine');
+  await card.getByLabel('Country (two letters)').fill('pt');
+  await card.getByRole('button', { name: 'Add partner' }).click();
+  await card.getByLabel('Partner', { exact: true }).selectOption({ label: 'Installer Company Nine (PT)' });
+  await card.getByLabel('Works for the client').selectOption({ label: 'CLIENTN — Client N' });
+  await card.getByRole('button', { name: 'Give the next letter' }).click();
+  await expect(
+    card.getByRole('row', { name: /^Installer Company Nine PT CLIENTN: Partner A$/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });
+});
+
 test('A person is invited by link, and a director names the PM of a store (Vlad, 22 Dec)', async ({
   page,
 }) => {

@@ -1683,3 +1683,12 @@ export async function createRecord(
   if (!res.ok) throw new Error(`POST ${path} → ${String(res.status)}`);
   return (await res.json()) as { id: string };
 }
+
+/** E1 AC4: a partner company as staff see it; clients know only the letter. */
+export interface Partner {
+  readonly id: string;
+  readonly realName: string;
+  readonly countryCode: string;
+  readonly labels: readonly { readonly clientId: string; readonly label: string }[];
+}
+export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');

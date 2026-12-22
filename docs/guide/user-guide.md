@@ -141,6 +141,7 @@ One row per submitted card version: Project ID, submitted, decision, decided, re
 - **Gate templates** (director, sponsor): which gates projects pass. Pick the scope — all projects, a client, or a client in one country — add, name, reorder (↑ ↓) and remove gates → **Save template**. **Edit** / **Archive** existing ones. The most specific template applies; steps already recorded never change.
 - **Users & roles**: **Invite a person** (admin, director; only an admin gives the Admin or Sponsor role) → email, roles → **Create invitation link** → OCS emails the link to the person if e-mail is set up, and says so; otherwise copy it and send it yourself. It works for 7 days and is shown once. Below: each person's roles and access reset (admin).
 - **Add a client or a store** (director, admin): **Projects** → **Add a store**. Choose the client, or open **The client is new** first; the store gets its Project ID from OCS and opens. **Store standard** (S or L) can be changed later on the store's **Settings**.
+- **Partners** (tab; director, PM): installer companies by their real name, for staff only. **Give the next letter** makes a company Partner A, B or C for one client; that letter is all the client ever sees. **Add a partner company** (director, admin).
 - **Project manager of a store** (director): **Projects** → the store → **More: Settings** → **Project manager** → choose → **Save project manager**. Only active staff who are not flagged as leaving; everyone else sees the name.
 - **One project manager for many stores** (director): **Projects** → filter by **Client** / **Country** → **Assign a project manager** → choose the person → **Assign to N projects**. It covers every project shown. Projects that already have a project manager stay as they are, unless you tick **Replace the current project manager too**. The table shows each project's manager.
 - **AI connections** (admin, once per installation): **Create the token-check client** → copy the two values shown once into the secret store, restart the API. Then OCS checks every AI agent token strictly and the audit names the agent.
@@ -168,9 +169,6 @@ The full list is generated from the code: `docs/ocs/permission-matrix.md`.
 ## 9. Coming — planned features
 
 Each section below is a placeholder for a feature on the roadmap (`docs/ocs/05-roadmap.md`). **Planned — not available yet** means exactly that: it is not in OCS today. When a feature ships, its placeholder is replaced by real instructions (screen, buttons, who may use it) in the same PR, and it moves up into the sections above. Targets are the roadmap's, not promises.
-
-### 9.1 Project hierarchy and partner labels — Planned — not available yet
-Client → programme → country → city → project hierarchy (SOP-DEL-02), Project IDs `CLIENT-CC-CITY-NNN`, folder standard L/S per site and changing it; partners with their client-facing label (Partner A/B/C). *Target: pilot / January.*
 
 ### 9.3 Handover Card — full Annex B sections — Planned — not available yet
 Stakeholders, commercial details, communication rules, open items and the change log as form sections, in addition to today's checklist. *Target: pilot.*

@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
 import { DingtalkLinks } from './dingtalk-links.tsx';
+import { PartnersCard } from './partners.tsx';
 import { UserRoles } from './user-roles.tsx';
 import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
@@ -36,7 +37,7 @@ const keyOf = (name: string) =>
     .slice(0, 40);
 
 /** Admin sections as tabs, one at a time (interface revision, Vlad 21 Dec: the page was one very long scroll). */
-const ADMIN_TABS = ['users', 'gates', 'marketInput', 'quotation', 'dingtalk', 'ai'] as const;
+const ADMIN_TABS = ['users', 'partners', 'gates', 'marketInput', 'quotation', 'dingtalk', 'ai'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export function AdminPage() {
@@ -320,6 +321,7 @@ export function AdminPage() {
       {tab === 'quotation' ? <QuotationSettingsPage embedded /> : null}
       {tab === 'dingtalk' ? <DingtalkLinks /> : null}
       {tab === 'users' ? <UserRoles /> : null}
+      {tab === 'partners' ? <PartnersCard /> : null}
       {tab === 'ai' ? <AgentResourceSetup /> : null}
     </>
   );

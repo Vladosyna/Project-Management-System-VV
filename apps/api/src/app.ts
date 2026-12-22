@@ -134,6 +134,9 @@ import {
   setDeviceAlerts,
   setSiteStatus,
   siteList,
+  assignPartner,
+  createPartner,
+  partnerList,
 } from '@ocs/core/org';
 import {
   addComment,
@@ -516,6 +519,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/standard', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(changeStandard, c.get('actor'), input, 'web'));
+  });
+  // E1 AC4: partner companies by their real name (staff only) and the letter each client knows them by.
+  api.get('/partners', async (c) => c.json(await rt.kernel.read(partnerList, c.get('actor'), {})));
+  api.post('/partners', async (c) =>
+    c.json(await rt.kernel.execute(createPartner, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/clients/:clientId/partners', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(assignPartner, c.get('actor'), input, 'web'), 201);
   });
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
   api.post('/cases', async (c) =>
