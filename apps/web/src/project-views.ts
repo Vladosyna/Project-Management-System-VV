@@ -1,0 +1,46 @@
+// UX audit (22 Dec), step 1: the questions a PM asks of the store list, each as a view with its count. An installed or
+// accepted store no longer waits for a date or a PO.
+import type { ProgrammeTrackerRow } from './api.ts';
+
+export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo'] as const;
+export type ProjectView = (typeof PROJECT_VIEWS)[number];
+
+export interface ViewFacts {
+  readonly today: string;
+  /** Undefined while the project managers are not loaded: no "No PM" view. */
+  readonly pmOf: ReadonlyMap<string, string | null> | undefined;
+  /** Undefined when the role may not see commercial data: no "No client PO" view. */
+  readonly hasPo: ((siteId: string) => boolean) | undefined;
+}
+const SOON_DAYS = 14;
+const isDone = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
+
+export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts): boolean {
+  const date = r.plannedInstallationDate;
+  if (view === 'all') return true;
+  if (view === 'noPm') return f.pmOf !== undefined && !f.pmOf.get(r.siteId);
+  if (isDone(r)) return false;
+  if (view === 'soon') {
+    const until = new Date(Date.parse(f.today) + SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
+    return date !== null && date >= f.today && date <= until;
+  }
+  if (view === 'atRisk') return r.readinessAtRisk;
+  if (view === 'noDate') return date === null;
+  return f.hasPo !== undefined && !f.hasPo(r.siteId);
+}
+
+/** The views this person can use, with how many of the rows each holds. */
+export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
+  return PROJECT_VIEWS.filter(
+    (v) => (v !== 'noPm' || f.pmOf !== undefined) && (v !== 'noPo' || f.hasPo !== undefined),
+  ).map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }));
+}
+
+/** Gates in one line: how many are passed and which one is current. */
+export function gateSummary(gates: ProgrammeTrackerRow['gates']) {
+  return {
+    passed: gates.filter((g) => g.status === 'passed').length,
+    total: gates.length,
+    current: gates.find((g) => g.status === 'current')?.name ?? null,
+  };
+}
