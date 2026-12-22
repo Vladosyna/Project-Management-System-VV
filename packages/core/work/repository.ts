@@ -20,6 +20,7 @@ import {
   site,
   sql,
   staffLeaver,
+  userRole,
   visit,
   type Tx,
 } from '@ocs/db';
@@ -344,7 +345,8 @@ export async function findSitePm(tx: Tx, id: string) {
 }
 
 /**
- * The action already raised for this alert, if any (open or done). Serialised per alert ref for the rest of the
+ * The action already raised for this alert, if any (open or done). A withdrawn one does not count: when the same problem
+ * comes back, it is raised again. Serialised per alert ref for the rest of the
  * transaction, so two runs of the alert job cannot both create it.
  */
 export async function lockAlertAction(tx: Tx, alertRef: string) {
@@ -353,7 +355,14 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
     await tx
       .select({ id: action.id, title: action.title, status: action.status })
       .from(action)
-      .where(and(eq(action.sourceKind, 'alert'), eq(action.sourceRef, alertRef), isNull(action.archivedAt)))
+      .where(
+        and(
+          eq(action.sourceKind, 'alert'),
+          eq(action.sourceRef, alertRef),
+          isNull(action.archivedAt),
+          sql`${action.status} <> 'cancelled'`,
+        ),
+      )
   )[0];
 }
 
@@ -406,6 +415,45 @@ export async function lockActiveLeaver(tx: Tx, userId: string) {
 }
 export async function insertLeaver(tx: Tx, row: typeof staffLeaver.$inferInsert): Promise<void> {
   await tx.insert(staffLeaver).values(row);
+}
+/** R33: the people flagged as leaving, their open actions per store, and who gets the alert (the directors). */
+export async function leaverWork(tx: Tx) {
+  const leavers = await tx
+    .select({ id: staffLeaver.userId, name: authUser.name })
+    .from(staffLeaver)
+    .innerJoin(authUser, eq(authUser.id, staffLeaver.userId))
+    .where(isNull(staffLeaver.withdrawnAt));
+  const open = and(inArray(action.status, ['open', 'in_progress']), isNull(action.archivedAt));
+  const actions =
+    leavers.length === 0
+      ? []
+      : await tx
+          .select({ ownerId: action.ownerId, siteId: action.siteId })
+          .from(action)
+          .where(
+            and(
+              inArray(
+                action.ownerId,
+                leavers.map((l) => l.id),
+              ),
+              open,
+            ),
+          );
+  const raised = await tx
+    .select({ ref: action.sourceRef })
+    .from(action)
+    .where(and(eq(action.sourceKind, 'alert'), sql`${action.sourceRef} LIKE 'R33:%'`, open));
+  const directors = await tx
+    .selectDistinct({ id: userRole.userId })
+    .from(userRole)
+    .where(and(eq(userRole.role, 'director'), isNull(userRole.revokedAt)))
+    .orderBy(asc(userRole.userId));
+  return {
+    leavers,
+    actions,
+    raised: raised.flatMap((r) => r.ref ?? []),
+    directors: directors.map((d) => d.id),
+  };
 }
 /** D-34 C8: the leaver's open actions (open or in progress, not archived) go to the new owner; their ids. */
 export async function moveOpenActions(tx: Tx, from: string, to: string): Promise<string[]> {
