@@ -550,6 +550,27 @@ export const marketContributor = pgTable('market_contributor', {
   verifiedAt: timestamp('verified_at', { withTimezone: true }),
 });
 
+/** MI-5 (0064): a store the market proposes; a person creates it (site_id) or refuses with a reason. */
+export const marketStoreProposal = pgTable('market_store_proposal', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  name: text('name').notNull(),
+  cityName: text('city_name').notNull(),
+  address: text('address'),
+  openingOn: date('opening_on'),
+  note: text('note'),
+  proposedBy: uuid('proposed_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  status: text('status', { enum: ['open', 'accepted', 'rejected'] })
+    .notNull()
+    .default('open'),
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  rejectReason: text('reject_reason'),
+  siteId: uuid('site_id'),
+});
+
 /** MI-5 (0059): one-time codes and sessions of the market's people; hashes only, read by the system alone. */
 export const marketCode = pgTable('market_code', {
   id: uuid('id').primaryKey(),

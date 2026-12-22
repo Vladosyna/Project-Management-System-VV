@@ -41,7 +41,7 @@ export {
 export { siteProposal } from './schema.ts';
 export { commercialRecordSite } from './schema.ts';
 export { handoverOff } from './schema.ts';
-export { marketCode, marketContributor, marketLink, marketSession } from './schema.ts';
+export { marketCode, marketContributor, marketLink, marketSession, marketStoreProposal } from './schema.ts';
 export { countryCompliance, RECORD_PARTS } from './schema.ts';
 export {
   formAnswer,

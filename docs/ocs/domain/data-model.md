@@ -64,6 +64,7 @@ Conventions: UUID v7 `id`; `created_at/by`, `updated_at/by`; `archived_at` (no d
 - **Attachment**: request_id / site_id, slot (floor_plan | ceiling_plan | photos | network_it | other), EU object-storage key, hash, version, size, type, uploader, source message, SOP-DEL-02 folder number, scan status.
 - **FormComment**: request_id, field key, side (market | vionvision), body, author; @mention → action (E5).
 - **FormAccessToken** (country link): client_id, country_code, request ids in scope (stores of the batch), token hash (never the token), expires_at (end of rollout + 30 days), revoked_at, issued_by; **FormContributor**: token_id, name, e-mail, verified_at (e-mail one-time code) — every answer through the link is audited under the contributor.
+- **MarketStoreProposal** (0064, D-37): a store the market proposes through its link — client_id, country_code, name, city, address, opening date, note, proposed_by (contributor), status (open | accepted | rejected), decided_by/at, reject_reason (the market reads it), site_id once created. The market adds and reads its own country's; only a person at Vionvision decides.
 
 ## Platform
 - **Alert**: rule (R1…R23), object ref, level, owner_id, due, status, handling log.

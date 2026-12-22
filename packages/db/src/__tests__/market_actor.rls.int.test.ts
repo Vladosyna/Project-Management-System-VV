@@ -19,6 +19,7 @@ import {
   marketContributor,
   marketLink,
   marketSession,
+  marketStoreProposal,
   migrateUp,
   site,
   storedFile,
@@ -198,6 +199,7 @@ it('no other table lets the market in', async () => {
     'form_request',
     'form_revision',
     'form_template',
+    'market_store_proposal',
     'stored_file',
   ]);
   // Every table with rows here, read as the market: only the form's own answer (no file is stored yet).
@@ -412,6 +414,60 @@ it('codes and sessions (0059) are for the system alone: not for the market, nor 
   }
 });
 
+it('proposes stores of its own client and country only, and never decides them (0064)', async () => {
+  const proposal = (more: Partial<typeof marketStoreProposal.$inferInsert> = {}) => ({
+    id: randomUUID(),
+    clientId: clientA,
+    countryCode: 'ES',
+    name: 'Store 02',
+    cityName: 'City 02',
+    proposedBy: person.id,
+    ...more,
+  });
+  const propose = (actor: DbActor, more: Partial<typeof marketStoreProposal.$inferInsert> = {}) =>
+    as(actor, (tx) => tx.insert(marketStoreProposal).values(proposal(more)));
+  const listed = (actor: DbActor) => as(actor, (tx) => tx.select().from(marketStoreProposal));
+  await propose(person);
+  for (const refused of [
+    { countryCode: 'FR' },
+    { clientId: clientB },
+    { proposedBy: otherMarket.id },
+    { status: 'rejected' as const, decidedBy: person.id, decidedAt: new Date(), rejectReason: 'No' },
+  ])
+    await expect(propose(person, refused), JSON.stringify(refused)).rejects.toThrow();
+  for (const actor of [unverified, expired])
+    await expect(propose(actor, { proposedBy: actor.id })).rejects.toThrow();
+
+  expect((await listed(person)).map((p) => p.name)).toEqual(['Store 02']);
+  const outsiders: DbActor[] = [
+    otherMarket,
+    unverified,
+    expired,
+    { id: randomUUID(), kind: 'client', clientIds: [clientA] },
+    { id: randomUUID(), kind: 'partner', clientIds: [clientA] },
+  ];
+  for (const actor of outsiders) expect(await listed(actor), actor.kind).toEqual([]);
+
+  const refuse = {
+    status: 'rejected' as const,
+    decidedBy: staff.id,
+    decidedAt: new Date(),
+    rejectReason: 'Twice',
+  };
+  await as(person, (tx) => tx.update(marketStoreProposal).set(refuse));
+  expect((await listed(staff)).map((p) => p.status)).toEqual(['open']);
+  await expect(as(staff, (tx) => tx.update(marketStoreProposal).set({ name: 'Other' }))).rejects.toThrow();
+  await expect(as(staff, (tx) => tx.delete(marketStoreProposal))).rejects.toThrow();
+  // Decided without its reason or its store: refused.
+  for (const half of [
+    { ...refuse, rejectReason: null },
+    { ...refuse, status: 'accepted' as const, rejectReason: null },
+  ])
+    await expect(as(staff, (tx) => tx.update(marketStoreProposal).set(half))).rejects.toThrow();
+  await as(staff, (tx) => tx.update(marketStoreProposal).set(refuse));
+  expect((await listed(person)).map((p) => p.rejectReason)).toEqual(['Twice']);
+});
+
 it('revoking the link closes it at once', async () => {
   await as(staff, (tx) =>
     tx
@@ -421,4 +477,5 @@ it('revoking the link closes it at once', async () => {
   );
   expect(await seen(person)).toEqual(nothing);
   await expect(as(person, (tx) => tx.insert(formAnswer).values(answer()))).rejects.toThrow();
+  expect(await as(person, (tx) => tx.select().from(marketStoreProposal))).toEqual([]);
 });
