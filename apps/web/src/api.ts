@@ -751,6 +751,7 @@ export interface SiteLifecycle {
     readonly note: string | null;
   }[];
   readonly baseSteps: readonly string[];
+  readonly optionalSteps: readonly string[];
   readonly template: { readonly id: string; readonly name: string } | null;
   readonly gates: readonly {
     readonly key: string;
@@ -779,7 +780,7 @@ export async function writeLifecycle(
   method: 'POST' | 'PUT',
   siteId: string,
   path: 'steps' | 'installation' | 'installation/agree',
-  body: Record<string, string>,
+  body: Record<string, string | boolean>,
 ): Promise<'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid'> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/${path}`, {
     method,

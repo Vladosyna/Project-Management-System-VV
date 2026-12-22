@@ -29,6 +29,8 @@ export const siteLifecycle = defineQuery({
       stage: view.stage,
       steps,
       baseSteps: installationPlanRule.baseSteps,
+      /** Base steps no later step needs. */
+      optionalSteps: installationPlanRule.optionalSteps,
       template: template ? { id: template.id, name: template.name } : null,
       gates: view.gates,
       plannedInstallationDate: view.plannedInstallationDate,

@@ -30,6 +30,8 @@ let testDb: TestDatabase;
 let t: TestKernel;
 let siteS: string;
 let siteL: string;
+let clientId: string;
+const setup = aStaffActor({ roles: ['director'] });
 const mail = { evidence: 'E-mail from the market, 16 Nov', evidenceKind: 'email' };
 const read = (siteId: string) => t.kernel.read(siteLifecycle, pm, { siteId });
 const step = (siteId: string, s: string, more: Record<string, unknown> = {}) =>
@@ -38,10 +40,10 @@ const step = (siteId: string, s: string, more: Record<string, unknown> = {}) =>
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url, { clock: clock.now });
-  const setup = aStaffActor({ roles: ['director'] });
   t.grant(setup, createClient.permission, createSite.permission);
   t.grant(pm, recordStep.permission, planInstallation.permission, siteLifecycle.permission);
   const a = await t.kernel.execute(createClient, setup, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
+  clientId = a.id;
   const place = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Store' };
   ({ id: siteS } = await t.kernel.execute(
     createSite,
@@ -122,6 +124,26 @@ describe('lifecycle (E3)', () => {
     expect(await countRows(testDb.url, `site_step WHERE site_id = $1 AND archived_at IS NULL`, [siteS])).toBe(
       6,
     );
+  });
+
+  it('a later step records the missing earlier ones only when the person says so, in one audited change', async () => {
+    const { id } = await t.kernel.execute(
+      createSite,
+      setup,
+      { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Late', standard: 'S' },
+      'test',
+    );
+    await expect(step(id, 'readiness_confirmed', mail)).rejects.toBeInstanceOf(RuleViolation);
+    await expect(step(id, 'readiness_confirmed', { withEarlier: true })).rejects.toBeInstanceOf(
+      RuleViolation,
+    );
+    const done = await step(id, 'readiness_confirmed', { ...mail, withEarlier: true });
+    expect((await read(id)).steps.map((s) => s.step).sort()).toEqual([
+      'card_complete',
+      'card_received',
+      'readiness_confirmed',
+    ]);
+    expect(await countRows(testDb.url, `audit_event WHERE object_id = $1`, [done.id])).toBe(1);
   });
 
   it('R9: installation within the readiness window without confirmed readiness is at risk (template D−2)', async () => {
