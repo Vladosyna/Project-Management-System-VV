@@ -1891,6 +1891,8 @@ export const en = {
   'mi.review.byStaff': 'Vionvision',
   'mi.review.byAgent': 'AI suggestion accepted by Vionvision',
   'mi.review.change': '{field}: {old} → {new}',
+  'mi.review.fileAdded': '{field}: file added, {name}',
+  'mi.review.fileTakenBack': '{field}: file taken back, {name}',
   'mi.review.reason': 'reason: {reason}',
   'market.state': 'Status',
   'market.state.submitted':

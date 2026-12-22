@@ -14,7 +14,21 @@ export interface FieldChange {
   readonly old: unknown;
   readonly new: unknown;
   readonly reason: string | null;
+  /** A file the market added to the question or took back, instead of a value: `old` and `new` are then null. */
+  readonly file?: { readonly name: string; readonly added: boolean };
 }
+export const fileChange = (
+  field: { readonly id: string; readonly key: string },
+  name: string,
+  added: boolean,
+): FieldChange => ({
+  fieldId: field.id,
+  key: field.key,
+  old: null,
+  new: null,
+  reason: null,
+  file: { name, added },
+});
 
 /** Submitted and not returned: a change now makes a revision, and staff give a reason. */
 export const isSubmitted = (status: RequestStatus) =>

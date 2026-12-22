@@ -1,6 +1,6 @@
 // forms.marketFile.add — MI-5 (D-37 decision 1, D-46): a named person of the market sends a photo or file for a question
 // of one store's form: a file asked for, or the evidence of a checklist item (D-70). It waits for a person at Vionvision
-// to confirm it. A file asked for counts as included once the first one is there.
+// to confirm it. A file asked for counts as included once the first one is there. On a submitted form it is a revision, to be reviewed (D-37 decision 5).
 import { z } from 'zod';
 import { addOutsideFile } from '../../files/index.ts';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
@@ -9,6 +9,7 @@ import { marketFilePolicy } from '../market-link.config.ts';
 import { formsPermissions } from '../permissions.ts';
 import { filesOfRequest, isIncluded, marketFileField } from '../market-files.ts';
 import { lockRequest } from '../repository.ts';
+import { fileChange } from '../revisions.ts';
 
 export const addMarketFile = defineCommand({
   name: 'forms.marketFile.add',
@@ -42,8 +43,9 @@ export const addMarketFile = defineCommand({
       fieldId: field.id,
       sopFolder: marketFilePolicy.sopFolder,
     });
-    if (field.type === 'attachment_slot' && !(await isIncluded(ctx.tx, request.id, field.id)))
-      await writeAnswers(ctx, request, [{ field, value: { status: 'included' } }], 'link');
+    const include = field.type === 'attachment_slot' && !(await isIncluded(ctx.tx, request.id, field.id));
+    const answers = include ? [{ field, value: { status: 'included' } }] : [];
+    await writeAnswers(ctx, request, answers, 'link', undefined, [fileChange(field, i.originalName, true)]);
     ctx.emit('forms.marketFile.added', { requestId, field: key, fileId: row.id }, request.clientId);
     return {
       result: { id: row.id },

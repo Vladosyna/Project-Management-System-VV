@@ -107,6 +107,7 @@ export const requestForm = defineQuery({
           old: c.old,
           new: c.new,
           reason: c.reason,
+          ...(c.file ? { file: c.file } : {}),
         })),
       })),
     };
