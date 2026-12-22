@@ -429,6 +429,8 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(
     sales.getByText(/^Status: Submitted — under review · Version 1 · Package: Full/),
   ).toBeVisible();
+  await expect(sales.getByRole('row', { name: /^A1 .*Provided Signed PO in the folder$/ })).toBeVisible();
+  await expect(sales.getByRole('button', { name: 'Record decision' })).toHaveCount(0);
   await sales.screenshot({ path: 'test-results/intake-submitted-en.png', fullPage: true });
 });
 

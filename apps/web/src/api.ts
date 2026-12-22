@@ -1,4 +1,5 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
+import type { CardType, Code } from './card-content.ts';
 import type {
   InstallAtPointInput,
   InstallationPointRevision,
@@ -925,11 +926,12 @@ export interface HandoverCardView {
   readonly version: number;
   readonly status: CardStatus;
   readonly package: 'full' | 'light';
-  readonly content: { identification?: { projectName?: string; projectType?: string } };
+  readonly content: { identification?: { projectName?: string; projectType?: CardType } };
   readonly items: readonly {
-    readonly code: string;
+    readonly code: Code;
     readonly status: 'provided' | 'na';
     readonly value: string | null;
+    readonly fileRef: string | null;
     readonly naReason: string | null;
   }[];
   readonly gaps: readonly { readonly code: string; readonly blocking: boolean }[];

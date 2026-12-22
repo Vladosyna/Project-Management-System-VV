@@ -525,6 +525,7 @@ export const zh = {
   'intake.state.none': '未覆盖',
   'intake.state.provided': '已提供',
   'intake.state.na': 'N/A',
+  'intake.noDetail': '已提供，无摘要',
   'intake.restricted': '已记录在受限备注中（文字不放在卡上）',
   'intake.gaps': '提交前仍缺：{codes}',
   'intake.ready': '无缺项：可以提交。',

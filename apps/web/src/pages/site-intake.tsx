@@ -11,49 +11,13 @@ import {
   type HandoverCardView,
   type HandoverNeeded,
 } from '../api.ts';
-import { cardContent } from '../card-content.ts';
+import { cardContent, CODES, TYPES, type Code } from '../card-content.ts';
+import { CardItems } from './card-items.tsx';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
 import { IntakeDispute } from './intake-dispute.tsx';
 
-const CODES = [
-  'A1',
-  'A2',
-  'A3',
-  'A4',
-  'A5',
-  'A6',
-  'A7',
-  'A8',
-  'B1',
-  'B2',
-  'B3',
-  'B4',
-  'C1',
-  'C2',
-  'C3',
-  'C4',
-  'C5',
-  'C6',
-  'D1',
-  'D2',
-  'D3',
-  'E1',
-  'E2',
-  'E3',
-  'E4',
-  'E5',
-  'E6',
-  'F1',
-  'F2',
-  'F3',
-  'F4',
-  'F5',
-  'G1',
-] as const;
-type Code = (typeof CODES)[number];
-const TYPES = ['new', 'poc', 'poc_to_rollout', 'expansion', 'add_points', 'supply_only'] as const;
 interface Row {
   state: 'none' | 'provided' | 'na';
   text: string;
@@ -75,7 +39,7 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
+export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: readonly string[] }) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
@@ -265,7 +229,8 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
           ) : null}
         </Form>
       ) : null}
-      {card ? (
+      {card && !editable ? <CardItems card={card} /> : null}
+      {card && (card.conditionalStart || props.roles.includes('sponsor')) ? (
         <ConditionalStart
           siteId={props.siteId}
           card={card}
@@ -284,7 +249,7 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
           }}
         />
       ) : null}
-      {card ? (
+      {card && (card.decision || props.roles.includes('director')) ? (
         <IntakeDecision
           siteId={props.siteId}
           card={card}
