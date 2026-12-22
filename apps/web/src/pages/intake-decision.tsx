@@ -4,6 +4,7 @@
 // conditions and the deadline limit are checked by core; the API refuses other roles.
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextArea, TextField, useI18n } from '@ocs/ui';
+import type { Code } from '../card-content.ts';
 import { intakeWrite, type HandoverCardView } from '../api.ts';
 
 interface Condition {
@@ -17,7 +18,7 @@ const DECISIONS = ['accepted', 'accepted_with_conditions', 'returned'] as const;
 export function IntakeDecision(props: {
   siteId: string;
   card: HandoverCardView;
-  codes: readonly string[];
+  codes: readonly Code[];
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -112,7 +113,10 @@ export function IntakeDecision(props: {
                 id={`cond-${String(n)}-item`}
                 label={`${t('intake.review.item')} ${String(n + 1)}`}
                 value={c.itemCode}
-                options={props.codes.map((code) => ({ value: code, label: code }))}
+                options={props.codes.map((code) => ({
+                  value: code,
+                  label: `${code} ${t(`intake.item.${code}`)}`,
+                }))}
                 onChange={(e) => {
                   setRow(n, { itemCode: e.currentTarget.value });
                 }}
