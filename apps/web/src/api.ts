@@ -1698,4 +1698,9 @@ export interface InstallerStock {
     readonly recordedAt: string;
   }[];
 }
-export const loadInstallerStock = () => getJson<InstallerStock>('/api/installer-stock');
+export async function loadInstallerStock(): Promise<InstallerStock | 'forbidden'> {
+  const res = await fetch('/api/installer-stock', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET installer-stock → ${String(res.status)}`);
+  return (await res.json()) as InstallerStock;
+}

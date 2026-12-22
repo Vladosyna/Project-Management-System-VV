@@ -1538,6 +1538,7 @@ export const en = {
   'cases.outcome.failed': 'Could not save. Try again.',
   'installerStock.title': 'Installer stock',
   'installerStock.intro': 'What each installer holds, and what is on its way to them',
+  'installerStock.noAccess': 'Your role cannot see installer stock.',
   'installerStock.none': 'No installer stock is recorded yet.',
   'installerStock.balances': 'Installer stock',
   'installerStock.item': 'Item',

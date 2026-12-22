@@ -1377,21 +1377,25 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
 
 test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
   page,
+  browser,
 }) => {
   await signInWithPassword(page);
   await page.goto('/installer-stock');
-  await expect(page.getByText('No installer stock is recorded yet.')).toBeVisible();
-  await page.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
-  await page.getByLabel('Item').selectOption({ label: 'Sensor G6, white' });
-  await page.getByLabel('How many').fill('4');
-  await page.getByRole('button', { name: 'Record', exact: true }).click();
-  await expect(page.getByRole('row', { name: 'Sensor G6, white 4 0' })).toBeVisible();
-  await page.getByLabel('What happened').selectOption({ label: 'Used for a store' });
-  await page.getByLabel('Used for the store').selectOption({ index: 1 });
-  await page.getByLabel('How many').fill('5');
-  await page.getByRole('button', { name: 'Record', exact: true }).click();
-  await expect(page.getByText('does not have that many on hand')).toBeVisible();
-  await page.screenshot({ path: 'test-results/installer-stock-en.png', fullPage: true });
+  await expect(page.getByText('Your role cannot see installer stock.')).toBeVisible();
+  const pm = await join(browser, page, 'pm.stock.e2e@example.com', 'Person 59', ['pm']);
+  await pm.goto('/installer-stock');
+  await expect(pm.getByText('No installer stock is recorded yet.')).toBeVisible();
+  await pm.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
+  await pm.getByLabel('Item').selectOption({ label: 'Sensor G6, white' });
+  await pm.getByLabel('How many').fill('4');
+  await pm.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(pm.getByRole('row', { name: 'Sensor G6, white 4 0' })).toBeVisible();
+  await pm.getByLabel('What happened').selectOption({ label: 'Used for a store' });
+  await pm.getByLabel('Used for the store').selectOption({ index: 1 });
+  await pm.getByLabel('How many').fill('5');
+  await pm.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(pm.getByText('does not have that many on hand')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/installer-stock-en.png', fullPage: true });
 });
 
 test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22 Dec)', async ({ page }) => {
