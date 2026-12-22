@@ -983,6 +983,13 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await prices.getByLabel('Price currency').fill('EUR');
   await prices.getByRole('button', { name: 'Save price' }).click();
   await expect(prices.getByRole('row', { name: /^CBox 90\.00 EUR/ })).toBeVisible();
+  // A wrong draft is archived with a reason and leaves the list.
+  await fillDraft();
+  await director.getByRole('button', { name: 'Archive the draft' }).click();
+  await director.getByLabel('Why it is archived').fill('Wrong issue date');
+  await director.screenshot({ path: 'test-results/client-quotation-archive-en.png' });
+  await director.getByRole('button', { name: 'Archive it' }).click();
+  await expect(director.getByText('No quotation drafted yet.')).toBeVisible();
   await fillDraft();
   // 8 × 305 + 90 + (1.5 × 8 + 2) h × 120 = 4210.
   const doc = director.getByRole('article', { name: 'Commercial quotation' });

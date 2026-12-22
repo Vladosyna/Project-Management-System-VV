@@ -958,6 +958,11 @@ export const en = {
   'clientQuotes.markSent': 'Record as sent',
   'clientQuotes.markSentAsk':
     'Did you already send this quotation to the client? It then counts in the PO comparison and cannot be undone.',
+  'clientQuotes.archive': 'Archive the draft',
+  'clientQuotes.archiveReason': 'Why it is archived',
+  'clientQuotes.archiveHint': 'It leaves the list; its number is not used again',
+  'clientQuotes.archiveYes': 'Archive it',
+  'clientQuotes.notArchived': 'Not archived. Reload the page and try again.',
   'clientQuotes.markSentYes': 'Yes, I sent it',
   'clientQuotes.notMarked': 'Not recorded. Your role may not do this, or the connection failed.',
   'quoteDoc.title': 'Commercial quotation',

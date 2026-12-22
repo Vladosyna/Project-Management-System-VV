@@ -10,9 +10,11 @@ import {
   NotFound,
   openTestKernel,
   RuleViolation,
+  ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { archiveQuotation } from '../commands/archive-quotation.ts';
 import { draftQuotation } from '../commands/draft-quotation.ts';
 import { markSent } from '../commands/mark-sent.ts';
 import { saveConfig } from '../commands/save-config.ts';
@@ -60,6 +62,7 @@ beforeAll(async () => {
     pm,
     draftQuotation.permission,
     markSent.permission,
+    archiveQuotation.permission,
     storeAmounts.permission,
     quotationList.permission,
     quotationDocument.permission,
@@ -225,6 +228,24 @@ describe('client quotations (D-40)', () => {
     const listed = (await t.kernel.read(quotationList, pm, { clientId })).find((q) => q.id === id);
     expect(listed).toMatchObject({ status: 'sent', sentBy: pm.id, countryCode: 'ES' });
     expect(listed?.stores).toHaveLength(6);
+  });
+
+  it('a wrong draft is archived with a reason, its number stays used; a sent one is not archived', async () => {
+    const { id, number } = await draft({ issueDate: '2026-11-02' });
+    const archive = (quotationId: string, reason = 'Wrong stores') =>
+      t.kernel.execute(archiveQuotation, pm, { quotationId, reason }, 'test');
+    await expect(archive(id, ' ')).rejects.toBeInstanceOf(ValidationFailed);
+    expect(await archive(id)).toEqual({ id, number });
+    expect((await t.kernel.read(quotationList, pm, { clientId })).map((q) => q.id)).not.toContain(id);
+    await expect(t.kernel.read(quotationDocument, pm, { quotationId: id })).rejects.toBeInstanceOf(NotFound);
+    await expect(t.kernel.execute(markSent, pm, { quotationId: id }, 'test')).rejects.toBeInstanceOf(
+      NotFound,
+    );
+    await expect(archive(id)).rejects.toBeInstanceOf(NotFound);
+    const next = await draft({ issueDate: '2026-11-02' });
+    expect([number, next.number]).toEqual(['QA2026110201', 'QA2026110202']);
+    await t.kernel.execute(markSent, pm, { quotationId: next.id }, 'test');
+    await expect(archive(next.id)).rejects.toBeInstanceOf(Conflict);
   });
 
   it('the document keeps the settings it was drafted with after they are replaced (E15 AC3)', async () => {
