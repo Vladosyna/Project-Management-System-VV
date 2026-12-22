@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { caseById, caseNumber, devicesOf, workItemNumber, workItemsOf } from '../repository.ts';
-import { NEXT_STATUS } from '../rules/case-states.config.ts';
+import { NEXT_ITEM_STATUS, NEXT_STATUS } from '../rules/case-states.config.ts';
+import { missingFacts } from '../rules/triage.ts';
 
 const CLOSED_ITEM = new Set(['done', 'rejected']);
 
@@ -20,12 +21,15 @@ export const caseDetail = defineQuery({
     const etas = items
       .filter((w) => w.blocking && !CLOSED_ITEM.has(w.status) && w.eta !== null)
       .map((w) => w.eta ?? '');
+    const devices = await devicesOf(ctx.tx, c.id);
     return {
       ...c,
       /** The statuses it may move to now (case-rules, States); closing is a separate step from resolved. */
       nextStatuses: NEXT_STATUS[c.status],
       number: caseNumber(c.number),
-      devices: (await devicesOf(ctx.tx, c.id)).map((d) => d.sn),
+      devices: devices.map((d) => d.sn),
+      /** What R&D still needs to know (E6 AC6); empty when a work item may go to them. */
+      missingFacts: missingFacts(c, devices.length),
       workItems: items.map((w) => ({
         id: w.id,
         number: workItemNumber(w.team, w.number),
@@ -35,6 +39,8 @@ export const caseDetail = defineQuery({
         status: w.status,
         blocking: w.blocking,
         eta: w.eta,
+        rejectReason: w.rejectReason,
+        nextStatuses: NEXT_ITEM_STATUS[w.status],
       })),
       eta: etas.length > 0 ? (etas.sort().at(-1) ?? null) : null,
     };

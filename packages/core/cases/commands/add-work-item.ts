@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { devicesOf, insertWorkItem, isActiveStaff, lockCase, workItemNumber } from '../repository.ts';
+import { missingFacts } from '../rules/triage.ts';
 
 const TEAMS = ['ALG', 'PLT', 'FW', 'DEL', 'TST'] as const;
 
@@ -26,13 +27,7 @@ export const addWorkItem = defineCommand({
     if (!c) throw new NotFound('case', i.caseId);
     if (c.status === 'closed') throw new RuleViolation('case-rules States', 'the case is closed');
     if (i.team !== 'DEL') {
-      const missing = [
-        c.siteId === null && 'store',
-        (await devicesOf(ctx.tx, c.id)).length === 0 && 'device SN',
-        c.firmwareVersion === null && c.algorithmVersion === null && 'firmware or algorithm version',
-        (c.windowFrom === null || c.windowTo === null) && 'time window',
-        c.evidence === null && 'evidence',
-      ].filter((m): m is string => typeof m === 'string');
+      const missing = missingFacts(c, (await devicesOf(ctx.tx, c.id)).length);
       if (missing.length > 0)
         throw new RuleViolation(
           'case-rules Triage (E6 AC6)',

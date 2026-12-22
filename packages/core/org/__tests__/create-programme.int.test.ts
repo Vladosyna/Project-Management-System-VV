@@ -14,6 +14,7 @@ import {
 import { createClient } from '../commands/create-client.ts';
 import { createProgramme } from '../commands/create-programme.ts';
 import { createSite } from '../commands/create-site.ts';
+import { programmeList } from '../queries/programme-list.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 const other = aStaffActor();
@@ -26,7 +27,13 @@ let clientA: string;
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
-  t.grant(director, createClient.permission, createProgramme.permission, createSite.permission);
+  t.grant(
+    director,
+    createClient.permission,
+    createProgramme.permission,
+    createSite.permission,
+    programmeList.permission,
+  );
   clientC = (
     await t.kernel.execute(createClient, director, { shortCode: 'CLIENTC', name: 'Client C' }, 'test')
   ).id;
@@ -76,6 +83,13 @@ describe('org.programme.create', () => {
     );
     expect(s.projectId).toBe('CLIENTC-LT-VNO-001');
     expect(await countRows(testDb.url, 'site WHERE id = $1 AND programme_id = $2', [s.id, p.id])).toBe(1);
+    expect(await t.kernel.read(programmeList, director, { clientId: clientC })).toEqual([
+      { id: p.id, name: 'Programme 1' },
+    ]);
+    expect(await t.kernel.read(programmeList, director, { clientId: clientA })).toEqual([]);
+    await expect(t.kernel.read(programmeList, other, { clientId: clientC })).rejects.toBeInstanceOf(
+      Forbidden,
+    );
   });
 
   it('refuses a second programme with the same name for the client, and an unknown client', async () => {
