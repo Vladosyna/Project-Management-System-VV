@@ -7,6 +7,15 @@ export const devicesPermissions = {
     description: 'Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1)',
     roles: ['director', 'pm', 'rnd'],
   }),
+  importDevices: permission('devices.device.import', {
+    description:
+      'Register or update the devices of a project from a list: packing list, as-built (E4 AC2); a person, not an AI agent',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  checkDeviceImport: permission('devices.deviceImport.check', {
+    description: 'See what importing a device list would change, before importing it (E4 AC2)',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   syncDevices: permission('devices.platform.syncDevices', {
     description:
       "Sync a project's devices and their online status from the device platform (system only, E4, D-29)",
