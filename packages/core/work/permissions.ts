@@ -48,6 +48,26 @@ export const workPermissions = {
     description: 'Withdraw the open actions of alerts that cleared, e.g. a device back online (system only)',
     roles: ['system'],
   }),
+  openDecision: permission('work.decision.open', {
+    description:
+      'Ask for a decision (I12, D-58): the question, its options, who decides and by when; for the company, a client or a store. Internal.',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance'],
+  }),
+  decide: permission('work.decision.decide', {
+    description:
+      'Answer a decision request: one of its options or another answer, with the reason (I12). Only the person it was put to; never an AI agent.',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
+  withdrawDecision: permission('work.decision.withdraw', {
+    description:
+      'Withdraw a decision request that is no longer needed, with a reason: who asked, or a director (I12).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance'],
+  }),
+  decisions: permission('work.decision.list', {
+    description:
+      'Decision requests: open ones by due date with the overdue marked, then the decided ones (I12). Staff only.',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   flagLeaver: permission('work.leaver.flag', {
     description:
       'Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted.',
