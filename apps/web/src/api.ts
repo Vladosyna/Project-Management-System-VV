@@ -1308,6 +1308,14 @@ export interface FieldFile {
   readonly sizeBytes: number;
   readonly confirmed: boolean;
 }
+/** A comment under a question, the market's or Vionvision's (MI-5); `by` is the market's person, for staff. */
+export interface FieldComment {
+  readonly id: string;
+  readonly side: 'market' | 'vionvision';
+  readonly body: string;
+  readonly at: string;
+  readonly by?: string | null;
+}
 export interface MarketField {
   readonly key: string;
   readonly section: string;
@@ -1323,6 +1331,8 @@ export interface MarketField {
   readonly pending: boolean;
   readonly answer: { value: unknown; via: string; at: string } | null;
   readonly files: readonly FieldFile[];
+  readonly comments: readonly FieldComment[];
+  readonly answeredBy: string;
 }
 /** MI-1 (forms.request.read): one request with its fields, progress, the missing required fields and the TBC ones. */
 export interface MarketForm {
@@ -1330,6 +1340,15 @@ export interface MarketForm {
   readonly siteId: string;
   readonly status: string;
   readonly dueOn: string | null;
+  /** Submitted and not returned: a change needs a reason and is recorded as a revision (MI-6). */
+  readonly submitted: boolean;
+  readonly revisions: readonly {
+    readonly revision: number;
+    readonly at: string;
+    readonly via: string;
+    readonly by: string | null;
+    readonly changes: readonly { key: string; old: unknown; new: unknown; reason: string | null }[];
+  }[];
   readonly template: { name: string; version: number };
   readonly progress: { answered: number; required: number; tbc: number };
   readonly missing: readonly string[];
@@ -1456,9 +1475,10 @@ export async function saveUserRoles(userId: string, roles: readonly string[]): P
   return 'ok';
 }
 
-export const saveMarketAnswer = (requestId: string, field: string, value: unknown) =>
+export const saveMarketAnswer = (requestId: string, field: string, value: unknown, reason?: string) =>
   send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/answers`, {
     answers: [{ field, value }],
+    ...(reason ? { reason } : {}),
   });
 
 /** D-62 / D-63: a store's calculated amount (price list × plan or its own pricing) and the sent quotations covering it. */

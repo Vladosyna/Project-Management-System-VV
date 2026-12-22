@@ -13,6 +13,10 @@ export interface MarketPageForm {
   readonly dueOn: string | null;
   readonly progress: { answered: number; required: number; tbc: number };
   readonly missing: readonly string[];
+  /** Submitted and not returned: it can still be changed, each change is recorded (MI-6). */
+  readonly submitted: boolean;
+  /** Required answers still missing before it can be submitted. */
+  readonly toSubmit: readonly string[];
   readonly fields: readonly MarketPageField[];
 }
 export interface MarketStore {
@@ -64,9 +68,13 @@ export const enterMarketCode = async (input: { token: string; email: string; cod
 export async function saveMarketAnswers(
   requestId: string,
   answers: readonly { field: string; value: unknown }[],
-  onlyEmpty = false,
+  { onlyEmpty = false, reason = '' } = {},
 ): Promise<'saved' | 'kept' | 'invalid' | 'signed_out' | 'failed'> {
-  const res = await call(`/forms/${encodeURIComponent(requestId)}/answers`, { answers, onlyEmpty });
+  const res = await call(`/forms/${encodeURIComponent(requestId)}/answers`, {
+    answers,
+    onlyEmpty,
+    ...(reason.trim() ? { reason } : {}),
+  });
   if (res.status === 401) return 'signed_out';
   if (res.status === 400) return 'invalid';
   if (!res.ok) return 'failed';
@@ -104,7 +112,14 @@ export async function takeBackMarketFile(requestId: string, fileId: string) {
   return ok ? ('ok' as const) : status === 401 ? ('signed_out' as const) : ('failed' as const);
 }
 
-const CLOSED = ['submitted', 'reviewed'];
+type Sent = 'ok' | 'signed_out' | 'failed';
+const outcome = ({ ok, status }: Response): Sent => (ok ? 'ok' : status === 401 ? 'signed_out' : 'failed');
+export const submitMarketForm = async (requestId: string) =>
+  outcome(await call(`/forms/${encodeURIComponent(requestId)}/submit`, {}));
+export const commentToVionvision = async (requestId: string, field: string, body: string) =>
+  outcome(await call(`/forms/${encodeURIComponent(requestId)}/comments`, { field, body }));
+
+const CLOSED = ['submitted', 'reviewed', 'changed_review_needed'];
 export interface FillTarget {
   readonly requestId: string;
   readonly store: MarketStore;

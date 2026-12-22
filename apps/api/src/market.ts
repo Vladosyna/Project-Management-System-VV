@@ -7,12 +7,14 @@ import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Actor } from '@ocs/contracts';
 import {
+  addMarketComment,
   confirmMarketCode,
   marketActor,
   marketFilePolicy,
   marketForms,
   requestMarketCode,
   saveMarketAnswers,
+  submitMarketForm,
   takeBackMarketFile,
 } from '@ocs/core/forms';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
@@ -122,6 +124,13 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
   app.post('/forms/:requestId/answers', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
     return c.json(await kernel.execute(saveMarketAnswers, c.get('market'), input, 'web'));
+  });
+  app.post('/forms/:requestId/submit', async (c) =>
+    c.json(await kernel.execute(submitMarketForm, c.get('market'), c.req.param(), 'web')),
+  );
+  app.post('/forms/:requestId/comments', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), requestId: c.req.param('requestId') };
+    return c.json(await kernel.execute(addMarketComment, c.get('market'), input, 'web'), 201);
   });
   app.post('/forms/:requestId/files', async (c) => {
     if (!options.files) return c.json({ error: 'files_off' }, 503);

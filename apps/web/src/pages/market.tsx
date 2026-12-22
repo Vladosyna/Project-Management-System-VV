@@ -8,15 +8,18 @@ import type { MessageKey } from '@ocs/i18n';
 import { shownFields, takesFiles } from '../market-input.ts';
 import {
   askMarketCode,
+  commentToVionvision,
   enterMarketCode,
   loadMarketStores,
   saveMarketAnswers,
   storeProgress,
+  submitMarketForm,
   type MarketData,
   type MarketPageForm,
   type MarketStore,
 } from '../market-page.ts';
 import { useAddress } from '../use-address.ts';
+import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
 import { FillForAll } from './market-fill.tsx';
 import { MarketFieldInput } from './market-field.tsx';
@@ -150,6 +153,12 @@ function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) 
           },
         },
         {
+          key: 'state',
+          label: t('market.state'),
+          render: (s) =>
+            [...new Set(s.forms.map((f) => t(`mi.status.${f.status}` as MessageKey)))].join(', ') || '—',
+        },
+        {
           key: 'due',
           label: t('market.due'),
           sortValue: (s) => storeProgress(s).due ?? '9999',
@@ -169,6 +178,14 @@ function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) 
   );
 }
 
+/** What the form's state means for the market; nothing while it is being filled in. */
+const STATE: Record<string, MessageKey> = {
+  submitted: 'market.state.submitted',
+  changed_review_needed: 'market.state.changed',
+  reviewed: 'market.state.reviewed',
+  returned: 'market.state.returned',
+};
+
 function StoreForm(props: {
   stores: readonly MarketStore[];
   files: boolean;
@@ -178,6 +195,14 @@ function StoreForm(props: {
 }) {
   const { t } = useI18n();
   const { form } = props;
+  const [reason, setReason] = useState('');
+  const [failed, setFailed] = useState(false);
+  const sent = (r: 'ok' | 'signed_out' | 'failed') => {
+    if (r === 'signed_out') props.onSignedOut();
+    if (r === 'ok') props.reload();
+    return r === 'ok';
+  };
+  const label = (key: string) => form.fields.find((f) => f.key === key)?.labelEn ?? key;
   return (
     <Card title={form.name} titleId={`form-${form.requestId}`}>
       <p>
@@ -190,6 +215,17 @@ function StoreForm(props: {
         </strong>
         {form.dueOn ? ` · ${t('mi.due', { date: form.dueOn })}` : ''}
       </p>
+      {STATE[form.status] ? <p>{t(STATE[form.status] ?? 'market.title')}</p> : null}
+      {form.submitted ? (
+        <TextField
+          id={`reason-${form.requestId}`}
+          label={t('market.reason')}
+          value={reason}
+          onChange={(e) => {
+            setReason(e.currentTarget.value);
+          }}
+        />
+      ) : null}
       <ul className="ocs-board__list">
         {shownFields(form).map(({ field, missing }) => (
           <MarketFieldInput
@@ -197,20 +233,27 @@ function StoreForm(props: {
             field={field}
             missing={missing}
             setup={
-              takesFiles(field.type) ? (
-                <MarketFieldFiles
-                  requestId={form.requestId}
+              <>
+                {takesFiles(field.type) ? (
+                  <MarketFieldFiles
+                    requestId={form.requestId}
+                    field={field}
+                    canAdd={props.files}
+                    onDone={props.reload}
+                    onSignedOut={props.onSignedOut}
+                  />
+                ) : (
+                  <FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />
+                )}
+                <FieldComments
                   field={field}
-                  canAdd={props.files}
-                  onDone={props.reload}
-                  onSignedOut={props.onSignedOut}
+                  action="mi.comment.toVionvision"
+                  onAdd={async (body) => sent(await commentToVionvision(form.requestId, field.key, body))}
                 />
-              ) : (
-                <FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />
-              )
+              </>
             }
             onSave={async (value) => {
-              const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }]);
+              const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }], { reason });
               if (r === 'signed_out') props.onSignedOut();
               if (r === 'saved') props.reload();
               return r === 'saved' || r === 'invalid' ? r : 'failed';
@@ -218,6 +261,28 @@ function StoreForm(props: {
           />
         ))}
       </ul>
+      {form.submitted ? null : (
+        <div className="ocs-stack">
+          {form.toSubmit.length > 0 ? (
+            <p>{t('market.toSubmit', { questions: form.toSubmit.map(label).join('; ') })}</p>
+          ) : null}
+          <div>
+            <Button
+              disabled={form.toSubmit.length > 0}
+              onClick={() => {
+                void submitMarketForm(form.requestId)
+                  .catch(() => 'failed' as const)
+                  .then((r) => {
+                    setFailed(!sent(r));
+                  });
+              }}
+            >
+              {t(form.status === 'returned' ? 'market.submitAgain' : 'market.submit')}
+            </Button>
+          </div>
+          {failed ? <FormMessage tone="error">{t('market.submitFailed')}</FormMessage> : null}
+        </div>
+      )}
     </Card>
   );
 }

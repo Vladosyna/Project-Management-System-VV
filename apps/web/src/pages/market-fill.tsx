@@ -27,7 +27,9 @@ export function FillForAll(props: {
     let failed = 0;
     const answers = [{ field: props.field.key, value: props.field.answer?.value }];
     for (const target of empty.filter((x) => chosen?.includes(x.requestId))) {
-      const r = await saveMarketAnswers(target.requestId, answers, true).catch(() => 'failed' as const);
+      const r = await saveMarketAnswers(target.requestId, answers, { onlyEmpty: true }).catch(
+        () => 'failed' as const,
+      );
       if (r === 'saved') filled += 1;
       else if (r !== 'kept') failed += 1;
     }
