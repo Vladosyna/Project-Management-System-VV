@@ -157,6 +157,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `org.systemAccess.extend` | I6: record the new end date of a role in a client's system. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.systemAccess.read` | I6: the register of our roles in the clients' systems: expiring within 7 days, expired, or held by somebody who left first (R45). | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  | ✓ |
+| `org.systemAccess.record` | I6: record who of us holds which role in a client's system, from when and until when. Never a password or token. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.systemAccess.revoke` | I6: record that a role in a client's system was given back; the entry stays. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `quotations.config.save` | Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. Finance may save a corrected version (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |
 | `quotations.list.read` | The client quotations drafted in OCS (E15): number, title, date, total, stores, draft or sent, who recorded it as sent and when. Internal only. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |  |
 | `quotations.price.save` | Set a sensor model's unit price for a client in one currency; replaces the active price. Finance may save a corrected price (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |

@@ -58,5 +58,23 @@ export const orgPermissions = {
       'Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store.',
     roles: ['director'],
   }),
+  recordSystemAccess: permission('org.systemAccess.record', {
+    description:
+      "I6: record who of us holds which role in a client's system, from when and until when. Never a password or token.",
+    roles: ['director', 'admin', 'pm'],
+  }),
+  extendSystemAccess: permission('org.systemAccess.extend', {
+    description: "I6: record the new end date of a role in a client's system.",
+    roles: ['director', 'admin', 'pm'],
+  }),
+  revokeSystemAccess: permission('org.systemAccess.revoke', {
+    description: "I6: record that a role in a client's system was given back; the entry stays.",
+    roles: ['director', 'admin', 'pm'],
+  }),
+  systemAccessList: permission('org.systemAccess.read', {
+    description:
+      "I6: the register of our roles in the clients' systems: expiring within 7 days, expired, or held by somebody who left first (R45).",
+    roles: ['director', 'admin', 'pm', 'system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
