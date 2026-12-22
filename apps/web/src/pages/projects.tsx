@@ -16,41 +16,46 @@ import {
   type ClientSummary,
   type CommercialPortfolioRow,
   type ProgrammeTrackerRow,
+  type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { gateSummary, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '../project-views.ts';
 import { trackerCsv } from '../tracker-csv.ts';
+import { useAddress } from '../use-address.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
 
 interface Data {
   rows: ProgrammeTrackerRow[];
   clients: ClientSummary[];
+  sites: SiteSummary[];
   /** Undefined when the role may not see commercial data: the PO and DPIA columns are left out. */
   commercial: Map<string, CommercialPortfolioRow> | undefined;
 }
 
 type Dpia = 'pending' | 'approved' | 'rejected';
-const GATE_TONE = { passed: 'ok', current: 'progress', not_started: 'wait' } as const;
 const ALL = '';
 
 export function ProjectsPage(props: { roles: readonly string[] }) {
   const { t } = useI18n();
   const [data, setData] = useState<Data | 'forbidden' | 'failed' | null>(null);
-  const [clientId, setClientId] = useState(ALL);
-  const [country, setCountry] = useState(ALL);
-  /** Countries of the selected client's projects, for the country filter (set while no country is chosen). */
-  const [countryOptions, setCountryOptions] = useState<string[]>([]);
+  // View and filters are in the address: a link opens the same rows, Back returns to them (UX audit, step 1).
+  const address = useAddress();
+  const clientId = address.get('client');
+  const country = address.get('country');
+  const pm = address.get('pm');
+  const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? 'all';
   /** The client list and commercial data do not depend on the filters: loaded once (review of #142). */
   const [lists] = useState(() => Promise.all([loadPortfolio(), loadCommercialPortfolio()]));
   useEffect(() => {
     const filter = { ...(clientId ? { clientId } : {}), ...(country ? { countryCode: country } : {}) };
     Promise.all([loadProgrammeTracker(filter), lists]).then(
       ([rows, [portfolio, commercial]]) => {
-        if (rows && country === ALL) setCountryOptions([...new Set(rows.map((r) => r.countryCode))].sort());
         setData(
           rows
             ? {
                 rows,
                 clients: portfolio.clients,
+                sites: portfolio.sites,
                 commercial: commercial && new Map(commercial.map((c) => [c.siteId, c])),
               }
             : 'forbidden',
@@ -78,7 +83,20 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const pmName = (siteId: string) => pms?.staff.find((s) => s.id === pms.of.get(siteId))?.name ?? '—';
 
   const loaded = typeof data === 'object' && data !== null ? data : null;
-  const shown = loaded ? loaded.rows : [];
+  /** Countries of the selected client's projects. */
+  const countryOptions = [
+    ...new Set(
+      (loaded?.sites ?? []).filter((s) => !clientId || s.clientId === clientId).map((s) => s.countryCode),
+    ),
+  ].sort();
+  const commercialOf = loaded?.commercial;
+  const facts: ViewFacts = {
+    today: new Date().toISOString().slice(0, 10),
+    pmOf: pms?.of,
+    hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
+  };
+  const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
+  const shown = filtered.filter((r) => inView(r, view, facts));
   const countries = [...new Set(shown.map((r) => r.countryCode))].sort();
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
@@ -148,31 +166,62 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         {data === 'failed' ? <FormMessage tone="error">{t('projects.failed')}</FormMessage> : null}
         {loaded ? (
           <>
-            <SelectField
-              id="projects-client"
-              label={t('projects.filter.client')}
-              value={clientId}
-              options={[
-                { value: ALL, label: t('projects.filter.allClients') },
-                ...loaded.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-              ]}
-              onChange={(e) => {
-                setClientId(e.currentTarget.value);
-                setCountry(ALL);
-              }}
-            />
-            <SelectField
-              id="projects-country"
-              label={t('projects.filter.country')}
-              value={country}
-              options={[
-                { value: ALL, label: t('projects.filter.allCountries') },
-                ...countryOptions.map((cc) => ({ value: cc, label: cc })),
-              ]}
-              onChange={(e) => {
-                setCountry(e.currentTarget.value);
-              }}
-            />
+            <nav className="ocs-tabs" aria-label={t('projects.views')}>
+              {viewCounts(filtered, facts).map((v) => (
+                <Link
+                  key={v.view}
+                  to="/projects"
+                  search={(prev: Record<string, unknown>) =>
+                    ({ ...prev, view: v.view === 'all' ? undefined : v.view }) as never
+                  }
+                  aria-current={v.view === view ? 'page' : undefined}
+                >
+                  {t(`projects.view.${v.view}`)} · {v.count}
+                </Link>
+              ))}
+            </nav>
+            <div className="ocs-schedule-fields">
+              <SelectField
+                id="projects-client"
+                label={t('projects.filter.client')}
+                value={clientId}
+                options={[
+                  { value: ALL, label: t('projects.filter.allClients') },
+                  ...loaded.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+                ]}
+                onChange={(e) => {
+                  address.set({ client: e.currentTarget.value, country: ALL });
+                }}
+              />
+              <SelectField
+                id="projects-country"
+                label={t('projects.filter.country')}
+                value={country}
+                options={[
+                  { value: ALL, label: t('projects.filter.allCountries') },
+                  ...countryOptions.map((cc) => ({ value: cc, label: cc })),
+                ]}
+                onChange={(e) => {
+                  address.set({ country: e.currentTarget.value });
+                }}
+              />
+              {pms ? (
+                <SelectField
+                  id="projects-pm-filter"
+                  label={t('projects.filter.pm')}
+                  value={pm}
+                  options={[
+                    { value: ALL, label: t('projects.filter.allPms') },
+                    ...pms.staff
+                      .filter((x) => x.id === pm || [...pms.of.values()].includes(x.id))
+                      .map((x) => ({ value: x.id, label: x.name })),
+                  ]}
+                  onChange={(e) => {
+                    address.set({ pm: e.currentTarget.value });
+                  }}
+                />
+              ) : null}
+            </div>
             {shown.length === 0 ? (
               <p>{t('projects.empty')}</p>
             ) : (
@@ -199,7 +248,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
           </>
         ) : null}
       </Card>
-      {pms && shown.length > 0 && props.roles.includes('director') ? (
+      {pms && filtered.length > 0 && props.roles.includes('director') ? (
         <AssignPmBulk
           siteIds={shown.map((r) => r.siteId)}
           pmOf={pms.of}
@@ -262,21 +311,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                             ) : null}
                           </td>
                           <td>
-                            {r.gates.length === 0 ? (
-                              '—'
-                            ) : (
-                              <ul className="ocs-board__list">
-                                {r.gates.map((g) => (
-                                  <li key={g.key}>
-                                    <span className={`ocs-chip ocs-chip--${GATE_TONE[g.status]}`}>
-                                      {t(`lifecycle.gate.${g.status}`)}
-                                    </span>{' '}
-                                    {g.name}
-                                    {g.doneOn ? ` · ${g.doneOn}` : ''}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
+                            <Gates gates={r.gates} />
                           </td>
                           {loaded.commercial ? (
                             <>
@@ -296,4 +331,13 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         : null}
     </>
   );
+}
+
+/** One line per store; the dates of every gate are on its Lifecycle tab and in the exports. */
+function Gates(props: { gates: ProgrammeTrackerRow['gates'] }) {
+  const { t } = useI18n();
+  const g = gateSummary(props.gates);
+  if (g.total === 0) return '—';
+  const passed = t('projects.gates.passed', { passed: String(g.passed), total: String(g.total) });
+  return g.current ? `${passed} · ${g.current}` : passed;
 }

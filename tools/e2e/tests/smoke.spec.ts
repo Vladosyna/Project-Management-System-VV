@@ -810,10 +810,19 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(strings).toContain('<t>cardReceived</t>');
   expect(strings).toContain('<t>CLIENTA-ES-MAD-001</t>');
   expect(strings).not.toContain('CLIENTC-');
+  // UX audit, step 1: view and filters are in the address; a store and Back return to the same rows.
+  const views = pm.getByRole('navigation', { name: 'Views' });
+  await views.getByRole('link', { name: /^No PM · / }).click();
+  await expect(pm).toHaveURL(/client=.*country=ES.*view=noPm/);
+  await pm.reload();
+  await expect(pm.getByLabel('Country')).toHaveValue('ES');
+  await expect(views.getByRole('link', { name: /^No PM · / })).toHaveAttribute('aria-current', 'page');
+  await views.getByRole('link', { name: /^All · / }).click();
   // Each Project ID opens the project (Overview), as the Sites list did (interface revision, 21 Dec).
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await expect(pm).toHaveURL(/\/overview$/);
   await pm.goBack();
+  await expect(pm.getByLabel('Country')).toHaveValue('ES');
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '项目' })).toBeVisible();
   await pm.screenshot({ path: 'test-results/projects-zh.png', fullPage: true });
