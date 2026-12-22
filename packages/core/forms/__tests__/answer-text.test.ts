@@ -1,6 +1,6 @@
 // MI-6 — answers in the file for the client's record read as plain English.
-import { expect, it } from 'vitest';
-import { plainAnswer } from '../answer-text.ts';
+import { describe, expect, it } from 'vitest';
+import { answerFromText, plainAnswer } from '../answer-text.ts';
 
 it.each([
   ['text', 'Store manager', 'Store manager'],
@@ -25,4 +25,33 @@ it.each([
   ['text', null, ''],
 ])('%s %j', (type, value, text) => {
   expect(plainAnswer(type, value)).toBe(text);
+});
+
+describe('answerFromText', () => {
+  it.each([
+    ['text', 'Person 01, 9 to 18'],
+    ['number', 3.5],
+    ['date', '2027-01-15'],
+    ['date_window', { from: '2027-01-15', to: '2027-01-20', note: 'mornings, please' }],
+    ['yes_no_tbc', 'tbc'],
+    ['attachment_slot', { status: 'to_be_provided', on: '2027-01-15', note: 'floor plan' }],
+    ['attachment_slot', { status: 'included', note: 'by the door' }],
+    ['checklist_item', { done: true, evidence: 'photo, 2 m' }],
+    ['checklist_item', { done: false }],
+    ['checklist_item', { done: false, later: { on: '2027-01-15', blocks: true } }],
+    ['checklist_item', { done: false, notApplicable: 'ground floor' }],
+  ])('reads back what plainAnswer wrote: %s %j', (type, value) => {
+    expect(answerFromText(type, [], plainAnswer(type, value))).toEqual(value);
+  });
+  it('reads options in any case and never guesses a day', () => {
+    expect(answerFromText('enum', ['Ceiling', 'Wall'], 'ceiling')).toBe('Ceiling');
+    for (const [type, text] of [
+      ['enum', 'floor'],
+      ['date', '01/02/2027'],
+      ['number', 'three'],
+      ['yes_no_tbc', 'maybe'],
+      ['checklist_item', 'soon'],
+    ] as const)
+      expect(answerFromText(type, [], text)).toBeUndefined();
+  });
 });
