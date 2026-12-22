@@ -1878,6 +1878,8 @@ export const en = {
   'mi.review.send': 'Return the form',
   'mi.review.forbidden': 'You may not review forms.',
   'mi.review.failed': 'Not done: someone may have decided already. Reload the page.',
+  'mi.review.file': 'Excel file',
+  'mi.review.fileOf': 'Excel file of submission R{n}',
   'mi.review.history': 'Submissions and changes ({count})',
   'mi.review.revision': 'R{n}, {at} UTC',
   'mi.review.submission': 'form submitted',

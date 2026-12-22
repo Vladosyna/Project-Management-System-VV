@@ -29,6 +29,7 @@ import {
   requestForm,
   requestMarketCode,
   reviewRequest,
+  revisionFile,
   saveAnswers,
   saveMarketAnswers,
   setUpField,
@@ -327,4 +328,36 @@ it('MI-6: the PM returns it with what to fix; the market answers, submits again,
       'test',
     ),
   ).rejects.toBeInstanceOf(ValidationFailed);
+});
+
+it("MI-6: a submission's file keeps what was frozen and holds nothing internal", async () => {
+  t.grant(staff, revisionFile.permission);
+  const file = (revision: number, actor = staff) =>
+    t.kernel.read(revisionFile, actor, { requestId: requests[1], revision });
+  // An internal answer, changed by staff after the submission: revision 5.
+  await t.kernel.execute(
+    saveAnswers,
+    staff,
+    {
+      requestId: requests[1],
+      answers: [{ field: 'sensors', value: 'Internal answer' }],
+      reason: 'Internal reason',
+    },
+    'test',
+  );
+  const first = await file(1);
+  expect(first).toMatchObject({ projectId: 'CLIENTA-ES-BCN-001', by: 'Person 01', changes: [] });
+  expect(first.answers.map((a) => [a.question, a.answer])).toEqual([
+    ['contact', 'Store manager'],
+    ['ladder', 'Later, on 2027-01-15 (holds the installation)'],
+  ]);
+  expect((await file(3)).changes).toEqual([
+    { question: 'contact', before: 'New manager', after: 'Another manager', reason: '' },
+  ]);
+  const last = JSON.stringify(await file(5));
+  expect(last).toContain('Vionvision');
+  for (const internal of ['Internal answer', 'Internal reason', 'sensors', staff.id])
+    expect(last).not.toContain(internal);
+  await expect(file(9)).rejects.toBeInstanceOf(NotFound);
+  await expect(file(1, market)).rejects.toBeInstanceOf(Forbidden);
 });
