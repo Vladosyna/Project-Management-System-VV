@@ -1,12 +1,6 @@
 // A store's calibration (R3, R10, R11; D-34 C2). Anonymised data.
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import {
-  aStaffActor,
-  createFakeClock,
-  createTestDatabase,
-  runAsOwner,
-  type TestDatabase,
-} from '@ocs/testing';
+import { aStaffActor, createFakeClock, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   Conflict,
   NotFound,
