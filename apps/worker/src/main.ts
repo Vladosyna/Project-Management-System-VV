@@ -9,6 +9,7 @@ import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
+import { runFormRecheckJob } from './jobs/form-recheck.ts';
 import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
@@ -185,6 +186,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runReadinessAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'readiness-alerts', ...run }));
+    },
+  },
+  {
+    // R43 (D-37 decision 5): a store's form changed after it was accepted.
+    name: 'form-recheck',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runFormRecheckJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'form-recheck', ...run }));
     },
   },
   {
