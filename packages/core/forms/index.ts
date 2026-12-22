@@ -12,3 +12,4 @@ export { proposeAnswers } from './commands/propose-answers.ts';
 export { openProposals } from './queries/open-proposals.ts';
 export { decideProposal } from './commands/decide-proposal.ts';
 export { pendingFormAnswers } from './repository.ts';
+export { checklistState, type ChecklistState } from './checklist.ts';

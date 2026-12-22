@@ -52,6 +52,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | a store is on hold, closed or open again | `org_site_setStatus` (reason needed for on hold and closed) | only on the person's word; show it and wait for the OK; the store leaves counts, alerts and schedule |
 | store details: address, opening hours, network, PoE, access, ceiling, project contacts | `forms_answer_propose` on the store's Market Input form | the PM accepts each answer; contacts only here (rule 5) |
 | planned equipment, sensor models and counts | `quotations_proposal_save` (model × count) | if the model is unclear, an action for the PM |
+| a readiness checklist item of a store | `forms_answer_propose`, value `{done: true, evidence}`, `{done: false, later: {on, blocks}}` or `{done: false, notApplicable: reason}` | only what the market wrote; `blocks: false` only if it says so, and the PM agrees by accepting (D-70) |
 | the client confirmed readiness or acceptance | `lifecycle_step_record` | `evidenceKind` (email, file, record) and `evidence`: which e-mail, file or record; never without one (D-70) |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |

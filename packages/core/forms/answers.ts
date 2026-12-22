@@ -2,6 +2,7 @@
 // command never calls another command). Values are checked against the field's type and options; writing supersedes
 // the current answer, then inserts the new one (history kept) and moves the request's status.
 import { z } from 'zod';
+import { ChecklistValue } from './checklist.ts';
 import type { CommandContext } from '../kernel/index.ts';
 import {
   currentAnswersOf,
@@ -34,7 +35,7 @@ const VALUE: Record<string, z.ZodType> = {
     status: z.enum(['included', 'not_included', 'to_be_provided']),
     note: line.optional(),
   }),
-  checklist_item: z.object({ done: z.boolean(), evidence: line.optional() }),
+  checklist_item: ChecklistValue,
 };
 
 /** Each answer checked against its field of the request's template; the issues name the answer. */

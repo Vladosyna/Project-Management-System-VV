@@ -31,3 +31,15 @@ describe(`${readinessEvidenceRule.cite} readiness evidence`, () => {
     ).toEqual([]);
   });
 });
+
+it('D-70: an item that does not apply or comes later without blocking raises no alert; a blocking one does', () => {
+  const later = (blocks: boolean) => ({ done: false, later: { on: '2026-12-20', blocks } });
+  const items = [
+    { key: 'permits', value: { done: false, notApplicable: 'Street store' }, hasFile: false },
+    { key: 'ladder', value: later(false), hasFile: false },
+    { key: 'switch', value: later(true), hasFile: false },
+  ];
+  expect(readinessItemsWithoutEvidence({ workingDaysToInstallation: 1, reached: [], items })).toEqual([
+    'switch',
+  ]);
+});

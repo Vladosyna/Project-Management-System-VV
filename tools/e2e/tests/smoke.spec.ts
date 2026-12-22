@@ -1673,6 +1673,14 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByText('Saved.')).toBeVisible();
   await director.reload();
   await expect(director.getByLabel(/^Store ID/)).toHaveValue('ES-MAD-001');
+  // D-70: a checklist item that does not apply waits for its reason, then keeps it.
+  await director.getByLabel(/^Permits/).selectOption({ label: 'Not applicable' });
+  await expect(director.getByRole('button', { name: 'Save item' })).toBeDisabled();
+  await director.getByLabel('Why it does not apply').fill('Street store, no mall');
+  await director.getByRole('button', { name: 'Save item' }).click();
+  await expect(director.getByRole('button', { name: 'Save item' })).toHaveCount(0);
+  await director.reload();
+  await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
 });
 
 test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({
