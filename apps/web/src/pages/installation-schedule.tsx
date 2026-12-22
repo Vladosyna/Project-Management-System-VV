@@ -436,6 +436,13 @@ export function InstallationSchedulePage() {
                 setDraft(null);
               }}
             >
+              {editing ? (
+                <p>
+                  <Link className="ui-code" to="/sites/$siteId" params={{ siteId: draft.siteId }}>
+                    {rows.find((row) => row.siteId === draft.siteId)?.projectId}
+                  </Link>
+                </p>
+              ) : null}
               <Form onSubmit={submit}>
                 <SelectField
                   id="schedule-site"

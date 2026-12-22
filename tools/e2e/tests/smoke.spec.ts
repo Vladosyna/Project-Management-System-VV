@@ -1486,7 +1486,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await box.fill('e2e-sn-001');
   await expect(pm.getByRole('option')).toContainText(['Device POINT-E2E-SN-001']);
   await box.fill('');
-  await row.getByRole('link', { name: projectId }).click();
+  await pm.getByRole('link', { name: projectId }).click();
   await pm.getByRole('link', { name: 'Installation', exact: true }).click();
   await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
   const points = pm.getByRole('region', { name: 'Installation points' });
