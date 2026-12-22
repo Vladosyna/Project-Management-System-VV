@@ -30,5 +30,6 @@ export { proposeAnswers } from './commands/propose-answers.ts';
 export { openProposals } from './queries/open-proposals.ts';
 export { decideProposal } from './commands/decide-proposal.ts';
 export { submittedForms } from './recheck.ts';
+export { owedForms } from './owed.ts';
 export { formsToReview, pendingFormAnswers } from './repository.ts';
 export { checklistState, type ChecklistState } from './checklist.ts';
