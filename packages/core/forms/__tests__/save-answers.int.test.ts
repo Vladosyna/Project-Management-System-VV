@@ -129,6 +129,7 @@ describe('forms.answer.save — MI-1b', () => {
       { field: 'store_type', value: 'Kiosk' },
       { field: 'poe', value: 'Yes' },
       { field: 'c_ladder', value: true },
+      { field: 'floor_plan', value: { status: 'included', on: '2026-12-20' } },
       { field: 'no_such_field', value: 'x' },
     ])
       await expect(save([bad])).rejects.toBeInstanceOf(ValidationFailed);

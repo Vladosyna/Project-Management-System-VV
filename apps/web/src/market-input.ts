@@ -47,11 +47,18 @@ export function entryOf(type: string, value: unknown): string {
   return '';
 }
 
+/** The day a file "to be provided" is promised for (R38): '' without one, null when the answer is not a promise. */
+export function promisedOn(type: string, value: unknown): string | null {
+  if (type !== 'attachment_slot' || entryOf(type, value) !== 'to_be_provided') return null;
+  return (value as { on?: string }).on ?? '';
+}
+
 /** An answer as read, for suggestions and the change history. */
 export function answerText(type: string, value: unknown, t: (k: MessageKey) => string): string {
   const entry = entryOf(type, value);
+  const promised = promisedOn(type, value);
   if (['yes_no_tbc', 'attachment_slot', 'checklist_item'].includes(type) && entry)
-    return t(`mi.value.${entry}` as MessageKey);
+    return t(`mi.value.${entry}` as MessageKey) + (promised ? ` · ${promised}` : '');
   return entry.replace('/', ' – ') || '—';
 }
 

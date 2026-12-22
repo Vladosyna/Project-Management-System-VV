@@ -1736,6 +1736,7 @@ export const zh = {
   'mi.setup.failed': '未保存。请刷新页面后重试。',
   'mi.setup.offTitle': '已关闭',
   'mi.laterOn': '完成日期',
+  'mi.promisedOn': '预计提供日期',
   'mi.evidence': '证据',
   'mi.evidenceHint': '谁在何处确认：邮件及日期、照片、文件。没有证据则该项仍为未完成。',
   'mi.naReason': '不适用的原因',
