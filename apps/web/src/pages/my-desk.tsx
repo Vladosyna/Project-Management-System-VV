@@ -9,12 +9,14 @@ import {
   loadCases,
   loadPortfolio,
   loadProgrammeTracker,
+  loadTickets,
   type CaseRow,
   type OpenAction,
   type ProgrammeTrackerRow,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
+import { newOnMine } from '../ticket-views.ts';
 import { nextSteps } from '../next-step.ts';
 import { inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
@@ -31,6 +33,8 @@ interface Desk {
   waiting: Waiting[];
   /** My open stores without a next step (D-69). */
   noStep: number;
+  /** Tickets linked to my stores in the last seven days (D-65 (2)). */
+  newTickets: number;
   proposals: number;
   failed: boolean;
 }
@@ -50,7 +54,8 @@ export function MyDesk(props: { userId: string }) {
       loadPart(loadCases(), []),
       loadPart(loadActions(false), []),
       loadPart(loadAiProposals(), null),
-    ]).then(([actions, portfolio, tracker, cases, team, proposals]) => {
+      loadPart(loadTickets(), null),
+    ]).then(([actions, portfolio, tracker, cases, team, proposals, tickets]) => {
       const facts = {
         today: new Date().toISOString().slice(0, 10),
         pmOf: undefined,
@@ -75,9 +80,10 @@ export function MyDesk(props: { userId: string }) {
         noStep: tracker.value.filter(
           (r) => mine.has(r.siteId) && inView(r, 'noStep', { ...facts, hasStep: (id) => steps.has(id) }),
         ).length,
+        newTickets: newOnMine(tickets.value?.tickets ?? [], portfolio.value.sites, props.userId, Date.now()),
         waiting: waitingOnOthers(team.value),
         proposals: proposals.value?.length ?? 0,
-        failed: [actions, portfolio, tracker, cases, team, proposals].some((x) => x.failed),
+        failed: [actions, portfolio, tracker, cases, team, proposals, tickets].some((x) => x.failed),
       });
     });
   }, [props.userId, decided]);
@@ -159,6 +165,13 @@ export function MyDesk(props: { userId: string }) {
           {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
           {!desk.failed && shown.length === 0 ? <p className="ocs-empty">{t('desk.nothing')}</p> : null}
           <WorkList label={t('today.mine')} rows={shown.map((x) => row(x))} />
+          {desk.newTickets > 0 ? (
+            <p className="ocs-empty">
+              <Link to="/tickets" search={{ view: 'mine' }}>
+                {t('today.newTickets', { count: String(desk.newTickets) })}
+              </Link>
+            </p>
+          ) : null}
           {!desk.failed && desk.noStep > 0 ? (
             <p className="ocs-empty">
               <Link to="/projects" search={{ pm: props.userId, view: 'noStep' }}>

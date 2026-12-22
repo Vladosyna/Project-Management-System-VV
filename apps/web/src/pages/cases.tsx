@@ -27,6 +27,7 @@ import {
 import { CASE_VIEWS, caseViewOf, inCaseView } from '../case-views.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
+import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { useAddress } from '../use-address.ts';
 import { CasePanel } from './case-panel.tsx';
 import { OpenCase } from './open-case.tsx';
@@ -161,6 +162,7 @@ export function CasesPage() {
           </Button>
         }
       />
+      <SectionTabs tabs={CASE_TABS} section="cases" />
       {rows === null ? <p>{t('common.loading')}</p> : null}
       {rows === 'forbidden' ? <p>{t('cases.noAccess')}</p> : null}
       {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}

@@ -45,6 +45,7 @@ import { SiteFiles } from './site-files.tsx';
 import { SiteInstallation } from './site-installation.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { SiteNotes } from './site-notes.tsx';
+import { SiteTickets } from './site-tickets.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
@@ -278,6 +279,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'open' ? (
           <Card title={t('site.cases.heading')} titleId="site-open-cases">
             <SiteOpenCases siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'open' ? (
+          <Card title={t('nav.tickets')} titleId="site-tickets">
+            <SiteTickets siteId={props.siteId} />
           </Card>
         ) : null}
         {tab === 'commercial' ? (
