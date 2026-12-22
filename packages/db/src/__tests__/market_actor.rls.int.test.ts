@@ -9,6 +9,7 @@ import {
   createDatabase,
   formAnswer,
   formField,
+  formFieldOverride,
   formRequest,
   formTemplate,
   inActorTransaction,
@@ -187,8 +188,8 @@ it('no other table lets the market in', async () => {
     `SELECT tablename, coalesce(qual, '') || ' ' || coalesce(with_check, '') AS rule FROM pg_policies`,
   );
   const open = rows.filter((r) => r.rule.includes("'market'::text")).map((r) => r.tablename);
-  expect([...new Set(open)].sort()).toEqual(['form_answer', 'form_field', 'form_request']);
-  // Every table with rows here, read as the market: only those three answer.
+  expect([...new Set(open)].sort()).toEqual(['form_answer', 'form_field', 'form_request', 'form_template']);
+  // Every table with rows here, read as the market: only those four answer.
   const tables = [...new Set(rows.map((r) => r.tablename))];
   const readable: string[] = [];
   for (const table of tables) {
@@ -198,7 +199,7 @@ it('no other table lets the market in', async () => {
     );
     if (n > 0) readable.push(table);
   }
-  expect(readable.sort()).toEqual(['form_answer', 'form_field', 'form_request']);
+  expect(readable.sort()).toEqual(['form_answer', 'form_field', 'form_request', 'form_template']);
 });
 
 it('answers under its own name through the link, by superseding, in its scope only', async () => {
@@ -224,6 +225,42 @@ it('answers under its own name through the link, by superseding, in its scope on
   await as(person, (tx) => tx.update(formRequest).set({ status: 'in_progress' }));
   const requests = await as(staff, (tx) => tx.select().from(formRequest));
   expect(requests.filter((r) => r.status === 'in_progress').map((r) => r.id)).toEqual([spain]);
+});
+
+it('0060: sees the form in use and the settings of its scope, never their reasons', async () => {
+  const setting = (more: Partial<typeof formFieldOverride.$inferInsert>) => ({
+    id: randomUUID(),
+    clientId: clientA,
+    fieldId: asked,
+    action: 'disable' as const,
+    reason: 'Internal reason',
+    createdBy: staff.id,
+    ...more,
+  });
+  await as(staff, (tx) =>
+    tx
+      .insert(formFieldOverride)
+      .values([
+        setting({}),
+        setting({ countryCode: 'ES', action: 'enable' }),
+        setting({ countryCode: 'FR' }),
+        setting({ clientId: clientB }),
+      ]),
+  );
+  const settings = (actor: DbActor) =>
+    as(
+      actor,
+      async (tx) => (await tx.execute(sql`SELECT * FROM app.market_settings() ORDER BY action`)).rows,
+    );
+  const rows = await settings(person);
+  expect(rows.map((r) => [r.action, r.country_code])).toEqual([
+    ['disable', null],
+    ['enable', 'ES'],
+  ]);
+  expect(JSON.stringify(rows)).not.toContain('Internal reason');
+  expect(await settings(staff)).toEqual([]);
+  const templates = await as(person, (tx) => tx.select().from(formTemplate));
+  expect(templates.map((r) => r.id)).toEqual([template]);
 });
 
 it('codes and sessions (0059) are for the system alone: not for the market, nor for staff', async () => {
