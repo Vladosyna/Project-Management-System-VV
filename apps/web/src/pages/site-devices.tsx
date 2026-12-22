@@ -3,15 +3,18 @@
 import { useEffect, useState } from 'react';
 import { FormMessage, StatusChip, useI18n } from '@ocs/ui';
 import { loadSiteDevices, type SiteDevice } from '../api.ts';
-import { FirmwareIssueForm, RegisterDeviceForm, VersionsForm } from './device-versions.tsx';
+import { FirmwareIssueForm, RegisterDeviceForm, SolvedIssue, VersionsForm } from './device-versions.tsx';
 
 const DAY = 86_400_000;
 const rank = (d: SiteDevice) => (d.platformStatus === 'offline' ? 0 : d.platformStatus === null ? 1 : 2);
 
-export function SiteDevices(props: { siteId: string; now?: Date }) {
+export function SiteDevices(props: { siteId: string; now?: Date; canArchive?: boolean }) {
   const { t } = useI18n();
   const [devices, setDevices] = useState<SiteDevice[] | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
+  const reload = () => {
+    setVersion((v) => v + 1);
+  };
   useEffect(() => {
     loadSiteDevices(props.siteId).then(
       (list) => {
@@ -80,6 +83,7 @@ export function SiteDevices(props: { siteId: string; now?: Date }) {
                         />{' '}
                         {x.summary}
                         {x.source ? ` (${x.source})` : ''}
+                        {props.canArchive ? <SolvedIssue issueId={x.id} onDone={reload} /> : null}
                       </div>
                     ))}
                   </td>

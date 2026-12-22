@@ -95,7 +95,7 @@ The base steps (card received → card complete → readiness confirmed → go/n
 On the store's **Technical** tab: compare a counting point with a manual count (**Record a test**: device, what was counted, from and to, system and manual count). OCS shows the accuracy and, once a director or PM has set what the client accepts and where it was agreed, whether it passed. **Take back** a wrong entry with its reason.
 
 ### Devices
-Every device with serial, model, platform status, offline since, channels/gates, firmware. **Register device** by **Serial** and **Model**; tick devices → set **Firmware** / algorithm → **Save versions**. Known firmware problems are shown on the affected devices (R&D records them with **Record problem**).
+Every device with serial, model, platform status, offline since, channels/gates, firmware. **Register device** by **Serial** and **Model**; tick devices → set **Firmware** / algorithm → **Save versions**. Known firmware problems are shown on the affected devices (R&D records them with **Record problem**: one firmware version, or a batch by the start of its SNs). A store with devices of such a batch gives its PM one action (R47); once solved, R&D or a director archives the problem with the reason and the actions go away.
 
 ### Network
 Devices grouped by switch and port, with offline counts per switch. Shown when switches are recorded.

@@ -721,13 +721,17 @@ export function saveVersions(
 /** D-31: a known problem of one firmware of one model (R&D). */
 export function saveFirmwareIssue(input: {
   model: string;
-  firmware: string;
+  /** One version, or the start of the SNs of a batch (I9); at least one of them. */
+  firmware?: string;
+  snPrefix?: string;
   summary: string;
   severity: 'info' | 'degraded' | 'critical';
   source?: string;
 }): Promise<WriteOutcome> {
   return send('POST', '/api/firmware-issues', input);
 }
+export const archiveFirmwareIssue = (id: string, reason: string) =>
+  send('POST', `/api/firmware-issues/${encodeURIComponent(id)}/archive`, { reason });
 
 /** E4 AC1 / D-29: register a device by SN (fallback to the platform sync). R6 refuses a duplicate SN (422). */
 export async function registerSiteDevice(

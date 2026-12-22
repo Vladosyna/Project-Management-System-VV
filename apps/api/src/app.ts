@@ -28,6 +28,7 @@ import {
 } from '@ocs/core/intake';
 import {
   accuracy,
+  archiveFirmwareIssue,
   archiveTest,
   recordAccuracyTest,
   recordFirmwareIssue,
@@ -875,6 +876,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/firmware-issues', async (c) =>
     c.json(await rt.kernel.execute(recordFirmwareIssue, c.get('actor'), await c.req.json(), 'web'), 201),
   );
+
+  api.post('/firmware-issues/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), issueId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(archiveFirmwareIssue, c.get('actor'), input, 'web'));
+  });
 
   api.get('/installation-schedule', async (c) => {
     const actor = c.get('actor');

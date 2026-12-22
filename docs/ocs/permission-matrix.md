@@ -40,8 +40,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.accuracyTest.archive` | I8: take back a wrong accuracy test, with the reason; it is archived, never deleted. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.accuracyTest.record` | I8: record a counting point compared with a manual count, on a device of the store. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.accuracyThreshold.set` | I8: set the accuracy a client accepts per metric, with where it was agreed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `devices.batchIssues.read` | R47: stores with devices from a batch with a known problem (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.firmwareIssue.archive` | I9: archive a known problem that is solved or was wrong, with the reason. | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |

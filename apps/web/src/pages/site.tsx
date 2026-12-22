@@ -272,7 +272,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.devices')} titleId="site-devices">
-            <SiteDevices key={decided} siteId={props.siteId} />
+            <SiteDevices
+              key={decided}
+              siteId={props.siteId}
+              canArchive={props.roles.some((r) => r === 'director' || r === 'rnd')}
+            />
           </Card>
         ) : null}
         {tab === 'technical' ? (
