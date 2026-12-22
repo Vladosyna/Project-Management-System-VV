@@ -30,6 +30,7 @@ let testDb: TestDatabase;
 let t: TestKernel;
 let siteS: string;
 let siteL: string;
+const mail = { evidence: 'E-mail from the market, 16 Nov', evidenceKind: 'email' };
 const read = (siteId: string) => t.kernel.read(siteLifecycle, pm, { siteId });
 const step = (siteId: string, s: string, more: Record<string, unknown> = {}) =>
   t.kernel.execute(recordStep, pm, { siteId, step: s, doneOn: '2026-11-16', ...more }, 'test');
@@ -108,9 +109,16 @@ describe('lifecycle (E3)', () => {
     await expect(step(siteS, 'installed')).rejects.toBeInstanceOf(RuleViolation);
     await expect(step(siteS, 'card_complete')).rejects.toBeInstanceOf(Conflict);
     await expect(step(siteS, 'g9')).rejects.toBeInstanceOf(RuleViolation);
-    for (const s of ['readiness_confirmed', 'go_no_go', 'installed']) await step(siteS, s);
+    await expect(step(siteS, 'readiness_confirmed')).rejects.toBeInstanceOf(RuleViolation);
+    await expect(step(siteS, 'g1', { evidenceKind: 'email' })).rejects.toBeInstanceOf(RuleViolation);
+    await step(siteS, 'readiness_confirmed', mail);
+    for (const s of ['go_no_go', 'installed']) await step(siteS, s);
     await expect(step(siteS, 'accepted')).rejects.toBeInstanceOf(RuleViolation);
-    await step(siteS, 'accepted', { evidence: '02/Installation Acceptance Form.pdf' });
+    await step(siteS, 'accepted', {
+      evidence: '08/Installation Acceptance Form.pdf',
+      evidenceKind: 'file',
+    });
+    expect((await read(siteS)).steps.find((s) => s.step === 'readiness_confirmed')).toMatchObject(mail);
     expect(await countRows(testDb.url, `site_step WHERE site_id = $1 AND archived_at IS NULL`, [siteS])).toBe(
       6,
     );
@@ -129,7 +137,7 @@ describe('lifecycle (E3)', () => {
       ['g2', 'current'],
       ['g3', 'not_started'],
     ]);
-    await step(siteL, 'readiness_confirmed');
+    await step(siteL, 'readiness_confirmed', mail);
     expect((await read(siteL)).readinessAtRisk).toBe(false);
   });
 });

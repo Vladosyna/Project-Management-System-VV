@@ -1,9 +1,11 @@
 // lifecycle.step.record — E3 AC1: a step reached on a project — a base step of SOP-DEL-04 in order, or a gate of
-// the project's template — with date, actor and evidence. "accepted" needs its acceptance evidence (AC4).
+// the project's template — with date, actor and evidence. Readiness and acceptance need
+// the client's confirmation: its kind and where it is (AC4, D-70).
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, templateFor, insertStep, lockActiveSite } from '../repository.ts';
+import { installationPlanRule } from '../rules/installation-plan.config.ts';
 import { checkStep, isBaseStep } from '../rules/installation-plan.ts';
 
 export const recordStep = defineCommand({
@@ -14,6 +16,8 @@ export const recordStep = defineCommand({
     step: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
     doneOn: z.iso.date(),
     evidence: z.string().trim().min(1).max(500).optional(),
+    /** D-70: where the proof is; needed with readiness_confirmed and accepted. */
+    evidenceKind: z.enum(installationPlanRule.evidenceKinds).optional(),
     note: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Record step ${i.step} on ${i.doneOn} for site ${i.siteId}`,
@@ -28,7 +32,15 @@ export const recordStep = defineCommand({
     }
     const reached = (await activeSteps(ctx.tx, project.id)).map((s) => s.step);
     if (reached.includes(i.step)) throw new Conflict(`"${i.step}" is already recorded`);
-    checkStep({ step: i.step, reached, standard: project.standard, evidence: i.evidence ?? null });
+    checkStep({
+      step: i.step,
+      reached,
+      standard: project.standard,
+      evidence: i.evidence ?? null,
+      evidenceKind: i.evidenceKind ?? null,
+    });
+    if (i.evidenceKind !== undefined && i.evidence === undefined)
+      throw new RuleViolation('D-70', 'Say where the proof is: which e-mail, file or record');
     const row = {
       id: ctx.newId(),
       clientId: project.clientId,
@@ -37,6 +49,7 @@ export const recordStep = defineCommand({
       doneOn: i.doneOn,
       actorId: ctx.actor.id,
       evidence: i.evidence ?? null,
+      evidenceKind: i.evidenceKind ?? null,
       note: i.note ?? null,
       createdAt: ctx.now,
     };

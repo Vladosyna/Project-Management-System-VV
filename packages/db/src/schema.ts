@@ -506,6 +506,8 @@ export const siteStep = pgTable('site_step', {
   doneOn: date('done_on').notNull(),
   actorId: uuid('actor_id').notNull(),
   evidence: text('evidence'),
+  /** D-70 (0054): where the proof is. */
+  evidenceKind: text('evidence_kind', { enum: ['email', 'file', 'record'] }),
   note: text('note'),
   visibility: text('visibility', { enum: ['internal', 'client'] })
     .notNull()

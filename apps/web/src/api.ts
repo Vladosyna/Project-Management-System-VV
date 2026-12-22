@@ -737,6 +737,9 @@ export async function registerSiteDevice(
   return 'ok';
 }
 
+/** D-70: where the proof of a step is. */
+export type EvidenceKind = 'email' | 'file' | 'record';
+
 export interface SiteLifecycle {
   readonly stage: string | null;
   readonly steps: readonly {
@@ -744,6 +747,7 @@ export interface SiteLifecycle {
     readonly step: string;
     readonly doneOn: string;
     readonly evidence: string | null;
+    readonly evidenceKind: EvidenceKind | null;
     readonly note: string | null;
   }[];
   readonly baseSteps: readonly string[];
