@@ -36,6 +36,7 @@ import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
+import { InstallerStockPage } from './pages/installer-stock.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
@@ -60,7 +61,13 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   {
     label: 'nav.commercial',
     href: '/commercial',
-    also: ['/client-quotations', '/country-compliance', '/installation-costs', '/shipments'],
+    also: [
+      '/client-quotations',
+      '/country-compliance',
+      '/installation-costs',
+      '/shipments',
+      '/installer-stock',
+    ],
   },
   {
     label: 'nav.reports',
@@ -99,6 +106,7 @@ const SCREENS: Record<string, RouteComponent> = {
     return <TicketsPage userId={me.id} roles={me.roles} />;
   },
   '/shipments': ShipmentsPage,
+  '/installer-stock': InstallerStockPage,
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
   '/company-feed': CompanyFeedPage,

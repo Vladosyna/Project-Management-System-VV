@@ -1206,6 +1206,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
+  { path: '/installer-stock', heading: 'Installer stock' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
@@ -1372,6 +1373,25 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
+});
+
+test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/installer-stock');
+  await expect(page.getByText('No installer stock is recorded yet.')).toBeVisible();
+  await page.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
+  await page.getByLabel('Item').selectOption({ label: 'Sensor G6, white' });
+  await page.getByLabel('How many').fill('4');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByRole('row', { name: 'Sensor G6, white 4 0' })).toBeVisible();
+  await page.getByLabel('What happened').selectOption({ label: 'Used for a store' });
+  await page.getByLabel('Used for the store').selectOption({ index: 1 });
+  await page.getByLabel('How many').fill('5');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText('does not have that many on hand')).toBeVisible();
+  await page.screenshot({ path: 'test-results/installer-stock-en.png', fullPage: true });
 });
 
 test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22 Dec)', async ({ page }) => {

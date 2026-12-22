@@ -1676,3 +1676,26 @@ export const answerQuestion = (id: string, answer: string, reason: string) =>
   send('POST', `/api/decisions/${encodeURIComponent(id)}/decide`, { answer, reason });
 export const withdrawQuestion = (id: string, reason: string) =>
   send('POST', `/api/decisions/${encodeURIComponent(id)}/withdraw`, { reason });
+
+/** D-59: the installers' own stock. */
+export interface InstallerStock {
+  readonly items: readonly string[];
+  readonly balances: readonly {
+    readonly partnerId: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly onHand: number;
+    readonly inTransit: number;
+  }[];
+  readonly recent: readonly {
+    readonly id: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly kind: string;
+    readonly quantity: number;
+    readonly projectId: string | null;
+    readonly reason: string | null;
+    readonly recordedAt: string;
+  }[];
+}
+export const loadInstallerStock = () => getJson<InstallerStock>('/api/installer-stock');

@@ -2,6 +2,7 @@
 // Staff only: an installer's name and stock never reach a client (CLAUDE.md §3 rule 5).
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
+import { CATALOGUE_CODES } from '../../quotations/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { recentStock, stockEntries } from '../repository.ts';
 import { onHand } from '../rules/stock-balance.ts';
@@ -24,6 +25,6 @@ export const stock = defineQuery({
       const { partnerId, partner, itemCode } = first;
       return [{ partnerId, partner, itemCode, ...onHand(entries) }];
     });
-    return { balances, recent: await recentStock(ctx.tx, RECENT) };
+    return { items: CATALOGUE_CODES, balances, recent: await recentStock(ctx.tx, RECENT) };
   },
 });
