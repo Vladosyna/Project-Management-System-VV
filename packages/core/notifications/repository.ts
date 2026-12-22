@@ -107,7 +107,13 @@ export async function dueOnWithLinks(tx: Tx, day: string) {
     .innerJoin(staffDingtalk, and(eq(staffDingtalk.userId, action.ownerId), isNull(staffDingtalk.unlinkedAt)))
     .leftJoin(site, eq(site.id, action.siteId))
     .where(
-      and(eq(action.due, day), inArray(action.status, ['open', 'in_progress']), isNull(action.archivedAt)),
+      and(
+        eq(action.due, day),
+        inArray(action.status, ['open', 'in_progress']),
+        isNull(action.archivedAt),
+        // D-69 (3): alerts of a store on hold or closed rest.
+        sql`(${action.sourceKind} <> 'alert' OR ${site.id} IS NULL OR ${site.status} = 'open')`,
+      ),
     )
     .orderBy(asc(staffDingtalk.dingtalkUserId), asc(action.createdAt));
 }

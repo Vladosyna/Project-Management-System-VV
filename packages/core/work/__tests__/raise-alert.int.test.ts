@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor, countRows, createFakeClock, runAsOwner } from '@ocs/testing';
 import { Forbidden, systemActor, ValidationFailed } from '../../kernel/index.ts';
 import { raiseAlert } from '../commands/raise-alert.ts';
+import { openActions } from '../queries/open-actions.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
 const job = systemActor('alerts');
@@ -81,6 +82,20 @@ describe('work.alert.raise', () => {
     ]);
     // One audit record per run: the four runs so far in this file.
     expect(await countRows(w.testDb.url, 'audit_event WHERE command = $1', [raiseAlert.name])).toBe(4);
+  });
+
+  it('a store on hold raises nothing until it is open again, and its open alerts rest (D-69)', async () => {
+    const put = (sql: string) => runAsOwner(w.testDb.url, `UPDATE site SET ${sql} WHERE id = $1`, [w.siteId]);
+    w.t.grant(pm, openActions.permission);
+    const open = async () =>
+      (await w.t.kernel.read(openActions, pm, {})).filter((a) => a.source.kind === 'alert').length;
+    const before = await open();
+    expect(before).toBeGreaterThan(0);
+    await put(`status = 'on_hold', status_reason = 'Client moved the opening', status_since = '2026-11-04'`);
+    expect((await raise(alert('R15:dev-4:x'))).skipped).toEqual([{ ref: 'R15:dev-4:x', reason: 'not_open' }]);
+    expect(await open()).toBe(0);
+    await put(`status = 'open', status_reason = NULL`);
+    expect(await open()).toBe(before);
   });
 
   it('an alert may name its owner instead of the PM (expired intake condition → Sales owner, director)', async () => {

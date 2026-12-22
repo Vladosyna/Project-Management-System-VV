@@ -14,7 +14,10 @@ export const planInstallation = defineCommand({
   handle: async (ctx, i) => {
     const project = await lockActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
-    checkInstallationPlan({ reached: (await activeSteps(ctx.tx, project.id)).map((s) => s.step) });
+    checkInstallationPlan({
+      reached: (await activeSteps(ctx.tx, project.id)).map((s) => s.step),
+      status: project.status,
+    });
     const changed = project.plannedInstallationDate !== i.date;
     await setPlannedInstallation(ctx.tx, project.id, i.date, changed);
     if (changed) await reviseSchedule(ctx.tx, project.id, ctx.newId());

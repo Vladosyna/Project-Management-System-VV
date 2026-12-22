@@ -40,7 +40,10 @@ export const saveInstallationSchedule = defineCommand({
 
     const date = entry.status === 'confirmed' || entry.status === 'tentative' ? entry.date : null;
     if (date) {
-      checkInstallationPlan({ reached: (await activeSteps(ctx.tx, siteId)).map((step) => step.step) });
+      checkInstallationPlan({
+        reached: (await activeSteps(ctx.tx, siteId)).map((step) => step.step),
+        status: site.status,
+      });
     }
     const changed = site.plannedInstallationDate !== date;
     const agreedOn =

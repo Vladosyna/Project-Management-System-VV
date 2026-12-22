@@ -36,8 +36,8 @@ export const raiseAlert = defineCommand({
   handle: async (ctx, i) => {
     const today = localDateIn(ctx.now, 'UTC');
     const created: { ref: string; actionId: string }[] = [];
-    /** Not raised: the project is gone, or has no PM to own the action — reported, the run goes on. */
-    const skipped: { ref: string; reason: 'no_project' | 'no_pm' }[] = [];
+    /** Not raised: the project is gone, on hold or closed (D-69 (3)), or has no PM to own the action — reported. */
+    const skipped: { ref: string; reason: 'no_project' | 'not_open' | 'no_pm' }[] = [];
     let existing = 0;
     for (const alert of i.alerts) {
       if (await lockAlertAction(ctx.tx, alert.ref)) {
@@ -47,6 +47,10 @@ export const raiseAlert = defineCommand({
       const project = await findSitePm(ctx.tx, alert.siteId);
       if (!project) {
         skipped.push({ ref: alert.ref, reason: 'no_project' });
+        continue;
+      }
+      if (project.status !== 'open') {
+        skipped.push({ ref: alert.ref, reason: 'not_open' });
         continue;
       }
       const ownerId = alert.ownerId ?? project.pmId;

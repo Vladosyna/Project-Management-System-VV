@@ -13,6 +13,8 @@ export const programmeTrackerColumns = {
     { key: 'city', from: 'cityName' },
     { key: 'standard', from: 'standard' },
     { key: 'stage', from: 'stage' },
+    /** D-69 (3): open, on_hold or closed. */
+    { key: 'status', from: 'status' },
     { key: 'cardReceived', step: 'card_received' },
     { key: 'readinessConfirmed', step: 'readiness_confirmed' },
     { key: 'plannedInstallation', from: 'plannedInstallationDate', date: true },

@@ -62,7 +62,8 @@ export async function scheduleSites(tx: Tx, siteId?: string) {
     .where(
       and(
         isNull(site.archivedAt),
-        siteId ? eq(site.id, siteId) : undefined,
+        // D-69 (3): a store on hold or closed is not on the schedule; its own page still shows its date.
+        siteId ? eq(site.id, siteId) : eq(site.status, 'open'),
         or(isNotNull(site.plannedInstallationDate), isNotNull(installationSchedule.siteId)),
       ),
     )
@@ -82,6 +83,7 @@ export async function lockActiveSite(tx: Tx, id: string) {
         plannedInstallationDate: site.plannedInstallationDate,
         installationAgreedOn: site.installationAgreedOn,
         gateTemplateId: site.gateTemplateId,
+        status: site.status,
       })
       .from(site)
       .where(and(eq(site.id, id), isNull(site.archivedAt)))
@@ -127,6 +129,7 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
       plannedInstallationDate: site.plannedInstallationDate,
       installationAgreedOn: site.installationAgreedOn,
       gateTemplateId: site.gateTemplateId,
+      status: site.status,
     })
     .from(site)
     .where(

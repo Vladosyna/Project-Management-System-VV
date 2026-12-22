@@ -79,6 +79,14 @@ export async function setSiteStandard(tx: Tx, id: string, standard: SiteRow['sta
   await tx.update(site).set({ standard }).where(eq(site.id, id));
 }
 
+export async function setSiteStatus(
+  tx: Tx,
+  id: string,
+  values: Pick<SiteRow, 'status' | 'statusReason' | 'statusSince'>,
+): Promise<void> {
+  await tx.update(site).set(values).where(eq(site.id, id));
+}
+
 export async function findProgrammeByName(tx: Tx, clientId: string, name: string) {
   return (
     await tx
