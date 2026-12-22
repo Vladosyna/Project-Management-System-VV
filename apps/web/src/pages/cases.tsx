@@ -209,7 +209,8 @@ export function CasesPage() {
           {shown.length > 0 ? (
             <DataTable
               caption={t('cases.title')}
-              columns={columns}
+              // Beside the open case the list keeps what tells cases apart; the panel has the rest.
+              columns={panel ? columns.filter((c) => c.key !== 'client' && c.key !== 'status') : columns}
               rows={shown}
               rowId={(c) => c.id}
               currentId={chosen}

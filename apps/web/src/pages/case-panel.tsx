@@ -142,7 +142,7 @@ export function CasePanel(props: {
         {fact(t('cases.open.ownerId'), props.staff.find((s) => s.id === c.ownerId)?.name ?? '—')}
         {fact(t('cases.internalEta'), day(c.eta))}
         {fact(t('cases.clientDate'), day(c.committedClientDate))}
-        {c.devices.length > 0 ? fact(t('site.devices'), c.devices.join(', ')) : null}
+        {c.devices.length > 0 ? fact(t('site.tile.devices'), c.devices.join(', ')) : null}
         {shared ? fact(t('cases.clientSees'), c.clientTitle ?? '') : null}
       </ul>
       <CaseStatusForm

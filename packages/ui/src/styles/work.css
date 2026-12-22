@@ -898,3 +898,115 @@ a.ocs-source {
     max-width: none;
   }
 }
+
+/* Week board: installations by market and day */
+.ocs-week {
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-rule);
+  overflow-x: auto;
+}
+.ocs-week__head,
+.ocs-week__row {
+  display: grid;
+  min-width: 760px;
+}
+.ocs-week__head {
+  position: sticky;
+  top: 0;
+  background: var(--ocs-table-head);
+  border-bottom: 1px solid var(--ocs-rule);
+}
+.ocs-week__head > :first-child {
+  padding: var(--ocs-space-2) var(--ocs-space-3);
+  align-self: end;
+}
+.ocs-week__day {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 40px;
+  padding-bottom: var(--ocs-space-1);
+  color: var(--ocs-ink-muted);
+  white-space: nowrap;
+  position: relative;
+}
+.ocs-week__day b {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  color: var(--ocs-ink);
+}
+.ocs-week__day.is-today {
+  color: var(--ocs-brand-text);
+  font-weight: 700;
+}
+.ocs-week__row {
+  border-bottom: 1px solid var(--ocs-rule);
+  min-height: 64px;
+  align-items: stretch;
+}
+.ocs-week__market {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  padding: var(--ocs-space-2) var(--ocs-space-3);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ocs-rule);
+}
+.ocs-week__cell {
+  grid-row: 1 / -1;
+  border-right: 1px solid var(--ocs-rule);
+}
+.ocs-week__cell.is-off {
+  background: var(--ocs-surface-alt);
+}
+.ocs-week__cell.is-today {
+  border-left: 2px solid var(--ocs-brand);
+}
+.ocs-week__job {
+  align-self: start;
+  margin: 6px 3px;
+  padding: var(--ocs-space-1) var(--ocs-space-2);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ocs-ink);
+  text-decoration: none;
+  z-index: 1;
+  border: 1px solid;
+}
+.ocs-week__job span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ocs-week__job--ok {
+  background: var(--ocs-brand);
+  border-color: var(--ocs-brand);
+  color: var(--ocs-on-brand);
+}
+.ocs-week__job--progress {
+  background: var(--ocs-surface);
+  border-color: var(--ocs-brand);
+  border-style: dashed;
+}
+.ocs-week__job--risk {
+  background: var(--ocs-warning-tint);
+  border-color: var(--ocs-warning-ink);
+}
+.ocs-week__job--breach {
+  background: var(--ocs-danger-tint);
+  border-color: var(--ocs-danger-ink);
+}
+.ocs-week__job {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ocs-week__job:disabled {
+  cursor: default;
+}
+.ocs-split > * {
+  min-width: 0;
+}

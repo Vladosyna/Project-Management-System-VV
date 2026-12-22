@@ -683,7 +683,9 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await pm.screenshot({ path: 'test-results/proposal-en.png', fullPage: true });
   // D-60 §5: the overview shows the plan's sensor count and links to Technical.
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(pm.getByRole('link', { name: /^Installation plan 8 sensors planned/ })).toBeVisible();
+  await expect(
+    pm.getByRole('region', { name: 'Devices' }).getByRole('listitem').filter({ hasText: 'Sensors planned' }),
+  ).toContainText('8');
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
@@ -1413,7 +1415,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  await pm.getByRole('button', { name: 'Plan a store', exact: true }).click();
   const store = pm.getByLabel('Existing store');
   const label = (await store.locator('option').nth(1).textContent()) ?? '';
   const projectId = label.split(' · ')[0] ?? '';
@@ -1443,16 +1445,16 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  await pm.getByRole('button', { name: 'Plan a store', exact: true }).click();
   await fill();
   await expect(pm.getByText('Schedule saved.')).toBeVisible();
-  await pm.reload({ waitUntil: 'domcontentloaded' });
+  await pm.goto('/installation-schedule?view=list', { waitUntil: 'domcontentloaded' });
   const row = pm.getByRole('row').filter({ hasText: projectId });
-  await expect(row).toContainText('2027-01-20');
+  await expect(row).toContainText('Wed 20 Jan');
   await row.getByRole('button', { name: 'Edit schedule' }).click();
   await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-21');
   await pm.getByRole('button', { name: 'Save schedule' }).click();
-  await expect(row).toContainText('2027-01-21');
+  await expect(row).toContainText('Thu 21 Jan');
   await pm
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Today', exact: true })
@@ -1461,7 +1463,14 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await expect(row).toContainText('2027-01-21');
+  // The board is the first view (D-69): the store is on its market's line in the week of its date.
+  await pm.goto('/installation-schedule?week=2027-01-18');
+  const board = pm.getByRole('region', { name: 'Cross-market schedule' });
+  await board
+    .getByRole('button', { name: /Tentative|Readiness/ })
+    .first()
+    .click();
+  await expect(pm.getByLabel('Installation date', { exact: true })).toHaveValue('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
   const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
     data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
