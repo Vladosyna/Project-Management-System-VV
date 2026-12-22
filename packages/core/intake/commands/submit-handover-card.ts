@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { intakePermissions } from '../permissions.ts';
-import { activeItems, lockActiveSite, openCard, updateCard } from '../repository.ts';
+import { activeItems, handoverOffFor, lockActiveSite, openCard, updateCard } from '../repository.ts';
 import { handoverChecklistRule } from '../rules/handover-checklist.config.ts';
 import { handoverGaps } from '../rules/handover-checklist.ts';
 
@@ -16,6 +16,8 @@ export const submitHandoverCard = defineCommand({
   handle: async (ctx, i) => {
     const project = await lockActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
+    if (await handoverOffFor(ctx.tx, project.clientId, project.countryCode))
+      throw new RuleViolation('D-71', 'The handover is switched off for this market');
     const card = await openCard(ctx.tx, project.id);
     if (card?.status !== 'draft') throw new NotFound('handover_card draft', i.siteId);
     const gaps = handoverGaps(

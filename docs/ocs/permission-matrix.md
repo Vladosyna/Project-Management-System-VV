@@ -88,9 +88,11 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `intake.dispute.raise` | Dispute a Returned intake decision: the sponsor decides within 2 working days; work does not start meanwhile (SOP-DEL-01 §9) |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `intake.handover.setNeeded` | Switch the handover off or on for a client's whole market, with a reason; a person only (D-71) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `intake.handoverCard.read` | See a project's current Handover Card: status, package, items, gaps, decision and conditions (E2) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |
 | `intake.handoverCard.save` | Save the Handover Card draft of a project: Annex B content and the §6 items it covers (SOP-DEL-01 §5 step 2) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `intake.handoverCard.submit` | Submit the Handover Card for intake review; refused while a §6 item is missing (SOP-DEL-01 §5 step 3) | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `intake.handoverNeeded.read` | See whether a project's market uses the handover (D-71) | ✓ | ✓ | ✓ |  |  | ✓ | ✓ |  |  |  |  |
 | `intake.register.read` | Intake Register: each project's submissions, decision, working days to acceptance and returns (SOP-DEL-01 §12) | ✓ |  |  |  |  | ✓ | ✓ |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |

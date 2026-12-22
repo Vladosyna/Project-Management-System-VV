@@ -4,8 +4,15 @@
 // live in core; this screen only shows what the API says.
 import { useEffect, useState } from 'react';
 import { Button, CheckboxGroup, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
-import { intakeWrite, loadHandoverCard, type HandoverCardView } from '../api.ts';
+import {
+  intakeWrite,
+  loadHandoverCard,
+  loadHandoverNeeded,
+  type HandoverCardView,
+  type HandoverNeeded,
+} from '../api.ts';
 import { ConditionalStart } from './conditional-start.tsx';
+import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
 import { IntakeDispute } from './intake-dispute.tsx';
 
@@ -67,10 +74,11 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string }) {
+export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
+  const [market, setMarket] = useState<HandoverNeeded>();
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [flags, setFlags] = useState<string[]>([]);
@@ -78,8 +86,9 @@ export function SiteIntake(props: { siteId: string }) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
-    loadHandoverCard(props.siteId).then(
-      (c) => {
+    Promise.all([loadHandoverCard(props.siteId), loadHandoverNeeded(props.siteId)]).then(
+      ([c, m]) => {
+        setMarket(m);
         setCard(c === undefined ? 'forbidden' : c);
         if (c) {
           setName(c.content.identification?.projectName ?? '');
@@ -96,6 +105,18 @@ export function SiteIntake(props: { siteId: string }) {
   if (card === 'loading') return <p>{t('common.loading')}</p>;
   if (card === 'forbidden') return <p>{t('intake.noAccess')}</p>;
   if (card === 'failed') return <FormMessage tone="error">{t('intake.failed')}</FormMessage>;
+  const marketSwitch = market ? (
+    <HandoverSwitch
+      key={String(market.off === null)}
+      market={market}
+      canSwitch={props.canSwitch}
+      onDone={() => {
+        setVersion((v) => v + 1);
+      }}
+    />
+  ) : null;
+  // D-71: the whole handover is off for this market; a card written before stays in the Intake Register.
+  if (market?.off) return marketSwitch;
   const editable = card === null || card.status === 'draft' || card.status === 'returned';
   const run = async (path: 'handover-card' | 'handover-card/submit', body: Record<string, unknown>) => {
     setOutcome(null);
@@ -133,6 +154,7 @@ export function SiteIntake(props: { siteId: string }) {
 
   return (
     <div className="ocs-stack">
+      {marketSwitch}
       {card ? (
         <p>
           {t('intake.status')}: {t(`intake.status.${card.status}`)} · {t('intake.version')} {card.version} ·{' '}

@@ -413,6 +413,12 @@ export const en = {
   'intake.item.F5': 'Relationship health',
   'intake.item.G1': 'Open questions, pending approvals, known blockers',
   'intake.title': 'Handover Card',
+  'intake.switch.isOff':
+    'The handover is off for all stores of this client in {country} since {since}. Reason: {reason}',
+  'intake.switch.off': 'Switch the handover off for {country}',
+  'intake.switch.on': 'Switch the handover on for {country}',
+  'intake.switch.reason': 'Reason',
+  'intake.switch.hint': 'This changes every store of this client in {country}. Cards already written stay.',
   'intake.none': 'No Handover Card yet. Sales starts it here.',
   'intake.failed': 'Could not load the Handover Card.',
   'intake.noAccess': 'Not visible for your role.',

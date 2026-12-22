@@ -6,6 +6,7 @@ import {
   eq,
   handoverCard,
   handoverItem,
+  handoverOff,
   intakeCondition,
   intakeDecision,
   intakeDispute,
@@ -177,6 +178,9 @@ export async function lockOverdueConditions(tx: Tx, today: string) {
     .innerJoin(site, eq(site.id, handoverCard.siteId))
     .where(
       and(
+        // D-71: a market without the handover gets no intake alerts.
+        sql`NOT EXISTS (SELECT 1 FROM ${handoverOff} o WHERE o.client_id = ${site.clientId}
+          AND o.country_code = ${site.countryCode} AND o.archived_at IS NULL)`,
         eq(intakeCondition.status, 'open'),
         isNull(intakeCondition.archivedAt),
         sql`${intakeCondition.deadline} < ${today}`,
@@ -318,4 +322,48 @@ export async function openDisputeOnSite(tx: Tx, siteId: string) {
     )
     .limit(1);
   return rows.length > 0;
+}
+
+/** D-71: the row that says the handover is off for this market; undefined = the handover is needed. */
+export async function handoverOffFor(tx: Tx, clientId: string, countryCode: string) {
+  const market = and(eq(handoverOff.clientId, clientId), eq(handoverOff.countryCode, countryCode));
+  const rows = await tx
+    .select()
+    .from(handoverOff)
+    .where(and(market, isNull(handoverOff.archivedAt)));
+  return rows[0];
+}
+
+/** D-71: a project's market and whether its handover is off. */
+export async function handoverOffAt(tx: Tx, siteId: string) {
+  const market = (
+    await tx
+      .select({ clientId: site.clientId, countryCode: site.countryCode })
+      .from(site)
+      .where(and(eq(site.id, siteId), isNull(site.archivedAt)))
+  )[0];
+  return market && { ...market, off: await handoverOffFor(tx, market.clientId, market.countryCode) };
+}
+
+export async function hasStoreIn(tx: Tx, clientId: string, countryCode: string): Promise<boolean> {
+  const market = and(eq(site.clientId, clientId), eq(site.countryCode, countryCode));
+  const rows = await tx
+    .select({ id: site.id })
+    .from(site)
+    .where(and(market, isNull(site.archivedAt)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function insertHandoverOff(tx: Tx, row: typeof handoverOff.$inferInsert): Promise<boolean> {
+  const done = await tx
+    .insert(handoverOff)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: handoverOff.id });
+  return done.length > 0;
+}
+
+export async function archiveHandoverOff(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(handoverOff).set({ archivedAt: at }).where(eq(handoverOff.id, id));
 }

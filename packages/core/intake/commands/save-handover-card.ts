@@ -4,10 +4,11 @@
 // cannot change. Group F text never goes on the card: only that it is in the restricted notes (AC7).
 import { HandoverCardContent } from '@ocs/contracts';
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { intakePermissions } from '../permissions.ts';
 import {
   cardHistory,
+  handoverOffFor,
   insertCard,
   lockActiveSite,
   openCard,
@@ -48,6 +49,8 @@ export const saveHandoverCard = defineCommand({
   handle: async (ctx, i) => {
     const project = await lockActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
+    if (await handoverOffFor(ctx.tx, project.clientId, project.countryCode))
+      throw new RuleViolation('D-71', 'The handover is switched off for this market');
     const projectType = i.content.identification?.projectType;
     const issues = [
       ...(projectType ? [] : [{ path: 'content.identification.projectType', message: 'is needed for §3' }]),

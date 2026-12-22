@@ -33,6 +33,15 @@ export const intakePermissions = {
       'Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3)',
     roles: ['system'],
   }),
+  setHandoverNeeded: permission('intake.handover.setNeeded', {
+    description:
+      "Switch the handover off or on for a client's whole market, with a reason; a person only (D-71)",
+    roles: ['director', 'sponsor'],
+  }),
+  handoverNeeded: permission('intake.handoverNeeded.read', {
+    description: "See whether a project's market uses the handover (D-71)",
+    roles: ['sales', 'director', 'pm', 'sponsor', 'management'],
+  }),
   handoverCard: permission('intake.handoverCard.read', {
     description:
       "See a project's current Handover Card: status, package, items, gaps, decision and conditions (E2)",
