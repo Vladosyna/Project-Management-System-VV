@@ -1,7 +1,9 @@
 // D-44 (3), D-62 — a client PO over the stores it covers, by our quotation (Vlad, 16 Dec):
 // - Weight of a store: a sent quotation for that store alone; a store under a quotation shared with other stores
 //   weighs its calculated amount (the per-store figure the quotation is built from). PO currency only.
-// - A store without a sent quotation (or without an amount under a shared one) gets no share and is reported; the PO
+// - When a store under a shared quotation has no calculated amount, that quotation's total counts equally on its stores
+//   (Vlad, 22 Dec: a quotation linked to a store always gives it a share).
+// - A store no quotation covers gets no share and is reported; the PO
 //   is split over the others. With no store weighted, the PO is split equally (Vlad, 22 Dec: on every store).
 // - Our quotations for the PO's stores (each counted once) are compared with the PO amount: a difference is reported.
 // A client quotation or invoice over several stores (splitBatch, Vlad 22 Dec): by the stores' calculated amounts (a
@@ -23,7 +25,7 @@ export interface PoSplit {
   readonly shares: Map<string, bigint>;
   /** No amounts of ours to split by: the shares are equal. */
   readonly equal: boolean;
-  /** Stores without our quotation amount in the PO currency. */
+  /** Stores that no quotation of ours in the PO currency covers. */
   readonly noQuote: readonly string[];
   /** Sum of our quotations in the PO currency when it differs from the PO amount; null when equal or none. */
   readonly quoted: string | null;
@@ -54,7 +56,12 @@ function quotationWeights(input: SplitInput): (bigint | null)[] {
     const mine = quotes[i] ?? [];
     const own = mine.find((q) => uses.get(q.number) === 1);
     if (own) return cents(own.total);
-    return mine.length > 0 ? calculatedOf(s, input.currency) : null;
+    const shared = mine[0];
+    if (!shared) return null;
+    // A quotation over several of these stores: their calculated amounts when all have one, else its total equally.
+    const group = input.stores.filter((_, j) => quotes[j]?.some((q) => q.number === shared.number));
+    const all = group.every((g) => (calculatedOf(g, input.currency) ?? 0n) > 0n);
+    return all ? calculatedOf(s, input.currency) : cents(shared.total) / BigInt(group.length);
   });
 }
 

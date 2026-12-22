@@ -53,7 +53,15 @@ describe('splitPo', () => {
       ]),
     );
     expect(out.noQuote).toEqual(['c']);
-    expect(po('400.00', [shared('a', '300.00'), shared('b', null)]).noQuote).toEqual(['b']);
+  });
+
+  it('a store linked to a shared quotation always gets a share, calculated amount or not (Vlad, 22 Dec)', () => {
+    const two = po('400.00', [shared('a', '300.00'), shared('b', null)]);
+    expect([...two.shares.values()]).toEqual([20000n, 20000n]);
+    expect(two.noQuote).toEqual([]);
+    const three = po('600.00', [own('a', 'Q-1', '200.00'), shared('b', null), shared('c', null)]);
+    expect([...three.shares.values()]).toEqual([20000n, 20000n, 20000n]);
+    expect(three).toMatchObject({ noQuote: [], quoted: null });
   });
 
   it('reports our quotations when their sum differs from the PO, either way', () => {

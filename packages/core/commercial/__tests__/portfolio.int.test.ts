@@ -209,10 +209,10 @@ describe('commercial.portfolio.read', () => {
     expect(grew('quoteEur')).toEqual(['50.01', '50.00']);
     expect(grew('invoicedEur')).toEqual(['50.01', '50.00']);
     const onB = await t.kernel.read(siteCommercial, pm, { siteId: siteB });
-    expect(onB.find((r) => r.reference === 'BATCH-client_invoice')?.share).toEqual({
-      eur: '50.00',
-      equal: true,
-    });
+    const shareOf = (reference: string) => onB.find((r) => r.reference === reference)?.share;
+    // The quotation has no amounts to split by; the invoice follows that quotation, linked to both stores.
+    expect(shareOf('BATCH-client_quote')).toEqual({ eur: '50.00', equal: true });
+    expect(shareOf('BATCH-client_invoice')).toEqual({ eur: '50.00', equal: false });
   });
 
   it('only roles that work with the money may read it', async () => {
