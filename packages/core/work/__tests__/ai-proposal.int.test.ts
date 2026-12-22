@@ -91,6 +91,14 @@ describe('work.proposal.decide', () => {
     expect([await devices('SN-0003'), await devices('SN-0004')]).toEqual([0, 1]);
     const rejected = await propose('SN-0005', '<m3@example.test>');
     await decide(pm, { proposalId: rejected.proposalId, decision: 'reject', reason: 'Not our store' });
+    // The Decided tab (D-69): what was decided in the last seven days, by whom and why; the open list has none of it.
+    const decided = await w.t.kernel.read(openAiProposals, pm, { state: 'decided' });
+    expect(decided.find((p) => p.id === rejected.proposalId)).toMatchObject({
+      status: 'rejected',
+      decidedBy: pm.id,
+      rejectReason: 'Not our store',
+    });
+    expect(decided.map((p) => p.status)).not.toContain('open');
     expect(await devices('SN-0005')).toBe(0);
     expect(
       await countRows(

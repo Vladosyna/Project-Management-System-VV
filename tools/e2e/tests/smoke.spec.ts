@@ -86,7 +86,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Today',
     'Projects',
     'Installation schedule',
-    'Proposals',
+    'Decisions',
     'Cases',
     'Commercial',
     'Reports',
@@ -1186,7 +1186,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
-  { path: '/proposals', heading: 'Proposals to decide' },
+  { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
   { path: '/company-feed', heading: 'Company feed' },
   // gen:screens
@@ -1272,7 +1272,7 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   const move = async (to: string) => {
     await card.getByLabel('Move to').selectOption({ label: to });
     await card.getByRole('button', { name: 'Save status' }).click();
-    await expect(row).toContainText(to);
+    await expect(card.locator('header')).toContainText(to);
   };
   for (const s of ['Triaged', 'In progress', 'Fix ready', 'Verifying', 'Resolved']) await move(s);
   await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
@@ -1762,7 +1762,8 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
 
   await pm.reload();
   const list = pm.getByRole('region', { name: 'AI proposals to decide (1)' });
-  await expect(list.getByText('Serial number: SN-E2E-AI-1 · Model: G6')).toBeVisible();
+  await expect(list.getByRole('row', { name: 'Serial number SN-E2E-AI-1' })).toBeVisible();
+  await expect(list.getByRole('row', { name: 'Model G6' })).toBeVisible();
   await expect(list.getByText(/from Partner A mail$/)).toBeVisible();
   await list.getByRole('button', { name: 'Edit: Register device' }).click();
   await list.getByLabel('Serial number').fill('SN-E2E-AI-2');
@@ -1782,7 +1783,7 @@ test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', 
   for (const [path, allClear] of [
     ['/', 'Nothing here.'],
     ['/blockers', 'Nothing blocks a project right now.'],
-    ['/proposals', 'Nothing waiting for confirmation.'],
+    ['/proposals', 'Every proposal is decided.'],
     ['/cases', 'Your role may not see cases.'],
   ] as const) {
     await pm.goto(path);
@@ -1842,27 +1843,42 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
     expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
   }
 
-  await director
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Today', exact: true })
-    .click();
-  const desk = director.getByRole('region', { name: /^AI proposals to decide/ });
-  const toReject = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to reject' });
-  await expect(toReject.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
+  // The inbox (D-69): both proposals under their sources; the open one is decided on the right.
+  const desk = director.getByRole('group', { name: 'AI proposals' });
+  await desk.getByRole('button', { name: /^E2E AI action to reject/ }).click();
+  await expect(desk.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
   await director.screenshot({ path: 'test-results/proposals-desk-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
-  await expect(director.getByRole('region', { name: /^待决定的 AI 建议/ })).toBeVisible();
+  await expect(director.getByRole('heading', { level: 1, name: '决定' })).toBeVisible();
   await director.screenshot({ path: 'test-results/proposals-desk-zh.png', fullPage: true });
   await director.getByRole('button', { name: '切换为英文' }).click();
-  await toReject.getByRole('button', { name: 'Reject: Action' }).click();
-  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
-  await expect(toReject.getByText('Type a reason to reject.')).toBeVisible();
-  await toReject.getByLabel('Reason to reject').fill('Already agreed by phone');
-  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await desk.getByRole('button', { name: /^E2E AI action to reject/ }).click();
+  await desk.getByRole('button', { name: 'Reject: Action' }).click();
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(desk.getByText('Type a reason to reject.')).toBeVisible();
+  await desk.getByLabel('Reason to reject').fill('Already agreed by phone');
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(desk.getByText('E2E AI action to reject')).toBeHidden();
+  // Undo gives it back: nothing was recorded yet. Then it is rejected for good.
+  await desk.getByRole('button', { name: 'Undo' }).click();
+  await expect(desk.getByRole('button', { name: /^E2E AI action to reject/ })).toBeVisible();
+  await desk.getByRole('button', { name: 'Reject: Action' }).click();
+  await desk.getByRole('button', { name: 'Already in OCS' }).click();
+  const sent = director.waitForResponse((r) => r.url().endsWith('/decide'));
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
+  expect((await sent).status()).toBe(200);
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Decided/ })
+    .click();
+  await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toContainText(
+    'Already in OCS',
+  );
+  await director.goBack();
 
-  const toAccept = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to accept' });
-  await toAccept.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await desk.getByRole('button', { name: /^E2E AI action to accept/ }).click();
+  await desk.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const overview = director.getByRole('region', { name: /^AI proposals to decide/ });
   await expect(overview.getByText('E2E AI action to reject')).toBeHidden();
   const openActions = director
@@ -2027,8 +2043,12 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   });
   expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
 
-  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Proposals' }).click();
-  await expect(director.getByRole('heading', { level: 1, name: 'Proposals to decide' })).toBeVisible();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
+  await expect(director.getByRole('heading', { level: 1, name: 'Decisions' })).toBeVisible();
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Records to confirm/ })
+    .click();
   const list = director.getByRole('list', { name: 'Records to confirm' });
   const row = list.getByRole('listitem').filter({ hasText: 'PO-E2E-INBOX' });
   await expect(row).toContainText('Commercial record: client_po PO-E2E-INBOX');

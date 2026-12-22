@@ -12,11 +12,12 @@ const ICONS: Readonly<Record<string, SourceIcon>> = {
   comment: 'chat',
   meeting: 'meeting',
 };
+export const sourceIcon = (kind: string): SourceIcon => ICONS[kind] ?? 'person';
 const DAY_MS = 86_400_000;
 
 export function Source(props: { source: OpenAction['source'] }) {
   const { t } = useI18n();
-  return <SourceTag kind={ICONS[props.source.kind] ?? 'person'}>{sourceLabel(t, props.source)}</SourceTag>;
+  return <SourceTag kind={sourceIcon(props.source.kind)}>{sourceLabel(t, props.source)}</SourceTag>;
 }
 
 export function useWorkRow(onDone: (id: string) => void) {

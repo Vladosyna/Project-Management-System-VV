@@ -342,6 +342,10 @@ export interface AiProposal {
   readonly source: { kind: string; ref: string; label: string | null };
   readonly agent: string;
   readonly proposedAt: string;
+  readonly status: 'open' | 'accepted' | 'edited' | 'rejected';
+  readonly decidedBy: string | null;
+  readonly decidedAt: string | null;
+  readonly rejectReason: string | null;
 }
 /** One store's open proposals, or every store's without a siteId. Null when the role may not see proposals (403). */
 export async function loadAiProposals(siteId?: string): Promise<AiProposal[] | null> {
@@ -350,6 +354,10 @@ export async function loadAiProposals(siteId?: string): Promise<AiProposal[] | n
   if (res.status === 403) return null;
   if (!res.ok) throw new Error(`GET proposals → ${String(res.status)}`);
   return (await res.json()) as AiProposal[];
+}
+/** Decided in the last seven days, the latest first. */
+export async function loadDecidedProposals(): Promise<AiProposal[] | undefined> {
+  return getOrForbidden<AiProposal[]>('/api/proposals?state=decided');
 }
 /** Issue #295: records waiting for a person to confirm, per kind, client and store. Null when the role may not (403). */
 export interface Confirmation {
@@ -386,6 +394,8 @@ export async function decideAiProposal(
   const res = await fetch(`/api/proposals/${encodeURIComponent(id)}/decide`, {
     method: 'POST',
     credentials: 'same-origin',
+    // A decision still held for "Undo" is sent when the person leaves the page.
+    keepalive: true,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });

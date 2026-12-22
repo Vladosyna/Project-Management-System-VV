@@ -1,7 +1,7 @@
 // UX audit (22 Dec), items 1 and 2: no id or JSON on a proposal; an error is never an empty list. Invented data only.
 import { describe, expect, it } from 'vitest';
 import { loadPart } from '../load-part.ts';
-import { proposalLines } from '../proposal-text.ts';
+import { bySource, proposalTitle, proposalLines } from '../proposal-text.ts';
 
 const PERSON = '01a20000-0000-4000-8000-000000000001';
 const names = new Map([[PERSON, 'Person 01']]);
@@ -45,4 +45,17 @@ describe('loadPart', () => {
       failed: false,
     });
   });
+});
+
+it('names a proposal by its title, else by its first readable line', () => {
+  expect(proposalTitle({ siteId: 's', title: 'Order the ladder' }, new Map(), '?')).toBe('Order the ladder');
+  expect(proposalTitle({ siteId: 's', items: [{ code: 'G6-W', count: 3 }] }, new Map(), '?')).toBe(
+    '3 × G6-W',
+  );
+});
+
+it('keeps the proposals of one source together, in the order they came', () => {
+  const p = (id: string, ref: string) => ({ id, source: { kind: 'mail', ref } });
+  const groups = bySource([p('1', 'a'), p('2', 'b'), p('3', 'a')]);
+  expect(groups.map((g) => g.map((x) => x.id))).toEqual([['1', '3'], ['2']]);
 });

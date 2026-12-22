@@ -18,7 +18,6 @@ import { loadPart } from '../load-part.ts';
 import { inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
 import { useWorkRow } from '../work-row.tsx';
-import { AiProposalList } from './site-ai-proposals.tsx';
 
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
@@ -179,7 +178,6 @@ export function MyDesk(props: { userId: string }) {
           </Card>
         </div>
       </div>
-      <AiProposalList max={5} onDecided={reload} />
     </>
   );
 }
