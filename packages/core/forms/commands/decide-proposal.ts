@@ -37,7 +37,10 @@ export const decideProposal = defineCommand({
         [{ field: field?.key ?? '', value: p.value }],
       );
       if (issues.length > 0) throw new ValidationFailed(issues);
-      answerId = (await writeAnswers(ctx, request, valid, 'agent')).answerIds.get(p.fieldId) ?? null;
+      answerId =
+        (await writeAnswers(ctx, request, valid, 'agent', `from ${p.sourceMessage}`)).answerIds.get(
+          p.fieldId,
+        ) ?? null;
     }
     const set = {
       decision: i.decision,

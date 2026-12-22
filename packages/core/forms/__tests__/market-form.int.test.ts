@@ -28,6 +28,7 @@ import {
   saveAnswers,
   saveMarketAnswers,
   setUpField,
+  submitMarketForm,
   takeBackMarketFile,
 } from '../index.ts';
 
@@ -126,6 +127,7 @@ beforeAll(async () => {
   market = actor;
   t.grant(market, marketForms.permission, saveMarketAnswers.permission);
   t.grant(market, addMarketFile.permission, takeBackMarketFile.permission);
+  t.grant(market, submitMarketForm.permission);
   t.grant(staff, confirmFile.permission);
 });
 
@@ -236,4 +238,50 @@ it('MI-5: refuses files elsewhere, of other types, twice, too big or too many', 
   await expect(addPhoto(0, 'photos', { sha256 })).rejects.toBeInstanceOf(Conflict);
   for (let n = 1; n < 20; n++) await addPhoto(0, 'photos');
   await expect(addPhoto(0, 'photos')).rejects.toBeInstanceOf(RuleViolation);
+});
+
+const submit = () => t.kernel.execute(submitMarketForm, market, { requestId: requests[1] }, 'test');
+const staffSave = (value: string, reason?: string) =>
+  t.kernel.execute(
+    saveAnswers,
+    staff,
+    { requestId: requests[1], answers: [{ field: 'contact', value }], reason },
+    'test',
+  );
+const marketView = async () =>
+  (await t.kernel.read(marketForms, market, {})).stores
+    .flatMap((s) => s.forms)
+    .find((f) => f.requestId === requests[1]);
+
+it('MI-6: submits once nothing required is missing; "later" on a checklist item does not hold it', async () => {
+  await expect(submit()).rejects.toBeInstanceOf(RuleViolation);
+  await save(1, { contact: 'Store manager' });
+  await save(1, { ladder: { done: false, later: { on: '2027-01-15', blocks: true } } });
+  const before = await marketView();
+  expect(before).toMatchObject({ submitted: false, toSubmit: [], missing: ['ladder'] });
+  expect(await submit()).toEqual({ status: 'submitted', revision: 1 });
+  await expect(submit()).rejects.toBeInstanceOf(Conflict);
+  const form = await staffForm(1);
+  expect(form).toMatchObject({ status: 'submitted', submitted: true, revision: 1 });
+  expect(form.revisions).toMatchObject([{ revision: 1, via: 'link', by: 'Person 01', changes: [] }]);
+  await expect(
+    t.kernel.execute(submitMarketForm, market, { requestId: requests[2] }, 'test'),
+  ).rejects.toBeInstanceOf(NotFound);
+});
+
+it('MI-6: a change after submission is a revision with its reason, which staff must give', async () => {
+  await save(1, { contact: 'New manager' });
+  await expect(staffSave('Another manager')).rejects.toBeInstanceOf(ValidationFailed);
+  await staffSave('Another manager', 'Told by e-mail, 22 Dec');
+  await staffSave('Another manager'); // nothing changes: no revision, no reason asked
+  const form = await staffForm(1);
+  expect(form.status).toBe('changed_review_needed');
+  const change = (old: string, value: string, reason: string | null) => [
+    { key: 'contact', old, new: value, reason },
+  ];
+  expect(form.revisions.map((r) => [r.revision, r.via, r.changes])).toEqual([
+    [3, 'staff', change('New manager', 'Another manager', 'Told by e-mail, 22 Dec')],
+    [2, 'link', change('Store manager', 'New manager', null)],
+    [1, 'link', []],
+  ]);
 });

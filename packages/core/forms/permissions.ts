@@ -101,5 +101,10 @@ export const formsPermissions = {
       'Take back a file sent through a market link by mistake, until Vionvision has confirmed it; archived, never deleted (MI-5).',
     roles: ['market'],
   }),
+  submitMarketForm: permission('forms.market.submit', {
+    description:
+      "Submit a store's form through a market link once every required question is answered (D-37, MI-6); the answers are frozen as a revision.",
+    roles: ['market'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

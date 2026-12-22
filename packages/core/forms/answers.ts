@@ -3,21 +3,20 @@
 // the current answer, then inserts the new one (history kept) and moves the request's status.
 import { z } from 'zod';
 import { ChecklistValue } from './checklist.ts';
-import type { CommandContext } from '../kernel/index.ts';
+import { type CommandContext, ValidationFailed } from '../kernel/index.ts';
 import {
   currentAnswersOf,
   type fieldsOfTemplate,
   insertAnswers,
+  type RequestStatus,
   setRequestStatus,
   supersedeAnswers,
 } from './repository.ts';
+import { freezeRevision, isSubmitted, type RevisedRequest } from './revisions.ts';
 
 type Field = Awaited<ReturnType<typeof fieldsOfTemplate>>[number];
-type Status = Parameters<typeof setRequestStatus>[2];
-interface Request {
-  id: string;
-  clientId: string;
-  status: Status;
+interface Request extends RevisedRequest {
+  readonly status: RequestStatus;
 }
 
 const line = z.string().trim().min(1).max(2000);
@@ -66,14 +65,15 @@ export function checkAnswers(
 
 /**
  * Writes the answers that differ from the current ones: supersede, then insert. A first answer moves the request from
- * not started to in progress; a change after submission (submitted or reviewed) gives changed, review needed (Vlad on
- * #161, MI revisions). Returns the current answer id per field written or already equal.
+ * not started to in progress; a change after submission gives changed, review needed, and is frozen as a revision with
+ * its reason, which staff must give (D-37 decision 5, MI-6). Returns the current answer id per field written or already equal.
  */
 export async function writeAnswers(
   ctx: CommandContext,
   request: Request,
   valid: readonly { field: Field; value: unknown }[],
   via: 'staff' | 'agent' | 'link',
+  reason?: string,
 ) {
   const current = new Map((await currentAnswersOf(ctx.tx, request.id)).map((a) => [a.fieldId, a]));
   const changed = valid.filter(
@@ -92,15 +92,32 @@ export async function writeAnswers(
     answeredAt: ctx.now,
   }));
   await insertAnswers(ctx.tx, rows);
-  const next: Status =
+  const revised = changed.length > 0 && isSubmitted(request.status);
+  if (revised && via === 'staff' && !reason)
+    throw new ValidationFailed([{ path: 'reason', message: 'required: the form is submitted (D-37)' }]);
+  const next: RequestStatus =
     changed.length === 0
       ? request.status
       : request.status === 'not_started'
         ? 'in_progress'
-        : request.status === 'submitted' || request.status === 'reviewed'
+        : revised
           ? 'changed_review_needed'
           : request.status;
-  if (next !== request.status) await setRequestStatus(ctx.tx, request.id, next);
+  if (revised)
+    await freezeRevision(
+      ctx,
+      request,
+      via,
+      next,
+      changed.map((a) => ({
+        fieldId: a.field.id,
+        key: a.field.key,
+        old: current.get(a.field.id)?.value ?? null,
+        new: a.value,
+        reason: reason ?? null,
+      })),
+    );
+  else if (next !== request.status) await setRequestStatus(ctx.tx, request.id, next);
   const answerIds = new Map([
     ...valid.flatMap((a) =>
       current.has(a.field.id) ? [[a.field.id, current.get(a.field.id)?.id ?? '']] : [],

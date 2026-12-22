@@ -137,7 +137,13 @@ describe('forms.answer.save — MI-1b', () => {
 
   it('a change after submission sets the request to changed, review needed', async () => {
     await runAsOwner(testDb.url, `UPDATE form_request SET status = 'submitted' WHERE id = $1`, [requestId]);
-    await save([{ field: 'free_ports', value: 4 }]);
+    await expect(save([{ field: 'free_ports', value: 4 }])).rejects.toBeInstanceOf(ValidationFailed);
+    await t.kernel.execute(
+      saveAnswers,
+      pm,
+      { requestId, answers: [{ field: 'free_ports', value: 4 }], reason: 'Ports counted on site' },
+      'test',
+    );
     expect(await status('changed_review_needed')).toBe(1);
   });
 

@@ -1,8 +1,8 @@
 // forms.answer.save — MI-1b (D-37 §1): save answers on a store's Market Input form, as staff. Per field the current answer
 // is superseded, then the new one inserted, in one command and one audit event; superseded answers stay as history.
 // A value equal to the current one is not saved again. Values are checked against the field's type and options.
-// A first answer moves the request from not started to in progress; a change after submission (submitted or reviewed)
-// sets it to changed, review needed (Vlad on #161, MI revisions). An AI agent proposes instead (forms.answer.propose,
+// A first answer moves the request from not started to in progress; a change after submission needs a reason, is frozen
+// as a revision and sets it to changed, review needed (D-37 decision 5). An AI agent proposes instead (forms.answer.propose,
 // D-56 (2)), so an agent is refused here.
 import { z } from 'zod';
 import { defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
@@ -19,6 +19,8 @@ export const saveAnswers = defineCommand({
       .array(z.object({ field: z.string().min(1).max(60), value: z.unknown() }))
       .min(1)
       .max(300),
+    /** Why it changed after the form was submitted: required then (D-37 decision 5). */
+    reason: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Save ${String(i.answers.length)} answer(s) on Market Input request ${i.requestId}`,
   handle: async (ctx, i) => {
@@ -31,7 +33,7 @@ export const saveAnswers = defineCommand({
       i.answers,
     );
     if (issues.length > 0) throw new ValidationFailed(issues);
-    const { changed, superseded, next } = await writeAnswers(ctx, request, valid, 'staff');
+    const { changed, superseded, next } = await writeAnswers(ctx, request, valid, 'staff', i.reason);
     ctx.emit(
       'forms.answers.saved',
       { requestId: request.id, fields: changed.map((a) => a.field.key) },

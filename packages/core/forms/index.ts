@@ -13,6 +13,7 @@ export { requestMarketCode } from './commands/request-market-code.ts';
 export { confirmMarketCode } from './commands/confirm-market-code.ts';
 export { marketActor } from './queries/market-actor.ts';
 export { saveMarketAnswers } from './commands/save-market-answers.ts';
+export { submitMarketForm } from './commands/submit-market-form.ts';
 export { addMarketFile } from './commands/add-market-file.ts';
 export { takeBackMarketFile } from './commands/take-back-market-file.ts';
 export { marketFilePolicy } from './market-link.config.ts';

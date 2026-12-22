@@ -9,6 +9,7 @@ import {
   formField,
   formFieldOverride,
   formRequest,
+  formRevision,
   formTemplate,
   desc,
   gt,
@@ -24,6 +25,9 @@ import {
   type Tx,
   sql,
 } from '@ocs/db';
+
+export type { Tx };
+export type RequestStatus = typeof formRequest.$inferSelect.status;
 
 export async function templateNamed(tx: Tx, name: string, version: number) {
   return (
@@ -157,9 +161,13 @@ export async function insertAnswers(tx: Tx, rows: (typeof formAnswer.$inferInser
 export async function setRequestStatus(
   tx: Tx,
   id: string,
-  status: NonNullable<(typeof formRequest.$inferInsert)['status']>,
+  status: RequestStatus,
+  currentRevision?: number,
 ): Promise<void> {
-  await tx.update(formRequest).set({ status }).where(eq(formRequest.id, id));
+  await tx
+    .update(formRequest)
+    .set({ status, ...(currentRevision === undefined ? {} : { currentRevision }) })
+    .where(eq(formRequest.id, id));
 }
 /** MI-1: an active request with its template's name and version, for the form view (no lock). */
 export async function requestWithTemplate(tx: Tx, id: string) {
@@ -455,4 +463,34 @@ export async function marketFields(tx: Tx, templateId: string, siteId: string) {
 
 export async function fieldKeyOf(tx: Tx, id: string) {
   return (await tx.select({ key: formField.key }).from(formField).where(eq(formField.id, id)))[0]?.key ?? '';
+}
+
+// MI-5, MI-6: submission and revisions.
+export async function answersWithKeys(tx: Tx, requestId: string) {
+  return tx
+    .select({ fieldId: formAnswer.fieldId, key: formField.key, value: formAnswer.value })
+    .from(formAnswer)
+    .innerJoin(formField, eq(formField.id, formAnswer.fieldId))
+    .where(and(eq(formAnswer.requestId, requestId), isNull(formAnswer.supersededAt)))
+    .orderBy(asc(formField.sortOrder));
+}
+export async function insertRevision(tx: Tx, row: typeof formRevision.$inferInsert) {
+  await tx.insert(formRevision).values(row);
+}
+/** Newest first (staff only). */
+export async function revisionsOf(tx: Tx, requestId: string) {
+  return tx
+    .select()
+    .from(formRevision)
+    .where(eq(formRevision.requestId, requestId))
+    .orderBy(desc(formRevision.revision));
+}
+/** The names of the market's people behind these ids (staff only). */
+export async function contributorNames(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return new Map<string, string>();
+  const rows = await tx
+    .select({ id: marketContributor.id, name: marketContributor.name })
+    .from(marketContributor)
+    .where(inArray(marketContributor.id, [...ids]));
+  return new Map(rows.map((r) => [r.id, r.name]));
 }
