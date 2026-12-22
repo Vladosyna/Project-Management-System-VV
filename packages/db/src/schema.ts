@@ -199,6 +199,8 @@ export const partner = pgTable('partner', {
   id: uuid('id').primaryKey(),
   realName: text('real_name').notNull(),
   countryCode: text('country_code').notNull(),
+  /** 0073: ISO 639-1 codes the team works in; null = not asked yet. */
+  languages: text('languages').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });

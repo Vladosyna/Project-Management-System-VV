@@ -126,6 +126,14 @@ export async function findActivePartner(tx: Tx, id: string) {
   )[0];
 }
 
+export async function partnerLanguages(tx: Tx, id: string) {
+  const rows = await tx.select({ languages: partner.languages }).from(partner).where(eq(partner.id, id));
+  return rows[0]?.languages ?? null;
+}
+export async function updatePartnerLanguages(tx: Tx, id: string, languages: string[]) {
+  await tx.update(partner).set({ languages }).where(eq(partner.id, id));
+}
+
 /** Every assignment of the client, archived ones included (letters are never reused). */
 export async function clientAssignments(tx: Tx, clientId: string) {
   return tx
@@ -154,6 +162,7 @@ export async function partnersWithLetters(tx: Tx) {
       id: partner.id,
       realName: partner.realName,
       countryCode: partner.countryCode,
+      languages: partner.languages,
       clientId: partnerAssignment.clientId,
       letter: partnerAssignment.letter,
     })

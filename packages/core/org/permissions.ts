@@ -32,6 +32,11 @@ export const orgPermissions = {
     description: 'Register a partner company (real name, staff only)',
     roles: ['director', 'admin'],
   }),
+  setPartnerLanguages: permission('org.partner.setLanguages', {
+    description:
+      "Record the languages an installer's team works in on site, ISO 639-1 codes (staff only, D-58 I5)",
+    roles: ['director', 'admin', 'pm'],
+  }),
   assignPartner: permission('org.partner.assign', {
     description: 'Assign a partner to a client under the next Partner letter',
     roles: ['director', 'admin', 'pm'],
