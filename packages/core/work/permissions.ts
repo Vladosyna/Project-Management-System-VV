@@ -73,6 +73,11 @@ export const workPermissions = {
       'Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted.',
     roles: ['director'],
   }),
+  leaverItems: permission('work.leaverItems.read', {
+    description:
+      'For the hourly alert run: the open actions, cases and work items still owned by a person flagged as leaving, per store (R33, D-34 C8).',
+    roles: ['system'],
+  }),
   transferOwner: permission('work.owner.transfer', {
     description:
       'Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note.',

@@ -53,6 +53,13 @@ export const standardHours = (stores: readonly Store[], std: TimeStandard = defa
     ) * 10,
   ) / 10;
 
+/** D-63: hours by hourly rate, one group per rate in the order first met; hours to one decimal. */
+export function hoursByRate(stores: readonly { readonly rate: string; readonly hours: number }[]) {
+  const byRate = new Map<string, number>();
+  for (const s of stores) byRate.set(s.rate, (byRate.get(s.rate) ?? 0) + s.hours);
+  return [...byRate].map(([rate, hours]) => ({ rate, hours: Math.round(hours * 10) / 10 }));
+}
+
 const cents = (v: string): bigint => {
   const [whole = '0', frac = ''] = v.split('.');
   return BigInt(whole + frac.padEnd(2, '0').slice(0, 2));
