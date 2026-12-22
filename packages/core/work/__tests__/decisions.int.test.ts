@@ -95,6 +95,7 @@ it('who asked or a director withdraws it; open ones come first, the earliest due
   await expect(withdraw(soon, sponsor)).rejects.toBeInstanceOf(Forbidden);
   const order = async () => (await w.t.kernel.read(decisions, pm, {})).map((d) => d.id);
   expect((await order()).slice(0, 2)).toEqual([soon, late]);
+  now = new Date('2026-12-12T09:00:00Z');
   await withdraw(soon, director);
   expect((await order()).slice(0, 2)).toEqual([late, soon]);
 });
