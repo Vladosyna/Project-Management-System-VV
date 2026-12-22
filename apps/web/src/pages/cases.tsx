@@ -39,7 +39,7 @@ export function CasesPage() {
   const chosen = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('case') });
   const navigate = useNavigate();
   const choose = (id: string | null) => {
-    void navigate({ to: '/cases', search: (id ? { case: id } : {}) as never });
+    void navigate({ to: '/cases', search: (id ? { case: id } : {}) });
     window.scrollTo(0, 0);
   };
   const [opened, setOpened] = useState(0);
