@@ -4,6 +4,7 @@
 // other roles. Every string is an i18n key (ocs-ui-screen).
 import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
+import { ClientSystems } from './client-systems.tsx';
 import { DingtalkLinks } from './dingtalk-links.tsx';
 import { UserRoles } from './user-roles.tsx';
 import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
@@ -36,7 +37,7 @@ const keyOf = (name: string) =>
     .slice(0, 40);
 
 /** Admin sections as tabs, one at a time (interface revision, Vlad 21 Dec: the page was one very long scroll). */
-const ADMIN_TABS = ['users', 'gates', 'marketInput', 'quotation', 'dingtalk', 'ai'] as const;
+const ADMIN_TABS = ['users', 'gates', 'marketInput', 'quotation', 'clientSystems', 'dingtalk', 'ai'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export function AdminPage() {
@@ -318,6 +319,7 @@ export function AdminPage() {
       ) : null}
       {tab === 'marketInput' ? <MarketInputTemplateCard /> : null}
       {tab === 'quotation' ? <QuotationSettingsPage embedded /> : null}
+      {tab === 'clientSystems' ? <ClientSystems /> : null}
       {tab === 'dingtalk' ? <DingtalkLinks /> : null}
       {tab === 'users' ? <UserRoles /> : null}
       {tab === 'ai' ? <AgentResourceSetup /> : null}

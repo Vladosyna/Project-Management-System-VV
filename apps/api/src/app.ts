@@ -126,7 +126,17 @@ import {
   recordStock,
   stock,
 } from '@ocs/core/installers';
-import { clientList, setComplianceScope, setDeviceAlerts, setSiteStatus, siteList } from '@ocs/core/org';
+import {
+  clientList,
+  extendSystemAccess,
+  recordSystemAccess,
+  revokeSystemAccess,
+  systemAccessList,
+  setComplianceScope,
+  setDeviceAlerts,
+  setSiteStatus,
+  siteList,
+} from '@ocs/core/org';
 import {
   addComment,
   companyFeed,
@@ -1111,6 +1121,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
   );
+  // I6 (D-58): our roles in the clients' systems.
+  api.get('/system-access', async (c) => c.json(await rt.kernel.read(systemAccessList, c.get('actor'), {})));
+  api.post('/system-access', async (c) =>
+    c.json(await rt.kernel.execute(recordSystemAccess, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/system-access/:id/extend', async (c) => {
+    const input = { ...(await c.req.json<object>()), accessId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(extendSystemAccess, c.get('actor'), input, 'web'));
+  });
+  api.post('/system-access/:id/revoke', async (c) => {
+    const input = { ...(await c.req.json<object>()), accessId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(revokeSystemAccess, c.get('actor'), input, 'web'));
+  });
   // D-59: the installers' own stock.
   api.get('/installer-stock', async (c) => c.json(await rt.kernel.read(stock, c.get('actor'), {})));
   api.post('/installer-stock', async (c) =>

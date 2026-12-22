@@ -1704,3 +1704,24 @@ export async function loadInstallerStock(): Promise<InstallerStock | 'forbidden'
   if (!res.ok) throw new Error(`GET installer-stock → ${String(res.status)}`);
   return (await res.json()) as InstallerStock;
 }
+
+/** I6: a role one of us holds in a client's system. */
+export interface SystemAccess {
+  readonly id: string;
+  readonly clientCode: string;
+  readonly system: string;
+  readonly role: string;
+  readonly holder: string | null;
+  readonly expiresOn: string | null;
+  readonly state: 'holder_left' | 'expired' | 'expiring' | 'held' | 'revoked';
+}
+export async function loadSystemAccess(): Promise<SystemAccess[] | 'forbidden'> {
+  const res = await fetch('/api/system-access', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET system-access → ${String(res.status)}`);
+  return (await res.json()) as SystemAccess[];
+}
+export const recordSystemAccess = (input: Record<string, unknown>) =>
+  send('POST', '/api/system-access', input);
+export const changeSystemAccess = (id: string, what: 'extend' | 'revoke', input: Record<string, unknown>) =>
+  send('POST', `/api/system-access/${encodeURIComponent(id)}/${what}`, input);
