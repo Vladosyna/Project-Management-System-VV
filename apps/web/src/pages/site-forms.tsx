@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
+  commentToMarket,
   loadMarketForm,
   loadSiteForms,
   openMarketForm,
@@ -13,6 +14,8 @@ import {
   type SiteForms,
 } from '../api.ts';
 import { StaffFieldFiles } from './field-files.tsx';
+import { FormReview } from './form-review.tsx';
+import { FieldComments } from './field-comments.tsx';
 import { FieldSetup } from './field-setup.tsx';
 import { MarketFieldInput, type Outcome } from './market-field.tsx';
 import { ProposalReview } from './proposal-review.tsx';
@@ -25,6 +28,7 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [form, setForm] = useState<MarketForm | null>(null);
   const [templateId, setTemplateId] = useState('');
+  const [reason, setReason] = useState('');
   const [dueOn, setDueOn] = useState('');
   const [openOutcome, setOpenOutcome] = useState<Outcome | null>(null);
 
@@ -125,6 +129,24 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
             </strong>
           </p>
           <ProposalReview requestId={form.id} onDone={reloadForm} />
+          <FormReview
+            form={form}
+            onDone={() => {
+              reloadForm();
+              reload();
+            }}
+          />
+          {form.submitted ? (
+            <TextField
+              id="mi-reason"
+              label={t('mi.reason')}
+              hint={t('mi.reasonHint')}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.currentTarget.value);
+              }}
+            />
+          ) : null}
           <ul className="ocs-board__list">
             {shownFields(form).map(({ field, missing }) => (
               <MarketFieldInput
@@ -135,6 +157,17 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
                 setup={
                   <>
                     <StaffFieldFiles files={field.files} onDone={reloadForm} />
+                    {field.answeredBy === 'market' ? (
+                      <FieldComments
+                        field={field}
+                        action="mi.comment.toMarket"
+                        onAdd={async (body) => {
+                          const r = await commentToMarket(form.id, field.key, body);
+                          if (r === 'ok') reloadForm();
+                          return r === 'ok';
+                        }}
+                      />
+                    ) : null}
                     {props.canSetUp && field.type === 'checklist_item' ? (
                       <FieldSetup
                         form={form}
@@ -146,7 +179,8 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
                   </>
                 }
                 onSave={async (value) => {
-                  const r = await saveMarketAnswer(form.id, field.key, value);
+                  if (form.submitted && reason.trim() === '') return 'reason_needed';
+                  const r = await saveMarketAnswer(form.id, field.key, value, reason.trim());
                   if (r === 'ok') reloadForm();
                   return r === 'ok' ? 'saved' : r;
                 }}

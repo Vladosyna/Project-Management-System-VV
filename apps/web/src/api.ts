@@ -1480,6 +1480,14 @@ export const saveMarketAnswer = (requestId: string, field: string, value: unknow
     answers: [{ field, value }],
     ...(reason ? { reason } : {}),
   });
+/** MI-6: accept a submitted form, or return it with what to fix; `send` throws when it was decided already. */
+export const reviewForm = (
+  requestId: string,
+  decision: 'reviewed' | 'returned',
+  toFix: readonly { field: string; body: string }[],
+) => send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/review`, { decision, toFix });
+export const commentToMarket = (requestId: string, field: string, body: string) =>
+  send('POST', `/api/forms/requests/${encodeURIComponent(requestId)}/comments`, { field, body });
 
 /** D-62 / D-63: a store's calculated amount (price list × plan or its own pricing) and the sent quotations covering it. */
 export interface StoreAmount {

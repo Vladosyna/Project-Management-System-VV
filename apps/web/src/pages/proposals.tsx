@@ -45,6 +45,7 @@ const STORE_TAB: Record<string, string> = {
   supplierInvoice: 'technical',
   file: 'files',
   formAnswer: 'forms',
+  formReview: 'forms',
 };
 const PAGE: Record<string, string> = {
   countryCompliance: '/country-compliance',
@@ -279,7 +280,7 @@ export function ProposalsPage() {
                     >
                       {t('proposals.confirmOne')}
                     </Button>
-                  ) : (
+                  ) : r.kind === 'formReview' ? null : (
                     <ProposalReview
                       requestId={r.label}
                       onDone={() => {

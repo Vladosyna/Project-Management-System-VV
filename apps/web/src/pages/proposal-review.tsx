@@ -4,18 +4,10 @@
 // who may. i18n keys only; labels in EN / 中文.
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
-import type { MessageKey } from '@ocs/i18n';
 import { decideMarketProposal, loadMarketProposals, type MarketProposal } from '../api.ts';
-import { decisionInput, entryOf } from '../market-input.ts';
+import { answerText, decisionInput } from '../market-input.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
-
-function shown(type: string, value: unknown, t: (k: MessageKey) => string): string {
-  const entry = entryOf(type, value);
-  if (['yes_no_tbc', 'attachment_slot', 'checklist_item'].includes(type) && entry)
-    return t(`mi.value.${entry}` as MessageKey);
-  return entry.replace('/', ' – ') || '—';
-}
 
 function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
   const { t, language } = useI18n();
@@ -38,10 +30,10 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
   return (
     <li className="ocs-board__card">
       <div className="ocs-board__title">
-        {label}: {shown(p.type, p.value, t)}
+        {label}: {answerText(p.type, p.value, t)}
       </div>
       <div className="ocs-board__meta">
-        {t('mi.proposal.current', { value: p.current === null ? '—' : shown(p.type, p.current, t) })} ·{' '}
+        {t('mi.proposal.current', { value: p.current === null ? '—' : answerText(p.type, p.current, t) })} ·{' '}
         {t('mi.proposal.from', { agent: p.agent, source: p.sourceMessage, at: p.proposedAt.slice(0, 16) })}
       </div>
       {rejecting ? (

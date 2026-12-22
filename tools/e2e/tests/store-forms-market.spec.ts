@@ -163,4 +163,16 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   await page.screenshot({ path: 'test-results/market-files-staff-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Confirm: entrance.jpg' }).click();
   await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
+
+  // MI-6: the PM sees what changed and why, and returns the form with what to fix.
+  await page.getByText('Submissions and changes (2)').click();
+  await expect(page.getByText('Opening hours: 9 to 18 → 10 to 18 · reason: New winter hours')).toBeVisible();
+  await expect(page.getByText('Shorter on holidays')).toBeVisible();
+  await page.getByRole('button', { name: 'Return to the market' }).click();
+  await page.getByLabel('Question').selectOption({ label: 'Opening hours' });
+  await page.getByLabel('What to fix').fill('Add the Sunday hours');
+  await page.screenshot({ path: 'test-results/market-review-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Return the form' }).click();
+  await expect(page.getByText('Add the Sunday hours')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept the form' })).toHaveCount(0);
 });

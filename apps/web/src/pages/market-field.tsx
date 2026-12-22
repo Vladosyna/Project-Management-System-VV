@@ -8,7 +8,7 @@ import type { MarketField } from '../api.ts';
 import { answerFrom, awaitsAgreement, checklistEntry, checklistValue, entryOf } from '../market-input.ts';
 import { ChecklistInput } from './checklist-input.tsx';
 
-export type Outcome = 'saved' | 'forbidden' | 'invalid' | 'failed';
+export type Outcome = 'saved' | 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
 const INPUT: Record<string, string> = { email: 'email', date: 'date', number: 'number' };
 const CHOICES: Record<string, readonly string[]> = {
   yes_no_tbc: ['yes', 'no', 'tbc'],
