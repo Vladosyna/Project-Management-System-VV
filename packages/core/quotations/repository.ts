@@ -4,8 +4,11 @@ import {
   clientQuotation,
   clientQuotationSite,
   clientQuoteConfig,
+  commercialRecord,
+  commercialRecordSite,
   eq,
   inArray,
+  isNotNull,
   isNull,
   sensorPrice,
   site,
@@ -246,6 +249,48 @@ export async function sentQuotationsOfSites(tx: Tx, siteIds: readonly string[]) 
       ),
     )
     .orderBy(clientQuotation.sentAt);
+}
+
+/**
+ * D-68: the confirmed quotations issued outside OCS (commercial records) covering these stores, their own or linked.
+ * Read only — the records belong to commercial, which imports this module.
+ */
+export async function recordedQuotesOfSites(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  const columns = {
+    number: commercialRecord.reference,
+    part: commercialRecord.part,
+    currency: commercialRecord.currency,
+    total: commercialRecord.amount,
+    issueDate: commercialRecord.recordDate,
+  };
+  const active = and(
+    eq(commercialRecord.kind, 'client_quote'),
+    isNull(commercialRecord.archivedAt),
+    isNotNull(commercialRecord.confirmedAt),
+  );
+  const own = await tx
+    .select({ siteId: commercialRecord.siteId, ...columns })
+    .from(commercialRecord)
+    .where(and(active, inArray(commercialRecord.siteId, [...siteIds])));
+  const linked = await tx
+    .select({ siteId: commercialRecordSite.siteId, ...columns })
+    .from(commercialRecordSite)
+    .innerJoin(commercialRecord, eq(commercialRecord.id, commercialRecordSite.recordId))
+    .where(
+      and(
+        active,
+        isNull(commercialRecordSite.archivedAt),
+        inArray(commercialRecordSite.siteId, [...siteIds]),
+      ),
+    );
+  return [...own, ...linked].map((r) => ({
+    ...r,
+    number: r.number ?? '',
+    currency: r.currency ?? '',
+    total: r.total ?? '0',
+    scope: null,
+  }));
 }
 
 /** D-63: the active own pricing of these stores. */

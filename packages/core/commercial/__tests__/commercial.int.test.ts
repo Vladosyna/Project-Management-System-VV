@@ -117,4 +117,22 @@ describe('commercial records', () => {
       ),
     ).rejects.toBeInstanceOf(ValidationFailed);
   });
+
+  it('a quotation issued to the client: number and amount required, one active record per number (D-68)', async () => {
+    const quote = {
+      kind: 'client_quote',
+      status: 'issued',
+      reference: 'Q-0001',
+      recordDate: '2026-11-10',
+      part: 'hardware',
+      money: { amount: '900.00', currency: 'EUR' },
+    };
+    const { id } = await propose(quote);
+    await expect(propose(quote)).rejects.toBeInstanceOf(Conflict);
+    await expect(propose({ ...quote, reference: 'Q-0002', money: undefined })).rejects.toBeInstanceOf(
+      ValidationFailed,
+    );
+    await t.kernel.execute(archiveRecord, pm, { recordId: id, reason: 'Revised' }, 'test');
+    await expect(propose(quote, agentOfPm)).resolves.toMatchObject({ confirmed: false });
+  });
 });

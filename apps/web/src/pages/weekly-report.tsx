@@ -16,7 +16,7 @@ import { STEP_LABELS } from './site-lifecycle.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
-type Kind = 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
+type Kind = 'client_quote' | 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
 type Part = 'hardware' | 'installation';
 interface Week {
   projects: WeeklyProject[] | undefined;

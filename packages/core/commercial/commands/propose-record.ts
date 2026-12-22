@@ -1,11 +1,12 @@
-// commercial.record.propose — E13 AC1 (D-34 N2): a client PO, DPIA status, client invoice or price-list price on a
+// commercial.record.propose — E13 AC1 (D-34 N2): a quotation we issued to the client (D-68), a client PO, DPIA status, client invoice or price-list price on a
 // site. Money is kept in the original currency and in EUR with the rate used (Vlad 23 Nov). Entered by a person it
 // is confirmed by that person at once; from an AI agent (actor.via) it stays a proposal until a person confirms it
 // (08-ai-and-mcp: money data is never applied unconfirmed).
 import { z } from 'zod';
-import { defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { commercialPermissions } from '../permissions.ts';
-import { findActiveSite, insertRecord } from '../repository.ts';
+import { findActiveSite, insertRecord, quoteNumberTaken } from '../repository.ts';
+import { batchRecordsRule } from '../rules/batch-records.config.ts';
 import { isAmount, isRate, toEur } from '../rules/money.ts';
 
 const money = z.object({
@@ -17,6 +18,7 @@ const money = z.object({
   fxSource: z.enum(['manual', 'agent', 'ecb']).optional(),
 });
 const NEEDS = {
+  client_quote: { reference: true, status: ['issued'], money: 'required' },
   client_po: { reference: true, status: ['received'], money: 'optional' },
   dpia: { reference: false, status: ['pending', 'approved', 'rejected'], money: 'never' },
   client_invoice: { reference: true, status: ['issued', 'paid'], money: 'optional' },
@@ -30,13 +32,13 @@ export const proposeRecord = defineCommand({
   input: z
     .object({
       siteId: z.uuid(),
-      kind: z.enum(['client_po', 'dpia', 'client_invoice', 'price_list']),
-      /** PO or invoice number (client_po, client_invoice). */
+      kind: z.enum(['client_quote', 'client_po', 'dpia', 'client_invoice', 'price_list']),
+      /** Quotation, PO or invoice number (client_quote, client_po, client_invoice). */
       reference: z.string().trim().min(1).max(100).optional(),
-      /** dpia: pending | approved | rejected; client_invoice: issued | paid; others: received (default). */
+      /** dpia: pending | approved | rejected; client_quote: issued; client_invoice: issued | paid; others: received (default). */
       status: z.enum(['received', 'pending', 'approved', 'rejected', 'issued', 'paid']).default('received'),
       recordDate: z.iso.date(),
-      /** D-45 (2): a PO or invoice covers all of the work or one part; other kinds are always all. */
+      /** D-45 (2): a quotation, PO or invoice covers all of the work or one part; other kinds are always all. */
       part: z.enum(['all', 'hardware', 'installation']).default('all'),
       money: money.optional(),
       sourceRef: z.string().trim().min(1).max(500).optional(),
@@ -47,8 +49,12 @@ export const proposeRecord = defineCommand({
         ctx.addIssue({ code: 'custom', path: ['reference'], message: 'required' });
       if (!(need.status as readonly string[]).includes(i.status))
         ctx.addIssue({ code: 'custom', path: ['status'], message: `one of ${need.status.join(', ')}` });
-      if (i.part !== 'all' && i.kind !== 'client_po' && i.kind !== 'client_invoice')
-        ctx.addIssue({ code: 'custom', path: ['part'], message: 'only a PO or invoice has a part' });
+      if (i.part !== 'all' && !(batchRecordsRule.kinds as readonly string[]).includes(i.kind))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['part'],
+          message: 'only a quotation, PO or invoice has a part',
+        });
       if (need.money === 'never' && i.money)
         ctx.addIssue({ code: 'custom', path: ['money'], message: 'not for DPIA' });
       if (need.money === 'required' && !i.money)
@@ -63,6 +69,12 @@ export const proposeRecord = defineCommand({
       ]);
     const project = await findActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
+    if (
+      i.kind === 'client_quote' &&
+      i.reference &&
+      (await quoteNumberTaken(ctx.tx, project.clientId, i.reference))
+    )
+      throw new Conflict(`quotation ${i.reference} is already recorded; archive it first to replace it`);
     const m = i.money;
     let amounts = {};
     if (m) {

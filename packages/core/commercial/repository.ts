@@ -387,3 +387,19 @@ export async function searchCommercial(tx: Tx, text: string) {
     .limit(10);
   return rows.map((r) => ({ kind: 'commercial', siteId: r.siteId, label: `${r.kind} ${r.reference ?? ''}` }));
 }
+
+/** D-68: the client already has an active quotation record with this number. */
+export async function quoteNumberTaken(tx: Tx, clientId: string, reference: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: commercialRecord.id })
+    .from(commercialRecord)
+    .where(
+      and(
+        eq(commercialRecord.clientId, clientId),
+        eq(commercialRecord.kind, 'client_quote'),
+        eq(commercialRecord.reference, reference),
+        isNull(commercialRecord.archivedAt),
+      ),
+    );
+  return rows.length > 0;
+}

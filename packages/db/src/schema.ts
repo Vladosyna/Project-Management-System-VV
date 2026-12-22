@@ -526,7 +526,13 @@ export const intakeDispute = pgTable('intake_dispute', {
 /** D-34 N2: commercial status per site (0022). Money in the original currency and in EUR with the rate used. */
 /** D-45: the part of the work a PO, invoice or quotation covers. */
 export const RECORD_PARTS = ['all', 'hardware', 'installation'] as const;
-export const COMMERCIAL_KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
+export const COMMERCIAL_KINDS = [
+  'client_quote',
+  'client_po',
+  'dpia',
+  'client_invoice',
+  'price_list',
+] as const;
 export const commercialRecord = pgTable('commercial_record', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),

@@ -420,7 +420,7 @@ export interface LinkedStore {
 }
 export interface CommercialRecord {
   readonly id: string;
-  readonly kind: 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
+  readonly kind: 'client_quote' | 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
   readonly reference: string | null;
   readonly status: string;
   readonly recordDate: string;
@@ -453,6 +453,9 @@ export async function loadCommercial(siteId: string): Promise<CommercialRecord[]
 export interface CommercialPortfolioRow {
   readonly siteId: string;
   readonly projectId: string;
+  /** D-68: quotations issued to the client. */
+  readonly quoteCount: number;
+  readonly quoteEur: string;
   readonly poCount: number;
   readonly poEur: string;
   /** A PO covers this store but we have no quotation for it (D-44 (3)). */
@@ -549,8 +552,16 @@ export async function saveProposal(
   return writeOutcome(res, 'POST', path);
 }
 
-export function addCommercial(siteId: string, input: Record<string, unknown>): Promise<WriteOutcome> {
-  return send('POST', `/api/sites/${encodeURIComponent(siteId)}/commercial`, input);
+export async function addCommercial(siteId: string, input: Record<string, unknown>): Promise<WriteOutcome> {
+  const path = `/api/sites/${encodeURIComponent(siteId)}/commercial`;
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  // 409: this quotation number is already recorded for the client (D-68).
+  return res.status === 409 ? 'invalid' : writeOutcome(res, 'POST', path);
 }
 
 export function confirmCommercial(recordId: string): Promise<WriteOutcome> {

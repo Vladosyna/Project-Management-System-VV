@@ -38,15 +38,15 @@ describe('ledger dry run — E10 AC1', () => {
     expect(p?.sites.map((s) => s.becomes)).toEqual(['feed_comment', 'pm_action']);
     expect(p?.money.map((m) => [m.becomes, m.writable])).toEqual([
       ['commercial.client_po', true],
-      ['quotations.client_quote', false],
+      ['commercial.client_quote', true],
       ['skipped_no_data', false],
       ['no_target', false],
     ]);
     expect(report.totals).toMatchObject({
       clientsMatched: 1,
       sitesMatched: 1,
-      proposals: 1,
-      laterTargets: 1,
+      proposals: 2,
+      laterTargets: 0,
       skipped: 1,
       noTarget: 1,
       credentialsRemoved: 0,
