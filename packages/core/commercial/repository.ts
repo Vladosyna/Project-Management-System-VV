@@ -372,3 +372,18 @@ export async function pendingCountryCompliance(
     .where(and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)));
   return rows.map((r) => ({ kind: 'countryCompliance', ...r }));
 }
+
+/** Top-bar search (Vlad, 22 Dec): active PO / invoice references that contain the text, any case; RLS limits rows. */
+export async function searchCommercial(tx: Tx, text: string) {
+  const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+  const rows = await tx
+    .select({
+      siteId: commercialRecord.siteId,
+      kind: commercialRecord.kind,
+      reference: commercialRecord.reference,
+    })
+    .from(commercialRecord)
+    .where(and(isNull(commercialRecord.archivedAt), sql`${commercialRecord.reference} ilike ${like}`))
+    .limit(10);
+  return rows.map((r) => ({ kind: 'commercial', siteId: r.siteId, label: `${r.kind} ${r.reference ?? ''}` }));
+}

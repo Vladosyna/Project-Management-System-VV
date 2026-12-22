@@ -31,7 +31,7 @@ Two audiences. **Part A** is for any AI agent that works *in* OCS for a person (
 ### Loading a knowledge base into OCS (E10, D-33, D-34 C7)
 Each person's agent may load that person's knowledge base (KB) into OCS. The import tool (`tools/import`) and the agent follow the same map, so both land data the same way.
 1. **Client and store first.** Find the client with `org_client_list` and its stores with `org_site_list`; match by Project ID, then by store name. Create a store (`org_site_create`) only when the person confirms it is new. If nothing matches, create an action for the PM (`work_action_create`, "match or create the store for …"), never a guess.
-2. **Check for duplicates.** Read before you write: the same PO number, invoice number, AWB or quote reference already in OCS is the same record — do not add it twice.
+2. **Check for duplicates.** Read before you write: the same PO number, invoice number, AWB or quote reference already in OCS is the same record — do not add it twice. `work_search_run` finds a device by part of its SN or MAC and a PO or invoice by part of its reference, across the stores you may see.
 3. **Map each KB item to its OCS place:**
 
 | KB item | OCS tool | Note |

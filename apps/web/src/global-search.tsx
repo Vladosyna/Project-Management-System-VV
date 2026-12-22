@@ -2,14 +2,14 @@
 // projects / stores (Project ID, name, city), clients, cases (number, title), shipments (AWB, carrier, stores) and
 // staff. The lists load once, on first focus, through the same permission-checked endpoints as their pages; a list
 // the role may not read is simply left out. Enter opens the first result, Escape closes the list.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { loadCases, loadPortfolio, loadShipments, loadStaff } from './api.ts';
+import { loadCases, loadPortfolio, loadShipments, loadStaff, searchServer } from './api.ts';
 
 interface Hit {
-  readonly kind: 'project' | 'client' | 'case' | 'shipment' | 'person';
+  readonly kind: 'project' | 'client' | 'case' | 'shipment' | 'person' | 'device' | 'commercial';
   readonly text: string;
   readonly href: string;
   readonly hay: string;
@@ -49,11 +49,35 @@ export function GlobalSearch() {
   const [index, setIndex] = useState<Hit[] | null>(null);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
+  const [remote, setRemote] = useState<Hit[]>([]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hits =
-    index && words.length > 0
-      ? index.filter((h) => words.every((w) => h.hay.toLowerCase().includes(w))).slice(0, 12)
-      : [];
+  // SN / MAC / PO are searched on the server, after a short pause in typing.
+  useEffect(() => {
+    const text = q.trim();
+    if (text.length < 3) {
+      setRemote([]);
+      return;
+    }
+    let current = true; // an older, slower answer must not replace a newer one
+    const timer = setTimeout(() => {
+      void searchServer(text).then((rows) => {
+        if (!current) return;
+        setRemote(
+          rows.map((r) => {
+            const tab = r.kind === 'device' ? 'technical' : 'commercial';
+            return { kind: r.kind, text: r.label, href: `/sites/${r.siteId}/${tab}`, hay: r.label };
+          }),
+        );
+      });
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [q]);
+  const local =
+    index && words.length > 0 ? index.filter((h) => words.every((w) => h.hay.toLowerCase().includes(w))) : [];
+  const hits = [...local, ...remote].slice(0, 15);
   const go = (h: Hit) => {
     setOpen(false);
     setQ('');

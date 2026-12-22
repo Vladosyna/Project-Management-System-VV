@@ -101,5 +101,10 @@ export const workPermissions = {
       'List the records waiting for a person to confirm, with their client and store; each kind only for roles that may confirm it (issue 295)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  search: permission('work.search.run', {
+    description:
+      'Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
