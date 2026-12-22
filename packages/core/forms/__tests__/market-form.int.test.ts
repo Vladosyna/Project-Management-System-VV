@@ -15,7 +15,7 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { confirmFile } from '../../files/index.ts';
-import { createClient, createSite } from '../../org/index.ts';
+import { createClient, createSite, siteList } from '../../org/index.ts';
 import {
   addFormComment,
   addMarketComment,
@@ -30,6 +30,7 @@ import {
   requestMarketCode,
   reviewRequest,
   revisionFile,
+  marketWorkbook,
   saveAnswers,
   saveMarketAnswers,
   setUpField,
@@ -70,7 +71,13 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   const commands = [createClient, createSite, createTemplate, openRequest, setUpField, saveAnswers];
-  t.grant(staff, ...commands.map((c) => c.permission), createMarketLink.permission, requestForm.permission);
+  t.grant(
+    staff,
+    ...commands.map((c) => c.permission),
+    createMarketLink.permission,
+    requestForm.permission,
+    siteList.permission,
+  );
   t.grant(system, requestMarketCode.permission, confirmMarketCode.permission, marketActor.permission);
   const { id: clientId } = await t.kernel.execute(
     createClient,
@@ -360,4 +367,23 @@ it("MI-6: a submission's file keeps what was frozen and holds nothing internal",
     expect(last).not.toContain(internal);
   await expect(file(9)).rejects.toBeInstanceOf(NotFound);
   await expect(file(1, market)).rejects.toBeInstanceOf(Forbidden);
+});
+
+it("MI-6: a market's workbook has one row per store of the country, the latest submission of each", async () => {
+  t.grant(staff, marketWorkbook.permission);
+  const form = await staffForm(1);
+  const clientId = (await t.kernel.read(siteList, staff, {})).find((s) => s.id === form.siteId)?.clientId;
+  const book = await t.kernel.read(marketWorkbook, staff, { clientId, countryCode: 'ES' });
+  expect(book).toMatchObject({ client: 'CLIENTA', forms: [{ name: 'Market Input v1' }] });
+  const [sheet] = book.forms;
+  expect(sheet?.questions).toEqual(['contact', 'parking', 'photos', 'ladder']);
+  expect(sheet?.stores.map((s) => [s.projectId, s.revision, s.answers[0]])).toEqual([
+    ['CLIENTA-ES-BCN-001', 5, 'Manager, +44 20 7946 0000'],
+    ['CLIENTA-ES-MAD-001', null, ''], // answered, but not submitted
+  ]);
+  for (const internal of ['Internal', 'sensors', staff.id, 'CLIENTA-FR'])
+    expect(JSON.stringify(book)).not.toContain(internal);
+  await expect(t.kernel.read(marketWorkbook, market, { clientId, countryCode: 'ES' })).rejects.toBeInstanceOf(
+    Forbidden,
+  );
 });

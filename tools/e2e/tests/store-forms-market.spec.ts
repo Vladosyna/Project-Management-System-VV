@@ -189,6 +189,10 @@ test('a director opens the photo the market sent and confirms it (D-46)', async 
   await page.getByText('Submissions and changes (2)').click();
   await expect(page.getByText('Opening hours: 9 to 18 → 10 to 18 · reason: New winter hours')).toBeVisible();
   await expect(page.getByText('What the installer was told: Opening hours')).toBeVisible(); // R43
+  const book = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Excel file of all stores' }).click();
+  expect((await book).suggestedFilename()).toMatch(/^CLIENTM-PT-forms-.*\.xlsx$/);
+  await page.screenshot({ path: 'test-results/market-workbook-en.png', fullPage: true });
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Excel file of submission R2' }).click();
   expect((await download).suggestedFilename()).toBe('CLIENTM-PT-LIS-001-R2.xlsx');

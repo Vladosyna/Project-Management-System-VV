@@ -139,5 +139,10 @@ export const formsPermissions = {
       "Read one submission of a store's form as it was frozen, for a file for the client's record (D-37, MI-6): the market's questions only, nothing internal. A person gives it to the client, OCS sends nothing.",
     roles: ['director', 'pm', 'sponsor'],
   }),
+  marketWorkbook: permission('forms.marketWorkbook.read', {
+    description:
+      "Read what a client's market has submitted, one row per store, for a workbook for the client's record (MI-6): the market's questions only, nothing internal. A person gives it to the client, OCS sends nothing.",
+    roles: ['director', 'pm', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
