@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { formView } from '../form-view.ts';
+import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { formsPermissions } from '../permissions.ts';
 import { overrideOf, requirementOf } from '../overrides.ts';
 import { currentAnswersOf, fieldsOfTemplate, overridesFor, requestWithTemplate } from '../repository.ts';
@@ -48,6 +49,7 @@ export const requestForm = defineQuery({
           reason: o.reason,
         });
     }
+    const files = await filesOfRequest(ctx.tx, req.id);
     const view = formView(fields, await currentAnswersOf(ctx.tx, req.id));
     return {
       id: req.id,
@@ -58,6 +60,8 @@ export const requestForm = defineQuery({
       template: { name: req.templateName, version: req.templateVersion },
       off,
       ...view,
+      // What the market sent for each question (MI-5), for a person to check and confirm (D-46).
+      fields: view.fields.map(({ id, ...f }) => ({ ...f, files: filesUnder(files, id) })),
     };
   },
 });

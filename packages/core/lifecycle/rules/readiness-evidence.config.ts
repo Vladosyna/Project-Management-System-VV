@@ -12,7 +12,8 @@ export const readinessEvidenceRule = {
   itemDueOffset: 'd_minus_2',
   /**
    * Assumption (to confirm with Vlad): written evidence is a non-empty `evidence` text in the item's current answer;
-   * photo evidence is an active file attached to that answer (stored_file.owner_type = 'form_answer').
+   * photo evidence is an active file attached to that answer (stored_file.owner_type = 'form_answer'),
+   * or one the market sent for the item (owner_type = 'form_request', MI-5) that a person confirmed (D-46 (2)).
    */
   writtenEvidenceKey: 'evidence',
   /** Once installed, readiness no longer applies (as for R9). */

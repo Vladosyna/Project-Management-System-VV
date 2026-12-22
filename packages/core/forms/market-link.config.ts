@@ -11,6 +11,17 @@ export const marketLinkPolicy = {
   sessionHours: 12,
 } as const;
 
+/** The files the market sends (03-engineering-rules §7, D-46): photos, plans, a zip of either. */
+export const marketFilePolicy = {
+  cite: '03 §7, D-46',
+  /** 25 MB: a phone photo or a floor plan. Assumption, open to change. */
+  maxBytes: 25 * 1024 * 1024,
+  perQuestion: 20,
+  perForm: 100,
+  /** SOP-DEL-02 §4: 02_Site Information, where the Market Input belongs. */
+  sopFolder: '02',
+} as const;
+
 /**
  * D-37 decision 3: the questions whose answer is usually the same for every store of a country; the market's page offers
  * "fill for all open stores" on these alone. Address, on-site contact, opening hours, ceiling, ports, files and the
