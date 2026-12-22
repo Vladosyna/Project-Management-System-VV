@@ -1,6 +1,6 @@
 // MI-6: one submission of a store's form as an Excel file, for the client's record. A person downloads it and sends it;
 // OCS sends nothing (CLAUDE.md rule 4). Every cell is written as text (reports.ts), so an answer is never a formula.
-import type { marketWorkbook, revisionFile } from '@ocs/core/forms';
+import { sheetName, WORKBOOK_COLUMNS, type marketWorkbook, type revisionFile } from '@ocs/core/forms';
 import writeExcelFile, { type Row } from 'write-excel-file/node';
 
 type Submission = Awaited<ReturnType<typeof revisionFile.handle>>;
@@ -37,14 +37,6 @@ export async function submissionXlsx(s: Submission): Promise<Uint8Array<ArrayBuf
 
 type Workbook = Awaited<ReturnType<typeof marketWorkbook.handle>>;
 
-/** Excel takes at most 31 characters in a sheet's name, none of these, and no name twice. */
-const sheetName = (name: string, n: number) =>
-  `${String(n + 1)} ${Array.from(name)
-    .filter((c) => !'\\/?*[]:'.includes(c))
-    .join('')}`
-    .slice(0, 31)
-    .trim();
-
 /** One client's market: a sheet per form, a row per store, a column per question; the head and the stores stay in view. */
 export async function workbookXlsx(book: Workbook): Promise<Uint8Array<ArrayBuffer>> {
   const sheets = book.forms.map((form, n) => ({
@@ -59,7 +51,7 @@ export async function workbookXlsx(book: Workbook): Promise<Uint8Array<ArrayBuff
       ...form.questions.map(() => ({ width: 28 })),
     ],
     data: [
-      ['Project ID', 'Store', 'City', 'Submission', ...form.questions].map((h) => ({
+      [...WORKBOOK_COLUMNS, ...form.questions].map((h) => ({
         ...bold(h),
         wrap: true,
       })),

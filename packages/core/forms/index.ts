@@ -38,3 +38,4 @@ export { decideStore } from './commands/decide-store.ts';
 export { storeProposals } from './queries/store-proposals.ts';
 export { revisionFile } from './queries/revision-file.ts';
 export { marketWorkbook } from './queries/market-workbook.ts';
+export { sheetName, WORKBOOK_COLUMNS } from './workbook-sheet.ts';
