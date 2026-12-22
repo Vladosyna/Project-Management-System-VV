@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { FormMessage, StatusChip, useI18n } from '@ocs/ui';
 import { loadSiteDevices, type SiteDevice } from '../api.ts';
+import { DeviceImport } from './device-import.tsx';
 import { FirmwareIssueForm, RegisterDeviceForm, VersionsForm } from './device-versions.tsx';
 
 const DAY = 86_400_000;
@@ -90,6 +91,12 @@ export function SiteDevices(props: { siteId: string; now?: Date }) {
         </table>
       ) : null}
       <RegisterDeviceForm
+        siteId={props.siteId}
+        onDone={() => {
+          setVersion((v) => v + 1);
+        }}
+      />
+      <DeviceImport
         siteId={props.siteId}
         onDone={() => {
           setVersion((v) => v + 1);
