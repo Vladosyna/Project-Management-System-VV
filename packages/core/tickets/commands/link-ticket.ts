@@ -8,28 +8,29 @@ import { activeLinksOf, activeStores, insertLink, lockTicket, setTicketClient } 
 export const linkTicket = defineCommand({
   name: 'tickets.platform.linkTicket',
   permission: ticketsPermissions.linkTicket,
-  input: z.union([
-    z.strictObject({ ticketId: z.uuid(), siteId: z.uuid() }),
-    z.strictObject({ ticketId: z.uuid(), clientId: z.uuid(), countryCode: z.string().length(2) }),
-  ]),
-  describe: (i) =>
-    `Link ticket ${i.ticketId} to ${'siteId' in i ? `project ${i.siteId}` : `${i.countryCode} of client ${i.clientId}`}`,
+  input: z
+    .strictObject({
+      ticketId: z.uuid(),
+      siteId: z.uuid().optional(),
+      clientId: z.uuid().optional(),
+      countryCode: z.string().length(2).optional(),
+    })
+    .refine((i) => (i.siteId ? !i.clientId && !i.countryCode : i.clientId && i.countryCode), {
+      message: 'give siteId, or clientId and countryCode for the whole country',
+    }),
+  describe: (i) => `Link ticket ${i.ticketId} to ${i.siteId ?? `${i.countryCode ?? ''} of a client`}`,
   handle: async (ctx, i) => {
     const ticket = await lockTicket(ctx.tx, i.ticketId);
     if (!ticket) throw new NotFound('ticket', i.ticketId);
     const stores = await activeStores(ctx.tx);
-    const store =
-      'siteId' in i
-        ? stores.find((s) => s.id === i.siteId)
-        : stores.find((s) => s.clientId === i.clientId && s.countryCode === i.countryCode);
-    if (!store) {
-      if ('siteId' in i) throw new NotFound('site', i.siteId);
-      throw new NotFound('project of this client in', i.countryCode);
-    }
+    const store = stores.find((x) =>
+      i.siteId ? x.id === i.siteId : x.clientId === i.clientId && x.countryCode === i.countryCode,
+    );
+    if (!store) throw new NotFound('site', i.siteId ?? i.countryCode ?? '');
     const { clientId, countryCode } = store;
     if (ticket.clientId !== null && ticket.clientId !== clientId)
       throw new RuleViolation('D-65 (2)', 'The ticket belongs to another client. Remove its links first.');
-    const siteId = 'siteId' in i ? i.siteId : null;
+    const siteId = i.siteId ?? null;
     const links = await activeLinksOf(ctx.tx, ticket.id);
     if (links.some((l) => l.countryCode === countryCode && l.siteId === siteId))
       throw new Conflict('The ticket is already linked there');
