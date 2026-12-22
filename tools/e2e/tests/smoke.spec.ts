@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
 import { readXlsxParts } from '@ocs/testing';
+import { MARKET_API_PORT } from '../playwright.config.ts';
 
 const PASSWORD = 'correct horse battery staple';
 
@@ -1675,6 +1676,24 @@ test('Market input: a director opens the form for a store and edits an answer in
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
+  // MI-5: no link is offered while the market's page is closed; with access on (test-only API) it is issued and revoked.
+  await expect(director.getByText('Not available yet:', { exact: false })).toBeVisible();
+  await director.route(/\/api\/.*market-links/, async (route) => {
+    const url = new URL(route.request().url());
+    url.port = String(MARKET_API_PORT);
+    await route.fulfill({ response: await route.fetch({ url: url.href }) });
+  });
+  await director.reload();
+  const lastDay = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+  await director.getByLabel('Last day').fill(lastDay);
+  await director.getByRole('button', { name: 'Issue the link' }).click();
+  await expect(director.getByLabel('Link to send to the market')).toHaveValue(/\/market#.{20,}$/);
+  await expect(director.getByText(`Open until ${lastDay}`)).toBeVisible();
+  await director.screenshot({ path: 'test-results/market-link-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Revoke the link' }).click();
+  await director.getByLabel('Reason', { exact: true }).fill('Issued as a test');
+  await director.getByRole('button', { name: 'Revoke now' }).click();
+  await expect(director.getByRole('button', { name: 'Issue the link' })).toBeVisible();
   await director.getByLabel('Open a form').selectOption({ label: 'Vionvision Market Input v2' });
   await director.getByRole('button', { name: 'Open form' }).click();
   const storeId = director.getByLabel(/^Store ID/);
