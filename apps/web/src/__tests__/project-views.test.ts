@@ -24,6 +24,7 @@ const row = (siteId: string, over: Partial<ProgrammeTrackerRow> = {}): Programme
 const facts: ViewFacts = {
   today: '2026-12-22',
   pmOf: new Map([['1', 'p']]),
+  hasStep: (id) => id === 'CLIENTA-ES-MAD-2',
   hasPo: (id) => id === '1',
 };
 
@@ -41,6 +42,7 @@ describe('project views', () => {
       atRisk: 1,
       noDate: 1,
       noPm: 2,
+      noStep: 2,
       noPo: 2,
       paused: 1,
     });
@@ -53,7 +55,9 @@ describe('project views', () => {
   });
 
   it('leaves out views the person has no data for', () => {
-    const views = viewCounts([], { ...facts, pmOf: undefined, hasPo: undefined }).map((v) => v.view);
+    const views = viewCounts([], { ...facts, pmOf: undefined, hasStep: undefined, hasPo: undefined }).map(
+      (v) => v.view,
+    );
     expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate', 'paused']);
   });
 

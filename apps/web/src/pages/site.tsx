@@ -24,6 +24,7 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
+import { nextStepOf } from '../next-step.ts';
 import { storeGates } from '../project-views.ts';
 import { sourceLabel } from '../source.ts';
 import { useStoreFacts } from '../store-facts.ts';
@@ -110,7 +111,8 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
 
   const { site, client, feed } = state;
   const { life } = facts;
-  const next = facts.actions?.[0];
+  const next = nextStepOf(facts.actions ?? []);
+  const done = life?.stage === 'installed' || life?.stage === 'accepted';
   const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
   const stepName = (key: string) => {
     const base = STEP_LABELS[key];
@@ -171,7 +173,9 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                   who: [next.owner.name, dayLabel(next.due, language)].filter(Boolean).join(', '),
                   late: next.overdue,
                 }
-              : undefined
+              : facts.actions && life && !done
+                ? { text: t('store.nextStep.none'), who: t('store.nextStep.how'), late: false }
+                : undefined
         }
         actions={
           life && tab !== 'lifecycle' ? (
@@ -264,7 +268,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'open' ? (
           <Card title={t('site.tab.actions')} titleId="site-actions">
-            <SiteActions siteId={props.siteId} onChange={changed} />
+            <SiteActions
+              siteId={props.siteId}
+              canChoose={props.roles.some((r) => r === 'director' || r === 'pm')}
+              onChange={changed}
+            />
           </Card>
         ) : null}
         {tab === 'open' ? (

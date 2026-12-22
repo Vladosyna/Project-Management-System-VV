@@ -20,6 +20,7 @@ import {
   type Column,
 } from '@ocs/ui';
 import {
+  loadActions,
   loadCommercialPortfolio,
   loadPortfolio,
   loadProgrammeTracker,
@@ -31,6 +32,7 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
+import { nextSteps } from '../next-step.ts';
 import { gateMarks, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '../project-views.ts';
 import { trackerCsv } from '../tracker-csv.ts';
 import { useAddress } from '../use-address.ts';
@@ -93,6 +95,18 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       },
     );
   }, [pmVersion]);
+  /** The next step of each store (D-69); null while not loaded or not allowed. */
+  const [steps, setSteps] = useState<ReturnType<typeof nextSteps> | null>(null);
+  useEffect(() => {
+    loadActions(false).then(
+      (actions) => {
+        setSteps(nextSteps(actions));
+      },
+      () => {
+        setSteps(null);
+      },
+    );
+  }, []);
   const pmName = (siteId: string) => pms?.staff.find((s) => s.id === pms.of.get(siteId))?.name ?? '—';
 
   const loaded = typeof data === 'object' && data !== null ? data : null;
@@ -106,6 +120,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const facts: ViewFacts = {
     today: new Date().toISOString().slice(0, 10),
     pmOf: pms?.of,
+    hasStep: steps ? (projectId) => steps.has(projectId) : undefined,
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
   };
   const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
@@ -210,6 +225,25 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       render: (r) => <Installation row={r} />,
     },
     { key: 'pm', label: t('site.pm'), sortValue: (r) => pmName(r.siteId), render: (r) => pmName(r.siteId) },
+    ...(steps
+      ? [
+          {
+            key: 'step',
+            label: t('store.nextStep'),
+            sortValue: (r: ProgrammeTrackerRow) => steps.get(r.projectId)?.due ?? '9999',
+            render: (r: ProgrammeTrackerRow) => {
+              const step = steps.get(r.projectId);
+              return step ? (
+                <>
+                  {step.title} <span className="ocs-muted">{dayLabel(step.due, language)}</span>
+                </>
+              ) : (
+                <span className="ocs-muted">{t('store.nextStep.missing')}</span>
+              );
+            },
+          },
+        ]
+      : []),
     ...(commercialOf
       ? (
           [

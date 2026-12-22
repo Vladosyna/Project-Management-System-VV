@@ -142,6 +142,8 @@ export interface OpenAction {
   readonly due: string;
   readonly overdue: boolean;
   readonly status: 'open' | 'in_progress';
+  /** Chosen as the store's next step (D-69). */
+  readonly nextStep: boolean;
   readonly source: { readonly kind: string; readonly ref: string | null };
 }
 
@@ -681,9 +683,14 @@ export async function installerWrite(
 /** D-36: a task in a project for one staff member, with a due date. */
 export function createSiteAction(
   siteId: string,
-  input: { title: string; owner: { userId: string }; due: string },
+  input: { title: string; owner: { userId: string }; due: string; nextStep?: boolean },
 ): Promise<WriteOutcome> {
   return send('POST', `/api/sites/${encodeURIComponent(siteId)}/actions`, input);
+}
+
+/** D-69: this open action becomes the store's next step. */
+export function chooseNextStep(actionId: string): Promise<WriteOutcome> {
+  return send('POST', `/api/actions/${encodeURIComponent(actionId)}/next-step`, {});
 }
 
 /** D-36: mark an action done — its owner, or a director or PM. */

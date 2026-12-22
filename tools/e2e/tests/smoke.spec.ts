@@ -2124,6 +2124,21 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await storeStatus.selectOption({ label: 'Open' });
   await saveStatus.click();
   await expect(page.getByText('Store status saved.')).toBeVisible();
+  // D-69 (2): the next step is a task with an owner and a date; a director or PM may choose another one.
+  await page.goto(settings.replace(/settings$/, 'open'));
+  for (const title of ['Book the crew', 'Order the ladder']) {
+    await page.getByLabel('Task', { exact: true }).fill(title);
+    await page.getByLabel('Due date', { exact: true }).fill('2027-03-01');
+    if (title === 'Order the ladder') await page.getByLabel("Make it the store's next step").check();
+    await page.getByRole('button', { name: 'Create task' }).click();
+    await expect(page.getByRole('button', { name: `Done: ${title}` })).toBeVisible();
+  }
+  await expect(page.locator('.ocs-store')).toContainText('Order the ladder');
+  await page.getByRole('button', { name: 'Make next step: Book the crew' }).click();
+  await expect(page.locator('.ocs-store')).toContainText('Book the crew');
+  await page.screenshot({ path: 'test-results/store-next-step-en.png', fullPage: true });
+  await page.goto('/projects');
+  await expect(held).toContainText('Book the crew');
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');
   await page.getByRole('checkbox', { name: 'Select all' }).check();

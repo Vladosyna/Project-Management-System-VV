@@ -3,13 +3,15 @@
 import type { GateMark } from '@ocs/ui';
 import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
-export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo', 'paused'] as const;
+export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noStep', 'noPo', 'paused'] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export interface ViewFacts {
   readonly today: string;
   /** Undefined while the project managers are not loaded: no "No PM" view. */
   readonly pmOf: ReadonlyMap<string, string | null> | undefined;
+  /** Undefined while the actions are not loaded: no "No next step" view. */
+  readonly hasStep: ((projectId: string) => boolean) | undefined;
   /** Undefined when the role may not see commercial data: no "No client PO" view. */
   readonly hasPo: ((siteId: string) => boolean) | undefined;
 }
@@ -23,6 +25,7 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
   if (view === 'all') return true;
   if (view === 'noPm') return f.pmOf !== undefined && !f.pmOf.get(r.siteId);
   if (isDone(r)) return false;
+  if (view === 'noStep') return f.hasStep !== undefined && !f.hasStep(r.projectId);
   if (view === 'soon') {
     const until = new Date(Date.parse(f.today) + SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
     return date !== null && date >= f.today && date <= until;
@@ -35,7 +38,10 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
 /** The views this person can use, with how many of the rows each holds. */
 export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
   return PROJECT_VIEWS.filter(
-    (v) => (v !== 'noPm' || f.pmOf !== undefined) && (v !== 'noPo' || f.hasPo !== undefined),
+    (v) =>
+      (v !== 'noPm' || f.pmOf !== undefined) &&
+      (v !== 'noPo' || f.hasPo !== undefined) &&
+      (v !== 'noStep' || f.hasStep !== undefined),
   ).map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }));
 }
 
