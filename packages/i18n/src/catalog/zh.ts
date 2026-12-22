@@ -244,7 +244,7 @@ export const zh = {
   'newStore.client': '新客户',
   'newStore.clientName': '客户名称',
   'newStore.clientCode': '客户代码',
-  'newStore.clientCodeHint': '大写字母和数字，清晰且尽量简短；它是该客户所有项目编号的开头，之后不可更改。',
+  'newStore.clientCodeHint': '大写字母，清晰且尽量简短；它是该客户所有项目编号的开头，之后不可更改。',
   'newStore.saveClient': '添加客户',
   'newStore.ofClient': '门店所属客户',
   'newStore.name': '门店名称',

@@ -247,7 +247,7 @@ export const en = {
   'newStore.clientName': 'Client name',
   'newStore.clientCode': 'Client code',
   'newStore.clientCodeHint':
-    'Capital letters and digits, as short as it stays clear; it starts every Project ID of this client and does not change.',
+    'Capital letters, as short as it stays clear; it starts every Project ID of this client and does not change.',
   'newStore.saveClient': 'Add client',
   'newStore.ofClient': 'Client of the store',
   'newStore.name': 'Store name',

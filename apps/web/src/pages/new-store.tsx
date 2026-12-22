@@ -65,7 +65,7 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
     <TextField
       id={`new-store-${key}`}
       label={t(`newStore.${key}`)}
-      hint={hint}
+      {...(hint ? { hint } : {})}
       value={f[key]}
       onChange={(e) => {
         setF({ ...f, [key]: e.currentTarget.value });
