@@ -32,8 +32,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `commercial.record.unlinkSite` | Take a store off a batch quotation, PO or invoice, with a reason; the link is archived, never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `commercial.site.read` | The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `devices.device.import` | Register or update the devices of a project from a list: packing list, as-built (E4 AC2); a person, not an AI agent | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.deviceImport.check` | See what importing a device list would change, before importing it (E4 AC2) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
