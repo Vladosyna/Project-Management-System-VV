@@ -1059,9 +1059,14 @@ export interface CaseRow {
   readonly clientTitle: string | null;
   readonly committedClientDate: string | null;
   readonly siteId: string | null;
-}
-export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'siteId'> {
+  /** On whom a waiting case waits. */
+  readonly waitingOn: 'client' | 'partner' | 'other_team' | null;
+  /** Teams with an open blocking work item. */
+  readonly teams: readonly string[];
   readonly eta: string | null;
+}
+export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'teams'> {
+  readonly devices: readonly string[];
   readonly nextStatuses: readonly string[];
 }
 export interface CaseComment {
@@ -1084,6 +1089,23 @@ export const loadCaseThread = (id: string) =>
   getOrForbidden<CaseComment[]>(`/api/cases/${encodeURIComponent(id)}/thread`);
 export const addCaseComment = (id: string, input: { team: string; body: string }) =>
   send('POST', `/api/cases/${encodeURIComponent(id)}/comments`, input);
+/** Adds the comment and shows it to the client; 'internal' = it was added, but this role may not show it. */
+export async function addShownComment(
+  id: string,
+  input: { team: string; body: string },
+): Promise<WriteOutcome | 'internal'> {
+  const res = await fetch(`/api/cases/${encodeURIComponent(id)}/comments`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const added = writeOutcome(res, 'POST', 'case comments');
+  if (added !== 'ok') return added;
+  const { id: commentId } = (await res.json()) as { id: string };
+  const shown = await publishCaseComment(commentId).catch(() => 'failed' as const);
+  return shown === 'ok' ? 'ok' : 'internal';
+}
 export const openCaseToClient = (id: string, clientTitle: string) =>
   send('POST', `/api/cases/${encodeURIComponent(id)}/visibility`, { visibility: 'client', clientTitle });
 /** Status or close: 'rule' = refused by the case rules (e.g. a work item is still open). */

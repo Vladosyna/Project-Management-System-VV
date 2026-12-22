@@ -234,7 +234,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(
     pm.getByRole('region', { name: 'My work' }).getByText('Ceiling height checked — 4.2 m'),
   ).toBeVisible();
-  await expect(pm.getByRole('list', { name: /^Later · / }).getByText('due 2099-11-20')).toBeVisible();
+  await expect(pm.getByRole('region', { name: 'My work' }).getByText('Fri 20 Nov 2099')).toBeVisible();
 
   // Record a visit (SOP-DEL-03 §5.1): a shortfall without a reason is refused; with it, the record and its
   // action item land on the timeline.
@@ -1236,7 +1236,7 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
   await pm.getByRole('button', { name: 'Open a case' }).click();
-  const form = pm.getByRole('region', { name: 'Open a case' });
+  const form = pm.getByRole('complementary', { name: 'Open a case' });
   await form.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await form.getByLabel('Accountable owner').selectOption({ label: 'Person 19' });
   await form.getByLabel('Internal title').fill('Gate 3 undercounts (e2e)');
@@ -1244,20 +1244,25 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await form.getByRole('button', { name: 'Open case' }).click();
   await expect(form.getByText('Saved.')).toBeVisible();
   const row = pm.getByRole('row', { name: /Gate 3 undercounts \(e2e\)/ });
-  const number = (await row.getByRole('button').textContent()) ?? '';
-  await pm.getByRole('button', { name: number }).click();
-  const card = pm.getByRole('region', { name: `${number} · Gate 3 undercounts (e2e)` });
+  await row.getByRole('link').click();
+  const card = pm.getByRole('complementary', { name: 'Gate 3 undercounts (e2e)' });
   await card.getByLabel('Write as team').selectOption('algorithms');
   await card.getByLabel('Comment').fill('Fix planned for next week.');
   await card.getByRole('button', { name: 'Add comment' }).click();
   const thread = card.getByRole('list', { name: 'Thread' });
   await expect(thread.getByText('Fix planned for next week.')).toBeVisible();
   await expect(thread.getByRole('button', { name: 'Publish to the client' })).toBeHidden();
+  await card.locator('summary').click();
   await card.getByLabel('Client-facing title').fill('Visitor counts lower than expected');
   await card.getByRole('button', { name: 'Open to the client' }).click();
-  await expect(card.getByText('Shown to the client as: Visitor counts lower than expected')).toBeVisible();
+  await expect(card.getByText('Visitor counts lower than expected')).toBeVisible();
   await thread.getByRole('button', { name: 'Publish to the client' }).click();
-  await expect(thread.getByText('shown to the client')).toBeVisible();
+  await expect(thread.getByText('Client sees this')).toBeVisible();
+  // A comment may go to the client at once; the person chooses it, and the box says who will read it (D-69).
+  await card.getByRole('button', { name: 'CLIENTA will see it' }).click();
+  await card.getByLabel('Comment').fill('Counts are correct from tomorrow.');
+  await card.getByRole('button', { name: 'Show to CLIENTA' }).click();
+  await expect(thread.getByText('Client sees this')).toHaveCount(2);
   // UX audit, step 0: the case is in the address, moves along its states and closes here.
   await expect(pm).toHaveURL(/\/cases\?case=/);
   const move = async (to: string) => {
@@ -1269,8 +1274,15 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
   await card.getByLabel('Root cause').fill('Sensor height set wrong');
   await card.getByLabel('Category').fill('Configuration');
-  await move('Closed');
-  await card.getByRole('button', { name: 'Back to the list' }).click();
+  await card.getByLabel('Move to').selectOption({ label: 'Closed' });
+  await card.getByRole('button', { name: 'Save status' }).click();
+  await expect(row).toBeHidden(); // it left the Open view
+  await pm
+    .getByRole('navigation', { name: 'Case views' })
+    .getByRole('link', { name: /^Closed/ })
+    .click();
+  await expect(row).toContainText('Closed');
+  await card.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(card).toBeHidden();
   await pm.goBack();
   await expect(card).toBeVisible();

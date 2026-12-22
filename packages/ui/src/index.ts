@@ -41,3 +41,5 @@ export {
 export { Counters, SourceTag, WorkList } from './components/work-list.tsx';
 export type { SourceIcon, WorkRow } from './components/work-list.tsx';
 export { StoreHeader } from './components/store-header.tsx';
+export { AudienceComposer, SidePanel, Thread } from './components/side-panel.tsx';
+export type { Audience, ThreadMessage } from './components/side-panel.tsx';

@@ -206,3 +206,18 @@ export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
     .returning({ id: workItem.id });
   return { cases: cases.map((c) => c.id), workItems: workItems.map((w) => w.id) };
 }
+
+/** The work items that still hold a case open: blocking, neither done nor rejected (case-rules, "One problem = one case"). */
+export async function openBlockingItems(tx: Tx) {
+  return tx
+    .select({ caseId: workItem.caseId, team: workItem.team, eta: workItem.eta })
+    .from(workItem)
+    .where(
+      and(
+        isNull(workItem.archivedAt),
+        eq(workItem.blocking, true),
+        inArray(workItem.status, ['open', 'accepted', 'in_progress', 'in_review', 'needs_info']),
+      ),
+    )
+    .orderBy(asc(workItem.team));
+}

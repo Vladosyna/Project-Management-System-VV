@@ -63,15 +63,19 @@ export interface DateBlocker {
 
 /** What stands between the store and its installation date; empty once it is installed. */
 export function dateBlockers(f: StoreFacts): DateBlocker[] {
-  if (f.life?.steps.some((s) => s.step === 'installed')) return [];
-  const planned = f.life?.plannedInstallationDate;
+  const { life } = f;
+  if (life?.steps.some((s) => s.step === 'installed')) return [];
   return [
     ...(f.actions ?? [])
       .filter((a) => a.overdue)
       .map((a) => ({ key: a.id, kind: 'action' as const, text: a.title, due: a.due })),
-    ...(f.life && !planned ? [{ key: 'noDate', kind: 'noDate' as const }] : []),
-    ...(planned && f.life?.readinessAtRisk ? [{ key: 'atRisk', kind: 'atRisk' as const }] : []),
-    ...(planned && !f.life?.installationAgreedOn ? [{ key: 'agreed', kind: 'notAgreed' as const }] : []),
+    ...(life && !life.plannedInstallationDate ? [{ key: 'noDate', kind: 'noDate' as const }] : []),
+    ...(life?.plannedInstallationDate && life.readinessAtRisk
+      ? [{ key: 'atRisk', kind: 'atRisk' as const }]
+      : []),
+    ...(life?.plannedInstallationDate && !life.installationAgreedOn
+      ? [{ key: 'agreed', kind: 'notAgreed' as const }]
+      : []),
     ...(f.cases ?? [])
       .filter((c) => c.priority === 'P0' || c.priority === 'P1')
       .map((c) => ({ key: c.id, kind: 'case' as const, text: `${c.number} ${c.title}` })),
