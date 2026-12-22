@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
+import { loadPart } from './load-part.ts';
 import { loadCases, loadPortfolio, loadShipments, loadStaff, searchServer } from './api.ts';
 
 interface Hit {
@@ -15,13 +16,14 @@ interface Hit {
   readonly hay: string;
 }
 
-async function loadIndex(): Promise<Hit[]> {
-  const [p, cases, shipments, staff] = await Promise.all([
-    loadPortfolio().catch(() => ({ clients: [], sites: [] })),
-    loadCases().catch(() => null),
-    loadShipments().catch(() => undefined),
-    loadStaff().catch(() => []),
+async function loadIndex(): Promise<{ hits: Hit[]; failed: boolean }> {
+  const parts = await Promise.all([
+    loadPart(loadPortfolio(), { clients: [], sites: [] }),
+    loadPart(loadCases(), []),
+    loadPart(loadShipments(), []),
+    loadPart(loadStaff(), []),
   ]);
+  const [p, cases, shipments, staff] = [parts[0].value, parts[1].value, parts[2].value, parts[3].value];
   const hits: Hit[] = [];
   for (const s of p.sites) {
     const text = `${s.projectId} · ${s.name} · ${s.cityName}`;
@@ -31,22 +33,24 @@ async function loadIndex(): Promise<Hit[]> {
     const text = `${c.shortCode} · ${c.name}`;
     hits.push({ kind: 'client', text, href: `/projects`, hay: text });
   }
-  for (const c of Array.isArray(cases) ? cases : []) {
+  for (const c of cases) {
     const text = `${c.number} · ${c.title}`;
     hits.push({ kind: 'case', text, href: `/cases?case=${c.id}`, hay: `${text} ${c.clientCode}` });
   }
-  for (const s of shipments ?? []) {
+  for (const s of shipments) {
     const text = `${s.carrier} ${s.awb} · ${s.stores.join(', ')}`;
     hits.push({ kind: 'shipment', text, href: '/shipments', hay: text });
   }
   for (const m of staff) hits.push({ kind: 'person', text: m.name, href: '/actions', hay: m.name });
-  return hits;
+  return { hits, failed: parts.some((x) => x.failed) };
 }
 
 export function GlobalSearch() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [index, setIndex] = useState<Hit[] | null>(null);
+  const [indexFailed, setIndexFailed] = useState(false);
+  const [remoteFailed, setRemoteFailed] = useState(false);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [remote, setRemote] = useState<Hit[]>([]);
@@ -56,12 +60,14 @@ export function GlobalSearch() {
     const text = q.trim();
     if (text.length < 3) {
       setRemote([]);
+      setRemoteFailed(false);
       return;
     }
     let current = true; // an older, slower answer must not replace a newer one
     const timer = setTimeout(() => {
-      void searchServer(text).then((rows) => {
+      void loadPart(searchServer(text), []).then(({ value: rows, failed }) => {
         if (!current) return;
+        setRemoteFailed(failed);
         setRemote(
           rows.map((r) => {
             const tab = r.kind === 'device' ? 'technical' : 'commercial';
@@ -99,7 +105,11 @@ export function GlobalSearch() {
         placeholder={t('shell.search.placeholder')}
         value={q}
         onFocus={() => {
-          if (!index) void loadIndex().then(setIndex);
+          if (!index || indexFailed)
+            void loadIndex().then((r) => {
+              setIndex(r.hits);
+              setIndexFailed(r.failed);
+            });
           setOpen(true);
         }}
         onBlur={() => {
@@ -127,7 +137,10 @@ export function GlobalSearch() {
           className="ocs-search__results"
         >
           {index === null ? <li>{t('common.loading')}</li> : null}
-          {index && hits.length === 0 ? <li>{t('shell.search.none')}</li> : null}
+          {indexFailed || remoteFailed ? <li>{t('shell.search.incomplete')}</li> : null}
+          {index && hits.length === 0 && !indexFailed && !remoteFailed ? (
+            <li>{t('shell.search.none')}</li>
+          ) : null}
           {hits.map((h) => (
             <li key={`${h.kind}:${h.href}:${h.text}`} role="option" aria-selected={false}>
               <a

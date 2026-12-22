@@ -99,6 +99,9 @@ Installer jobs of the project (staff only), each with its quotes **cheapest firs
 
 **Invoices** (E12 AC7), on a job once its quote is approved: each installer invoice with its number, date, installer, amount (and EUR) and status. **Record an invoice**: **Installer**, **Invoice number**, **Invoice date**, **Amount**, **Currency** and, unless EUR, the **Rate** → **Record invoice**. An invoice an AI assistant entered shows **Proposed by AI — confirm** until a person clicks **Confirm**. **Check against the approved quote**: OCS passes it when it is from the installer whose quote the CEO approved, the visit is **Done**, and it is at most 10 % above that quote in EUR; otherwise it says why (e.g. *invoiced 400.00 EUR against the approved 320.00 EUR (+25.00 %; at most +10 %)*). To refuse it, write a **Dispute note** → **Dispute**. A checked invoice gets its **Payment request (DingTalk OA)** reference → **Record payment request**.
 
+### When something cannot be loaded
+A page that could not load everything says so in red and offers **Try again**. An empty list without that message really is empty.
+
 ### Client quotations (E15, D-40) — from **Commercial** → **Client quotations**
 **New quotation**: **Client**, **Country**, **Title on the quotation**, **Issue date**, **Installation** (full or partial), tick the **Stores** → **Create draft**. Devices come from each store's installation plan, prices and hours from **Admin → Quotation settings**; hours other than the time standard need a reason. If OCS refuses, the message names the store or the price that is missing. The draft opens as a document: **Print or save as PDF** (in the print window choose *Save as PDF*). OCS never sends it. After you send it yourself: **Record as sent** → **Yes, I sent it**; from then on it counts in the PO comparison. A quotation made outside OCS is recorded on the store's **Commercial** tab instead (D-68).
 

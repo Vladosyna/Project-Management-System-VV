@@ -7,6 +7,7 @@ import {
   Card,
   Form,
   FormMessage,
+  LoadFailed,
   PageHeader,
   SelectField,
   TextArea,
@@ -31,7 +32,7 @@ const TEAMS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as c
 
 export function CasesPage() {
   const { t } = useI18n();
-  const [rows, setRows] = useState<CaseRow[] | 'forbidden' | null>(null);
+  const [rows, setRows] = useState<CaseRow[] | 'forbidden' | 'failed' | null>(null);
   // The top-bar search opens a case with ?case=<id> (Vlad, 22 Dec).
   const [chosen, setChosen] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('case') ?? null,
@@ -43,7 +44,7 @@ export function CasesPage() {
         setRows(r ?? 'forbidden');
       },
       () => {
-        setRows('forbidden');
+        setRows('failed');
       },
     );
   }, [chosen, opened]);
@@ -53,6 +54,13 @@ export function CasesPage() {
       <Card>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('cases.noAccess')}</p> : null}
+        {rows === 'failed' ? (
+          <LoadFailed
+            onRetry={() => {
+              setOpened((n) => n + 1);
+            }}
+          />
+        ) : null}
         {Array.isArray(rows) && rows.length === 0 ? <p>{t('cases.none')}</p> : null}
         {Array.isArray(rows) && rows.length > 0 ? (
           <table className="ocs-table">
@@ -106,17 +114,22 @@ function CaseCard(props: { caseId: string }) {
   const [c, setCase] = useState<CaseDetail | null>(null);
   const [thread, setThread] = useState<CaseComment[]>([]);
   const [reload, setReload] = useState(0);
+  const [broken, setBroken] = useState(false);
   const [team, setTeam] = useState<string>('delivery');
   const [body, setBody] = useState('');
   const [clientTitle, setClientTitle] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
-    void loadCase(props.caseId).then((d) => {
-      setCase(d ?? null);
-    });
-    void loadCaseThread(props.caseId).then((m) => {
-      setThread(m ?? []);
-    });
+    Promise.all([loadCase(props.caseId), loadCaseThread(props.caseId)]).then(
+      ([d, m]) => {
+        setCase(d ?? null);
+        setThread(m ?? []);
+        setBroken(false);
+      },
+      () => {
+        setBroken(true);
+      },
+    );
   }, [props.caseId, reload]);
   const run = async (write: () => Promise<Outcome>) => {
     setOutcome(null);
@@ -128,6 +141,14 @@ function CaseCard(props: { caseId: string }) {
       setOutcome('failed');
     }
   };
+  if (broken)
+    return (
+      <LoadFailed
+        onRetry={() => {
+          setReload((n) => n + 1);
+        }}
+      />
+    );
   if (!c) return null;
   const shared = c.visibility === 'client';
   return (
