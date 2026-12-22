@@ -144,7 +144,7 @@ import { createMcpHttpHandler } from '@ocs/mcp';
 import { errorResponse } from './errors.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
-import { receiveFile } from './files.ts';
+import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { ObjectStore } from './object-store.ts';
@@ -825,6 +825,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
   api.get('/sites/:siteId/files', async (c) =>
     c.json(await rt.kernel.read(siteFiles, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.get('/files/:fileId/content', async (c) =>
+    options.fileStore
+      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('fileId'))
+      : c.json({ error: 'file storage is not configured' }, 503),
   );
   api.post('/files/:fileId/confirm', async (c) =>
     c.json(await rt.kernel.execute(confirmFile, c.get('actor'), { fileId: c.req.param('fileId') }, 'web')),

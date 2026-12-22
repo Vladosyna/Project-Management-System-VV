@@ -2,7 +2,7 @@
 // client (D-48): EU for European clients, another region elsewhere; the code does not restrict it. Credentials come from the environment /
 // secret store only (rule 6); nothing here logs them or file contents. Objects are written once (If-None-Match) and
 // encrypted at rest by the service (SSE).
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { ObjectStore } from './object-store.ts';
 
 export interface S3StoreConfig {
@@ -17,7 +17,7 @@ export interface S3StoreConfig {
 
 /** The part of S3Client the store uses, so tests need no network. */
 export interface S3Like {
-  send(command: PutObjectCommand | DeleteObjectCommand): Promise<unknown>;
+  send(command: PutObjectCommand | GetObjectCommand | DeleteObjectCommand): Promise<unknown>;
 }
 
 const KEY = /^[a-z0-9][a-z0-9/-]{0,199}$/;
@@ -45,6 +45,13 @@ export function s3ObjectStore(config: S3StoreConfig, client?: S3Like): ObjectSto
           ServerSideEncryption: 'AES256',
         }),
       );
+    },
+    async get(key) {
+      const out = (await s3.send(new GetObjectCommand({ Bucket: config.bucket, Key: checked(key) }))) as {
+        Body?: { transformToByteArray(): Promise<Uint8Array> };
+      };
+      if (!out.Body) throw new Error('empty object');
+      return new Uint8Array(await out.Body.transformToByteArray());
     },
     async discard(key) {
       await s3.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: checked(key) }));

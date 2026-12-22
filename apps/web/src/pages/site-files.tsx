@@ -3,6 +3,7 @@
 // file in DingTalk by its link (DingTalk checks the person's access). Staff only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
+import { withBase } from '../base-path.ts';
 import { attachFile, confirmFile, loadFiles, putInFolder, type SiteFile } from '../api.ts';
 
 /** SOP-DEL-02 §4–§5 folders / slots most files of a project go to. */
@@ -71,7 +72,19 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
           <tbody>
             {rows.map((f) => (
               <tr key={f.id}>
-                <td>{f.name}</td>
+                <td>
+                  {f.stored ? (
+                    <a
+                      href={withBase(`/api/files/${f.id}/content`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {f.name}
+                    </a>
+                  ) : (
+                    f.name
+                  )}
+                </td>
                 <td>{f.sopFolder}</td>
                 <td>{t('files.versionNo', { version: String(f.version) })}</td>
                 <td>{f.createdOn}</td>

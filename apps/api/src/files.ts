@@ -3,7 +3,7 @@
 // refuses the file, the stored object is discarded.
 import { createHash, randomUUID } from 'node:crypto';
 import type { Actor } from '@ocs/contracts';
-import { storeFile } from '@ocs/core/files';
+import { storedCopy, storeFile } from '@ocs/core/files';
 import type { Runtime } from '@ocs/core/runtime';
 import type { ObjectStore } from './object-store.ts';
 
@@ -44,4 +44,27 @@ export async function receiveFile(
     await store.discard(objectKey);
     throw e;
   }
+}
+
+/** Shown in the browser; everything else is downloaded, so no file of someone else's runs on our address. */
+const SHOWN = ['image/jpeg', 'image/png'];
+
+/** The bytes of a stored file for a person who may see the project's files (files.storedCopy.read). */
+export async function fileResponse(
+  rt: Pick<Runtime, 'kernel'>,
+  store: ObjectStore,
+  actor: Actor,
+  fileId: string,
+): Promise<Response> {
+  const file = await rt.kernel.read(storedCopy, actor, { fileId });
+  const shown = SHOWN.includes(file.mimeType);
+  return new Response(await store.get(file.objectKey), {
+    headers: {
+      'content-type': shown ? file.mimeType : 'application/octet-stream',
+      'content-disposition': `${shown ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+      'cache-control': 'private, no-store',
+    },
+  });
 }
