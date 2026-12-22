@@ -19,7 +19,7 @@ export const STEP_LABELS: Record<
 
 type Outcome = 'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid' | 'failed';
 
-export function SiteLifecycle(props: { siteId: string }) {
+export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) {
   const { t } = useI18n();
   const [data, setData] = useState<Lifecycle | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
@@ -55,7 +55,10 @@ export function SiteLifecycle(props: { siteId: string }) {
     try {
       const result = await run();
       setOutcome(result);
-      if (result === 'ok') setVersion((v) => v + 1);
+      if (result === 'ok') {
+        setVersion((v) => v + 1);
+        props.onChange?.();
+      }
     } catch {
       setOutcome('failed');
     }

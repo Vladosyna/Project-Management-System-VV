@@ -23,10 +23,8 @@ describe('catalogues', () => {
 
 describe('translate', () => {
   it('fills placeholders in both languages', () => {
-    expect(translate('en', 'home.greeting.afternoon', { name: 'Person 01' })).toBe(
-      'Good afternoon, Person 01',
-    );
-    expect(translate('zh', 'home.greeting.afternoon', { name: 'Person 01' })).toBe('下午好，Person 01');
+    expect(translate('en', 'decisions.accepted', { count: '3' })).toBe('3 accepted');
+    expect(translate('zh', 'decisions.accepted', { count: '3' })).toBe('已接受 3 项');
   });
 
   it('leaves an unknown placeholder visible instead of hiding it', () => {

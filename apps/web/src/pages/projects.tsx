@@ -3,11 +3,22 @@
 // R9 readiness, its gates and, for roles that see commercial data, client PO and DPIA (E13). Filters: client and
 // country. Each Project ID opens the project (Overview); the client summary from Portfolio sits on top (Vlad, 21 Dec); "Export CSV" downloads what is shown, for the people
 // who still keep the Excel tracker until it is retired (D-19). Every string is an i18n key (ocs-ui-screen).
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AssignPmBulk } from './assign-pm-bulk.tsx';
 import { PortfolioClients } from './portfolio.tsx';
-import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  FilterBar,
+  FormMessage,
+  GateTrack,
+  PageHeader,
+  StatusChip,
+  useI18n,
+  type Column,
+} from '@ocs/ui';
 import {
   loadCommercialPortfolio,
   loadPortfolio,
@@ -19,7 +30,8 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
-import { gateSummary, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '../project-views.ts';
+import { countryName, dayLabel } from '../dates.ts';
+import { gateMarks, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '../project-views.ts';
 import { trackerCsv } from '../tracker-csv.ts';
 import { useAddress } from '../use-address.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
@@ -36,7 +48,8 @@ type Dpia = 'pending' | 'approved' | 'rejected';
 const ALL = '';
 
 export function ProjectsPage(props: { roles: readonly string[] }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const navigate = useNavigate();
   const [data, setData] = useState<Data | 'forbidden' | 'failed' | null>(null);
   // View and filters are in the address: a link opens the same rows, Back returns to them (UX audit, step 1).
   const address = useAddress();
@@ -97,7 +110,6 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   };
   const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
   const shown = filtered.filter((r) => inView(r, view, facts));
-  const countries = [...new Set(shown.map((r) => r.countryCode))].sort();
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
       ? t('commercial.overview.poLine', { count: String(money.poCount), eur: money.poEur })
@@ -155,189 +167,212 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     URL.revokeObjectURL(url);
   };
 
+  const columns: Column<ProgrammeTrackerRow>[] = [
+    {
+      key: 'store',
+      label: t('portfolio.col.site'),
+      sortValue: (r) => r.name,
+      phone: 'title',
+      render: (r) => r.name,
+    },
+    {
+      key: 'id',
+      label: t('portfolio.col.projectId'),
+      sortValue: (r) => r.projectId,
+      render: (r) => (
+        <Link className="ui-code" to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
+          {r.projectId}
+        </Link>
+      ),
+    },
+    {
+      key: 'gates',
+      label: t('projects.col.gates'),
+      sortValue: (r) => r.gates.filter((g) => g.status === 'passed').length,
+      render: (r) => <GateTrack gates={gateMarks(r.gates, r.readinessAtRisk)} />,
+    },
+    {
+      key: 'stage',
+      label: t('projects.col.stage'),
+      sortValue: (r) => r.stage ?? '',
+      render: (r) => {
+        const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
+        return stage ? t(stage) : <span className="ocs-muted">{t('projects.notStarted')}</span>;
+      },
+    },
+    {
+      key: 'date',
+      label: t('lifecycle.planned'),
+      sortValue: (r) => r.plannedInstallationDate ?? '9999',
+      render: (r) => <Installation row={r} />,
+    },
+    { key: 'pm', label: t('site.pm'), sortValue: (r) => pmName(r.siteId), render: (r) => pmName(r.siteId) },
+    ...(commercialOf
+      ? (
+          [
+            ['po', t('commercial.kind.client_po'), poText, (m) => (m?.poCount ?? 0) > 0],
+            ['dpia', t('commercial.kind.dpia'), dpiaText, (m) => Boolean(m?.dpia)],
+            ['lpa', t('countryCompliance.kind.lpa'), lpaText, (m) => Boolean(m?.lpa)],
+          ] as [string, string, typeof poText, (m: CommercialPortfolioRow | undefined) => boolean][]
+        ).map(([key, title, text, has]) => ({
+          key,
+          label: title,
+          sortValue: (r: ProgrammeTrackerRow) => text(commercialOf.get(r.siteId)),
+          render: (r: ProgrammeTrackerRow) => {
+            const money = commercialOf.get(r.siteId);
+            return has(money) ? text(money) : <span className="ocs-muted">{text(money)}</span>;
+          },
+        }))
+      : []),
+  ];
+  const undated = (rows: readonly ProgrammeTrackerRow[]) =>
+    rows.filter((r) => r.plannedInstallationDate === null).length;
+  const installed = filtered.filter((r) => r.stage === 'installed' || r.stage === 'accepted').length;
+  const mayAssign = pms !== null && props.roles.includes('director');
+
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('projects.title')}`} title={t('projects.title')} />
-      <PortfolioClients />
-      <Card>
-        <p>{t('projects.intro')}</p>
-        {data === null ? <p>{t('common.loading')}</p> : null}
-        {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}
-        {data === 'failed' ? <FormMessage tone="error">{t('projects.failed')}</FormMessage> : null}
-        {loaded ? (
-          <>
-            <nav className="ocs-tabs" aria-label={t('projects.views')}>
-              {viewCounts(filtered, facts).map((v) => (
-                <Link
-                  key={v.view}
-                  to="/projects"
-                  search={(prev: Record<string, unknown>) =>
-                    ({ ...prev, view: v.view === 'all' ? undefined : v.view }) as never
-                  }
-                  aria-current={v.view === view ? 'page' : undefined}
-                >
-                  {t(`projects.view.${v.view}`)} · {v.count}
-                </Link>
-              ))}
-            </nav>
-            <div className="ocs-schedule-fields">
-              <SelectField
-                id="projects-client"
-                label={t('projects.filter.client')}
-                value={clientId}
-                options={[
-                  { value: ALL, label: t('projects.filter.allClients') },
-                  ...loaded.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-                ]}
-                onChange={(e) => {
-                  address.set({ client: e.currentTarget.value, country: ALL });
-                }}
-              />
-              <SelectField
-                id="projects-country"
-                label={t('projects.filter.country')}
-                value={country}
-                options={[
-                  { value: ALL, label: t('projects.filter.allCountries') },
-                  ...countryOptions.map((cc) => ({ value: cc, label: cc })),
-                ]}
-                onChange={(e) => {
-                  address.set({ country: e.currentTarget.value });
-                }}
-              />
-              {pms ? (
-                <SelectField
-                  id="projects-pm-filter"
-                  label={t('projects.filter.pm')}
-                  value={pm}
-                  options={[
-                    { value: ALL, label: t('projects.filter.allPms') },
-                    ...pms.staff
-                      .filter((x) => x.id === pm || [...pms.of.values()].includes(x.id))
-                      .map((x) => ({ value: x.id, label: x.name })),
-                  ]}
-                  onChange={(e) => {
-                    address.set({ pm: e.currentTarget.value });
-                  }}
-                />
-              ) : null}
-            </div>
-            {shown.length === 0 ? (
+      <PageHeader
+        eyebrow={
+          loaded
+            ? t('projects.meta', {
+                installed: String(installed),
+                dated: String(filtered.length - undated(filtered)),
+                undated: String(undated(filtered)),
+              })
+            : ''
+        }
+        title={t('projects.title')}
+        {...(loaded ? { count: filtered.length } : {})}
+      />
+      {data === null ? <p>{t('common.loading')}</p> : null}
+      {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}
+      {data === 'failed' ? <FormMessage tone="error">{t('projects.failed')}</FormMessage> : null}
+      <details className="ocs-more">
+        <summary>{t('portfolio.clients')}</summary>
+        <PortfolioClients />
+      </details>
+      {loaded ? (
+        <>
+          <nav className="ocs-tabs" aria-label={t('projects.views')}>
+            {viewCounts(filtered, facts).map((v) => (
+              <Link
+                key={v.view}
+                to="/projects"
+                search={(prev: Record<string, unknown>) =>
+                  ({ ...prev, view: v.view === 'all' ? undefined : v.view }) as never
+                }
+                aria-current={v.view === view ? 'page' : undefined}
+              >
+                {t(`projects.view.${v.view}`)} <span className="ocs-tabs__count">{v.count}</span>
+              </Link>
+            ))}
+          </nav>
+          <FilterBar
+            value={{ client: clientId, country, pm }}
+            onChange={(change) => {
+              address.set('client' in change ? { ...change, country: ALL } : change);
+            }}
+            filters={[
+              {
+                key: 'client',
+                label: t('projects.filter.client'),
+                options: loaded.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+              },
+              {
+                key: 'country',
+                label: t('projects.filter.country'),
+                options: countryOptions.map((cc) => ({ value: cc, label: countryName(cc, language) })),
+              },
+              ...(pms
+                ? [
+                    {
+                      key: 'pm',
+                      label: t('projects.filter.pm'),
+                      options: pms.staff
+                        .filter((x) => x.id === pm || [...pms.of.values()].includes(x.id))
+                        .map((x) => ({ value: x.id, label: x.name })),
+                    },
+                  ]
+                : []),
+            ]}
+            actions={
+              shown.length > 0 ? (
+                <>
+                  <Button size="sm" onClick={exportCsv}>
+                    {t('projects.export')}
+                  </Button>
+                  {/* E11 AC3: the full tracker from the API — key dates, gates and commercial status (config). */}
+                  {(['csv', 'xlsx'] as const).map((ext) => (
+                    <a
+                      key={ext}
+                      className="ocs-button ocs-button--secondary ocs-button--sm"
+                      href={`/api/programme-tracker/export.${ext}?${new URLSearchParams({
+                        ...(clientId ? { clientId } : {}),
+                        ...(country ? { countryCode: country } : {}),
+                      }).toString()}`}
+                      download
+                    >
+                      {t(ext === 'csv' ? 'projects.exportFull' : 'projects.exportFullXlsx')}
+                    </a>
+                  ))}
+                </>
+              ) : null
+            }
+          />
+          {shown.length === 0 ? (
+            <Card>
               <p>{t('projects.empty')}</p>
-            ) : (
-              <div className="ocs-stack">
-                <Button type="button" variant="secondary" onClick={exportCsv}>
-                  {t('projects.export')}
-                </Button>
-                {/* E11 AC3: the full tracker from the API — key dates, gates and commercial status (config). */}
-                {(['csv', 'xlsx'] as const).map((ext) => (
-                  <a
-                    key={ext}
-                    className="ocs-button ocs-button--secondary"
-                    href={`/api/programme-tracker/export.${ext}?${new URLSearchParams({
-                      ...(clientId ? { clientId } : {}),
-                      ...(country ? { countryCode: country } : {}),
-                    }).toString()}`}
-                    download
-                  >
-                    {t(ext === 'csv' ? 'projects.exportFull' : 'projects.exportFullXlsx')}
-                  </a>
-                ))}
-              </div>
-            )}
-          </>
-        ) : null}
-      </Card>
-      {pms && filtered.length > 0 && props.roles.includes('director') ? (
-        <AssignPmBulk
-          siteIds={shown.map((r) => r.siteId)}
-          pmOf={pms.of}
-          staff={pms.staff}
-          onDone={() => {
-            setPmVersion((v) => v + 1);
-          }}
-        />
+            </Card>
+          ) : (
+            <DataTable
+              caption={t('projects.table')}
+              columns={columns}
+              rows={shown}
+              rowId={(r) => r.siteId}
+              rowLabel={(r) => r.projectId}
+              groupOf={(r) => r.countryCode}
+              groupLabel={(cc) => countryName(cc, language)}
+              groupNote={(rows) =>
+                t('projects.groupNote', { count: String(rows.length), undated: String(undated(rows)) })
+              }
+              onOpen={(r) => {
+                void navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.siteId, tab: 'overview' } });
+              }}
+              {...(mayAssign
+                ? {
+                    batch: (ids: readonly string[]) => (
+                      <AssignPmBulk
+                        siteIds={ids}
+                        pmOf={pms.of}
+                        staff={pms.staff}
+                        onDone={() => {
+                          setPmVersion((v) => v + 1);
+                        }}
+                      />
+                    ),
+                  }
+                : {})}
+            />
+          )}
+        </>
       ) : null}
-      {loaded
-        ? countries.map((cc) => {
-            const rows = shown.filter((r) => r.countryCode === cc);
-            return (
-              <Card key={cc} title={t('projects.country', { country: cc, count: String(rows.length) })}>
-                <table className="ocs-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('portfolio.col.projectId')}</th>
-                      <th scope="col">{t('portfolio.col.site')}</th>
-                      <th scope="col">{t('portfolio.col.city')}</th>
-                      <th scope="col">{t('portfolio.col.standard')}</th>
-                      <th scope="col">{t('site.pm')}</th>
-                      <th scope="col">{t('projects.col.stage')}</th>
-                      <th scope="col">{t('lifecycle.planned')}</th>
-                      <th scope="col">{t('projects.col.gates')}</th>
-                      {loaded.commercial ? (
-                        <>
-                          <th scope="col">{t('commercial.kind.client_po')}</th>
-                          <th scope="col">{t('commercial.kind.dpia')}</th>
-                          <th scope="col">{t('countryCompliance.kind.lpa')}</th>
-                        </>
-                      ) : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => {
-                      const money = loaded.commercial?.get(r.siteId);
-                      const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
-                      return (
-                        <tr key={r.siteId}>
-                          <td>
-                            <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
-                              {r.projectId}
-                            </Link>
-                          </td>
-                          <td>{r.name}</td>
-                          <td>{r.cityName}</td>
-                          <td>{r.standard}</td>
-                          <td>{pmName(r.siteId)}</td>
-                          <td>{stage ? t(stage) : t('projects.notStarted')}</td>
-                          <td>
-                            {r.plannedInstallationDate ?? '—'}
-                            {r.workingDaysToInstallation !== null && r.workingDaysToInstallation >= 0
-                              ? ` · ${t('lifecycle.daysTo', { days: String(r.workingDaysToInstallation) })}`
-                              : ''}
-                            {r.readinessAtRisk ? (
-                              <div>
-                                <StatusChip tone="escalated" /> {t('lifecycle.readinessAtRisk')}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td>
-                            <Gates gates={r.gates} />
-                          </td>
-                          {loaded.commercial ? (
-                            <>
-                              <td>{poText(money)}</td>
-                              <td>{dpiaText(money)}</td>
-                              <td>{lpaText(money)}</td>
-                            </>
-                          ) : null}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </Card>
-            );
-          })
-        : null}
     </>
   );
 }
 
-/** One line per store; the dates of every gate are on its Lifecycle tab and in the exports. */
-function Gates(props: { gates: ProgrammeTrackerRow['gates'] }) {
-  const { t } = useI18n();
-  const g = gateSummary(props.gates);
-  if (g.total === 0) return '—';
-  const passed = t('projects.gates.passed', { passed: String(g.passed), total: String(g.total) });
-  return g.current ? `${passed} · ${g.current}` : passed;
+function Installation(props: { row: ProgrammeTrackerRow }) {
+  const { t, language } = useI18n();
+  const { plannedInstallationDate: date, workingDaysToInstallation: days, readinessAtRisk } = props.row;
+  if (date === null) return <span className="ocs-muted">{t('projects.noDate')}</span>;
+  return (
+    <>
+      {dayLabel(date, language)}{' '}
+      {readinessAtRisk ? (
+        <StatusChip tone="risk">{t('lifecycle.readinessAtRisk')}</StatusChip>
+      ) : days !== null && days >= 0 ? (
+        <span className="ocs-muted">{t('projects.daysLeft', { days: String(days) })}</span>
+      ) : null}
+    </>
+  );
 }

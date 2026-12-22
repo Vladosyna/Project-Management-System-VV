@@ -1,6 +1,7 @@
 // UX audit (22 Dec), step 1: the questions a PM asks of the store list, each as a view with its count. An installed or
 // accepted store no longer waits for a date or a PO.
-import type { ProgrammeTrackerRow } from './api.ts';
+import type { GateMark } from '@ocs/ui';
+import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
 export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noPo'] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
@@ -36,11 +37,24 @@ export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
   ).map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }));
 }
 
-/** Gates in one line: how many are passed and which one is current. */
-export function gateSummary(gates: ProgrammeTrackerRow['gates']) {
-  return {
-    passed: gates.filter((g) => g.status === 'passed').length,
-    total: gates.length,
-    current: gates.find((g) => g.status === 'current')?.name ?? null,
-  };
+/** The gates of a store as slashes: the current one turns amber when readiness is at risk (R9). */
+export function gateMarks(gates: ProgrammeTrackerRow['gates'], atRisk: boolean): GateMark[] {
+  return gates.map((g) => ({
+    key: g.name,
+    name: g.name,
+    state: g.status === 'passed' ? 'done' : g.status === 'current' ? (atRisk ? 'risk' : 'current') : 'todo',
+  }));
+}
+
+/** The gates of one store with the date each was passed, for its header and overview. */
+export function storeGates(
+  life: Pick<SiteLifecycle, 'gates' | 'readinessAtRisk'>,
+  day: (date: string) => string,
+): GateMark[] {
+  const marks = gateMarks(life.gates, life.readinessAtRisk);
+  return life.gates.map((g, i) => ({
+    ...(marks[i] ?? { name: g.name, state: 'todo' }),
+    key: g.key,
+    ...(g.doneOn ? { note: day(g.doneOn) } : {}),
+  }));
 }

@@ -40,6 +40,7 @@ import { ClientOverviewPage } from './pages/client-overview.tsx';
 import { CompanyFeedPage } from './pages/company-feed.tsx';
 import { ProposalsPage } from './pages/proposals.tsx';
 import { UserMenu } from './user-menu.tsx';
+import { useNavCounts } from './nav-counts.ts';
 import { GlobalSearch } from './global-search.tsx';
 // gen:screen-imports
 
@@ -124,10 +125,14 @@ const useMe = (): Me => shellRoute.useRouteContext({ select: (ctx: { me: Me }) =
 function Shell() {
   const me = useMe();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const counts = useNavCounts(path);
   return (
     <AppShell
       nav={NAV.map(({ also, ...n }) => ({
         ...n,
+        ...(n.href === '/' ? { count: counts.late, alert: true } : {}),
+        ...(n.href === '/proposals' ? { count: counts.proposals } : {}),
+        ...(n.href === '/cases' ? { count: counts.cases } : {}),
         active: [n.href, ...(also ?? [])].some((h) => h === path || (h !== '/' && path.startsWith(`${h}/`))),
       }))}
       user={{ name: me.name, roles: me.roles }}

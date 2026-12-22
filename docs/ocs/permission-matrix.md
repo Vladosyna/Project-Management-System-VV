@@ -164,7 +164,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.projectNotes.read` | A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
 | `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `work.proposal.decide` | Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
-| `work.proposal.list` | See the open proposals of a store or of all stores (D-58) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `work.proposal.list` | See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.search.run` | Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `work.site.assignPmBulk` | Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true | ✓ |  |  |  |  |  |  |  |  |  |  |

@@ -1,0 +1,197 @@
+// The list of a screen (D-69): compact rows, sort by a click on the head, groups that fold, a chosen set with what can be
+// done to it. On a phone each row becomes a small card. Ported from the design system; the caller renders the cells.
+import { useState, type ReactNode } from 'react';
+import { useI18n } from '../i18n-context.tsx';
+import { Button } from './basics.tsx';
+import { Icon } from './icon.tsx';
+
+export interface Column<R> {
+  readonly key: string;
+  readonly label: string;
+  readonly render: (row: R) => ReactNode;
+  readonly sortValue?: (row: R) => string | number;
+  readonly align?: 'end';
+  readonly phone?: 'title' | 'hide';
+}
+interface Sort {
+  readonly key: string;
+  readonly dir: 'asc' | 'desc';
+}
+
+export function DataTable<R>(props: {
+  caption: string;
+  columns: readonly Column<R>[];
+  rows: readonly R[];
+  rowId: (row: R) => string;
+  /** How a row is named to a screen reader on its checkbox. */
+  rowLabel?: (row: R) => string;
+  groupOf?: (row: R) => string;
+  groupLabel?: (group: string) => string;
+  groupNote?: (rows: readonly R[]) => ReactNode;
+  /** With it every row has a checkbox; it renders what can be done to the chosen rows. */
+  batch?: (ids: readonly string[], clear: () => void) => ReactNode;
+  currentId?: string | undefined;
+  onOpen?: (row: R) => void;
+  sort?: Sort;
+}) {
+  const { t } = useI18n();
+  const [sort, setSort] = useState<Sort | null>(props.sort ?? null);
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [closed, setClosed] = useState<readonly string[]>([]);
+  const by = props.columns.find((c) => c.key === sort?.key)?.sortValue;
+  const sorted =
+    by && sort
+      ? [...props.rows].sort((a, b) => {
+          const [x, y] = [by(a), by(b)];
+          return (x < y ? -1 : x > y ? 1 : 0) * (sort.dir === 'asc' ? 1 : -1);
+        })
+      : props.rows;
+  const groups = props.groupOf ? [...new Set(props.rows.map(props.groupOf))].sort() : [''];
+  const all = props.rows.map(props.rowId);
+  // A filter may take a chosen row off the screen: only what is shown stays chosen.
+  const chosen = picked.filter((id) => all.includes(id));
+  const span = props.columns.length + (props.batch ? 1 : 0);
+  const flip = (list: readonly string[], x: string) =>
+    list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+  const head = (c: Column<R>) => (
+    <button
+      type="button"
+      className="ocs-table__sort ui-label"
+      onClick={() => {
+        setSort({ key: c.key, dir: sort?.key === c.key && sort.dir === 'asc' ? 'desc' : 'asc' });
+      }}
+    >
+      {c.label}
+      <span className={`ocs-table__arrow${sort?.key === c.key ? ` is-${sort.dir}` : ''}`}>
+        <Icon name="down" size={12} />
+      </span>
+    </button>
+  );
+  const row = (r: R) => {
+    const id = props.rowId(r);
+    const current = props.currentId === id;
+    return (
+      <tr
+        key={id}
+        className={chosen.includes(id) ? 'is-selected' : current ? 'is-current' : undefined}
+        aria-current={current ? 'true' : undefined}
+        data-open={props.onOpen ? '' : undefined}
+        onClick={(e) => {
+          // A link, a button or a checkbox in the row does its own thing.
+          if (!(e.target as HTMLElement).closest('a,button,input,select,label')) props.onOpen?.(r);
+        }}
+      >
+        {props.batch ? (
+          <td className="ocs-table__check">
+            <input
+              type="checkbox"
+              aria-label={t('table.select', { name: props.rowLabel?.(r) ?? id })}
+              checked={chosen.includes(id)}
+              onChange={() => {
+                setPicked(flip(chosen, id));
+              }}
+            />
+          </td>
+        ) : null}
+        {props.columns.map((c) => (
+          <td
+            key={c.key}
+            data-label={c.label}
+            data-phone={c.phone}
+            className={c.align === 'end' ? 'ocs-end' : undefined}
+          >
+            {c.render(r)}
+          </td>
+        ))}
+      </tr>
+    );
+  };
+  return (
+    <div className="ocs-table-wrap">
+      <div className="ocs-table-scroll">
+        <table className="ocs-table ui-table">
+          <caption className="ocs-visually-hidden">{props.caption}</caption>
+          <thead>
+            <tr>
+              {props.batch ? (
+                <th scope="col" className="ocs-table__check">
+                  <input
+                    type="checkbox"
+                    aria-label={t('table.selectAll')}
+                    checked={chosen.length > 0 && chosen.length === all.length}
+                    ref={(el) => {
+                      if (el) el.indeterminate = chosen.length > 0 && chosen.length < all.length;
+                    }}
+                    onChange={() => {
+                      setPicked(chosen.length === all.length ? [] : all);
+                    }}
+                  />
+                </th>
+              ) : null}
+              {props.columns.map((c) => (
+                <th
+                  key={c.key}
+                  scope="col"
+                  className={c.align === 'end' ? 'ocs-end' : undefined}
+                  aria-sort={
+                    sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
+                  }
+                >
+                  {c.sortValue ? head(c) : c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {groups.map((g) => {
+            const rows = props.groupOf ? sorted.filter((r) => props.groupOf?.(r) === g) : sorted;
+            const open = !closed.includes(g);
+            return (
+              <tbody key={g}>
+                {props.groupOf ? (
+                  <tr className="ocs-table__group">
+                    <th scope="rowgroup" colSpan={span}>
+                      <button
+                        type="button"
+                        className="ui-label"
+                        aria-expanded={open}
+                        onClick={() => {
+                          setClosed(flip(closed, g));
+                        }}
+                      >
+                        <span className={`ocs-turn${open ? ' is-open' : ''}`}>
+                          <Icon name="chevron" size={12} />
+                        </span>
+                        {props.groupLabel?.(g) ?? g}{' '}
+                        <span className="ocs-muted ocs-table__groupnote">
+                          {props.groupNote?.(rows) ?? rows.length}
+                        </span>
+                      </button>
+                    </th>
+                  </tr>
+                ) : null}
+                {open ? rows.map(row) : null}
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+      {chosen.length > 0 && props.batch ? (
+        <div className="ocs-batch ui-table" role="region" aria-label={t('table.selected')}>
+          <strong>{t('table.count', { count: String(chosen.length) })}</strong>
+          {props.batch(chosen, () => {
+            setPicked([]);
+          })}
+          <Button
+            size="sm"
+            variant="quiet"
+            onClick={() => {
+              setPicked([]);
+            }}
+          >
+            {t('table.cancel')}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

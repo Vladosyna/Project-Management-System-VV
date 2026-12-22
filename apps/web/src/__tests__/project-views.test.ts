@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgrammeTrackerRow } from '../api.ts';
-import { gateSummary, inView, viewCounts, type ViewFacts } from '../project-views.ts';
+import { gateMarks, inView, viewCounts, type ViewFacts } from '../project-views.ts';
+import { countryName, dayLabel } from '../dates.ts';
 import { withParams } from '../use-address.ts';
 
 const row = (siteId: string, over: Partial<ProgrammeTrackerRow> = {}): ProgrammeTrackerRow => ({
@@ -53,14 +54,12 @@ describe('project views', () => {
     expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate']);
   });
 
-  it('sums up the gates in one line', () => {
+  it('shows gates as passed, current and to do; the current one at risk when readiness is late', () => {
     const gate = (name: string, status: 'passed' | 'current' | 'not_started') =>
       ({ key: name, name, status, doneOn: null }) as unknown as ProgrammeTrackerRow['gates'][number];
-    expect(gateSummary([gate('Scope', 'passed'), gate('Layout', 'current')])).toEqual({
-      passed: 1,
-      total: 2,
-      current: 'Layout',
-    });
+    const gates = [gate('Scope', 'passed'), gate('Layout', 'current'), gate('Live', 'not_started')];
+    expect(gateMarks(gates, false).map((g) => g.state)).toEqual(['done', 'current', 'todo']);
+    expect(gateMarks(gates, true).map((g) => g.state)).toEqual(['done', 'risk', 'todo']);
   });
 });
 
@@ -69,4 +68,11 @@ it('a filter goes into the address and an empty one leaves it', () => {
     client: 'a',
     view: 'noPm',
   });
+});
+
+it('a near date has a weekday and no year; a far one names the year', () => {
+  const today = new Date('2026-12-22T10:00:00Z');
+  expect(dayLabel('2027-01-12', 'en', today)).toBe('Tue 12 Jan');
+  expect(dayLabel('2027-09-14', 'en', today)).toBe('Tue 14 Sept 2027');
+  expect(countryName('ES', 'en')).toBe('Spain');
 });

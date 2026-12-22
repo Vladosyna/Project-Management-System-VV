@@ -1,27 +1,41 @@
+// /installation-schedule on the design system (D-69): four weeks by market, or the same stores as a list; a store is planned
+// in a panel beside it. "Ready to plan" = the Site Information Card is complete and there is no date (SOP-DEL-04 §1).
 import {
   installationStatuses,
   type InstallationScheduleInput,
   type InstallationScheduleRow,
 } from '@ocs/contracts';
-import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
+  DataTable,
+  FilterBar,
   Form,
   FormMessage,
   PageHeader,
   SelectField,
+  SidePanel,
+  StatusChip,
   TextArea,
   TextField,
   useI18n,
+  WeekBoard,
+  type Column,
 } from '@ocs/ui';
 import {
   loadInstallationSchedules,
   loadPortfolio,
+  loadProgrammeTracker,
   saveInstallationSchedule,
+  type ProgrammeTrackerRow,
   type SiteSummary,
 } from '../api.ts';
+import { countryName, dayLabel } from '../dates.ts';
+import { loadPart } from '../load-part.ts';
+import { addDays, BOARD_DAYS, isDate, marketRows, mondayOf } from '../schedule-board.ts';
+import { useAddress } from '../use-address.ts';
 
 const blank: InstallationScheduleInput = {
   siteId: '',
@@ -35,27 +49,51 @@ const blank: InstallationScheduleInput = {
   source: null,
 };
 type Outcome = Awaited<ReturnType<typeof saveInstallationSchedule>>;
-type ScheduleData = Awaited<ReturnType<typeof loadInstallationSchedules>> & { sites: SiteSummary[] };
+type ScheduleData = Awaited<ReturnType<typeof loadInstallationSchedules>> & {
+  sites: SiteSummary[];
+  /** Stores with a complete card; empty when the role may not see the tracker. */
+  complete: ReadonlySet<string>;
+  atRisk: ReadonlySet<string>;
+};
+const TONE = { confirmed: 'ok', tentative: 'progress', unscheduled: 'wait', blocked: 'breach' } as const;
 
 export function InstallationSchedulePage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<ScheduleData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [market, setMarket] = useState('');
-  const [status, setStatus] = useState('');
-  const [from, setFrom] = useState('');
-  const [through, setThrough] = useState('');
+  // The view, the filters and the week are in the address: a link opens the same screen (UX audit, step 1).
+  const address = useAddress();
+  const navigate = useNavigate();
+  const list = address.get('view') === 'list';
+  const market = address.get('market');
+  const status = address.get('status');
+  const from = address.get('from');
+  const through = address.get('through');
+  const today = new Date().toISOString().slice(0, 10);
+  const week = address.get('week');
+  const start = mondayOf(isDate(week) ? week : today);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<InstallationScheduleInput | null>(null);
   const [editing, setEditing] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
-  const formHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     let active = true;
-    void Promise.all([loadInstallationSchedules(), loadPortfolio()]).then(
-      ([schedule, portfolio]) => {
-        if (active) setData({ ...schedule, sites: portfolio.sites });
+    void Promise.all([
+      loadInstallationSchedules(),
+      loadPortfolio(),
+      loadPart(loadProgrammeTracker(), []),
+    ]).then(
+      ([schedule, portfolio, tracker]) => {
+        const ids = (keep: (r: ProgrammeTrackerRow) => boolean) =>
+          new Set(tracker.value.filter(keep).map((r) => r.siteId));
+        if (active)
+          setData({
+            ...schedule,
+            sites: portfolio.sites,
+            complete: ids((r) => r.stage === 'card_complete'),
+            atRisk: ids((r) => r.readinessAtRisk),
+          });
       },
       () => {
         if (active) setFailed(true);
@@ -65,10 +103,6 @@ export function InstallationSchedulePage() {
       active = false;
     };
   }, []);
-  const editorOpen = draft !== null;
-  useEffect(() => {
-    if (editorOpen) formHeading.current?.focus();
-  }, [editorOpen]);
 
   const label = (value: InstallationScheduleRow['status']) => t(`schedule.status.${value}`);
   const rows = data?.rows ?? [];
@@ -103,10 +137,10 @@ export function InstallationSchedulePage() {
         a.projectId.localeCompare(b.projectId),
     );
   const statusOptions = installationStatuses.map((value) => ({ value, label: label(value) }));
-  const open = (row?: InstallationScheduleRow) => {
+  const open = (row?: InstallationScheduleRow, siteId = '') => {
     setEditing(row !== undefined);
     setOutcome(null);
-    setDraft(row ?? blank);
+    setDraft(row ?? { ...blank, siteId });
   };
   const edit = <K extends keyof InstallationScheduleInput>(key: K, value: InstallationScheduleInput[K]) => {
     setDraft((current) => current && { ...current, [key]: value });
@@ -148,6 +182,7 @@ export function InstallationSchedulePage() {
     data?.canEdit ? (
       <Button
         type="button"
+        size="sm"
         disabled={busy}
         onClick={() => {
           open(row);
@@ -157,67 +192,98 @@ export function InstallationSchedulePage() {
       </Button>
     ) : null;
 
-  return (
-    <div className="ocs-stack">
-      <PageHeader eyebrow={`/ ${t('nav.projects')}`} title={t('schedule.title')} />
-      {failed ? <FormMessage tone="error">{t('schedule.outcome.failed')}</FormMessage> : null}
-      {!data && !failed ? <p>{t('common.loading')}</p> : null}
-      {data ? (
+  const planned = byMarket.filter((row) => row.status === 'confirmed' || row.status === 'tentative');
+  const board = marketRows(byMarket, start, data?.atRisk ?? new Set());
+  const ready = (data?.sites ?? []).filter(
+    (site) =>
+      data?.complete.has(site.id) &&
+      (!market || site.countryCode === market) &&
+      !rows.some((row) => row.siteId === site.id && row.status !== 'unscheduled'),
+  );
+  const planSite = (siteId: string) => {
+    open(
+      rows.find((row) => row.siteId === siteId),
+      siteId,
+    );
+  };
+  const days = Array.from({ length: BOARD_DAYS }, (_, i) => {
+    const date = addDays(start, i);
+    return {
+      label: String(Number(date.slice(8))),
+      off: i % 7 > 4,
+      ...(i % 7 === 0 ? { week: dayLabel(date, language).replace(/^\S+ /, '') } : {}),
+    };
+  });
+  const now = Math.round((Date.parse(today) - Date.parse(start)) / 86_400_000);
+  const turn = (weeks: number) => () => {
+    address.set({ week: weeks === 0 ? '' : addDays(start, weeks * 7) });
+  };
+  const text = (key: 'owner' | 'installer' | 'nextStep'): Column<InstallationScheduleRow> => ({
+    key,
+    label: t(`schedule.${key}`),
+    sortValue: (row) => row[key] ?? '',
+    render: (row) => row[key] ?? '—',
+  });
+  const columns: Column<InstallationScheduleRow>[] = [
+    {
+      key: 'date',
+      label: t('schedule.date'),
+      sortValue: (row) => `${row.date ?? '9'} ${row.localTime ?? ''}`,
+      render: (row) =>
+        `${row.date ? dayLabel(row.date, language) : '—'} ${row.localTime ?? ''}${
+          row.status === 'blocked' && row.date ? ` · ${t('schedule.original')}` : ''
+        }`,
+    },
+    {
+      key: 'site',
+      label: t('schedule.site'),
+      sortValue: (row) => row.projectId,
+      phone: 'title',
+      render: (row) => (
         <>
-          <Card title={t('schedule.table')} titleId="installation-schedule-table">
-            <div className="ocs-schedule-fields">
-              <TextField
-                id="schedule-search"
-                label={t('schedule.search')}
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.currentTarget.value);
-                }}
-              />
-              <SelectField
-                id="schedule-market"
-                label={t('schedule.market')}
-                value={market}
-                options={[
-                  { value: '', label: t('schedule.all') },
-                  ...countries.map((value) => ({ value, label: value })),
-                ]}
-                onChange={(e) => {
-                  setMarket(e.currentTarget.value);
-                }}
-              />
-              <SelectField
-                id="schedule-filter"
-                label={t('schedule.status')}
-                value={status}
-                options={[{ value: '', label: t('schedule.all') }, ...statusOptions]}
-                onChange={(e) => {
-                  setStatus(e.currentTarget.value);
-                }}
-              />
-              <TextField
-                id="schedule-from"
-                label={t('schedule.from')}
-                type="date"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.currentTarget.value);
-                }}
-              />
-              <TextField
-                id="schedule-through"
-                label={t('schedule.through')}
-                type="date"
-                value={through}
-                onChange={(e) => {
-                  setThrough(e.currentTarget.value);
-                }}
-              />
-            </div>
-            {data.canEdit && availableSites.length ? (
+          <Link className="ui-code" to="/sites/$siteId" params={{ siteId: row.siteId }}>
+            {row.projectId}
+          </Link>{' '}
+          {row.name}, {countryName(row.countryCode, language)}
+        </>
+      ),
+    },
+    {
+      key: 'status',
+      label: t('schedule.status'),
+      sortValue: (row) => row.status,
+      render: (row) => <StatusChip tone={TONE[row.status]}>{label(row.status)}</StatusChip>,
+    },
+    ...(['owner', 'installer', 'nextStep'] as const).map(text),
+    ...(data?.canEdit
+      ? [{ key: 'edit', label: t('schedule.edit'), align: 'end' as const, render: editButton }]
+      : []),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={
+          data
+            ? t('schedule.summary', {
+                planned: String(planned.length),
+                confirmed: String(planned.filter((row) => row.status === 'confirmed').length),
+              })
+            : ''
+        }
+        title={t('schedule.title')}
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                address.set({ view: list ? '' : 'list', status: '', from: '', through: '' });
+              }}
+            >
+              {t(list ? 'schedule.board' : 'schedule.list')}
+            </Button>
+            {data?.canEdit && availableSites.length ? (
               <Button
-                type="button"
+                variant="primary"
                 disabled={busy}
                 onClick={() => {
                   open();
@@ -226,16 +292,158 @@ export function InstallationSchedulePage() {
                 {t('schedule.add')}
               </Button>
             ) : null}
-            {outcome ? (
+          </>
+        }
+      />
+      {failed ? <FormMessage tone="error">{t('schedule.outcome.failed')}</FormMessage> : null}
+      {!data && !failed ? <p>{t('common.loading')}</p> : null}
+      {data ? (
+        <div className={draft ? 'ocs-split ocs-split--panel' : undefined}>
+          <div className="ocs-stack">
+            <FilterBar
+              value={{ market, status }}
+              onChange={address.set}
+              filters={[
+                {
+                  key: 'market',
+                  label: t('schedule.market'),
+                  options: countries.map((value) => ({ value, label: countryName(value, language) })),
+                },
+                ...(list ? [{ key: 'status', label: t('schedule.status'), options: statusOptions }] : []),
+              ]}
+              actions={
+                list ? null : (
+                  <>
+                    <Button size="sm" onClick={turn(-4)}>
+                      {t('schedule.earlier')}
+                    </Button>
+                    <Button size="sm" onClick={turn(0)}>
+                      {t('nav.today')}
+                    </Button>
+                    <Button size="sm" onClick={turn(4)}>
+                      {t('schedule.later')}
+                    </Button>
+                  </>
+                )
+              }
+            />
+            {outcome && !draft ? (
               <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
                 {t(`schedule.outcome.${outcome}`)}
               </FormMessage>
             ) : null}
-            {draft ? (
+            {list ? (
+              <>
+                <div className="ocs-schedule-fields">
+                  <TextField
+                    id="schedule-search"
+                    label={t('schedule.search')}
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.currentTarget.value);
+                    }}
+                  />
+                  {(['from', 'through'] as const).map((key) => (
+                    <TextField
+                      key={key}
+                      id={`schedule-${key}`}
+                      label={t(`schedule.${key}`)}
+                      type="date"
+                      value={address.get(key)}
+                      onChange={(e) => {
+                        address.set({ [key]: e.currentTarget.value });
+                      }}
+                    />
+                  ))}
+                </div>
+                {displayed.length ? (
+                  <DataTable
+                    caption={t('schedule.table')}
+                    columns={draft ? columns.filter((c) => !['owner', 'installer'].includes(c.key)) : columns}
+                    rows={displayed}
+                    rowId={(row) => row.siteId}
+                    currentId={draft?.siteId}
+                  />
+                ) : (
+                  <p>{t('schedule.empty')}</p>
+                )}
+              </>
+            ) : board.length ? (
+              <WeekBoard
+                label={t('schedule.table')}
+                days={days}
+                {...(now >= 0 && now < BOARD_DAYS ? { today: now } : {})}
+                rows={board.map((m) => ({
+                  key: m.country,
+                  market: countryName(m.country, language),
+                  crew: m.installers.join(', ') || t('schedule.noInstaller'),
+                  jobs: m.jobs.map(({ status: s, ...job }) => ({
+                    ...job,
+                    note: s === 'atRisk' ? t('store.block.atRisk') : label(s),
+                  })),
+                }))}
+                onOpen={(siteId) => {
+                  if (data.canEdit) planSite(siteId);
+                  else void navigate({ to: '/sites/$siteId', params: { siteId } });
+                }}
+              />
+            ) : (
+              <p>{t('schedule.boardEmpty')}</p>
+            )}
+            {ready.length ? (
+              <Card title={t('schedule.ready')} titleId="schedule-ready" aside={t('schedule.readyNote')}>
+                <div className="ocs-row">
+                  {ready.map((site) => (
+                    <Button
+                      key={site.id}
+                      size="sm"
+                      disabled={!data.canEdit || busy}
+                      onClick={() => {
+                        planSite(site.id);
+                      }}
+                    >
+                      {site.name}
+                    </Button>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+            {followUps.length ? (
+              <Card title={t('schedule.followUp')} titleId="schedule-follow-up">
+                <ul className="ocs-facts ui-table">
+                  {followUps.map((row) => (
+                    <li key={row.siteId}>
+                      <span>
+                        {row.name}
+                        {row.nextStep ? `: ${row.nextStep}` : ''}
+                      </span>
+                      <span className="ocs-row">
+                        <StatusChip tone={TONE[row.status]}>{label(row.status)}</StatusChip>
+                        {editButton(row)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+          </div>
+          {draft ? (
+            <SidePanel
+              title={t(editing ? 'schedule.edit' : 'schedule.add')}
+              onClose={() => {
+                setOutcome(null);
+                setDraft(null);
+              }}
+            >
+              {editing ? (
+                <p>
+                  <Link className="ui-code" to="/sites/$siteId" params={{ siteId: draft.siteId }}>
+                    {rows.find((row) => row.siteId === draft.siteId)?.projectId}
+                  </Link>
+                </p>
+              ) : null}
               <Form onSubmit={submit}>
-                <h3 ref={formHeading} tabIndex={-1}>
-                  {t(editing ? 'schedule.edit' : 'schedule.add')}
-                </h3>
                 <SelectField
                   id="schedule-site"
                   label={t('schedule.site')}
@@ -296,61 +504,15 @@ export function InstallationSchedulePage() {
                   </Button>
                 </div>
               </Form>
-            ) : null}
-            {!displayed.length ? (
-              <p>{t('schedule.empty')}</p>
-            ) : (
-              <table className="ocs-table">
-                <thead>
-                  <tr>
-                    {(['date', 'site', 'status', 'owner', 'installer', 'nextStep', 'edit'] as const).map(
-                      (key) => (
-                        <th scope="col" key={key}>
-                          {t(`schedule.${key}`)}
-                        </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayed.map((row) => (
-                    <tr key={row.siteId}>
-                      <td>
-                        {row.date ?? '—'} {row.localTime ?? ''}
-                        {row.status === 'blocked' && row.date ? ` · ${t('schedule.original')}` : ''}
-                      </td>
-                      <td>
-                        <Link to="/sites/$siteId" params={{ siteId: row.siteId }}>
-                          {row.projectId}
-                        </Link>{' '}
-                        · {row.name} · {row.countryCode}
-                      </td>
-                      <td>{label(row.status)}</td>
-                      <td>{row.owner ?? '—'}</td>
-                      <td>{row.installer ?? '—'}</td>
-                      <td>{row.nextStep ?? '—'}</td>
-                      <td>{editButton(row)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Card>
-          <Card title={t('schedule.followUp')} titleId="schedule-follow-up">
-            {followUps.length ? (
-              <ul>
-                {followUps.map((row) => (
-                  <li key={row.siteId}>
-                    {row.name} · {label(row.status)} · {row.nextStep ?? '—'} {editButton(row)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>{t('schedule.empty')}</p>
-            )}
-          </Card>
-        </>
+              {outcome ? (
+                <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+                  {t(`schedule.outcome.${outcome}`)}
+                </FormMessage>
+              ) : null}
+            </SidePanel>
+          ) : null}
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }

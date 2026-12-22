@@ -1,10 +1,11 @@
 // E5, E6, E8, D-58: staff see their work and proposals visible under the existing query permissions.
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, LoadFailed, StatusChip, useI18n } from '@ocs/ui';
+import { Card, Counters, FormMessage, LoadFailed, useI18n, WorkList } from '@ocs/ui';
 import {
   completeActionOf,
   loadActions,
+  loadAiProposals,
   loadCases,
   loadPortfolio,
   loadProgrammeTracker,
@@ -12,9 +13,11 @@ import {
   type OpenAction,
   type ProgrammeTrackerRow,
 } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
-import { GROUPS, workList, type WorkItem } from '../work-list.ts';
-import { AiProposalList } from './site-ai-proposals.tsx';
+import { inView } from '../project-views.ts';
+import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
+import { useWorkRow } from '../work-row.tsx';
 
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
@@ -22,11 +25,17 @@ interface Desk {
   actions: OpenAction[];
   projects: ProgrammeTrackerRow[];
   cases: CaseRow[];
+  /** Installations of the next 14 days, soonest first. */
+  next: ProgrammeTrackerRow[];
+  waiting: Waiting[];
+  proposals: number;
   failed: boolean;
 }
 
 export function MyDesk(props: { userId: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const navigate = useNavigate();
+  const [only, setOnly] = useState<'late' | 'week' | null>(null);
   const [desk, setDesk] = useState<Desk | null>(null);
   const [decided, setDecided] = useState(0);
   const [refused, setRefused] = useState(false);
@@ -36,7 +45,10 @@ export function MyDesk(props: { userId: string }) {
       loadPart(loadPortfolio(), { clients: [], sites: [] }),
       loadPart(loadProgrammeTracker(), []),
       loadPart(loadCases(), []),
-    ]).then(([actions, portfolio, tracker, cases]) => {
+      loadPart(loadActions(false), []),
+      loadPart(loadAiProposals(), null),
+    ]).then(([actions, portfolio, tracker, cases, team, proposals]) => {
+      const facts = { today: new Date().toISOString().slice(0, 10), pmOf: undefined, hasPo: undefined };
       const mine = new Set(portfolio.value.sites.filter((s) => s.pmId === props.userId).map((s) => s.id));
       setDesk({
         actions: actions.value,
@@ -45,7 +57,12 @@ export function MyDesk(props: { userId: string }) {
             mine.has(r.siteId) && !installed(r) && (r.readinessAtRisk || r.plannedInstallationDate === null),
         ),
         cases: cases.value.filter((c) => c.ownerId === props.userId && c.status !== 'closed'),
-        failed: [actions, portfolio, tracker, cases].some((x) => x.failed),
+        next: tracker.value
+          .filter((r) => inView(r, 'soon', facts))
+          .sort((a, b) => (a.plannedInstallationDate ?? '').localeCompare(b.plannedInstallationDate ?? '')),
+        waiting: waitingOnOthers(team.value),
+        proposals: proposals.value?.length ?? 0,
+        failed: [actions, portfolio, tracker, cases, team, proposals].some((x) => x.failed),
       });
     });
   }, [props.userId, decided]);
@@ -59,14 +76,6 @@ export function MyDesk(props: { userId: string }) {
       window.removeEventListener('focus', again);
     };
   }, []);
-  if (!desk) return <p>{t('common.loading')}</p>;
-
-  const items = workList(new Date().toISOString().slice(0, 10), {
-    actions: desk.actions,
-    atRisk: desk.projects.filter((r) => r.readinessAtRisk),
-    cases: desk.cases,
-  });
-  const noDate = desk.projects.filter((r) => r.plannedInstallationDate === null).length;
   const reload = () => {
     setDecided((n) => n + 1);
   };
@@ -76,83 +85,106 @@ export function MyDesk(props: { userId: string }) {
     if (r === 'ok') reload();
     else setRefused(true);
   };
+  const row = useWorkRow((id) => void done(id));
+  if (!desk) return <p>{t('common.loading')}</p>;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const items = workList(today, {
+    actions: desk.actions,
+    atRisk: desk.projects.filter((r) => r.readinessAtRisk),
+    cases: desk.cases,
+  });
+  const noDate = desk.projects.filter((r) => r.plannedInstallationDate === null).length;
+  const late = items.filter((x) => x.overdue);
+  const week = items.filter((x) => x.group === 'week');
+  const shown = only === 'late' ? late : only === 'week' ? week : items;
+  const toggle = (key: 'late' | 'week') => () => {
+    setOnly(only === key ? null : key);
+  };
   return (
     <>
       {desk.failed ? <LoadFailed onRetry={reload} /> : null}
-      <Card title={t('today.mine')} titleId="today-mine">
-        {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
-        {!desk.failed && items.length === 0 && noDate === 0 ? <p>{t('desk.nothing')}</p> : null}
-        {GROUPS.map((g) => {
-          const rows = items.filter((x) => x.group === g);
-          if (rows.length === 0) return null;
-          const heading = `${t(`today.group.${g}`)} · ${String(rows.length)}`;
-          return (
-            <section key={g}>
-              <h3>{heading}</h3>
-              <ul className="ocs-board__list" aria-label={heading}>
-                {rows.map((x) => (
-                  <WorkLine key={x.key} item={x} onDone={(id) => void done(id)} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-        {noDate > 0 ? (
-          <p>
-            <Link to="/projects" search={{ pm: props.userId, view: 'noDate' }}>
-              {t('today.noDate', { count: String(noDate) })}
-            </Link>
-          </p>
-        ) : null}
-      </Card>
-      <AiProposalList max={5} onDecided={reload} />
-    </>
-  );
-}
-
-function WorkLine(props: { item: WorkItem; onDone: (id: string) => void }) {
-  const { t } = useI18n();
-  const x = props.item;
-  return (
-    <li className="ocs-board__card">
-      <div className="ocs-board__meta">
-        {t(`today.kind.${x.kind}`)}
-        {x.kind === 'store' ? (
-          <>
-            {' · '}
-            <Link to="/sites/$siteId/$tab" params={{ siteId: x.id, tab: 'lifecycle' }}>
-              {x.projectId}
-            </Link>
-          </>
-        ) : x.projectId ? (
-          ` · ${x.projectId}`
-        ) : null}{' '}
-        {x.overdue ? <StatusChip tone="breach" /> : null}
-      </div>
-      <div className="ocs-board__title">
-        {x.kind === 'case' ? (
-          <Link to="/cases" search={{ case: x.id }}>
-            {x.title}
-          </Link>
-        ) : (
-          x.title
-        )}
-      </div>
-      {x.date ? (
-        <div className="ocs-board__meta">
-          {t(x.kind === 'store' ? 'desk.atRisk' : 'desk.due', { date: x.date })}
+      {/* A figure that could not be read is not a zero. */}
+      {desk.failed ? null : (
+        <Counters
+          label={t('today.figures')}
+          items={[
+            {
+              key: 'late',
+              count: late.length,
+              text: t('status.breach'),
+              bad: true,
+              pressed: only === 'late',
+              onClick: toggle('late'),
+            },
+            {
+              key: 'week',
+              count: week.length,
+              text: t('today.dueWeek'),
+              pressed: only === 'week',
+              onClick: toggle('week'),
+            },
+            {
+              key: 'proposals',
+              count: desk.proposals,
+              text: t('today.proposals'),
+              onClick: () => void navigate({ to: '/proposals' }),
+            },
+            {
+              key: 'soon',
+              count: desk.next.length,
+              text: t('projects.view.soon'),
+              onClick: () => void navigate({ to: '/projects', search: { view: 'soon' } }),
+            },
+          ]}
+        />
+      )}
+      <div className="ocs-split">
+        <Card title={t('today.mine')} titleId="today-mine" aside={t('today.order')} flush>
+          {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
+          {!desk.failed && shown.length === 0 ? <p className="ocs-empty">{t('desk.nothing')}</p> : null}
+          <WorkList label={t('today.mine')} rows={shown.map((x) => row(x))} />
+          {noDate > 0 ? (
+            <p className="ocs-empty">
+              <Link to="/projects" search={{ pm: props.userId, view: 'noDate' }}>
+                {t('today.noDate', { count: String(noDate) })}
+              </Link>
+            </p>
+          ) : null}
+        </Card>
+        <div className="ocs-stack">
+          <Card title={t('today.next')} titleId="today-next">
+            {!desk.failed && desk.next.length === 0 ? (
+              <p className="ocs-muted">{t('today.next.none')}</p>
+            ) : null}
+            <ul className="ocs-facts ui-table">
+              {desk.next.slice(0, 6).map((r) => (
+                <li key={r.siteId}>
+                  <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
+                    {r.name}
+                  </Link>
+                  <span className="ocs-muted">{dayLabel(r.plannedInstallationDate ?? '', language)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title={t('today.waiting')} titleId="today-waiting">
+            {!desk.failed && desk.waiting.length === 0 ? (
+              <p className="ocs-muted">{t('desk.nothing')}</p>
+            ) : null}
+            <ul className="ocs-facts ui-table">
+              {desk.waiting.slice(0, 6).map((w) => (
+                <li key={w.name}>
+                  <span>{w.name}</span>
+                  <span className="ocs-muted">
+                    {t('today.waiting.line', { count: String(w.count), date: dayLabel(w.oldest, language) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </div>
-      ) : null}
-      {x.kind === 'action' || x.kind === 'alert' ? (
-        <Button
-          aria-label={`${t('task.done')}: ${x.title}`}
-          onClick={() => {
-            props.onDone(x.id);
-          }}
-        >
-          {t('task.done')}
-        </Button>
-      ) : null}
-    </li>
+      </div>
+    </>
   );
 }

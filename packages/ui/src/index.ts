@@ -2,6 +2,7 @@
 // and styles (03-engineering-rules §4, §9). Importing it loads the token variables and component CSS.
 import './styles/tokens.css';
 import './styles/ui.css';
+import './styles/work.css';
 
 export {
   colors,
@@ -17,6 +18,13 @@ export {
 export type { ColorToken, ThemedColor, TypeStyle } from './tokens.ts';
 export { renderTokensCss } from './css.ts';
 export { I18nProvider, useI18n } from './i18n-context.tsx';
+export { DataTable } from './components/data-table.tsx';
+export type { Column } from './components/data-table.tsx';
+export { FilterBar } from './components/filter-bar.tsx';
+export { GateTrack } from './components/gate-track.tsx';
+export type { GateMark, GateState } from './components/gate-track.tsx';
+export { Icon } from './components/icon.tsx';
+export type { IconName } from './components/icon.tsx';
 export { AppShell } from './components/app-shell.tsx';
 export type { LinkRenderer, NavItem, ShellUser } from './components/app-shell.tsx';
 export { Button, Card, LoadFailed, PageHeader, StatusChip } from './components/basics.tsx';
@@ -30,3 +38,10 @@ export {
   TextArea,
   TextField,
 } from './components/forms.tsx';
+export { Counters, SourceTag, WorkList } from './components/work-list.tsx';
+export type { SourceIcon, WorkRow } from './components/work-list.tsx';
+export { StoreHeader } from './components/store-header.tsx';
+export { AudienceComposer, SidePanel, Thread } from './components/side-panel.tsx';
+export type { Audience, ThreadMessage } from './components/side-panel.tsx';
+export { boardLanes, WeekBoard } from './components/week-board.tsx';
+export type { BoardDay, BoardJob } from './components/week-board.tsx';

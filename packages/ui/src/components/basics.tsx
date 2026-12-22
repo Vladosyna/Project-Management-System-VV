@@ -3,7 +3,7 @@ import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 
 /** `eyebrow` says where the page belongs; it stands under the title and is left out when it only repeats it (D-69). */
-export function PageHeader(props: { eyebrow: string; title: string; actions?: ReactNode }) {
+export function PageHeader(props: { eyebrow: string; title: string; count?: number; actions?: ReactNode }) {
   // The browser tab says which page it is (UX audit, item 19).
   useEffect(() => {
     document.title = `${props.title} · OCS`;
@@ -12,7 +12,10 @@ export function PageHeader(props: { eyebrow: string; title: string; actions?: Re
   return (
     <div className="ocs-page-header">
       <div>
-        <h1 className="ocs-page-header__title">{props.title}</h1>
+        <h1 className="ocs-page-header__title">
+          {props.title}
+          {props.count === undefined ? null : <span className="ocs-page-header__count">{props.count}</span>}
+        </h1>
         {where && where !== props.title ? <p className="ocs-page-header__eyebrow">{where}</p> : null}
       </div>
       {props.actions ? <div className="ocs-page-header__actions">{props.actions}</div> : null}
@@ -24,11 +27,16 @@ export function PageHeader(props: { eyebrow: string; title: string; actions?: Re
  * Filled only where a form is sent, or where the page asks for it: one thing to do per card (UX audit, item 9).
  */
 export function Button(
-  props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' },
+  props: ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
+    /** `sm` inside a table, a toolbar or a list row. */
+    size?: 'md' | 'sm';
+  },
 ) {
   const {
     type = 'button',
     variant = type === 'submit' ? 'primary' : 'secondary',
+    size,
     className,
     ...rest
   } = props;
@@ -36,18 +44,32 @@ export function Button(
     <button
       {...rest}
       type={type === 'submit' ? 'submit' : type === 'reset' ? 'reset' : 'button'}
-      className={`ocs-button ocs-button--${variant}${className ? ` ${className}` : ''}`}
+      className={`ocs-button ocs-button--${variant}${size === 'sm' ? ' ocs-button--sm' : ''}${className ? ` ${className}` : ''}`}
     />
   );
 }
 
-export function Card(props: { title?: string; titleId?: string; children: ReactNode }) {
+export function Card(props: {
+  title?: string;
+  titleId?: string;
+  /** A short remark or a quiet button on the right of the title. */
+  aside?: ReactNode;
+  /** No padding: a list or a table reaches the border. */
+  flush?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className="ocs-card" aria-labelledby={props.title ? props.titleId : undefined}>
+    <section
+      className={`ocs-card${props.flush ? ' ocs-card--flush' : ''}`}
+      aria-labelledby={props.title ? props.titleId : undefined}
+    >
       {props.title ? (
-        <h2 className="ocs-card__title" id={props.titleId}>
-          {props.title}
-        </h2>
+        <div className="ocs-card__head">
+          <h2 className="ocs-card__title" id={props.titleId}>
+            {props.title}
+          </h2>
+          {props.aside ? <div className="ocs-card__aside ui-caption">{props.aside}</div> : null}
+        </div>
       ) : null}
       {props.children}
     </section>
@@ -56,10 +78,12 @@ export function Card(props: { title?: string; titleId?: string; children: ReactN
 
 export type StatusTone = 'ok' | 'progress' | 'risk' | 'wait' | 'breach' | 'escalated';
 
-/** A status is always a word on a tint — colour is never the only cue. */
-export function StatusChip(props: { tone: StatusTone }) {
+/** A status is always a word on a tint — colour is never the only cue. The word is the tone's own unless given. */
+export function StatusChip(props: { tone: StatusTone; children?: ReactNode }) {
   const { t } = useI18n();
-  return <span className={`ocs-chip ocs-chip--${props.tone}`}>{t(`status.${props.tone}`)}</span>;
+  return (
+    <span className={`ocs-chip ocs-chip--${props.tone}`}>{props.children ?? t(`status.${props.tone}`)}</span>
+  );
 }
 
 /** A list that could not be loaded: says so, instead of looking empty (UX audit, 22 Dec, item 1). */

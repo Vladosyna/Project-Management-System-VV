@@ -13,6 +13,7 @@ import { createClient, createSite } from '../../org/index.ts';
 import { addWorkItem } from '../commands/add-work-item.ts';
 import { openCase } from '../commands/open-case.ts';
 import { setWorkItemEta } from '../commands/set-work-item-eta.ts';
+import { caseList } from '../queries/case-list.ts';
 import { caseDetail } from '../queries/case-detail.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -68,7 +69,14 @@ beforeAll(async () => {
     `INSERT INTO auth."user" (id, name, email, kind) VALUES ($1, 'Person', $2, 'staff')`,
     [pm.id, 'pm@example.com'],
   );
-  t.grant(pm, openCase.permission, addWorkItem.permission, setWorkItemEta.permission, caseDetail.permission);
+  t.grant(
+    pm,
+    openCase.permission,
+    addWorkItem.permission,
+    setWorkItemEta.permission,
+    caseDetail.permission,
+    caseList.permission,
+  );
 });
 
 afterAll(async () => {
@@ -94,6 +102,9 @@ describe('cases work items — E6 AC2, AC6', () => {
     await add(c, { team: 'FW', title: 'Check build', eta: '2026-12-09' });
     await add(c, { team: 'TST', title: 'Nice to have', eta: '2026-12-20', blocking: false });
     expect((await t.kernel.read(caseDetail, pm, { caseId: c })).eta).toBe('2026-12-09');
+    // The list says the same, and which teams hold the case open (D-69).
+    const row = (await t.kernel.read(caseList, pm, {})).find((r) => r.id === c);
+    expect(row).toMatchObject({ eta: '2026-12-09', teams: ['ALG', 'FW'], waitingOn: null });
   });
 
   it('an ETA change needs a reason, is kept in the history and moves the case ETA', async () => {

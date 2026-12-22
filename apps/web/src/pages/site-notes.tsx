@@ -60,6 +60,7 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
   const { t } = useI18n();
   const [notes, setNotes] = useState<ProjectNote[] | 'forbidden' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const reload = useCallback(() => {
@@ -83,6 +84,7 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
         return;
       }
       setEditing(null);
+      setAdding(false);
       reload();
       props.onChange?.();
     } catch {
@@ -118,6 +120,8 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
                 </div>
                 <div>
                   <Button
+                    size="sm"
+                    variant="quiet"
                     type="button"
                     onClick={() => {
                       setEditing(n.id);
@@ -126,6 +130,8 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
                     {t('notes.editButton')}
                   </Button>{' '}
                   <Button
+                    size="sm"
+                    variant="quiet"
                     type="button"
                     onClick={() => {
                       void run(() => archiveNote(n.id));
@@ -151,10 +157,26 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
           </li>
         ))}
       </ul>
-      <NoteEditor
-        id="note-new"
-        onSave={(body, visibility) => run(() => saveNote(props.siteId, { body, visibility }))}
-      />
+      {adding ? (
+        <NoteEditor
+          id="note-new"
+          onSave={(body, visibility) => run(() => saveNote(props.siteId, { body, visibility }))}
+          onCancel={() => {
+            setAdding(false);
+          }}
+        />
+      ) : (
+        <div>
+          <Button
+            size="sm"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {t('notes.add')}
+          </Button>
+        </div>
+      )}
       {outcome ? <FormMessage tone="error">{t(`notes.${outcome}`)}</FormMessage> : null}
     </div>
   );

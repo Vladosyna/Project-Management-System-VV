@@ -13,6 +13,10 @@ export interface WorkItem {
   readonly title: string;
   readonly date: string | null;
   readonly overdue: boolean;
+  /** Where an action came from. */
+  readonly source?: OpenAction['source'];
+  /** The priority of a case. */
+  readonly priority?: string;
 }
 
 const WEEK_MS = 7 * 86_400_000;
@@ -37,6 +41,7 @@ export function workList(
       title: a.title,
       date: a.due,
       overdue: a.overdue,
+      source: a.source,
     })),
     ...mine.atRisk.map((r) => ({
       key: `s-${r.siteId}`,
@@ -54,9 +59,10 @@ export function workList(
       group: isUrgent(c) ? ('now' as const) : ('later' as const),
       id: c.id,
       projectId: null,
-      title: `${c.number} · ${c.priority} · ${c.title}`,
+      title: `${c.number} ${c.title}`,
       date: c.committedClientDate,
       overdue: false,
+      priority: c.priority,
     })),
   ];
   // Within a group the earliest date first; what has no date goes last.
@@ -66,4 +72,25 @@ export function workList(
       (a.date ?? '9999').localeCompare(b.date ?? '9999') ||
       a.key.localeCompare(b.key),
   );
+}
+
+export interface Waiting {
+  readonly name: string;
+  readonly count: number;
+  readonly oldest: string;
+}
+
+/** Who outside OCS owes us something: how many open actions, and the oldest date. */
+export function waitingOnOthers(actions: readonly OpenAction[]): Waiting[] {
+  const by = new Map<string, Waiting>();
+  for (const a of actions) {
+    if ('userId' in a.owner) continue;
+    const was = by.get(a.owner.name);
+    by.set(a.owner.name, {
+      name: a.owner.name,
+      count: (was?.count ?? 0) + 1,
+      oldest: was && was.oldest < a.due ? was.oldest : a.due,
+    });
+  }
+  return [...by.values()].sort((a, b) => a.oldest.localeCompare(b.oldest));
 }

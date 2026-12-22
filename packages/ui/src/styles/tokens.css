@@ -29,6 +29,7 @@
   --ocs-control-border: #808489;
   --ocs-row-hover: #f6f8fc;
   --ocs-row-selected: #e6f0ff;
+  --ocs-scrim: rgba(12,27,43,0.4);
   --ocs-nav-bg: #0c1b2b;
   --ocs-nav-hover: #14273b;
   --ocs-nav-text: #c9d3df;
@@ -37,6 +38,7 @@
   --ocs-nav-accent: #66a3ff;
   --ocs-font-display: "Alibaba PuHuiTi 3.0", "Alibaba PuHuiTi", Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
   --ocs-font-sans: Arial, "Liberation Sans", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --ocs-font-mono: Consolas, "SF Mono", Menlo, "Liberation Mono", monospace;
   --ocs-type-slide-display-size: 88px;
   --ocs-type-slide-display-line: 96px;
   --ocs-type-slide-display-weight: 500;
@@ -113,4 +115,5 @@
   --ocs-panel-width: 440px;
   --ocs-layer-sticky: 10;
   --ocs-layer-dropdown: 20;
+  --ocs-layer-panel: 30;
 }

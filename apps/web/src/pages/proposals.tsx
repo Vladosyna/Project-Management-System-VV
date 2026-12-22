@@ -1,23 +1,43 @@
-// /proposals — issue 295 (D-58 steps 3–4): one place for everything that waits for a person. First the open AI
-// proposals of every store the person may see; then every other record not yet confirmed (commercial records, country
+// /proposals, "Decisions" in the menu (D-69) — issue 295 (D-58 steps 3–4): one place for everything that waits for a
+// person, in three tabs. The open AI proposals of every store the person may see; every other record not yet confirmed (commercial records, country
 // DPIA/LPA, installer quotes, invoices and documents, files, shipments, suggested form answers), one line each,
-// confirmed here with the same command as on its own page, or opened there. Every string is an i18n key.
+// confirmed here with the same command as on its own page, or opened there; what was decided in the last seven days. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, LoadFailed, PageHeader, useI18n } from '@ocs/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  FilterBar,
+  LoadFailed,
+  PageHeader,
+  StatusChip,
+  useI18n,
+  type Column,
+} from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   canConfirmHere,
   confirmPending,
+  loadAiProposals,
   loadConfirmations,
+  loadDecidedProposals,
   loadPortfolio,
+  loadStaff,
+  type AiProposal,
   type ClientSummary,
   type Confirmation,
   type SiteSummary,
+  type StaffMember,
 } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
+import { proposalTitle } from '../proposal-text.ts';
+import { useAddress } from '../use-address.ts';
+import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
-import { AiProposalList } from './site-ai-proposals.tsx';
+
+const TABS = ['ai', 'records', 'decided'] as const;
 
 /** Where each kind lives: a store tab when the record has a store, otherwise a list page. */
 const STORE_TAB: Record<string, string> = {
@@ -53,19 +73,35 @@ export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: nu
 }
 
 export function ProposalsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [version, setVersion] = useState(0);
   const [rows, setRows] = useState<Confirmation[] | 'failed' | null>(null);
   const [names, setNames] = useState<{ clients: ClientSummary[]; sites: SiteSummary[] }>({
     clients: [],
     sites: [],
   });
+  const [open, setOpen] = useState<AiProposal[] | 'failed' | null>(null);
+  const [decided, setDecided] = useState<AiProposal[] | 'failed'>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const address = useAddress();
+  const tab = TABS.find((x) => x === address.get('tab')) ?? 'ai';
+  const clientId = address.get('client');
+  const type = address.get('type');
+  const reload = () => {
+    setVersion((n) => n + 1);
+  };
   const [failed, setFailed] = useState<Record<string, MessageKey>>({});
   useEffect(() => {
     void Promise.all([
       loadPart(loadConfirmations(), []),
       loadPart(loadPortfolio(), { clients: [], sites: [] }),
-    ]).then(([c, p]) => {
+      loadPart(loadAiProposals(), []),
+      loadPart(loadDecidedProposals(), []),
+      loadPart(loadStaff(), []),
+    ]).then(([c, p, ai, done, people]) => {
+      setOpen(ai.failed ? 'failed' : ai.value);
+      setDecided(done.failed ? 'failed' : done.value);
+      setStaff(people.value);
       setRows(c.failed || p.failed ? 'failed' : c.value);
       setNames(p.value);
     });
@@ -92,54 +128,172 @@ export function ProposalsPage() {
         [r.id]: outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused',
       }));
   };
+  const siteOf = new Map(names.sites.map((x) => [x.id, x]));
+  const ofClient = (siteId: string | null) =>
+    !clientId || (siteId !== null && siteOf.get(siteId)?.clientId === clientId);
+  const ofType = (p: AiProposal) => !type || p.targetCommand === type;
+  const all = Array.isArray(open) ? open : [];
+  const shown = all.filter((p) => ofClient(p.siteId) && ofType(p));
+  const past = (Array.isArray(decided) ? decided : []).filter((p) => ofClient(p.siteId) && ofType(p));
+  const records = grouped(Array.isArray(rows) ? rows : []).filter(
+    ({ r }) => !clientId || r.clientId === clientId,
+  );
+  const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
+  const byId = new Map(staff.map((x) => [x.id, x.name]));
+  const columns: Column<AiProposal>[] = [
+    {
+      key: 'title',
+      label: t('decisions.col.what'),
+      phone: 'title',
+      render: (p) => proposalTitle(p.input, byId, t('aiProposals.unknown')),
+    },
+    { key: 'type', label: t('decisions.type'), render: (p) => kind(p.targetCommand) },
+    {
+      key: 'store',
+      label: t('decisions.col.store'),
+      sortValue: (p) => p.projectId ?? '',
+      render: (p) =>
+        p.siteId ? (
+          <Link className="ui-code" to="/sites/$siteId" params={{ siteId: p.siteId }}>
+            {p.projectId}
+          </Link>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'status',
+      label: t('decisions.col.decision'),
+      sortValue: (p) => p.status,
+      render: (p) => (
+        <>
+          <StatusChip tone={p.status === 'rejected' ? 'breach' : 'ok'}>
+            {t(`decisions.status.${p.status}`)}
+          </StatusChip>{' '}
+          {p.rejectReason}
+        </>
+      ),
+    },
+    {
+      key: 'by',
+      label: t('decisions.col.by'),
+      render: (p) => (p.decidedBy ? (byId.get(p.decidedBy) ?? '—') : '—'),
+    },
+    {
+      key: 'at',
+      label: t('decisions.col.at'),
+      sortValue: (p) => p.decidedAt ?? '',
+      render: (p) => (p.decidedAt ? dayLabel(p.decidedAt.slice(0, 10), language) : '—'),
+    },
+  ];
+  // A number that could not be read is left out, never shown as zero.
+  const counts = {
+    ai: Array.isArray(open) ? shown.length : null,
+    records: Array.isArray(rows) ? records.length : null,
+    decided: Array.isArray(decided) ? past.length : null,
+  };
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('proposals.title')}`} title={t('proposals.title')} />
-      <p>{t('proposals.intro')}</p>
-      <AiProposalList
-        onDecided={() => {
-          setVersion((n) => n + 1);
-        }}
+      <PageHeader
+        eyebrow={t('proposals.intro')}
+        title={t('proposals.title')}
+        {...(Array.isArray(open) ? { count: all.length } : {})}
       />
-      <Card title={t('proposals.confirm')} titleId="proposals-confirm">
-        {rows === null ? <p>{t('common.loading')}</p> : null}
-        {rows === 'failed' ? (
-          <LoadFailed
-            onRetry={() => {
-              setVersion((v) => v + 1);
-            }}
-          />
-        ) : null}
-        {Array.isArray(rows) && rows.length === 0 ? <p>{t('proposals.none')}</p> : null}
-        <ul aria-label={t('proposals.confirm')}>
-          {grouped(Array.isArray(rows) ? rows : []).map(({ r, n }) => {
-            const what = t(`proposals.kind.${r.kind}` as MessageKey);
-            const error = failed[r.id];
-            return (
-              <li key={`${r.kind}:${r.id}`}>
-                {target(r)} — {what}:{' '}
-                {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}{' '}
-                {canConfirmHere(r.kind) ? (
-                  <Button
-                    aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
-                    onClick={() => void confirm(r)}
-                  >
-                    {t('proposals.confirmOne')}
-                  </Button>
-                ) : (
-                  <ProposalReview
-                    requestId={r.label}
-                    onDone={() => {
-                      setVersion((v) => v + 1);
-                    }}
-                  />
-                )}
-                {error ? <span role="alert"> {t(error)}</span> : null}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <nav className="ocs-tabs" aria-label={t('decisions.tabs')}>
+        {TABS.map((x) => (
+          <Link
+            key={x}
+            to="/proposals"
+            search={(prev: Record<string, unknown>) =>
+              ({ ...prev, tab: x === 'ai' ? undefined : x }) as never
+            }
+            aria-current={x === tab ? 'page' : undefined}
+          >
+            {t(`decisions.tab.${x}`)} <span className="ocs-tabs__count">{counts[x]}</span>
+          </Link>
+        ))}
+      </nav>
+      <FilterBar
+        value={{ client: clientId, type: tab === 'records' ? '' : type }}
+        onChange={address.set}
+        filters={[
+          {
+            key: 'client',
+            label: t('cases.col.client'),
+            options: names.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+          },
+          ...(tab === 'records'
+            ? []
+            : [
+                {
+                  key: 'type',
+                  label: t('decisions.type'),
+                  options: [...new Set([...all, ...past].map((p) => p.targetCommand))]
+                    .sort()
+                    .map((x) => ({ value: x, label: kind(x) })),
+                },
+              ]),
+        ]}
+      />
+      {tab === 'ai' ? (
+        open === 'failed' ? (
+          <LoadFailed onRetry={reload} />
+        ) : open === null ? (
+          <p>{t('common.loading')}</p>
+        ) : (
+          <>
+            <DecisionInbox proposals={shown} onSent={reload} />
+            <p className="ocs-keys ui-caption ocs-muted">{t('decisions.keys')}</p>
+          </>
+        )
+      ) : null}
+      {tab === 'decided' ? (
+        decided === 'failed' ? (
+          <LoadFailed onRetry={reload} />
+        ) : past.length === 0 ? (
+          <p>{t('decisions.noneDecided')}</p>
+        ) : (
+          <DataTable caption={t('decisions.tab.decided')} columns={columns} rows={past} rowId={(p) => p.id} />
+        )
+      ) : null}
+      {tab === 'records' ? (
+        <Card title={t('proposals.confirm')} titleId="proposals-confirm">
+          {rows === null ? <p>{t('common.loading')}</p> : null}
+          {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
+          {Array.isArray(rows) && rows.length === 0 ? <p>{t('proposals.none')}</p> : null}
+          <ul className="ocs-facts ui-table" aria-label={t('proposals.confirm')}>
+            {records.map(({ r, n }) => {
+              const what = t(`proposals.kind.${r.kind}` as MessageKey);
+              const error = failed[r.id];
+              return (
+                <li key={`${r.kind}:${r.id}`}>
+                  <span>
+                    {target(r)} — {what}:{' '}
+                    {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}
+                  </span>
+                  {canConfirmHere(r.kind) ? (
+                    <Button
+                      size="sm"
+                      aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
+                      onClick={() => void confirm(r)}
+                    >
+                      {t('proposals.confirmOne')}
+                    </Button>
+                  ) : (
+                    <ProposalReview
+                      requestId={r.label}
+                      onDone={() => {
+                        setVersion((v) => v + 1);
+                      }}
+                    />
+                  )}
+                  {error ? <span role="alert"> {t(error)}</span> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
     </>
   );
 }

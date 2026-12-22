@@ -2,7 +2,7 @@
 // done"): the open actions with owner, due date and overdue mark; a new task for a staff member; Done for the
 // owner, a director or a PM. The API decides who may do what; this tab only shows its answer.
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, StatusChip, TextField, useI18n } from '@ocs/ui';
+import { Button, Form, FormMessage, SelectField, TextField, useI18n, WorkList } from '@ocs/ui';
 import {
   completeActionOf,
   createSiteAction,
@@ -11,10 +11,12 @@ import {
   type OpenAction,
   type StaffMember,
 } from '../api.ts';
+import { workList } from '../work-list.ts';
+import { useWorkRow } from '../work-row.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
-export function SiteActions(props: { siteId: string }) {
+export function SiteActions(props: { siteId: string; onChange?: () => void }) {
   const { t } = useI18n();
   const [actions, setActions] = useState<OpenAction[] | null>(null);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -46,7 +48,10 @@ export function SiteActions(props: { siteId: string }) {
     try {
       const r = await write();
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r === 'ok') {
+        setVersion((v) => v + 1);
+        props.onChange?.();
+      }
       return r;
     } catch {
       setOutcome('failed');
@@ -62,27 +67,19 @@ export function SiteActions(props: { siteId: string }) {
     }
   };
 
+  const row = useWorkRow((id) => void run(() => completeActionOf(id)));
   return (
     <>
       {actions === null ? <p>{t('common.loading')}</p> : null}
       {actions?.length === 0 ? <p>{t('site.noActions')}</p> : null}
-      <ul className="ocs-board__list">
-        {(actions ?? []).map((a) => (
-          <li key={a.id} className="ocs-board__card">
-            <div className="ocs-board__title">{a.title}</div>
-            <div className="ocs-board__meta">
-              {a.owner.name ?? ''} · {a.due} {a.overdue ? <StatusChip tone="escalated" /> : null}
-            </div>
-            <Button
-              variant="secondary"
-              aria-label={`${t('task.done')}: ${a.title}`}
-              onClick={() => void run(() => completeActionOf(a.id))}
-            >
-              {t('task.done')}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      <WorkList
+        label={t('site.tab.actions')}
+        rows={workList(new Date().toISOString().slice(0, 10), {
+          actions: (actions ?? []).map((a) => ({ ...a, projectId: null })),
+          atRisk: [],
+          cases: [],
+        }).map((x) => row(x, actions?.find((a) => a.id === x.id)?.owner.name ?? undefined))}
+      />
       <Form onSubmit={create}>
         <h3>{t('task.new')}</h3>
         <TextField

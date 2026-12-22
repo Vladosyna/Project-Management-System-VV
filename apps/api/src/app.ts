@@ -864,7 +864,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // D-58 (Vlad, 8 Dec): open AI proposals of a store or of all stores; a person decides each one.
   api.get('/proposals', async (c) => {
     const siteId = c.req.query('siteId');
-    return c.json(await rt.kernel.read(openAiProposals, c.get('actor'), siteId ? { siteId } : {}));
+    const decided = c.req.query('state') === 'decided';
+    return c.json(
+      await rt.kernel.read(openAiProposals, c.get('actor'), {
+        ...(siteId ? { siteId } : {}),
+        ...(decided ? { state: 'decided' } : {}),
+      }),
+    );
   });
   // Issue #295: records waiting for a person to confirm, counted per client and store (Proposals page).
   api.get('/search', async (c) =>

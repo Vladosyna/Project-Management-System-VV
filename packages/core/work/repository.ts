@@ -549,7 +549,9 @@ export async function markProposal(
   await tx.update(aiProposal).set(d).where(eq(aiProposal.id, id));
 }
 
-export async function listOpenProposals(tx: Tx, siteId?: string) {
+/** Open proposals, or with `decidedSince` the ones decided from that moment on; the latest first. */
+export async function listProposals(tx: Tx, f: { siteId?: string | undefined; decidedSince?: Date }) {
+  const { decidedSince } = f;
   return tx
     .select({
       id: aiProposal.id,
@@ -560,9 +562,20 @@ export async function listOpenProposals(tx: Tx, siteId?: string) {
       source: { kind: aiProposal.sourceKind, ref: aiProposal.sourceRef, label: aiProposal.sourceLabel },
       agent: aiProposal.agent,
       proposedAt: aiProposal.proposedAt,
+      status: aiProposal.status,
+      decidedBy: aiProposal.decidedBy,
+      decidedAt: aiProposal.decidedAt,
+      rejectReason: aiProposal.rejectReason,
     })
     .from(aiProposal)
     .leftJoin(site, eq(site.id, aiProposal.siteId))
-    .where(and(eq(aiProposal.status, 'open'), siteId ? eq(aiProposal.siteId, siteId) : undefined))
-    .orderBy(desc(aiProposal.proposedAt));
+    .where(
+      and(
+        decidedSince
+          ? sql`${aiProposal.decidedAt} >= ${decidedSince.toISOString()}::timestamptz`
+          : eq(aiProposal.status, 'open'),
+        f.siteId ? eq(aiProposal.siteId, f.siteId) : undefined,
+      ),
+    )
+    .orderBy(desc(decidedSince ? aiProposal.decidedAt : aiProposal.proposedAt));
 }

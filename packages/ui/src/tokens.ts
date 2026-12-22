@@ -47,6 +47,8 @@ export const extensionColors = {
   /** A row under the pointer, and a chosen row (always with a second sign: a tick or aria-current). */
   'row-hover': { light: '#f6f8fc', dark: '#122337' },
   'row-selected': { light: '#e6f0ff', dark: '#10284a' },
+  /** Behind the phone menu. */
+  scrim: { light: 'rgba(12,27,43,0.4)', dark: 'rgba(0,0,0,0.6)' },
 } as const satisfies Record<string, ThemedColor>;
 
 export const colors = { ...brandColors, ...extensionColors };
@@ -55,6 +57,11 @@ export type ColorToken = keyof typeof colors;
 export const fontFamilies = {
   display: '"Alibaba PuHuiTi 3.0", "Alibaba PuHuiTi", Arial, "Microsoft YaHei", "PingFang SC", sans-serif',
   sans: 'Arial, "Liberation Sans", "Microsoft YaHei", "PingFang SC", sans-serif',
+} as const;
+
+/** Serial numbers, MAC, IP, PO numbers and Project IDs: 0 and O, 1 and l must differ. */
+export const screenFonts = {
+  mono: 'Consolas, "SF Mono", Menlo, "Liberation Mono", monospace',
 } as const;
 
 export interface TypeStyle {
@@ -101,6 +108,7 @@ export const size = {
 export const layer = {
   'layer-sticky': '10',
   'layer-dropdown': '20',
+  'layer-panel': '30',
 } as const;
 
 export const space = {

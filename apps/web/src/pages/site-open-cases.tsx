@@ -41,11 +41,13 @@ export function SiteOpenCases(props: { siteId: string }) {
         {cases.map((c) => (
           <tr key={c.id}>
             <td>
-              <Link to="/cases">{c.number}</Link>
+              <Link to="/cases" search={{ case: c.id }}>
+                {c.number}
+              </Link>
             </td>
             <td>{c.title}</td>
             <td>{c.priority}</td>
-            <td>{c.status}</td>
+            <td>{t(`cases.status.${c.status}` as never)}</td>
           </tr>
         ))}
       </tbody>

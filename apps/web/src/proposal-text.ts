@@ -41,3 +41,27 @@ export function proposalLines(
     .map(([key, v]) => ({ key, value: words(v, names, unknown) }))
     .filter((l) => l.value !== '');
 }
+
+/** What a proposal is about, in one line: its own title, else its first readable line. */
+export function proposalTitle(
+  input: Record<string, unknown>,
+  names: ReadonlyMap<string, string>,
+  unknown: string,
+): string {
+  for (const key of ['title', 'summary', 'body', 'sn'])
+    if (typeof input[key] === 'string' && input[key]) return input[key];
+  return proposalLines(input, names, unknown)[0]?.value ?? '';
+}
+
+interface FromSource {
+  readonly source: { readonly kind: string; readonly ref: string };
+}
+/** Proposals read from one message or file stand together; the order of the list is kept. */
+export function bySource<P extends FromSource>(list: readonly P[]): P[][] {
+  const groups = new Map<string, P[]>();
+  for (const p of list) {
+    const key = `${p.source.kind} ${p.source.ref}`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups.values()];
+}

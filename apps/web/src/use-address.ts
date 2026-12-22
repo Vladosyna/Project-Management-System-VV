@@ -22,5 +22,9 @@ export function useAddress() {
     set: (change: Readonly<Record<string, string>>) => {
       void navigate({ to: path, search: withParams(search, change), replace: true });
     },
+    /** Opening a record is a step of its own: Back closes it. */
+    open: (change: Readonly<Record<string, string>>) => {
+      void navigate({ to: path, search: withParams(search, change) });
+    },
   };
 }

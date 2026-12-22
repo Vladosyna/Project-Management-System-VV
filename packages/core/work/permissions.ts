@@ -93,7 +93,8 @@ export const workPermissions = {
     roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
   }),
   openProposals: permission('work.proposal.list', {
-    description: 'See the open proposals of a store or of all stores (D-58)',
+    description:
+      'See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
   confirmations: permission('work.confirmation.list', {

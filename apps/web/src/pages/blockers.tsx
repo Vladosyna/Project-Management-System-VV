@@ -4,7 +4,7 @@
 // names the owner and links to where the work is done. Internal (staff) view. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, LoadFailed, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import { DataTable, FilterBar, LoadFailed, PageHeader, StatusChip, useI18n, type Column } from '@ocs/ui';
 import {
   loadActions,
   loadCases,
@@ -19,6 +19,8 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { SectionTabs, TODAY_TABS } from '../section-tabs.tsx';
+import { countryName, dayLabel } from '../dates.ts';
+import { useAddress } from '../use-address.ts';
 import { loadPart } from '../load-part.ts';
 
 type Kind = 'alert' | 'atRisk' | 'noDate' | 'case';
@@ -41,14 +43,16 @@ interface Data {
   failed: boolean;
 }
 const ORDER: readonly Kind[] = ['alert', 'atRisk', 'noDate', 'case'];
+const TONE = { alert: 'breach', atRisk: 'risk', noDate: 'wait', case: 'escalated' } as const;
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
 export function BlockersPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<Data | null>(null);
   const [version, setVersion] = useState(0);
-  const [clientId, setClientId] = useState('');
-  const [country, setCountry] = useState('');
+  const address = useAddress();
+  const clientId = address.get('client');
+  const country = address.get('country');
   useEffect(() => {
     void Promise.all([
       loadPart(loadActions(false), []),
@@ -85,7 +89,7 @@ export function BlockersPage() {
         siteId: a.projectId ? (byProject.get(a.projectId)?.id ?? null) : null,
         what: a.title,
         owner: 'userId' in a.owner ? (a.owner.name ?? name(a.owner.userId)) : a.owner.name,
-        when: t('blockers.due', { date: a.due }),
+        when: t('blockers.due', { date: dayLabel(a.due, language) }),
       })),
     ...data.tracker
       .filter((r) => !installed(r) && inScope(data.sites.find((s) => s.id === r.siteId)))
@@ -110,7 +114,7 @@ export function BlockersPage() {
               key: `r-${r.siteId}`,
               kind: 'atRisk' as const,
               what: t('blockers.atRiskWhat', { gate }),
-              when: t('blockers.install', { date: r.plannedInstallationDate }),
+              when: t('blockers.install', { date: dayLabel(r.plannedInstallationDate, language) }),
             },
           ];
         return [];
@@ -133,9 +137,44 @@ export function BlockersPage() {
       })),
   ].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 
+  const text = (key: 'what' | 'owner' | 'when'): Column<Blocker> => ({
+    key,
+    label: t(`blockers.col.${key}`),
+    sortValue: (r) => r[key],
+    render: (r) => r[key],
+  });
+  const columns: Column<Blocker>[] = [
+    {
+      key: 'kind',
+      label: t('blockers.col.kind'),
+      phone: 'hide',
+      render: (r) => <StatusChip tone={TONE[r.kind]}>{t(`blockers.kind.${r.kind}`)}</StatusChip>,
+    },
+    {
+      key: 'project',
+      label: t('blockers.col.project'),
+      sortValue: (r) => r.projectId ?? '',
+      render: (r) =>
+        r.siteId && r.projectId ? (
+          <Link
+            className="ui-code"
+            to="/sites/$siteId/$tab"
+            params={{ siteId: r.siteId, tab: r.kind === 'alert' ? 'actions' : 'lifecycle' }}
+          >
+            {r.projectId}
+          </Link>
+        ) : (
+          <Link to="/cases">{t('blockers.case')}</Link>
+        ),
+    },
+    text('what'),
+    text('owner'),
+    text('when'),
+  ];
+
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('blockers.title')}`} title={t('blockers.title')} />
+      <PageHeader eyebrow={t('blockers.intro')} title={t('blockers.title')} />
       <SectionTabs tabs={TODAY_TABS} section="today" />
       {data.failed ? (
         <LoadFailed
@@ -144,78 +183,53 @@ export function BlockersPage() {
           }}
         />
       ) : null}
-      <Card>
-        <p>{t('blockers.intro')}</p>
-        <SelectField
-          id="bl-client"
-          label={t('blockers.client')}
-          value={clientId}
-          options={[
-            { value: '', label: t('blockers.allClients') },
-            ...data.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-          ]}
-          onChange={(e) => {
-            setClientId(e.currentTarget.value);
-          }}
-        />
-        <TextField
-          id="bl-country"
-          label={t('blockers.country')}
-          maxLength={2}
-          value={country}
-          onChange={(e) => {
-            setCountry(e.currentTarget.value.trim().toUpperCase());
-          }}
-        />
-        {data.failed ? null : (
-          <p>
-            {ORDER.map((k) =>
-              t('blockers.count', {
-                kind: t(`blockers.kind.${k}`),
-                n: String(rows.filter((r) => r.kind === k).length),
-              }),
-            ).join(' · ')}
-          </p>
-        )}
-      </Card>
-      <Card title={t('blockers.list')} titleId="bl-list">
+      <FilterBar
+        value={{ client: clientId, country }}
+        onChange={(change) => {
+          address.set('client' in change ? { ...change, country: '' } : change);
+        }}
+        filters={[
+          {
+            key: 'client',
+            label: t('blockers.client'),
+            options: data.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+          },
+          {
+            key: 'country',
+            label: t('projects.filter.country'),
+            options: [
+              ...new Set(
+                data.sites.filter((s) => !clientId || s.clientId === clientId).map((s) => s.countryCode),
+              ),
+            ]
+              .sort()
+              .map((c) => ({ value: c, label: countryName(c, language) })),
+          },
+        ]}
+        {...(data.failed
+          ? {}
+          : {
+              result: ORDER.map((k) =>
+                t('blockers.count', {
+                  kind: t(`blockers.kind.${k}`),
+                  n: String(rows.filter((r) => r.kind === k).length),
+                }),
+              ).join(' · '),
+            })}
+      />
+      <section aria-label={t('blockers.list')}>
         {rows.length === 0 && !data.failed ? <p>{t('blockers.none')}</p> : null}
         {rows.length > 0 ? (
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                {(['kind', 'project', 'what', 'owner', 'when'] as const).map((c) => (
-                  <th key={c} scope="col">
-                    {t(`blockers.col.${c}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.key}>
-                  <td>{t(`blockers.kind.${r.kind}`)}</td>
-                  <td>
-                    {r.siteId && r.projectId ? (
-                      <Link
-                        to="/sites/$siteId/$tab"
-                        params={{ siteId: r.siteId, tab: r.kind === 'alert' ? 'actions' : 'lifecycle' }}
-                      >
-                        {r.projectId}
-                      </Link>
-                    ) : (
-                      <Link to="/cases">{t('blockers.case')}</Link>
-                    )}
-                  </td>
-                  <td>{r.what}</td>
-                  <td>{r.owner}</td>
-                  <td>{r.when}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            caption={t('blockers.list')}
+            columns={columns}
+            rows={rows}
+            rowId={(r) => r.key}
+            groupOf={(r) => String(ORDER.indexOf(r.kind))}
+            groupLabel={(g) => t(`blockers.kind.${ORDER[Number(g)] ?? 'alert'}`)}
+          />
         ) : null}
-      </Card>
+      </section>
     </>
   );
 }

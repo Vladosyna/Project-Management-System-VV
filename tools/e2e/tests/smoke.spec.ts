@@ -34,7 +34,7 @@ const code_ = code;
 async function expectShell(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -75,7 +75,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
   await signInWithPassword(page);
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('link', { name: '今日' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Person 01');
+  await expect(page.getByRole('heading', { level: 1, name: '今日' })).toBeVisible();
   await expect(page.getByTestId('signed-in-user')).toContainText('管理员');
   await page.screenshot({ path: 'test-results/shell-zh.png', fullPage: true });
   await page.getByRole('button', { name: '切换为英文' }).click();
@@ -86,7 +86,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Today',
     'Projects',
     'Installation schedule',
-    'Proposals',
+    'Decisions',
     'Cases',
     'Commercial',
     'Reports',
@@ -128,6 +128,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
+  await page.getByText('Clients', { exact: true }).first().click(); // folded: the stores come first (D-69)
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
@@ -162,7 +163,8 @@ test('a Site page shows its timeline with the source on every item (E5 AC4)', as
   await page.screenshot({ path: 'test-results/site-overview-en.png', fullPage: true });
   await page.getByRole('link', { name: /^Last visit/ }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Timeline & comments' })).toBeVisible();
-  await expect(page.getByText('Provide the floor plan')).toBeVisible();
+  const timeline = page.getByRole('region', { name: 'Timeline & comments' });
+  await expect(timeline.getByText('Provide the floor plan')).toBeVisible();
   await expect(page.getByText('Source: Mail · Message 0001')).toBeVisible();
   await expect(page.getByText('Source: Site visit')).toBeVisible();
   await expect(
@@ -204,7 +206,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   const pmTotp = new TOTP({ secret: Secret.fromBase32(secret.trim()) });
   await pm.getByLabel('Code from your authenticator app').fill(pmTotp.generate());
   await pm.getByRole('button', { name: 'Confirm' }).click();
-  await expect(pm.getByRole('heading', { level: 1 })).toContainText('Person 02');
+  await expect(pm.getByTestId('signed-in-user')).toContainText('Person 02');
 
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
@@ -232,7 +234,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(
     pm.getByRole('region', { name: 'My work' }).getByText('Ceiling height checked — 4.2 m'),
   ).toBeVisible();
-  await expect(pm.getByRole('list', { name: /^Later · / }).getByText('due 2099-11-20')).toBeVisible();
+  await expect(pm.getByRole('region', { name: 'My work' }).getByText('Fri 20 Nov 2099')).toBeVisible();
 
   // Record a visit (SOP-DEL-03 §5.1): a shortfall without a reason is refused; with it, the record and its
   // action item land on the timeline.
@@ -288,11 +290,11 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Agreed on (optional)').fill('2026-11-20');
   await pm.getByRole('button', { name: 'Date agreed with the market' }).click();
   await expect(pm.getByText(/agreed with the market on 2026-11-20/)).toBeVisible();
-  // The overview's Stage tile shows the last step and links to the Lifecycle tab.
+  // The header shows the last step and the date, on every section (D-69).
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
-  const stage = pm.getByRole('link', { name: /^Stage Card complete/ });
-  await expect(stage).toContainText('installation 2026-12-15');
-  await stage.click();
+  await expect(pm.getByRole('definition').filter({ hasText: 'Card complete' })).toBeVisible();
+  await expect(pm.getByRole('definition').filter({ hasText: 'Tue 15 Dec' })).toBeVisible();
+  await pm.getByRole('link', { name: 'Record a step', exact: true }).click();
   await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await expect(
@@ -509,7 +511,9 @@ test('a director leaves a task in a project for a PM; the PM sees it in Mine and
   await director.getByLabel('For whom').selectOption({ label: 'Person 10' });
   await director.getByLabel('Due date').fill(new Date().toISOString().slice(0, 10));
   await director.getByRole('button', { name: 'Create task' }).click();
-  await expect(director.getByText('Enter the client PO and DPIA status')).toBeVisible();
+  await expect(
+    director.getByRole('list', { name: 'Actions' }).getByText('Enter the client PO and DPIA status'),
+  ).toBeVisible();
   // Today is open already: it reads the work again when the person comes back to the tab.
   await pm.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(
@@ -679,7 +683,9 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await pm.screenshot({ path: 'test-results/proposal-en.png', fullPage: true });
   // D-60 §5: the overview shows the plan's sensor count and links to Technical.
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(pm.getByRole('link', { name: /^Installation plan 8 sensors planned/ })).toBeVisible();
+  await expect(
+    pm.getByRole('region', { name: 'Devices' }).getByRole('listitem').filter({ hasText: 'Sensors planned' }),
+  ).toContainText('8');
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
@@ -762,8 +768,9 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   const pm = await join(browser, page, 'pm.tracker.e2e@example.com', 'Person 13', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^ES · \d+ projects?$/ })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^PT · / })).toBeVisible();
+  const group = (name: string) => pm.getByRole('button', { name: new RegExp(`^${name} \\d+ in all`) });
+  await expect(group('Spain')).toBeVisible();
+  await expect(group('Portugal')).toBeVisible();
   for (const col of ['Project ID', 'Stage', 'Planned installation', 'Gates', 'Client PO', 'DPIA'])
     await expect(pm.getByRole('columnheader', { name: col }).first()).toBeVisible();
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeVisible();
@@ -778,8 +785,17 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeHidden();
   await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
   await pm.getByLabel('Country').selectOption('ES'); // a select of the client's countries (review of #133)
-  await expect(pm.getByRole('heading', { level: 2, name: /^ES · / })).toBeVisible();
-  await expect(pm.getByRole('heading', { level: 2, name: /^PT · / })).toBeHidden();
+  await expect(group('Spain')).toBeVisible();
+  await expect(group('Portugal')).toBeHidden();
+  // A country folds; a click on the head sorts.
+  await group('Spain').click();
+  await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeHidden();
+  await group('Spain').click();
+  await pm.getByRole('button', { name: 'Project ID' }).click();
+  await expect(pm.getByRole('columnheader', { name: 'Project ID' })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
   expect(refetched).toEqual([]);
   await pm.screenshot({ path: 'test-results/projects-en.png', fullPage: true });
   // Export CSV downloads what is shown: Client A in ES only.
@@ -814,12 +830,12 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(strings).not.toContain('CLIENTC-');
   // UX audit, step 1: view and filters are in the address; a store and Back return to the same rows.
   const views = pm.getByRole('navigation', { name: 'Views' });
-  await views.getByRole('link', { name: /^No PM · / }).click();
+  await views.getByRole('link', { name: /^No PM \d/ }).click();
   await expect(pm).toHaveURL(/client=.*country=ES.*view=noPm/);
   await pm.reload();
   await expect(pm.getByLabel('Country')).toHaveValue('ES');
-  await expect(views.getByRole('link', { name: /^No PM · / })).toHaveAttribute('aria-current', 'page');
-  await views.getByRole('link', { name: /^All · / }).click();
+  await expect(views.getByRole('link', { name: /^No PM \d/ })).toHaveAttribute('aria-current', 'page');
+  await views.getByRole('link', { name: /^All \d/ }).click();
   // Each Project ID opens the project (Overview), as the Sites list did (interface revision, 21 Dec).
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await expect(pm).toHaveURL(/\/overview$/);
@@ -1155,7 +1171,7 @@ test('Admin: an admin grants themselves a role and takes it back; the last admin
 /** Screens built with `pnpm gen:screen` — each must open for a signed-in user and show its title. */
 const SCREENS: { path: string; heading: string }[] = [
   { path: '/portfolio', heading: 'Projects' },
-  { path: '/actions', heading: 'Every open action, with an owner and a date' },
+  { path: '/actions', heading: 'Today' },
   { path: '/sites', heading: 'Projects' },
   { path: '/admin', heading: 'Admin' },
   { path: '/intake-register', heading: 'Intake Register' },
@@ -1170,7 +1186,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/blockers', heading: 'Blockers' },
-  { path: '/proposals', heading: 'Proposals to decide' },
+  { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
   { path: '/company-feed', heading: 'Company feed' },
   // gen:screens
@@ -1224,7 +1240,7 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   const pm = await join(browser, page, 'pm.cases.e2e@example.com', 'Person 19', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cases' }).click();
   await pm.getByRole('button', { name: 'Open a case' }).click();
-  const form = pm.getByRole('region', { name: 'Open a case' });
+  const form = pm.getByRole('complementary', { name: 'Open a case' });
   await form.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await form.getByLabel('Accountable owner').selectOption({ label: 'Person 19' });
   await form.getByLabel('Internal title').fill('Gate 3 undercounts (e2e)');
@@ -1232,33 +1248,46 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await form.getByRole('button', { name: 'Open case' }).click();
   await expect(form.getByText('Saved.')).toBeVisible();
   const row = pm.getByRole('row', { name: /Gate 3 undercounts \(e2e\)/ });
-  const number = (await row.getByRole('button').textContent()) ?? '';
-  await pm.getByRole('button', { name: number }).click();
-  const card = pm.getByRole('region', { name: `${number} · Gate 3 undercounts (e2e)` });
+  await row.getByRole('link').click();
+  const card = pm.getByRole('complementary', { name: 'Gate 3 undercounts (e2e)' });
   await card.getByLabel('Write as team').selectOption('algorithms');
   await card.getByLabel('Comment').fill('Fix planned for next week.');
   await card.getByRole('button', { name: 'Add comment' }).click();
   const thread = card.getByRole('list', { name: 'Thread' });
   await expect(thread.getByText('Fix planned for next week.')).toBeVisible();
   await expect(thread.getByRole('button', { name: 'Publish to the client' })).toBeHidden();
+  await card.locator('summary').click();
   await card.getByLabel('Client-facing title').fill('Visitor counts lower than expected');
   await card.getByRole('button', { name: 'Open to the client' }).click();
-  await expect(card.getByText('Shown to the client as: Visitor counts lower than expected')).toBeVisible();
+  await expect(card.getByText('Visitor counts lower than expected')).toBeVisible();
   await thread.getByRole('button', { name: 'Publish to the client' }).click();
-  await expect(thread.getByText('shown to the client')).toBeVisible();
+  await expect(thread.getByText('Client sees this')).toBeVisible();
+  // A comment may go to the client at once; the person chooses it, and the box says who will read it (D-69).
+  await card.getByRole('button', { name: 'CLIENTA will see it' }).click();
+  await card.getByLabel('Comment').fill('Counts are correct from tomorrow.');
+  await card.getByRole('button', { name: 'Show to CLIENTA' }).click();
+  await expect(thread.getByText('Client sees this')).toHaveCount(2);
   // UX audit, step 0: the case is in the address, moves along its states and closes here.
   await expect(pm).toHaveURL(/\/cases\?case=/);
   const move = async (to: string) => {
     await card.getByLabel('Move to').selectOption({ label: to });
     await card.getByRole('button', { name: 'Save status' }).click();
-    await expect(row).toContainText(to);
+    await expect(card.locator('header')).toContainText(to);
   };
   for (const s of ['Triaged', 'In progress', 'Fix ready', 'Verifying', 'Resolved']) await move(s);
   await pm.screenshot({ path: 'test-results/cases-en.png', fullPage: true });
   await card.getByLabel('Root cause').fill('Sensor height set wrong');
   await card.getByLabel('Category').fill('Configuration');
-  await move('Closed');
-  await card.getByRole('button', { name: 'Back to the list' }).click();
+  await card.getByLabel('Move to').selectOption({ label: 'Closed' });
+  await card.getByRole('button', { name: 'Save status' }).click();
+  await expect(row).toBeHidden(); // it left the Open view
+  await pm
+    .getByRole('navigation', { name: 'Case views' })
+    .getByRole('link', { name: /^Closed/ })
+    .click();
+  await expect(row).toBeVisible();
+  await expect(card.locator('header')).toContainText('Closed');
+  await card.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(card).toBeHidden();
   await pm.goBack();
   await expect(card).toBeVisible();
@@ -1331,9 +1360,7 @@ test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22
   await expect(page.getByRole('region', { name: 'My work' })).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Today sections' });
   await tabs.getByRole('link', { name: 'Team' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Every open action, with an owner and a date' }),
-  ).toBeVisible();
+  await expect(page.getByText('Every open action, with an owner and a date')).toBeVisible();
   await tabs.getByRole('link', { name: 'Blockers' }).click();
   await expect(page).toHaveURL(/\/blockers$/);
   await expect(main).toHaveAttribute('aria-current', 'page');
@@ -1389,7 +1416,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  await pm.getByRole('button', { name: 'Plan a store', exact: true }).click();
   const store = pm.getByLabel('Existing store');
   const label = (await store.locator('option').nth(1).textContent()) ?? '';
   const projectId = label.split(' · ')[0] ?? '';
@@ -1419,16 +1446,16 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await pm.getByRole('button', { name: 'Add schedule', exact: true }).click();
+  await pm.getByRole('button', { name: 'Plan a store', exact: true }).click();
   await fill();
   await expect(pm.getByText('Schedule saved.')).toBeVisible();
-  await pm.reload({ waitUntil: 'domcontentloaded' });
+  await pm.goto('/installation-schedule?view=list', { waitUntil: 'domcontentloaded' });
   const row = pm.getByRole('row').filter({ hasText: projectId });
-  await expect(row).toContainText('2027-01-20');
+  await expect(row).toContainText('Wed 20 Jan');
   await row.getByRole('button', { name: 'Edit schedule' }).click();
   await pm.getByLabel('Installation date', { exact: true }).fill('2027-01-21');
   await pm.getByRole('button', { name: 'Save schedule' }).click();
-  await expect(row).toContainText('2027-01-21');
+  await expect(row).toContainText('Thu 21 Jan');
   await pm
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Today', exact: true })
@@ -1437,7 +1464,14 @@ test('a PM adds and edits an installation schedule for an existing store', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })
     .click();
-  await expect(row).toContainText('2027-01-21');
+  // The board is the first view (D-69): the store is on its market's line in the week of its date.
+  await pm.goto('/installation-schedule?week=2027-01-18');
+  const board = pm.getByRole('region', { name: 'Cross-market schedule' });
+  await board
+    .getByRole('button', { name: /Tentative|Readiness/ })
+    .first()
+    .click();
+  await expect(pm.getByLabel('Installation date', { exact: true })).toHaveValue('2027-01-21');
   await pm.screenshot({ path: 'test-results/installation-schedule.png', fullPage: true });
   const proposal = await pm.request.post(`/api/sites/${siteId}/proposal`, {
     data: { proposalRef: 'E2E-INSTALLATION', items: [{ code: 'G6S-W', count: 3 }] },
@@ -1452,7 +1486,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await box.fill('e2e-sn-001');
   await expect(pm.getByRole('option')).toContainText(['Device POINT-E2E-SN-001']);
   await box.fill('');
-  await row.getByRole('link', { name: projectId }).click();
+  await pm.getByRole('link', { name: projectId }).click();
   await pm.getByRole('link', { name: 'Installation', exact: true }).click();
   await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
   const points = pm.getByRole('region', { name: 'Installation points' });
@@ -1540,7 +1574,7 @@ async function join(browser: Browser, admin: Page, email: string, name: string, 
     .getByLabel('Code from your authenticator app')
     .fill(new TOTP({ secret: Secret.fromBase32(secret.trim()) }).generate());
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await expect(page.getByTestId('signed-in-user')).toContainText(name);
   return page;
 }
 
@@ -1553,6 +1587,7 @@ test('Project notes: add, mark for the client, edit with history; each save in t
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const notes = page.getByRole('region', { name: 'Project notes' });
+  await notes.getByRole('button', { name: 'Add a note' }).click();
   await notes.getByLabel('New note').fill('Ceiling access only after 20:00');
   await notes.getByRole('button', { name: 'Save note' }).click();
   const card = notes.getByRole('listitem').filter({ hasText: 'Ceiling access only after 20:00' });
@@ -1728,7 +1763,8 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
 
   await pm.reload();
   const list = pm.getByRole('region', { name: 'AI proposals to decide (1)' });
-  await expect(list.getByText('Serial number: SN-E2E-AI-1 · Model: G6')).toBeVisible();
+  await expect(list.getByRole('row', { name: 'Serial number SN-E2E-AI-1' })).toBeVisible();
+  await expect(list.getByRole('row', { name: 'Model G6' })).toBeVisible();
   await expect(list.getByText(/from Partner A mail$/)).toBeVisible();
   await list.getByRole('button', { name: 'Edit: Register device' }).click();
   await list.getByLabel('Serial number').fill('SN-E2E-AI-2');
@@ -1748,7 +1784,7 @@ test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', 
   for (const [path, allClear] of [
     ['/', 'Nothing here.'],
     ['/blockers', 'Nothing blocks a project right now.'],
-    ['/proposals', 'Nothing waiting for confirmation.'],
+    ['/proposals', 'Every proposal is decided.'],
     ['/cases', 'Your role may not see cases.'],
   ] as const) {
     await pm.goto(path);
@@ -1808,41 +1844,59 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
     expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
   }
 
-  await director
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Today', exact: true })
-    .click();
-  const desk = director.getByRole('region', { name: /^AI proposals to decide/ });
-  const toReject = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to reject' });
-  await expect(toReject.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
+  // The inbox (D-69): both proposals under their sources; the open one is decided on the right.
+  const desk = director.getByRole('group', { name: 'AI proposals' });
+  await desk.getByRole('button', { name: /^E2E AI action to reject/ }).click();
+  await expect(desk.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
   await director.screenshot({ path: 'test-results/proposals-desk-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Switch to Chinese' }).click();
-  await expect(director.getByRole('region', { name: /^待决定的 AI 建议/ })).toBeVisible();
+  await expect(director.getByRole('heading', { level: 1, name: '决定' })).toBeVisible();
   await director.screenshot({ path: 'test-results/proposals-desk-zh.png', fullPage: true });
   await director.getByRole('button', { name: '切换为英文' }).click();
-  await toReject.getByRole('button', { name: 'Reject: Action' }).click();
-  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
-  await expect(toReject.getByText('Type a reason to reject.')).toBeVisible();
-  await toReject.getByLabel('Reason to reject').fill('Already agreed by phone');
-  await toReject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await desk.getByRole('button', { name: /^E2E AI action to reject/ }).click();
+  await desk.getByRole('button', { name: 'Reject: Action' }).click();
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(desk.getByText('Type a reason to reject.')).toBeVisible();
+  await desk.getByLabel('Reason to reject').fill('Already agreed by phone');
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(desk.getByText('E2E AI action to reject')).toBeHidden();
+  // Undo gives it back: nothing was recorded yet. Then it is rejected for good.
+  await desk.getByRole('button', { name: 'Undo' }).click();
+  await expect(desk.getByRole('button', { name: /^E2E AI action to reject/ })).toBeVisible();
+  await desk.getByRole('button', { name: 'Reject: Action' }).click();
+  await desk.getByRole('button', { name: 'Already in OCS' }).click();
+  const sent = director.waitForResponse((r) => r.url().endsWith('/decide'));
+  await desk.getByRole('button', { name: 'Reject', exact: true }).click();
+  expect((await sent).status()).toBe(200);
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Decided/ })
+    .click();
+  await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toContainText(
+    'Already in OCS',
+  );
+  await director.goBack();
 
-  const toAccept = desk.getByRole('listitem').filter({ hasText: 'E2E AI action to accept' });
-  await toAccept.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await desk.getByRole('button', { name: /^E2E AI action to accept/ }).click();
+  await desk.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   const overview = director.getByRole('region', { name: /^AI proposals to decide/ });
   await expect(overview.getByText('E2E AI action to reject')).toBeHidden();
-  const actionTile = director.getByRole('link', { name: /^Open actions/ });
+  const openActions = director
+    .getByRole('region', { name: 'Open items' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Open actions' });
   const actionResponse = await director.request.get(`/api/actions?siteId=${siteId}`);
   expect(actionResponse.status()).toBe(200);
   const before = ((await actionResponse.json()) as unknown[]).length;
-  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before));
+  await expect(openActions).toContainText(new RegExp(`Open actions${String(before)}(?!\\d)`));
   await overview
     .getByRole('listitem')
     .filter({ hasText: 'E2E AI action to accept' })
     .getByRole('button', { name: 'Accept: Action' })
     .click();
   await expect(overview.getByText('E2E AI action to accept')).toBeHidden();
-  await expect(actionTile.locator('.ocs-tile__value')).toHaveText(String(before + 1));
+  await expect(openActions).toContainText(new RegExp(`Open actions${String(before + 1)}(?!\\d)`));
   await director.getByRole('link', { name: 'Open items', exact: true }).click();
   await expect(director.getByText('E2E AI action to accept').first()).toBeVisible();
 
@@ -1990,8 +2044,12 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   });
   expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
 
-  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Proposals' }).click();
-  await expect(director.getByRole('heading', { level: 1, name: 'Proposals to decide' })).toBeVisible();
+  await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
+  await expect(director.getByRole('heading', { level: 1, name: 'Decisions' })).toBeVisible();
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Records to confirm/ })
+    .click();
   const list = director.getByRole('list', { name: 'Records to confirm' });
   const row = list.getByRole('listitem').filter({ hasText: 'PO-E2E-INBOX' });
   await expect(row).toContainText('Commercial record: client_po PO-E2E-INBOX');
@@ -2047,7 +2105,8 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');
-  const bulk = page.getByRole('region', { name: 'Assign a project manager' });
+  await page.getByRole('checkbox', { name: 'Select all' }).check();
+  const bulk = page.getByRole('region', { name: 'Selected rows' });
   await bulk.getByLabel('Project manager', { exact: true }).selectOption({ label: 'Person 01' });
   await bulk.getByRole('button', { name: /^Assign to [1-9]\d* projects$/ }).click();
   await expect(bulk.getByText(/^Assigned: [1-9]\d*\. Left as they were: [1-9]\d*\.$/)).toBeVisible();
