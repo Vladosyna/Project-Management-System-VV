@@ -1690,3 +1690,29 @@ export async function checkDeviceList(
 }
 export const importDeviceList = (siteId: string, rows: readonly object[], source: string) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/device-import`, { rows, source });
+
+/** MI-6: one submission of a store's form, for the client's record. */
+export interface Submission {
+  readonly projectId: string;
+  readonly store: string;
+  readonly city: string;
+  readonly form: string;
+  readonly revision: number;
+  readonly at: string;
+  readonly by: string;
+  readonly answers: readonly {
+    readonly section: string;
+    readonly question: string;
+    readonly answer: string;
+  }[];
+  readonly changes: readonly {
+    readonly question: string;
+    readonly before: string;
+    readonly after: string;
+    readonly reason: string;
+  }[];
+}
+export const loadSubmission = (requestId: string, revision: string) =>
+  getJson<Submission>(
+    `/api/forms/requests/${encodeURIComponent(requestId)}/revisions/${encodeURIComponent(revision)}`,
+  );
