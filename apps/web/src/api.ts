@@ -1714,6 +1714,24 @@ export async function savePmBulk(
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }
 
+/** E1: adds a client or a store and returns its id; 'conflict' = the code or the store is there already. */
+export async function createRecord(
+  path: 'clients' | 'sites',
+  body: Record<string, string>,
+): Promise<{ readonly id: string } | 'forbidden' | 'invalid' | 'conflict'> {
+  const res = await fetch(`/api/${path}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409) return 'conflict';
+  if (res.status === 400 || res.status === 404 || res.status === 422) return 'invalid';
+  if (!res.ok) throw new Error(`POST ${path} → ${String(res.status)}`);
+  return (await res.json()) as { id: string };
+}
+
 /** E4 AC2: what one row of a device list does. */
 export interface ImportedRow {
   readonly sn: string;
