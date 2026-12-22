@@ -1,6 +1,6 @@
 // quotations.storeAmounts.read — D-62 (Vlad, 8 Dec): for the stores a client PO covers, each store's amount by the
 // client's price list and the time standard (its active installation plan, its scope on the sent quotation, else full),
-// for the part of the work the PO covers; and the sent quotations that cover each store. The PO screen compares the
+// for the part of the work the PO covers; and the quotations (sent or recorded, D-68) that cover each store. The PO screen compares the
 // three: calculated, quoted and ordered. Read only.
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
@@ -10,6 +10,7 @@ import {
   activePricingOf,
   pricesOf,
   proposalsOfSites,
+  recordedQuotesOfSites,
   sentQuotationsOfSites,
   sitesOf,
 } from '../repository.ts';
@@ -27,7 +28,12 @@ export const storeAmounts = defineQuery({
     const sites = await sitesOf(ctx.tx, i.siteIds);
     const plans = await proposalsOfSites(ctx.tx, i.siteIds);
     const own = await activePricingOf(ctx.tx, i.siteIds);
-    const quotes = (await sentQuotationsOfSites(ctx.tx, i.siteIds)).filter(
+    // D-68: quotations drafted here and sent, and those issued outside OCS and recorded; one number counts once.
+    const sent = await sentQuotationsOfSites(ctx.tx, i.siteIds);
+    const recorded = (await recordedQuotesOfSites(ctx.tx, i.siteIds)).filter(
+      (r) => !sent.some((q) => q.number === r.number),
+    );
+    const quotes = [...sent, ...recorded].filter(
       (q) => i.part === 'all' || q.part === 'all' || q.part === i.part,
     );
     const out = [];
@@ -62,7 +68,7 @@ export const storeAmounts = defineQuery({
         config.currency,
       );
       const vat = config.taxMode === 'ddp_local_vat' ? config.vatRate : null;
-      const scope = mine[0]?.scope ?? 'full';
+      const scope = mine.find((q) => q.scope !== null)?.scope ?? 'full';
       const std = standardOf(config);
       const { amount, missingPrices } = storeAmount(
         { scope, devices },

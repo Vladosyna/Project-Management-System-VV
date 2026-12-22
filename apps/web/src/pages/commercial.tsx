@@ -36,6 +36,7 @@ export function CommercialPage() {
             <thead>
               <tr>
                 <th scope="col">{t('commercial.overview.project')}</th>
+                <th scope="col">{t('commercial.kind.client_quote')}</th>
                 <th scope="col">{t('commercial.overview.po')}</th>
                 <th scope="col">{t('commercial.overview.invoiced')}</th>
                 <th scope="col">{t('commercial.overview.paid')}</th>
@@ -52,6 +53,11 @@ export function CommercialPage() {
                     <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'commercial' }}>
                       {r.projectId}
                     </Link>
+                  </td>
+                  <td>
+                    {r.quoteCount > 0
+                      ? t('commercial.overview.poLine', { count: String(r.quoteCount), eur: r.quoteEur })
+                      : '—'}
                   </td>
                   <td>
                     {t('commercial.overview.poLine', { count: String(r.poCount), eur: r.poEur })}

@@ -530,7 +530,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     .getByRole('navigation', { name: 'Project sections' })
     .getByRole('link', { name: 'Commercial' })
     .click();
-  await expect(pm.getByText('No PO, DPIA, invoice or price recorded yet.')).toBeVisible();
+  await expect(pm.getByText('No quotation, PO, DPIA, invoice or price recorded yet.')).toBeVisible();
   await pm.getByLabel('Number').fill('PO-E2E-1');
   await pm.getByLabel('Date').fill('2026-11-20');
   await pm.getByLabel('Amount').fill('1200.00');
@@ -540,10 +540,25 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   const row = pm.getByRole('row', { name: /^Client PO PO-E2E-1 Received/ });
   await expect(row).toContainText('1200.00 GBP');
   await expect(row).toContainText('1392.00 EUR (rate 1.160000, 2026-11-20)');
+  // D-68: the quotation we issued to the client, next to the PO.
+  await pm.getByLabel('Record', { exact: true }).selectOption({ label: 'Client quotation' });
+  await pm.getByLabel('Number').fill('Q-E2E-1');
+  await pm.getByLabel('Date').fill('2026-11-10');
+  await pm.getByLabel('Amount').fill('1200.00');
+  await pm.getByRole('button', { name: 'Save record' }).click();
+  await expect(pm.getByRole('row', { name: /^Client quotation Q-E2E-1 Issued/ })).toContainText(
+    '1200.00 GBP',
+  );
+  // The PO comparison picks the new quotation up at once.
+  await expect(pm.getByRole('region', { name: /PO-E2E-1/ })).toContainText('Q-E2E-1');
+  await pm.getByRole('button', { name: 'Save record' }).click();
+  await expect(pm.getByText('A quotation number can be recorded once per client.')).toBeVisible();
   await pm.screenshot({ path: 'test-results/commercial-en.png', fullPage: true });
   // E13 overview: the left-menu Commercial page lists the project and drills into its Commercial tab.
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Commercial' }).click();
-  await expect(pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 1 · 1392\.00 EUR/ })).toBeVisible();
+  await expect(
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 1 · 1392\.00 EUR 1 · 1392\.00 EUR/ }),
+  ).toBeVisible();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   // E12: job → two quotes → comparison cheapest first in EUR → CEO approval → scheduled.
   await pm

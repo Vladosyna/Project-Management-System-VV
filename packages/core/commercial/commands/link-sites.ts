@@ -21,7 +21,7 @@ export const linkSites = defineCommand({
     if (!(batchRecordsRule.kinds as readonly string[]).includes(record.kind))
       throw new RuleViolation(
         batchRecordsRule.cite,
-        'only a client PO or a client invoice covers a batch of stores',
+        'only a client quotation, PO or invoice covers a batch of stores',
       );
     const wanted = [...new Set(i.siteIds)];
     const stores = await storesOf(ctx.tx, [record.siteId, ...wanted]);

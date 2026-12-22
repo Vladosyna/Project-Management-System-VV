@@ -23,7 +23,7 @@ export type Target =
   | 'installers.quote'
   | 'installers.supplier_invoice'
   | 'shipments.shipment'
-  | 'quotations.client_quote';
+  | 'commercial.client_quote';
 const KINDS: Record<string, Target> = {
   'customer po': 'commercial.client_po',
   'po from client': 'commercial.client_po',
@@ -38,14 +38,15 @@ const KINDS: Record<string, Target> = {
   'supplier quote': 'installers.quote',
   'supplier invoice': 'installers.supplier_invoice',
   shipment: 'shipments.shipment',
-  'quote to client': 'quotations.client_quote',
-  'customer quote': 'quotations.client_quote',
+  'quote to client': 'commercial.client_quote',
+  'customer quote': 'commercial.client_quote',
 };
 /** Targets OCS can write today through a command; the others are reported as "model exists, import later". */
 export const WRITABLE: ReadonlySet<Target> = new Set([
   'commercial.client_po',
   'commercial.client_invoice',
   'commercial.price_list',
+  'commercial.client_quote',
   'installers.quote',
   'shipments.shipment',
 ]);

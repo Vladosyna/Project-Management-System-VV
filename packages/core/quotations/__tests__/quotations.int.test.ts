@@ -1,6 +1,7 @@
 // Client quotations (D-40, E15) — an invented quotation: 6 stores, 30 sensors at net 8765.43
 // (10606.17 with 21 % VAT), full installation; standard 2N + 2 per store = 72 h, quoted 70 h with a reason at net
 // 543.21/h (657.28 with VAT); DDP with local VAT paid by Vionvision → no VAT on the document; total 364 194.70. A draft only.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import {
@@ -233,6 +234,34 @@ describe('client quotations (D-40)', () => {
     expect(row?.quotations.length).toBeGreaterThan(0);
     const [hw] = await t.kernel.read(storeAmounts, pm, { siteIds: [siteId], part: 'hardware' });
     expect(hw?.calculated?.amount).toBe('53030.85');
+  });
+
+  it('a confirmed quotation recorded from outside OCS counts for each store it covers; a proposal does not (D-68)', async () => {
+    const [first, second] = [stores[0]?.siteId ?? '', stores[1]?.siteId ?? ''];
+    const record = async (reference: string, confirmed: boolean) => {
+      const id = randomUUID();
+      await runAsOwner(
+        testDb.url,
+        `INSERT INTO commercial_record (id, client_id, site_id, kind, reference, status, record_date, amount, currency,
+           eur_amount, fx_rate, fx_date, fx_source, proposed_by, proposed_via, confirmed_by, confirmed_at)
+         SELECT $1, client_id, id, 'client_quote', $3, 'issued', '2026-12-01', 700, 'EUR', 700, 1, '2026-12-01', 'manual',
+           $4, 'web', CASE WHEN $5 THEN $4::uuid END, CASE WHEN $5 THEN now() END FROM site WHERE id = $2`,
+        [id, first, reference, pm.id, confirmed],
+      );
+      await runAsOwner(
+        testDb.url,
+        `INSERT INTO commercial_record_site_link (record_id, client_id, site_id, created_by)
+         SELECT $1, client_id, id, $3 FROM site WHERE id = $2`,
+        [id, second, pm.id],
+      );
+    };
+    await record('Q-OUT-1', true);
+    await record('Q-OUT-2', false);
+    const rows = await t.kernel.read(storeAmounts, pm, { siteIds: [first, second] });
+    for (const r of rows) {
+      const outside = r.quotations.filter((q) => q.number.startsWith('Q-OUT'));
+      expect(outside).toEqual([{ number: 'Q-OUT-1', part: 'all', currency: 'EUR', total: '700.00' }]);
+    }
   });
 
   it("a store's own pricing as installed replaces the standard hours and rate (D-63)", async () => {

@@ -58,13 +58,14 @@ export const portfolio = defineQuery({
       const confirmed = mine.filter((r) => r.confirmedAt !== null);
       // D-44 (3): a confirmed batch PO entered on another store also covers this one. It counts here, but its amount
       // stays on the store it was entered on, so totals across stores are not doubled.
-      const coveredPos = records.filter(
-        (r) =>
-          r.kind === 'client_po' &&
-          r.confirmedAt !== null &&
-          r.siteId !== s.id &&
-          links.some((l) => l.recordId === r.id && l.siteId === s.id),
-      ).length;
+      const covered = (kind: string) =>
+        records.filter(
+          (r) =>
+            r.kind === kind &&
+            r.confirmedAt !== null &&
+            r.siteId !== s.id &&
+            links.some((l) => l.recordId === r.id && l.siteId === s.id),
+        ).length;
       const total = (kind: string, status?: string) =>
         confirmed
           .filter((r) => r.kind === kind && (status === undefined || r.status === status) && !split.has(r.id))
@@ -79,7 +80,10 @@ export const portfolio = defineQuery({
       return {
         siteId: s.id,
         projectId: s.projectId,
-        poCount: confirmed.filter((r) => r.kind === 'client_po').length + coveredPos,
+        /** D-68: quotations issued to the client; a batch amount stays on the store it was entered on. */
+        quoteCount: confirmed.filter((r) => r.kind === 'client_quote').length + covered('client_quote'),
+        quoteEur: sum('client_quote'),
+        poCount: confirmed.filter((r) => r.kind === 'client_po').length + covered('client_po'),
         poEur: eurOf(total('client_po') + (shares.get(s.id) ?? 0n)),
         /** A PO covers this store, but we have no quotation for it: it gets no share of the PO. */
         poNoQuote: noQuote.has(s.id),

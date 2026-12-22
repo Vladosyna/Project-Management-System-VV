@@ -37,6 +37,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | KB item | OCS tool | Note |
 |---|---|---|
 | customer PO, PO from client, customer order | `commercial_record_propose` (client PO) | money: a proposal the PM confirms |
+| quotation or quote we sent to the client | `commercial_record_propose` (`client_quote`, status `issued`) | money; number and amount required; not the installer's quote |
 | client invoice, pro forma | `commercial_record_propose` (client invoice) | money |
 | price list | `commercial_record_propose` (price list) | money |
 | installer / supplier quote | `installers_quote_propose` | money |

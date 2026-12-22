@@ -1,4 +1,4 @@
-// Commercial tab of a project (E13, D-34 N2): client PO, DPIA, client invoice and price-list price, each amount in its
+// Commercial tab of a project (E13, D-34 N2): client quotation (D-68), client PO, DPIA, client invoice and price-list price, each amount in its
 // own currency and in EUR with the rate used (Vlad 23 Nov). An AI agent's entry shows as "Proposed" until a person
 // confirms it; a person's entry is confirmed at once. Wrong records are archived with a reason. Staff only.
 // P3 (D-44, D-45): a PO or invoice says which part of the work it covers and may cover further stores of the same
@@ -19,17 +19,18 @@ import {
 import { SiteCountryRecords } from './site-country-records.tsx';
 import { PoCheck, StorePricing } from './site-po-check.tsx';
 
-const KINDS = ['client_po', 'dpia', 'client_invoice', 'price_list'] as const;
+const KINDS = ['client_quote', 'client_po', 'dpia', 'client_invoice', 'price_list'] as const;
 type Kind = (typeof KINDS)[number];
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
 const STATUSES: Record<Kind, readonly Status[]> = {
+  client_quote: ['issued'],
   client_po: ['received'],
   dpia: ['pending', 'approved', 'rejected'],
   client_invoice: ['issued', 'paid'],
   price_list: ['received'],
 };
 const PARTS = ['all', 'hardware', 'installation'] as const;
-const BATCH: readonly Kind[] = ['client_po', 'client_invoice'];
+const BATCH: readonly Kind[] = ['client_quote', 'client_po', 'client_invoice'];
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'reason';
 
 export function SiteCommercial(props: { siteId: string }) {
@@ -115,15 +116,27 @@ export function SiteCommercial(props: { siteId: string }) {
   const batchable = sites.filter(
     (x) => here && x.id !== here.id && x.clientId === here.clientId && x.countryCode === here.countryCode,
   );
+  // The pricing and PO blocks show our quotations: they load again when a quotation or its stores change (D-68).
+  const quotesKey = rows
+    .filter((r) => r.kind === 'client_quote' && r.confirmed)
+    .map((r) => [r.id, ...r.linkedSites.map((l) => l.siteId)].join('+'))
+    .join();
   const batches = rows.filter((r) => r.linkedFrom === null && BATCH.includes(r.kind));
   return (
     <>
       {here ? <SiteCountryRecords clientId={here.clientId} countryCode={here.countryCode} /> : null}
-      <StorePricing siteId={props.siteId} />
+      <StorePricing key={quotesKey} siteId={props.siteId} />
       {here
         ? rows
             .filter((r) => r.kind === 'client_po' && r.linkedFrom === null && r.money !== null)
-            .map((r) => <PoCheck key={r.id} siteId={props.siteId} projectId={here.projectId} record={r} />)
+            .map((r) => (
+              <PoCheck
+                key={`${r.id}/${quotesKey}`}
+                siteId={props.siteId}
+                projectId={here.projectId}
+                record={r}
+              />
+            ))
         : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
@@ -276,7 +289,7 @@ export function SiteCommercial(props: { siteId: string }) {
             }}
           />
         ) : null}
-        {kind === 'client_po' || kind === 'client_invoice' ? (
+        {BATCH.includes(kind) ? (
           <TextField
             id="commercial-reference"
             label={t('commercial.col.reference')}
