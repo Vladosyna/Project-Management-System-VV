@@ -511,7 +511,9 @@ test('a director leaves a task in a project for a PM; the PM sees it in Mine and
   await director.getByLabel('For whom').selectOption({ label: 'Person 10' });
   await director.getByLabel('Due date').fill(new Date().toISOString().slice(0, 10));
   await director.getByRole('button', { name: 'Create task' }).click();
-  await expect(director.getByText('Enter the client PO and DPIA status')).toBeVisible();
+  await expect(
+    director.getByRole('list', { name: 'Actions' }).getByText('Enter the client PO and DPIA status'),
+  ).toBeVisible();
   // Today is open already: it reads the work again when the person comes back to the tab.
   await pm.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(
