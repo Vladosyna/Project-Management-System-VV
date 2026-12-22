@@ -17,6 +17,7 @@ type Status = Parameters<typeof setRequestStatus>[2];
 interface Request {
   id: string;
   clientId: string;
+  siteId: string;
   templateId: string;
   status: Status;
 }
@@ -44,7 +45,9 @@ export async function checkAnswers(
   request: Request,
   answers: readonly { field: string; value: unknown }[],
 ) {
-  const fields = new Map((await fieldsOfTemplate(ctx.tx, request.templateId)).map((f) => [f.key, f]));
+  const fields = new Map(
+    (await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId)).map((f) => [f.key, f]),
+  );
   const issues: { path: string; message: string }[] = [];
   const valid = answers.flatMap((a, n) => {
     const field = fields.get(a.field);

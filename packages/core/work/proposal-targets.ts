@@ -2,6 +2,7 @@
 // input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
 import { addCaseComment, openCase } from '../cases/index.ts';
 import { recordFirmwareIssue, registerDevice } from '../devices/index.ts';
+import { addField, setUpField } from '../forms/index.ts';
 import { createJob } from '../installers/index.ts';
 import { saveProposal } from '../quotations/index.ts';
 import { linkTicket } from '../tickets/index.ts';
@@ -16,6 +17,8 @@ export const proposalTargets = {
   'quotations.proposal.save': saveProposal,
   'installers.job.create': createJob,
   'tickets.platform.linkTicket': linkTicket,
+  'forms.field.setUp': setUpField,
+  'forms.field.add': addField,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;

@@ -1329,7 +1329,7 @@ export interface MarketForm {
     readonly key: string;
     readonly labelEn: string;
     readonly labelZh: string;
-    readonly scope: 'store' | 'market';
+    readonly scope: 'store' | 'market' | 'client';
     readonly reason: string;
   }[];
   readonly fields: readonly MarketField[];
@@ -1340,7 +1340,7 @@ export const setUpMarketField = (
   input: {
     siteId: string;
     field: string;
-    scope: 'store' | 'market';
+    appliesTo: 'store' | 'market' | 'client';
     setting: FieldSetting;
     reason: string;
   },

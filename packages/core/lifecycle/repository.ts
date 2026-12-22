@@ -350,7 +350,7 @@ export async function plannedDateChanges(tx: Tx, clientId: string, from: Date, t
 /**
  * R31 (D-34 C3): the D−2 readiness checklist items of the projects' active Market Input requests, each with its
  * current answer and whether an active file is attached to it. Fields switched off by an override (the store's own,
- * else the client × country batch; newest wins) are left out. Read in two queries whatever the number of projects.
+ * else its market's, else its client's; newest wins) are left out. Read in two queries whatever the number of projects.
  */
 export async function readinessItemsOf(
   tx: Tx,
@@ -377,6 +377,7 @@ export async function readinessItemsOf(
     .from(formRequest)
     .innerJoin(formField, eq(formField.templateId, formRequest.templateId))
     .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .innerJoin(site, eq(site.id, formRequest.siteId))
     .leftJoin(
       formAnswer,
       and(
@@ -391,6 +392,10 @@ export async function readinessItemsOf(
         isNull(formRequest.archivedAt),
         isNull(formField.archivedAt),
         eq(formField.type, item.type),
+        // D-72: an added item counts only for its client, country or store.
+        or(isNull(formField.clientId), eq(formField.clientId, formRequest.clientId)),
+        or(isNull(formField.countryCode), eq(formField.countryCode, site.countryCode)),
+        or(isNull(formField.siteId), eq(formField.siteId, formRequest.siteId)),
         item.dueOffset ? eq(formField.dueOffset, item.dueOffset) : undefined,
       ),
     )
@@ -423,7 +428,8 @@ export async function readinessItemsOf(
   );
   return rows.flatMap((r) => {
     const mine = overrides.filter(
-      (o) => o.clientId === r.clientId && (o.siteId !== null || o.countryCode === countries.get(r.siteId)),
+      (o) =>
+        o.clientId === r.clientId && (o.countryCode === null || o.countryCode === countries.get(r.siteId)),
     );
     const requirement = requirementOf(r.requirement, overrideOf(r.fieldId, r.siteId, mine));
     return requirement === null ? [] : [{ ...r, requirement }];

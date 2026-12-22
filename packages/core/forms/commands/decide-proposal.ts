@@ -29,7 +29,9 @@ export const decideProposal = defineCommand({
     if (!request) throw new NotFound('form_request', p.requestId);
     let answerId: string | null = null;
     if (i.decision === 'accepted') {
-      const field = (await fieldsOfTemplate(ctx.tx, request.templateId)).find((f) => f.id === p.fieldId);
+      const field = (await fieldsOfTemplate(ctx.tx, request.templateId, request.siteId)).find(
+        (f) => f.id === p.fieldId,
+      );
       const { valid, issues } = await checkAnswers(ctx, request, [
         { field: field?.key ?? '', value: p.value },
       ]);

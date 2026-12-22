@@ -112,13 +112,25 @@ export async function lockRequest(tx: Tx, id: string) {
       .for('update')
   )[0];
 }
-/** The template's fields in order. */
-export async function fieldsOfTemplate(tx: Tx, templateId: string) {
-  return tx
-    .select()
+/** The template's fields in order, with the items added for this store, its market or its client (D-72). */
+export async function fieldsOfTemplate(tx: Tx, templateId: string, siteId: string) {
+  const rows = await tx
+    .select({ field: formField })
     .from(formField)
-    .where(eq(formField.templateId, templateId))
-    .orderBy(asc(formField.sortOrder));
+    .innerJoin(site, eq(site.id, siteId))
+    .where(
+      and(
+        eq(formField.templateId, templateId),
+        or(isNull(formField.clientId), eq(formField.clientId, site.clientId)),
+        or(isNull(formField.countryCode), eq(formField.countryCode, site.countryCode)),
+        or(isNull(formField.siteId), eq(formField.siteId, site.id)),
+      ),
+    )
+    .orderBy(asc(formField.sortOrder), asc(formField.createdAt));
+  return rows.map((r) => r.field);
+}
+export async function insertField(tx: Tx, row: typeof formField.$inferInsert): Promise<void> {
+  await tx.insert(formField).values(row);
 }
 /** The current answer per field of a request (not superseded). */
 export async function currentAnswersOf(tx: Tx, requestId: string) {
@@ -246,7 +258,7 @@ export async function pendingFormAnswers(
   return rows.map((r) => ({ kind: 'formAnswer', ...r }));
 }
 
-/** D-37 decision 4: the active settings of these fields for a store and for its market, newest first. */
+/** D-37 decision 4: the active settings of these fields for a store, its market and its client, newest first. */
 export async function overridesFor(
   tx: Tx,
   store: { id: string; clientId: string; countryCode: string },
@@ -260,7 +272,7 @@ export async function overridesFor(
       and(
         inArray(formFieldOverride.fieldId, [...fieldIds]),
         eq(formFieldOverride.clientId, store.clientId),
-        eq(formFieldOverride.countryCode, store.countryCode),
+        or(isNull(formFieldOverride.countryCode), eq(formFieldOverride.countryCode, store.countryCode)),
         or(isNull(formFieldOverride.siteId), eq(formFieldOverride.siteId, store.id)),
         isNull(formFieldOverride.archivedAt),
       ),

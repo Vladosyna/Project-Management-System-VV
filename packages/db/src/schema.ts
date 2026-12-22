@@ -827,6 +827,10 @@ export const formField = pgTable('form_field', {
   guidanceEn: text('guidance_en'),
   guidanceZh: text('guidance_zh'),
   dueOffset: text('due_offset', { enum: ['d_minus_20', 'd_minus_2', 'before_calibration'] }),
+  /** 0056 (D-72): an added item shows only for its client, country or store; null = the template's own field. */
+  clientId: uuid('client_id'),
+  countryCode: text('country_code'),
+  siteId: uuid('site_id'),
   version: integer('version').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -836,7 +840,8 @@ export const formField = pgTable('form_field', {
 export const formFieldOverride = pgTable('form_field_override', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
-  countryCode: text('country_code').notNull(),
+  /** Null (0056): every country of the client. */
+  countryCode: text('country_code'),
   siteId: uuid('site_id'),
   fieldId: uuid('field_id').notNull(),
   action: text('action', { enum: ['disable', 'enable', 'change'] }).notNull(),
@@ -1287,8 +1292,11 @@ export const AI_PROPOSAL_TARGETS = [
   'installers.job.create',
   // 0052 (D-65 (2)): which store a platform ticket is about.
   'tickets.platform.linkTicket',
+  // 0056 (D-72): how a store's or market's checklist is set up.
+  'forms.field.setUp',
+  'forms.field.add',
 ] as const;
-export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file'] as const;
+export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat'] as const;
 export const aiProposal = pgTable('ai_proposal', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),

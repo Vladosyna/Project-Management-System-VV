@@ -8,6 +8,7 @@ import {
   createDatabase,
   formAnswer,
   formField,
+  formFieldOverride,
   formRequest,
   formTemplate,
   inActorTransaction,
@@ -135,4 +136,44 @@ it('one request per store and template; one current answer per field; same clien
     ),
   ).rejects.toThrow();
   await asStaff((tx) => tx.insert(formAnswer).values(answer({ supersededAt: new Date() })));
+});
+
+it('0056: an added item and a setting name a valid scope: client, its country, or its store', async () => {
+  const added = (scope: Partial<typeof formField.$inferInsert>) =>
+    asStaff((tx) =>
+      tx.insert(formField).values({
+        id: randomUUID(),
+        templateId: template,
+        key: `x_${randomUUID().slice(0, 8)}`,
+        section: 'C',
+        sortOrder: 100,
+        labelEn: 'Lift booked',
+        labelZh: '已预订电梯',
+        type: 'checklist_item',
+        requirement: 'required',
+        answeredBy: 'market',
+        ...scope,
+      }),
+    );
+  await added({ clientId: clientA });
+  await added({ clientId: clientA, countryCode: 'ES' });
+  await added({ clientId: clientA, countryCode: 'ES', siteId: siteA });
+  await expect(added({ countryCode: 'ES' })).rejects.toThrow();
+  await expect(added({ clientId: clientA, siteId: siteA })).rejects.toThrow();
+  await expect(added({ clientId: clientB, countryCode: 'ES', siteId: siteA })).rejects.toThrow();
+
+  const setting = (scope: { countryCode?: string; siteId?: string }) =>
+    asStaff((tx) =>
+      tx.insert(formFieldOverride).values({
+        id: randomUUID(),
+        clientId: clientA,
+        fieldId: field,
+        action: 'disable',
+        reason: 'Not needed',
+        createdBy: staff.id,
+        ...scope,
+      }),
+    );
+  await setting({});
+  await expect(setting({ siteId: siteA })).rejects.toThrow();
 });

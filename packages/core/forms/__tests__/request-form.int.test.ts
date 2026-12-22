@@ -11,6 +11,7 @@ import { createClient, createSite } from '../../org/index.ts';
 import { createTemplate } from '../commands/create-template.ts';
 import { openRequest } from '../commands/open-request.ts';
 import { saveAnswers } from '../commands/save-answers.ts';
+import { addField } from '../commands/add-field.ts';
 import { setUpField } from '../commands/set-up-field.ts';
 import { requestForm } from '../queries/request-form.ts';
 
@@ -21,6 +22,7 @@ let testDb: TestDatabase;
 let t: TestKernel;
 let requestId: string;
 let siteId: string;
+let scope: { templateId: string; clientId: string };
 const f = (key: string, type: string, more: Record<string, unknown> = {}) => ({
   key,
   section: 'A1',
@@ -77,7 +79,8 @@ beforeAll(async () => {
     'test',
   );
   siteId = site.id;
-  t.grant(director, setUpField.permission);
+  scope = { templateId: tpl.id, clientId: a.id };
+  t.grant(director, setUpField.permission, addField.permission);
   ({ id: requestId } = await t.kernel.execute(
     openRequest,
     pm,
@@ -175,7 +178,7 @@ describe('forms.request.read — MI-1', () => {
       t.kernel.execute(
         setUpField,
         actor,
-        { siteId, requestId, field: 'c_ladder', scope, setting, reason: 'Installer brings it' },
+        { siteId, requestId, field: 'c_ladder', appliesTo: scope, setting, reason: 'Installer brings it' },
         'test',
       );
     const item = async () => {
@@ -193,5 +196,65 @@ describe('forms.request.read — MI-1', () => {
     await expect(set('store', 'optional')).rejects.toThrow('already');
     await expect(set('store', 'off', pm)).rejects.toThrow(Forbidden);
     await expect(set('store', 'off', { ...director, via: 'claude' })).rejects.toThrow('a person');
+  });
+
+  it('D-72: an added item shows for its scope only; the client setting gives way to the market one', async () => {
+    const add = (labelEn: string, scope: string, actor = director) =>
+      t.kernel.execute(
+        addField,
+        actor,
+        {
+          siteId,
+          requestId,
+          appliesTo: scope,
+          labelEn,
+          labelZh: labelEn,
+          requirement: 'required',
+          reason: 'Lift in mall',
+        },
+        'test',
+      );
+    const { field } = await add('Lift booked', 'store');
+    await add('Mall permit', 'client');
+    await expect(add('lift booked', 'store')).rejects.toThrow('already');
+    await expect(add('Other', 'store', pm)).rejects.toThrow(Forbidden);
+    await expect(add('Other', 'store', { ...director, via: 'claude' })).rejects.toThrow('a person');
+
+    const labels = async (id: string) =>
+      (await t.kernel.read(requestForm, pm, { requestId: id })).fields
+        .filter((x) => x.type === 'checklist_item')
+        .map((x) => [x.labelEn, x.dueOffset]);
+    const mine = await labels(requestId);
+    expect(mine).toContainEqual(['Lift booked', 'd_minus_2']);
+    const { templateId, clientId } = scope;
+    const second = await t.kernel.execute(
+      createSite,
+      pm,
+      { clientId, countryCode: 'FR', cityCode: 'PAR', cityName: 'Paris', name: 'Two', standard: 'S' },
+      'test',
+    );
+    const other = await t.kernel.execute(openRequest, pm, { siteId: second.id, templateId }, 'test');
+    expect((await labels(other.id)).map(([l]) => l)).toEqual(['c_ladder', 'Mall permit']);
+
+    const set = (scopeOf: string, setting: string) =>
+      t.kernel.execute(
+        setUpField,
+        director,
+        {
+          siteId: second.id,
+          requestId: other.id,
+          field: 'c_ladder',
+          appliesTo: scopeOf,
+          setting,
+          reason: 'x',
+        },
+        'test',
+      );
+    await set('client', 'off');
+    expect((await labels(other.id)).map(([l]) => l)).toEqual(['Mall permit']);
+    await set('market', 'on');
+    expect((await labels(other.id)).map(([l]) => l)).toEqual(['c_ladder', 'Mall permit']);
+    await save([{ field, value: { done: true, evidence: 'Booking mail' } }]);
+    expect((await read()).missing).not.toContain(field);
   });
 });
