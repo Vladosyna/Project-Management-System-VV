@@ -1595,6 +1595,32 @@ export const installerChange = pgTable('installer_change', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+export const LIVE_CHANGE_KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
+export const NOTICE_KINDS = ['notice', 'approval', 'contract'] as const;
+export const CHANGE_OUTCOMES = ['succeeded', 'failed', 'rolled_back'] as const;
+/** R22 (0070, Change-management SOP): a change to devices live at a store; not made before the client's notice. Internal only. */
+export const liveChange = pgTable('live_change', {
+  id: uuid('id').primaryKey(),
+  groupId: uuid('group_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  kind: text('kind', { enum: LIVE_CHANGE_KINDS }).notNull(),
+  description: text('description').notNull(),
+  plannedOn: date('planned_on', { mode: 'string' }).notNull(),
+  ownerId: uuid('owner_id').notNull(),
+  signOffRef: text('sign_off_ref').notNull(),
+  rollbackPlan: text('rollback_plan').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  noticeKind: text('notice_kind', { enum: NOTICE_KINDS }),
+  noticeOn: date('notice_on', { mode: 'string' }),
+  noticeRef: text('notice_ref'),
+  executedOn: date('executed_on', { mode: 'string' }),
+  outcome: text('outcome', { enum: CHANGE_OUTCOMES }),
+  outcomeRef: text('outcome_ref'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** R3, R10, R11 (0069): a store's calibration: requested, access opened for some hours, done. Internal only. */
 export const calibration = pgTable('calibration', {
   id: uuid('id').primaryKey(),
