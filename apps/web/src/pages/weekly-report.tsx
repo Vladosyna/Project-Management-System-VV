@@ -3,15 +3,18 @@
 // data, its commercial records (added, confirmed, archived). Cases join once they exist. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import {
   loadPortfolio,
+  loadQuestions,
   loadWeeklyCommercial,
   loadWeeklyProjects,
   type ClientSummary,
+  type DecisionQuestion,
   type WeeklyCommercialChange,
   type WeeklyProject,
 } from '../api.ts';
+import { loadPart } from '../load-part.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -21,6 +24,8 @@ type Part = 'hardware' | 'installation';
 interface Week {
   projects: WeeklyProject[] | undefined;
   commercial: WeeklyCommercialChange[] | undefined;
+  /** I12: open questions about the client, late ones first (the list comes by due date). */
+  questions: readonly DecisionQuestion[];
 }
 
 const iso = (d: Date) =>
@@ -59,15 +64,22 @@ export function WeeklyReportPage() {
   useEffect(() => {
     if (!clientId) return;
     setData(null);
-    Promise.all([loadWeeklyProjects(clientId, weekStart), loadWeeklyCommercial(clientId, weekStart)]).then(
-      ([p, c]) => {
-        setData({ projects: p?.projects, commercial: c?.changes });
+    const code = clients.find((c) => c.id === clientId)?.shortCode;
+    Promise.all([
+      loadWeeklyProjects(clientId, weekStart),
+      loadWeeklyCommercial(clientId, weekStart),
+      loadPart(loadQuestions(), []),
+    ]).then(
+      ([p, c, q]) => {
+        if (q.failed) throw new Error('questions');
+        const questions = q.value.filter((x) => x.status === 'open' && x.clientCode === code);
+        setData({ projects: p?.projects, commercial: c?.changes, questions });
       },
       () => {
         setData('failed');
       },
     );
-  }, [clientId, weekStart]);
+  }, [clients, clientId, weekStart]);
 
   const week = typeof data === 'object' && data !== null ? data : null;
   const client = clients.find((c) => c.id === clientId);
@@ -186,6 +198,27 @@ export function WeeklyReportPage() {
               </table>
             ) : null}
           </Card>
+          {/* Internal questions stay on screen: the printed report may reach the client. */}
+          {week.questions.length > 0 ? (
+            <div className="ocs-no-print">
+              <Card title={t('weeklyReport.questions')} titleId="weekly-questions">
+                <ul className="ocs-board__list">
+                  {week.questions.map((q) => (
+                    <li key={q.id}>
+                      {q.overdue ? (
+                        <StatusChip tone="breach">{t('weeklyReport.questionLate')}</StatusChip>
+                      ) : null}{' '}
+                      {t('weeklyReport.question', {
+                        question: q.question,
+                        who: q.decider.name ?? '—',
+                        due: q.due,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+          ) : null}
           {week.commercial ? (
             <Card title={t('weeklyReport.commercial')} titleId="weekly-commercial">
               {week.commercial.length === 0 ? <p>{t('weeklyReport.noCommercial')}</p> : null}
