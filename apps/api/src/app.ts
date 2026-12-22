@@ -72,6 +72,8 @@ import {
 import {
   createTemplate,
   decideProposal,
+  acceptanceCertificateL,
+  acceptanceFormS,
   marketInputV2,
   openProposals,
   openRequest,
@@ -286,6 +288,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // MI-1 (Vlad on #221): a director or the sponsor loads the Market Input template v1 (forms.template.create).
   api.post('/forms/templates/market-input-v1', async (c) =>
     c.json(await rt.kernel.execute(createTemplate, c.get('actor'), marketInputV2, 'web'), 201),
+  );
+  // D-70: the acceptance checklists, S and L, loaded once like the Market Input template.
+  api.post('/forms/templates/acceptance-s', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), acceptanceFormS, 'web'), 201),
+  );
+  api.post('/forms/templates/acceptance-l', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), acceptanceCertificateL, 'web'), 201),
   );
   // MI-2 (D-37): a store's Market Input forms for staff — its requests and the templates it can still open; one
   // request with its fields, progress, what is missing and what is TBC; saving answers; opening a request.

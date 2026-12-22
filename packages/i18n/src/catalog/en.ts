@@ -296,6 +296,11 @@ export const en = {
   'lifecycle.evidenceKind.email': 'E-mail',
   'lifecycle.evidenceKind.file': 'File',
   'lifecycle.evidenceKind.record': 'Other record',
+  'lifecycle.checklist.count': 'Checklist: {settled} of {total} items settled.',
+  'lifecycle.checklist.missing': 'Still open: {items}.',
+  'lifecycle.checklist.none': 'No checklist is open for this step.',
+  'lifecycle.checklist.open': 'Open the forms',
+  'lifecycle.checklist.use': 'Use the checklist as proof',
   'lifecycle.missing': 'Not recorded yet: {steps}',
   'lifecycle.withEarlier': 'Done as well: record them with the same date and evidence',
   'lifecycle.cardFirst':
@@ -1576,8 +1581,10 @@ export const en = {
   'admin.marketInput.intro':
     'The Vionvision Market Input template v2: the fields the market fills per store (store information, technical readiness, readiness checklist). Load it once; a client’s adapted template gets its own name, e.g. “Vionvision Market Input — Client A — RO — Island”.',
   'admin.marketInput.load': 'Load template v2',
-  'admin.marketInput.outcome.ok': 'Template v2 is loaded.',
-  'admin.marketInput.outcome.conflict': 'Template v2 is already loaded.',
+  'admin.marketInput.loadS': 'Load acceptance form (S)',
+  'admin.marketInput.loadL': 'Load acceptance certificate (L)',
+  'admin.marketInput.outcome.ok': 'The template is loaded.',
+  'admin.marketInput.outcome.conflict': 'This template is already loaded.',
   'admin.marketInput.outcome.forbidden': 'Only a director or the sponsor loads templates.',
   'admin.marketInput.outcome.failed': 'Could not load. Try again.',
   'companyFeed.intro':

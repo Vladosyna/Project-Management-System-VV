@@ -3,8 +3,9 @@
 import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSteps, findActiveSite, templateFor } from '../repository.ts';
+import { activeSteps, findActiveSite, readinessItemsOf, templateFor } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
+import { stepChecklist } from '../rules/step-checklist.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
 
@@ -25,12 +26,21 @@ export const siteLifecycle = defineQuery({
       now: ctx.now,
       covered: gateCoverage((await commercialCoverage(ctx.tx)).get(project.id)),
     });
+    const items = (await readinessItemsOf(ctx.tx, [project.id], { type: 'checklist_item' })).map((i) => ({
+      ...i,
+      required: i.requirement !== 'optional',
+    }));
     return {
       stage: view.stage,
       steps,
       baseSteps: installationPlanRule.baseSteps,
       /** Base steps no later step needs. */
       optionalSteps: installationPlanRule.optionalSteps,
+      /** D-70: what the store's checklist says about each step the client confirms; null = none open. */
+      checklists: {
+        readiness_confirmed: stepChecklist('readiness_confirmed', project.standard, items),
+        accepted: stepChecklist('accepted', project.standard, items),
+      },
       template: template ? { id: template.id, name: template.name } : null,
       gates: view.gates,
       plannedInstallationDate: view.plannedInstallationDate,

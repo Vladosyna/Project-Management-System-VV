@@ -1681,6 +1681,12 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByRole('button', { name: 'Save item' })).toHaveCount(0);
   await director.reload();
   await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
+  // The Lifecycle step names what the checklist still lacks.
+  await director.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  await director.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
+  await expect(
+    director.getByText(/^Checklist: 1 of 9 items settled\. Still open: Installation date/),
+  ).toBeVisible();
 });
 
 test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({

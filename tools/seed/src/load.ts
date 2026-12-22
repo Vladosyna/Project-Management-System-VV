@@ -11,7 +11,13 @@ import {
   createProgramme,
   createSite,
 } from '@ocs/core/org';
-import { createTemplate, marketInputV1, marketInputV2 } from '@ocs/core/forms';
+import {
+  acceptanceCertificateL,
+  acceptanceFormS,
+  createTemplate,
+  marketInputV1,
+  marketInputV2,
+} from '@ocs/core/forms';
 import { createAction } from '@ocs/core/work';
 import { buildSeedWorld } from '@ocs/testing';
 
@@ -136,6 +142,8 @@ export async function loadSeed(kernel: Kernel, actor: Actor = SEED_ACTOR): Promi
   for (const a of actions) await kernel.execute(createAction, actor, a, 'system');
   await kernel.execute(createTemplate, actor, marketInputV1, 'system');
   await kernel.execute(createTemplate, actor, marketInputV2, 'system');
+  await kernel.execute(createTemplate, actor, acceptanceFormS, 'system');
+  await kernel.execute(createTemplate, actor, acceptanceCertificateL, 'system');
 
   return {
     clients: clientIds.size,
