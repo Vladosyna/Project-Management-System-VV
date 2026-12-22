@@ -40,6 +40,9 @@ export async function isLeaver(tx: Tx, userId: string) {
   return rows.length > 0;
 }
 
+/** I11: what a shipment is for. */
+export const SHIPMENT_PURPOSES = shipment.purpose.enumValues;
+
 export async function insertShipment(
   tx: Tx,
   row: typeof shipment.$inferInsert,

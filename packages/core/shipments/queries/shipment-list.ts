@@ -26,6 +26,7 @@ export const shipmentList = defineQuery({
         countryCode: s.countryCode,
         carrier: s.carrier,
         awb: s.awb,
+        purpose: s.purpose,
         status: s.status,
         eta: s.eta,
         deliveredOn: s.deliveredOn,
