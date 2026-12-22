@@ -1,6 +1,7 @@
 // /cases — E6 / D-53 (mockups Cases, Case): staff list of cases, and the chosen case with its internal thread. Staff and
 // R&D write under a team label; a comment is internal until a delivery person publishes it to the client, which needs
 // the case open to the client with a client-facing title. OCS sends nothing outside OCS. Every string is an i18n key.
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
   Button,
@@ -25,6 +26,7 @@ import {
   type CaseDetail,
   type CaseRow,
 } from '../api.ts';
+import { CaseStatusForm } from './case-status.tsx';
 import { OpenCase } from './open-case.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
@@ -33,11 +35,15 @@ const TEAMS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as c
 export function CasesPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState<CaseRow[] | 'forbidden' | 'failed' | null>(null);
-  // The top-bar search opens a case with ?case=<id> (Vlad, 22 Dec).
-  const [chosen, setChosen] = useState<string | null>(
-    () => new URLSearchParams(window.location.search).get('case') ?? null,
-  );
+  // The open case is in the address, ?case=<id>: a link, Back and the top-bar search all work (UX audit, item 5).
+  const chosen = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('case') });
+  const navigate = useNavigate();
+  const choose = (id: string | null) => {
+    void navigate({ to: '/cases', search: id ? { case: id } : {} });
+    window.scrollTo(0, 0);
+  };
   const [opened, setOpened] = useState(0);
+  const [adding, setAdding] = useState(false);
   useEffect(() => {
     loadCases().then(
       (r) => {
@@ -51,6 +57,38 @@ export function CasesPage() {
   return (
     <>
       <PageHeader eyebrow={`/ ${t('cases.title')}`} title={t('cases.title')} />
+      {chosen ? (
+        <CaseCard
+          caseId={chosen}
+          key={chosen}
+          onChanged={() => {
+            setOpened((n) => n + 1);
+          }}
+          onClose={() => {
+            choose(null);
+          }}
+        />
+      ) : null}
+      {adding ? null : (
+        <div>
+          <Button
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {t('cases.open.heading')}
+          </Button>
+        </div>
+      )}
+      {adding ? (
+        <Card title={t('cases.open.heading')} titleId="open-case">
+          <OpenCase
+            onOpened={() => {
+              setOpened((n) => n + 1);
+            }}
+          />
+        </Card>
+      ) : null}
       <Card>
         {rows === null ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('cases.noAccess')}</p> : null}
@@ -79,8 +117,9 @@ export function CasesPage() {
                   <td>
                     <Button
                       variant="secondary"
+                      aria-current={r.id === chosen ? 'true' : undefined}
                       onClick={() => {
-                        setChosen(r.id);
+                        choose(r.id);
                       }}
                     >
                       {r.number}
@@ -97,19 +136,11 @@ export function CasesPage() {
           </table>
         ) : null}
       </Card>
-      <Card title={t('cases.open.heading')} titleId="open-case">
-        <OpenCase
-          onOpened={() => {
-            setOpened((n) => n + 1);
-          }}
-        />
-      </Card>
-      {chosen ? <CaseCard caseId={chosen} key={chosen} /> : null}
     </>
   );
 }
 
-function CaseCard(props: { caseId: string }) {
+function CaseCard(props: { caseId: string; onChanged: () => void; onClose: () => void }) {
   const { t } = useI18n();
   const [c, setCase] = useState<CaseDetail | null>(null);
   const [thread, setThread] = useState<CaseComment[]>([]);
@@ -160,6 +191,21 @@ function CaseCard(props: { caseId: string }) {
           eta: c.eta ?? '—',
         })}
       </p>
+      <div>
+        <Button variant="secondary" onClick={props.onClose}>
+          {t('cases.backToList')}
+        </Button>
+      </div>
+      <CaseStatusForm
+        key={`${c.id}/${c.status}`}
+        caseId={c.id}
+        status={c.status}
+        next={c.nextStatuses}
+        onSaved={() => {
+          setReload((n) => n + 1);
+          props.onChanged();
+        }}
+      />
       {shared ? (
         <p>{t('cases.sharedAs', { title: c.clientTitle ?? '' })}</p>
       ) : (

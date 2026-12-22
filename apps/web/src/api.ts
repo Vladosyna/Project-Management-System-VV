@@ -1062,6 +1062,7 @@ export interface CaseRow {
 }
 export interface CaseDetail extends Omit<CaseRow, 'clientCode' | 'siteId'> {
   readonly eta: string | null;
+  readonly nextStatuses: readonly string[];
 }
 export interface CaseComment {
   readonly id: string;
@@ -1085,6 +1086,9 @@ export const addCaseComment = (id: string, input: { team: string; body: string }
   send('POST', `/api/cases/${encodeURIComponent(id)}/comments`, input);
 export const openCaseToClient = (id: string, clientTitle: string) =>
   send('POST', `/api/cases/${encodeURIComponent(id)}/visibility`, { visibility: 'client', clientTitle });
+/** Status or close: 'rule' = refused by the case rules (e.g. a work item is still open). */
+export const saveCaseStep = (id: string, step: 'status' | 'close', body: Record<string, unknown>) =>
+  installerWrite(`cases/${encodeURIComponent(id)}/${step}`, body);
 export const publishCaseComment = (commentId: string) =>
   send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
 export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);

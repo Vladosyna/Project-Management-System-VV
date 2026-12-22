@@ -77,6 +77,10 @@ describe('cases states — case-rules States, E6 AC5', () => {
     const c = await open();
     await expect(step(c, 'fix_ready')).rejects.toBeInstanceOf(RuleViolation);
     await expect(step(c, 'waiting')).rejects.toBeInstanceOf(ValidationFailed);
+    expect((await t.kernel.read(cases.caseDetail, pm, { caseId: c })).nextStatuses).toEqual([
+      'triaged',
+      'waiting',
+    ]);
     await step(c, 'waiting', { waitingOn: 'client' });
     for (const s of [
       'in_progress',

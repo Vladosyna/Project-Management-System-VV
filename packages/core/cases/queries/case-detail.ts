@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { caseById, caseNumber, devicesOf, workItemNumber, workItemsOf } from '../repository.ts';
+import { NEXT_STATUS } from '../rules/case-states.config.ts';
 
 const CLOSED_ITEM = new Set(['done', 'rejected']);
 
@@ -21,6 +22,8 @@ export const caseDetail = defineQuery({
       .map((w) => w.eta ?? '');
     return {
       ...c,
+      /** The statuses it may move to now (case-rules, States); closing is a separate step from resolved. */
+      nextStatuses: NEXT_STATUS[c.status],
       number: caseNumber(c.number),
       devices: (await devicesOf(ctx.tx, c.id)).map((d) => d.sn),
       workItems: items.map((w) => ({
