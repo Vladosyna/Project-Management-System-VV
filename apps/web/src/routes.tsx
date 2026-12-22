@@ -33,6 +33,7 @@ import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { ClientQuotationDocumentPage } from './pages/client-quotation-document.tsx';
 import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
+import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
@@ -54,7 +55,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
   { label: 'nav.proposals', href: '/proposals' },
-  { label: 'nav.cases', href: '/cases' },
+  { label: 'nav.cases', href: '/cases', also: ['/tickets'] },
   {
     label: 'nav.commercial',
     href: '/commercial',
@@ -92,6 +93,10 @@ const SCREENS: Record<string, RouteComponent> = {
   '/installation-costs': InstallationCostsPage,
   '/quotation-settings': () => <Navigate to="/admin" replace />,
   '/cases': CasesPage,
+  '/tickets': function TicketsScreen() {
+    const me = useMe();
+    return <TicketsPage userId={me.id} roles={me.roles} />;
+  },
   '/shipments': ShipmentsPage,
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,

@@ -52,6 +52,7 @@ import {
   publishCaseComment,
   setCaseVisibility,
 } from '@ocs/core/cases';
+import { linkTicket, ticketList, unlinkTicket } from '@ocs/core/tickets';
 import { confirmArrival, confirmShipment, proposeShipment, shipmentList } from '@ocs/core/shipments';
 import {
   archiveRecord,
@@ -363,6 +364,21 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // E5 AC2: comment on a project, @mentioning active staff (the list comes from /staff).
   // E6 / D-53: cases for staff — list, detail, internal thread; open a case, comment, publish, open to the client.
+  // E6 AC7, D-65 (2): the platform's tickets in OCS and their links to projects and countries. Nothing goes to the platform.
+  api.get('/tickets', async (c) => {
+    const flag = (name: string) => (c.req.query(name) === 'true' ? { [name]: true } : {});
+    const siteId = c.req.query('siteId');
+    const input = { ...flag('unlinked'), ...flag('done'), ...(siteId ? { siteId } : {}) };
+    return c.json(await rt.kernel.read(ticketList, c.get('actor'), input));
+  });
+  api.post('/tickets/:ticketId/links', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ticketId: c.req.param('ticketId') };
+    return c.json(await rt.kernel.execute(linkTicket, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/ticket-links/:linkId/archive', async (c) => {
+    const input = { linkId: c.req.param('linkId') };
+    return c.json(await rt.kernel.execute(unlinkTicket, c.get('actor'), input, 'web'));
+  });
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
   api.post('/cases', async (c) =>
     c.json(
