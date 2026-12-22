@@ -66,7 +66,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
 | device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
-| plans, photos, documents | `files_file_store`, then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
+| plans, photos, documents | `files_file_store` (a PO, invoice or DPIA: `ownerId` is its record from `commercial_site_read`), then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
 | no row above fits (payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
 
 4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md). Tell the person where to decide: the **Decisions** page in OCS lists every open proposal.
