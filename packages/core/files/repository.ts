@@ -3,12 +3,15 @@ import {
   and,
   asc,
   client,
+  commercialRecord,
+  commercialRecordSite,
   desc,
   dingtalkUpload,
   eq,
   FILE_OWNER_TYPES,
   inArray,
   isNull,
+  or,
   site,
   storedFile,
   type Tx,
@@ -70,13 +73,48 @@ export async function fileWithObjectKey(tx: Tx, objectKey: string) {
   )[0];
 }
 
-/** D-46: the active files of a project with their upload, newest first. */
+/** The commercial record (PO, invoice, DPIA …) a file is attached to: active and of this client. */
+export async function hasCommercialRecord(tx: Tx, id: string, clientId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: commercialRecord.id })
+    .from(commercialRecord)
+    .where(
+      and(
+        eq(commercialRecord.id, id),
+        eq(commercialRecord.clientId, clientId),
+        isNull(commercialRecord.archivedAt),
+      ),
+    );
+  return rows.length > 0;
+}
+
+/** D-46: the active files of a project with their upload, newest first; with the files of a batch PO or invoice that
+ * covers the project but was entered on another store (D-44). */
 export async function filesOfSite(tx: Tx, siteId: string) {
+  const covering = tx
+    .select({ id: commercialRecordSite.recordId })
+    .from(commercialRecordSite)
+    .innerJoin(commercialRecord, eq(commercialRecord.id, commercialRecordSite.recordId))
+    .where(
+      and(
+        eq(commercialRecordSite.siteId, siteId),
+        isNull(commercialRecordSite.archivedAt),
+        isNull(commercialRecord.archivedAt),
+      ),
+    );
   return tx
     .select({ file: storedFile, upload: dingtalkUpload })
     .from(storedFile)
     .leftJoin(dingtalkUpload, eq(dingtalkUpload.fileId, storedFile.id))
-    .where(and(eq(storedFile.siteId, siteId), isNull(storedFile.archivedAt)))
+    .where(
+      and(
+        or(
+          eq(storedFile.siteId, siteId),
+          and(eq(storedFile.ownerType, 'commercial_record'), inArray(storedFile.ownerId, covering)),
+        ),
+        isNull(storedFile.archivedAt),
+      ),
+    )
     .orderBy(desc(storedFile.createdAt));
 }
 

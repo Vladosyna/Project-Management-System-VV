@@ -7,12 +7,14 @@ import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@
 import {
   Conflict,
   Forbidden,
+  NotFound,
   openTestKernel,
   RuleViolation,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { linkSites, proposeRecord } from '../../commercial/index.ts';
 import { confirmFile } from '../commands/confirm-file.ts';
 import { requestUpload } from '../commands/request-upload.ts';
 import { storeFile } from '../commands/store-file.ts';
@@ -24,6 +26,7 @@ const rnd = aStaffActor({ roles: ['rnd'] });
 let testDb: TestDatabase;
 let t: TestKernel;
 let siteId: string;
+let clientId: string;
 const file = (more: Record<string, unknown> = {}) => ({
   siteId,
   ownerType: 'commercial_record',
@@ -42,6 +45,7 @@ beforeAll(async () => {
   t.grant(pm, createClient.permission, createSite.permission);
   t.grant(pm, storeFile.permission, confirmFile.permission, requestUpload.permission, siteFiles.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
+  clientId = a.id;
   ({ id: siteId } = await t.kernel.execute(
     createSite,
     pm,
@@ -127,6 +131,31 @@ describe('files (D-46)', () => {
     expect(rows.some((r) => r.upload === 'pending' && r.confirmed)).toBe(true);
     expect(rows.every((r) => r.dingtalkUrl === null)).toBe(true);
     await expect(t.kernel.read(siteFiles, rnd, { siteId })).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('a file belongs to its commercial record, and shows on every store a batch covers', async () => {
+    t.grant(pm, proposeRecord.permission, linkSites.permission);
+    const second = await t.kernel.execute(
+      createSite,
+      pm,
+      { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S', name: 'Store 002' },
+      'test',
+    );
+    const po = await t.kernel.execute(
+      proposeRecord,
+      pm,
+      { siteId, kind: 'client_po', reference: 'PO-1', recordDate: '2026-12-01' },
+      'test',
+    );
+    const { id } = await t.kernel.execute(storeFile, pm, file({ ownerId: po.id }), 'test');
+    expect(await t.kernel.read(siteFiles, pm, { siteId: second.id })).toEqual([]);
+    await t.kernel.execute(linkSites, pm, { recordId: po.id, siteIds: [second.id] }, 'test');
+    expect(await t.kernel.read(siteFiles, pm, { siteId: second.id })).toMatchObject([
+      { id, ownerId: po.id, ownerType: 'commercial_record' },
+    ]);
+    await expect(
+      t.kernel.execute(storeFile, pm, file({ ownerId: randomUUID() }), 'test'),
+    ).rejects.toBeInstanceOf(NotFound);
   });
 
   it("D-58: an AI agent's file must name its source message", async () => {

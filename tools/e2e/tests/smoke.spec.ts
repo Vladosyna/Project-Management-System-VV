@@ -560,6 +560,12 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   const row = pm.getByRole('row', { name: /^Client PO PO-E2E-1 Received/ });
   await expect(row).toContainText('1200.00 GBP');
   await expect(row).toContainText('1392.00 EUR (rate 1.160000, 2026-11-20)');
+  // D-46: the PO itself next to its line.
+  await row
+    .getByLabel('Attach file: Client PO PO-E2E-1')
+    .and(pm.locator('input'))
+    .setInputFiles({ name: 'PO-E2E-1.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await expect(row.getByRole('link', { name: 'PO-E2E-1.pdf' })).toBeVisible();
   // D-68: the quotation we issued to the client, next to the PO.
   await pm.getByLabel('Record', { exact: true }).selectOption({ label: 'Client quotation' });
   await pm.getByLabel('Number').fill('Q-E2E-1');

@@ -14,6 +14,8 @@ export const siteFiles = defineQuery({
       id: f.id,
       name: f.originalName,
       ownerType: f.ownerType,
+      /** The record it belongs to, e.g. the PO; null: only the kind was given. */
+      ownerId: f.ownerId,
       sopFolder: f.sopFolder,
       version: f.version,
       sizeBytes: f.sizeBytes,
