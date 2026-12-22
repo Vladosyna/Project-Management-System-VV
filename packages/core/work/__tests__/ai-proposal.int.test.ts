@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor, countRows } from '@ocs/testing';
 import { Conflict, Forbidden, ValidationFailed } from '../../kernel/index.ts';
+import { acceptanceFormS, createTemplate, openRequest, requestForm } from '../../forms/index.ts';
 import { createAiProposal } from '../commands/create-proposal.ts';
 import { decideAiProposal } from '../commands/decide-proposal.ts';
 import { openAiProposals } from '../queries/open-proposals.ts';
@@ -107,5 +108,34 @@ describe('work.proposal.decide', () => {
       ),
     ).toBe(1);
     expect(await countRows(w.testDb.url, "audit_event WHERE command = 'work.proposal.decide'")).toBe(3);
+  });
+
+  it('D-72: an agent proposes a checklist item; a PM cannot accept it, a director can', async () => {
+    const director = aStaffActor({ roles: ['director'] });
+    w.t.grant(
+      director,
+      createTemplate.permission,
+      openRequest.permission,
+      requestForm.permission,
+      decideAiProposal.permission,
+    );
+    const { siteId } = w;
+    const { id: templateId } = await w.t.kernel.execute(createTemplate, director, acceptanceFormS, 'test');
+    const { id: requestId } = await w.t.kernel.execute(openRequest, director, { siteId, templateId }, 'test');
+    const item = { labelEn: 'Old sensors removed', labelZh: '旧传感器已拆除', requirement: 'required' };
+    const input = { siteId, requestId, appliesTo: 'client', reason: 'Replacement project', ...item };
+    const chat = { kind: 'chat', ref: 'Director, 22 Dec' };
+    const { proposalId } = await w.t.kernel.execute(
+      createAiProposal,
+      agent,
+      { siteId, targetCommand: 'forms.field.add', input, source: chat },
+      'test',
+    );
+    const labels = async () =>
+      (await w.t.kernel.read(requestForm, director, { requestId })).fields.map((f) => f.labelEn);
+    await expect(decide(pm, { proposalId, decision: 'accept' })).rejects.toBeInstanceOf(Forbidden);
+    expect(await labels()).not.toContain(item.labelEn);
+    await decide(director, { proposalId, decision: 'accept' });
+    expect(await labels()).toContain(item.labelEn);
   });
 });
