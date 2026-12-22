@@ -53,5 +53,19 @@ export const formsPermissions = {
       "Add a checklist item to a form for one store, the client's market or the whole client (D-72); a person only, with a reason. An AI agent proposes it instead (work.proposal.create).",
     roles: ['director', 'sponsor'],
   }),
+  createMarketLink: permission('forms.marketLink.create', {
+    description:
+      "Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day; one link per market. The token is shown once and a person sends it. A person only.",
+    roles: ['director', 'pm'],
+  }),
+  revokeMarketLink: permission('forms.marketLink.revoke', {
+    description: "Revoke a market's link at once, for good, with a reason (D-37, MI-5). A person only.",
+    roles: ['director', 'pm'],
+  }),
+  marketLinks: permission('forms.marketLinks.read', {
+    description:
+      "See a client's market links: country, state, who issued them and until when; never the token (D-37, MI-5)",
+    roles: ['director', 'pm', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
