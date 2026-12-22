@@ -14,6 +14,8 @@ export { raiseAlert } from './commands/raise-alert.ts';
 export { resolveAlert } from './commands/resolve-alert.ts';
 export { flagLeaver } from './commands/flag-leaver.ts';
 export { leaverItems } from './queries/leaver-items.ts';
+export { withdrawLeaver } from './commands/withdraw-leaver.ts';
+export { leavers } from './queries/leavers.ts';
 export { transferOwner } from './commands/transfer-owner.ts';
 export { assignPm } from './commands/assign-pm.ts';
 export { assignPmBulk } from './commands/assign-pm-bulk.ts';

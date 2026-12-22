@@ -20,6 +20,11 @@ export const casesPermissions = {
       'Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6).',
     roles: ['director', 'pm', 'rnd'],
   }),
+  saveCaseFacts: permission('cases.caseFacts.save', {
+    description:
+      'Complete the triage facts of an open case: store, device SNs (added, never removed), firmware or algorithm version, time window, evidence; R&D needs them all first (E6 AC6).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   setWorkItemEta: permission('cases.workItemEta.set', {
     description:
       "Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA).",

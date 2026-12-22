@@ -31,6 +31,7 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { CaseWorkItems } from './case-work-items.tsx';
 import { CaseStatusForm } from './case-status.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'internal';
@@ -150,6 +151,16 @@ export function CasePanel(props: {
         caseId={c.id}
         status={c.status}
         next={c.nextStatuses}
+        onSaved={() => {
+          again();
+          props.onChanged();
+        }}
+      />
+      <CaseWorkItems
+        key={c.id}
+        c={c}
+        sites={props.sites}
+        staff={props.staff}
         onSaved={() => {
           again();
           props.onChanged();
