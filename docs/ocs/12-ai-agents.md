@@ -75,6 +75,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | known problem of a firmware version, or of a batch by serial number | `devices_firmwareIssue_record` (`firmware`, or `snPrefix` = how the SNs of the batch start) | only from R&D or a release note, name it in `source`; the PMs of stores with such devices get an action (R47) |
 | result of an accuracy test (system count against a manual count) | `devices_accuracyTest_record`; what the client accepts: `devices_accuracyThreshold_set` | counts, device and times only from the test sheet, never estimated; the threshold only with where the client agreed it; read with `devices_accuracy_read` |
 | plans, photos, documents | `files_file_store`, then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
+| plans, photos, documents | `files_file_store` (a PO, invoice or DPIA: `ownerId` is its record from `commercial_site_read`), then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
 | no row above fits (payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
 
 4. **Money is never final from you.** Every PO, invoice, quote or price you load is a proposal; a person confirms it (D-34 N2, 08-ai-and-mcp.md). Tell the person where to decide: the **Decisions** page in OCS lists every open proposal.
