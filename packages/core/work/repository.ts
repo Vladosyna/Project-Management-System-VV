@@ -374,6 +374,22 @@ export async function setSitePm(tx: Tx, id: string, pmId: string | null): Promis
   await tx.update(site).set({ pmId }).where(eq(site.id, id));
 }
 
+/** Vlad (22 Dec): the active sites among these with their PM, locked in id order (no deadlock between two runs). */
+export async function lockSitePms(tx: Tx, ids: readonly string[]) {
+  return tx
+    .select({ id: site.id, clientId: site.clientId, pmId: site.pmId })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)))
+    .orderBy(asc(site.id))
+    .for('update');
+}
+export async function setSitePms(tx: Tx, ids: readonly string[], pmId: string): Promise<void> {
+  await tx
+    .update(site)
+    .set({ pmId })
+    .where(inArray(site.id, [...ids]));
+}
+
 /** D-57 (2): an active note, locked for an edit or archive. */
 export async function lockActiveNote(tx: Tx, id: string) {
   return (

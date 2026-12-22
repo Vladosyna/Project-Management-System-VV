@@ -1909,6 +1909,14 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.screenshot({ path: 'test-results/assign-pm-en.png' });
   await page.reload();
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
+  // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
+  await page.goto('/projects');
+  const bulk = page.getByRole('region', { name: 'Assign a project manager' });
+  await bulk.getByLabel('Project manager', { exact: true }).selectOption({ label: 'Person 01' });
+  await bulk.getByRole('button', { name: /^Assign to [1-9]\d* projects$/ }).click();
+  await expect(bulk.getByText(/^Assigned: [1-9]\d*\. Left as they were: [1-9]\d*\.$/)).toBeVisible();
+  await expect(bulk.getByRole('button', { name: 'Assign to 0 projects' })).toBeDisabled();
+  await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
   await page.goto('/admin');
   await director.uncheck();
   await save.click();

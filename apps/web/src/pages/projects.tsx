@@ -5,15 +5,18 @@
 // who still keep the Excel tracker until it is retired (D-19). Every string is an i18n key (ocs-ui-screen).
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { AssignPmBulk } from './assign-pm-bulk.tsx';
 import { PortfolioClients } from './portfolio.tsx';
 import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import {
   loadCommercialPortfolio,
   loadPortfolio,
   loadProgrammeTracker,
+  loadStaff,
   type ClientSummary,
   type CommercialPortfolioRow,
   type ProgrammeTrackerRow,
+  type StaffMember,
 } from '../api.ts';
 import { trackerCsv } from '../tracker-csv.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
@@ -29,7 +32,7 @@ type Dpia = 'pending' | 'approved' | 'rejected';
 const GATE_TONE = { passed: 'ok', current: 'progress', not_started: 'wait' } as const;
 const ALL = '';
 
-export function ProjectsPage() {
+export function ProjectsPage(props: { roles: readonly string[] }) {
   const { t } = useI18n();
   const [data, setData] = useState<Data | 'forbidden' | 'failed' | null>(null);
   const [clientId, setClientId] = useState(ALL);
@@ -58,6 +61,21 @@ export function ProjectsPage() {
       },
     );
   }, [clientId, country, lists]);
+
+  /** Who the PM of each store is: read again after an assignment (Vlad, 22 Dec). */
+  const [pms, setPms] = useState<{ of: Map<string, string | null>; staff: StaffMember[] } | null>(null);
+  const [pmVersion, setPmVersion] = useState(0);
+  useEffect(() => {
+    Promise.all([loadPortfolio(), loadStaff()]).then(
+      ([p, staff]) => {
+        setPms({ of: new Map(p.sites.map((s) => [s.id, s.pmId ?? null])), staff });
+      },
+      () => {
+        setPms(null);
+      },
+    );
+  }, [pmVersion]);
+  const pmName = (siteId: string) => pms?.staff.find((s) => s.id === pms.of.get(siteId))?.name ?? '—';
 
   const loaded = typeof data === 'object' && data !== null ? data : null;
   const shown = loaded ? loaded.rows : [];
@@ -181,6 +199,16 @@ export function ProjectsPage() {
           </>
         ) : null}
       </Card>
+      {pms && shown.length > 0 && props.roles.includes('director') ? (
+        <AssignPmBulk
+          siteIds={shown.map((r) => r.siteId)}
+          pmOf={pms.of}
+          staff={pms.staff}
+          onDone={() => {
+            setPmVersion((v) => v + 1);
+          }}
+        />
+      ) : null}
       {loaded
         ? countries.map((cc) => {
             const rows = shown.filter((r) => r.countryCode === cc);
@@ -193,6 +221,7 @@ export function ProjectsPage() {
                       <th scope="col">{t('portfolio.col.site')}</th>
                       <th scope="col">{t('portfolio.col.city')}</th>
                       <th scope="col">{t('portfolio.col.standard')}</th>
+                      <th scope="col">{t('site.pm')}</th>
                       <th scope="col">{t('projects.col.stage')}</th>
                       <th scope="col">{t('lifecycle.planned')}</th>
                       <th scope="col">{t('projects.col.gates')}</th>
@@ -219,6 +248,7 @@ export function ProjectsPage() {
                           <td>{r.name}</td>
                           <td>{r.cityName}</td>
                           <td>{r.standard}</td>
+                          <td>{pmName(r.siteId)}</td>
                           <td>{stage ? t(stage) : t('projects.notStarted')}</td>
                           <td>
                             {r.plannedInstallationDate ?? '—'}
