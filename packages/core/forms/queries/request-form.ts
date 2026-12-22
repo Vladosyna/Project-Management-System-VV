@@ -10,6 +10,7 @@ import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { formsPermissions } from '../permissions.ts';
 import { overrideOf, requirementOf } from '../overrides.ts';
 import {
+  commentsOf,
   contributorNames,
   currentAnswersOf,
   fieldsOfTemplate,
@@ -58,9 +59,11 @@ export const requestForm = defineQuery({
         });
     }
     const files = await filesOfRequest(ctx.tx, req.id);
+    const comments = await commentsOf(ctx.tx, req.id);
     const revisions = await revisionsOf(ctx.tx, req.id);
     // The market's people by name; staff are "Vionvision" here.
     const names = await contributorNames(ctx.tx, [
+      ...comments.filter((c) => c.side === 'market').map((c) => c.authorId),
       ...revisions.filter((r) => r.submittedVia === 'link').map((r) => r.submittedBy),
     ]);
     const view = formView(fields, await currentAnswersOf(ctx.tx, req.id));
@@ -77,6 +80,15 @@ export const requestForm = defineQuery({
       fields: view.fields.map(({ id, ...f }) => ({
         ...f,
         files: filesUnder(files, id),
+        comments: comments
+          .filter((c) => c.fieldId === id)
+          .map((c) => ({
+            id: c.id,
+            side: c.side,
+            body: c.body,
+            at: c.createdAt.toISOString(),
+            by: names.get(c.authorId) ?? null,
+          })),
       })),
       submitted: isSubmitted(req.status),
       /** MI-6: every submission and later change, newest first. */

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { commercialPermissions as commercial } from '../../commercial/index.ts';
 import { pendingCommercial, pendingCountryCompliance } from '../../commercial/index.ts';
 import { filesPermissions, pendingFiles } from '../../files/index.ts';
-import { formsPermissions, pendingFormAnswers } from '../../forms/index.ts';
+import { formsPermissions, formsToReview, pendingFormAnswers } from '../../forms/index.ts';
 import {
   installersPermissions,
   pendingInstallerDocuments,
@@ -35,6 +35,7 @@ const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
   [filesPermissions.confirmFile, pendingFiles],
   [shipmentsPermissions.confirmShipment, pendingShipments],
   [formsPermissions.decideProposal, pendingFormAnswers],
+  [formsPermissions.reviewRequest, formsToReview],
 ];
 
 export const openConfirmations = defineQuery({

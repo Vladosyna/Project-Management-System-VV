@@ -6,6 +6,7 @@ import type { Actor } from '@ocs/contracts';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   Conflict,
+  Forbidden,
   NotFound,
   openTestKernel,
   RuleViolation,
@@ -16,6 +17,8 @@ import {
 import { confirmFile } from '../../files/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import {
+  addFormComment,
+  addMarketComment,
   addMarketFile,
   confirmMarketCode,
   createMarketLink,
@@ -25,6 +28,7 @@ import {
   openRequest,
   requestForm,
   requestMarketCode,
+  reviewRequest,
   saveAnswers,
   saveMarketAnswers,
   setUpField,
@@ -127,8 +131,8 @@ beforeAll(async () => {
   market = actor;
   t.grant(market, marketForms.permission, saveMarketAnswers.permission);
   t.grant(market, addMarketFile.permission, takeBackMarketFile.permission);
-  t.grant(market, submitMarketForm.permission);
-  t.grant(staff, confirmFile.permission);
+  t.grant(market, submitMarketForm.permission, addMarketComment.permission);
+  t.grant(staff, confirmFile.permission, reviewRequest.permission, addFormComment.permission);
 });
 
 afterAll(async () => {
@@ -241,6 +245,8 @@ it('MI-5: refuses files elsewhere, of other types, twice, too big or too many', 
 });
 
 const submit = () => t.kernel.execute(submitMarketForm, market, { requestId: requests[1] }, 'test');
+const review = (decision: string, toFix: { field: string; body: string }[] = [], actor = staff) =>
+  t.kernel.execute(reviewRequest, actor, { requestId: requests[1], decision, toFix }, 'test');
 const staffSave = (value: string, reason?: string) =>
   t.kernel.execute(
     saveAnswers,
@@ -284,4 +290,41 @@ it('MI-6: a change after submission is a revision with its reason, which staff m
     [2, 'link', change('Store manager', 'New manager', null)],
     [1, 'link', []],
   ]);
+});
+
+it('MI-6: the PM returns it with what to fix; the market answers, submits again, the PM accepts', async () => {
+  const fix = [{ field: 'contact', body: 'Add the phone number' }];
+  await expect(review('returned')).rejects.toBeInstanceOf(ValidationFailed);
+  await expect(review('reviewed', fix)).rejects.toBeInstanceOf(ValidationFailed);
+  await expect(review('returned', [{ field: 'sensors', body: 'x' }])).rejects.toBeInstanceOf(
+    ValidationFailed,
+  );
+  await expect(review('reviewed', [], { ...staff, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
+  await review('returned', fix);
+  await t.kernel.execute(
+    addMarketComment,
+    market,
+    { requestId: requests[1], field: 'contact', body: 'Added' },
+    'test',
+  );
+  const page = await marketView();
+  expect(page).toMatchObject({ status: 'returned', submitted: false });
+  expect(page?.fields.find((f) => f.key === 'contact')?.comments).toMatchObject([
+    { side: 'vionvision', body: 'Add the phone number' },
+    { side: 'market', body: 'Added' },
+  ]);
+  expect(JSON.stringify(page)).not.toContain(staff.id);
+  await save(1, { contact: 'Manager, +44 20 7946 0000' }); // while returned: part of the next submission
+  expect(await submit()).toEqual({ status: 'submitted', revision: 4 });
+  await review('reviewed');
+  await expect(review('reviewed')).rejects.toBeInstanceOf(Conflict);
+  expect((await staffForm(1)).status).toBe('reviewed');
+  await expect(
+    t.kernel.execute(
+      addMarketComment,
+      market,
+      { requestId: requests[1], field: 'sensors', body: 'x' },
+      'test',
+    ),
+  ).rejects.toBeInstanceOf(ValidationFailed);
 });

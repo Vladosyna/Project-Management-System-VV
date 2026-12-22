@@ -6,6 +6,7 @@ import {
   eq,
   formAnswer,
   formAnswerProposal,
+  formComment,
   formField,
   formFieldOverride,
   formRequest,
@@ -465,7 +466,7 @@ export async function fieldKeyOf(tx: Tx, id: string) {
   return (await tx.select({ key: formField.key }).from(formField).where(eq(formField.id, id)))[0]?.key ?? '';
 }
 
-// MI-5, MI-6: submission and revisions.
+// MI-5, MI-6: submission, revisions and comments.
 export async function answersWithKeys(tx: Tx, requestId: string) {
   return tx
     .select({ fieldId: formAnswer.fieldId, key: formField.key, value: formAnswer.value })
@@ -476,6 +477,17 @@ export async function answersWithKeys(tx: Tx, requestId: string) {
 }
 export async function insertRevision(tx: Tx, row: typeof formRevision.$inferInsert) {
   await tx.insert(formRevision).values(row);
+}
+export async function insertComments(tx: Tx, rows: (typeof formComment.$inferInsert)[]) {
+  await tx.insert(formComment).values(rows);
+}
+/** Oldest first. The market gets only those under its own questions (0062). */
+export async function commentsOf(tx: Tx, requestId: string) {
+  return tx
+    .select()
+    .from(formComment)
+    .where(and(eq(formComment.requestId, requestId), isNull(formComment.archivedAt)))
+    .orderBy(asc(formComment.createdAt));
 }
 /** Newest first (staff only). */
 export async function revisionsOf(tx: Tx, requestId: string) {
@@ -493,4 +505,25 @@ export async function contributorNames(tx: Tx, ids: readonly string[]) {
     .from(marketContributor)
     .where(inArray(marketContributor.id, [...ids]));
   return new Map(rows.map((r) => [r.id, r.name]));
+}
+/** Submitted forms, and those changed after it, that wait for a review: for the Decisions page. */
+export async function formsToReview(
+  tx: Tx,
+): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+  const rows = await tx
+    .select({
+      id: formRequest.id,
+      clientId: formRequest.clientId,
+      siteId: formRequest.siteId,
+      label: formTemplate.name,
+    })
+    .from(formRequest)
+    .innerJoin(formTemplate, eq(formTemplate.id, formRequest.templateId))
+    .where(
+      and(
+        isNull(formRequest.archivedAt),
+        inArray(formRequest.status, ['submitted', 'changed_review_needed']),
+      ),
+    );
+  return rows.map((r) => ({ kind: 'formReview', ...r }));
 }
