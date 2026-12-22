@@ -31,12 +31,17 @@ const call = (path: string, body?: unknown) =>
       : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   });
 
+export interface MarketData {
+  readonly stores: readonly MarketStore[];
+  /** The server takes photos and files. */
+  readonly files: boolean;
+}
 /** The stores of the link; undefined when the person has to sign in (again). */
-export async function loadMarketStores(): Promise<readonly MarketStore[] | undefined> {
+export async function loadMarketStores(): Promise<MarketData | undefined> {
   const res = await call('/forms/all');
   if (res.status === 401) return undefined;
   if (!res.ok) throw new Error(`GET /api/market/forms/all → ${String(res.status)}`);
-  return ((await res.json()) as { stores: MarketStore[] }).stores;
+  return (await res.json()) as MarketData;
 }
 
 export type CodeOutcome = 'sent' | 'closed' | 'invalid' | 'too_many' | 'failed';
@@ -66,6 +71,37 @@ export async function saveMarketAnswers(
   if (res.status === 400) return 'invalid';
   if (!res.ok) return 'failed';
   return ((await res.json()) as { kept: string[] }).kept.length > 0 ? 'kept' : 'saved';
+}
+
+/** What the server accepts (core files/rules/file-kind.ts); it checks the file itself again. */
+export const MARKET_FILE_TYPES = '.jpg,.jpeg,.png,.heic,.pdf,.dwg,.docx,.xlsx,.zip';
+export type FileOutcome =
+  'ok' | 'signed_out' | 'too_big' | 'type' | 'virus' | 'twice' | 'too_many' | 'failed';
+const FILE: Record<number, FileOutcome> = {
+  201: 'ok',
+  401: 'signed_out',
+  409: 'twice',
+  413: 'too_big',
+  415: 'type',
+  // 422: the scan found a virus, or a rule refused the file; the body tells which.
+  429: 'failed',
+};
+export async function sendMarketFile(requestId: string, field: string, file: File): Promise<FileOutcome> {
+  const body = new FormData();
+  body.set('file', file);
+  body.set('field', field);
+  const path = `/api/market/forms/${encodeURIComponent(requestId)}/files`;
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', body });
+  if (res.status === 422)
+    return ((await res.json()) as { error?: string }).error === 'virus' ? 'virus' : 'too_many';
+  return FILE[res.status] ?? 'failed';
+}
+export async function takeBackMarketFile(requestId: string, fileId: string) {
+  const { ok, status } = await call(
+    `/forms/${encodeURIComponent(requestId)}/files/${encodeURIComponent(fileId)}/take-back`,
+    {},
+  );
+  return ok ? ('ok' as const) : status === 401 ? ('signed_out' as const) : ('failed' as const);
 }
 
 const CLOSED = ['submitted', 'reviewed'];

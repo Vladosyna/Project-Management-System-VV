@@ -55,6 +55,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `forms.marketAnswer.save` | Save answers through a market link under the person's own name (D-37, MI-5); "later, does not block" waits for the PM (D-70). |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `forms.marketCode.confirm` | Check a person's one-time code and start their session on a market link (D-37, MI-5); the system only, a few guesses per code. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `forms.marketCode.request` | Create the one-time code e-mailed to a person who opened a market link (D-37, D-73, MI-5); the system only, with limits per person and per link. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `forms.marketFile.add` | Send a photo or file for a question of the store's form through a market link, under the person's own name (D-37, MI-5); it waits for Vionvision to confirm it (D-46). |  |  |  |  |  |  |  |  |  |  | ✓ |  |
+| `forms.marketFile.takeBack` | Take back a file sent through a market link by mistake, until Vionvision has confirmed it; archived, never deleted (MI-5). |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `forms.marketLink.create` | Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day; one link per market. The token is shown once and a person sends it. A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `forms.marketLink.revoke` | Revoke a market's link at once, for good, with a reason (D-37, MI-5). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `forms.marketLinks.read` | See a client's market links: country, state, who issued them and until when; never the token (D-37, MI-5) | ✓ | ✓ |  |  |  |  | ✓ |  |  |  |  |  |

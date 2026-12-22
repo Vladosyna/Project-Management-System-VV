@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from './app.ts';
 import { smtpMailer } from './mailer.ts';
+import { clamavScanner } from './file-scanner.ts';
 import { localObjectStore } from './object-store.ts';
 import { s3ObjectStore } from './s3-object-store.ts';
 import { createDhlPush } from '../../worker/src/index.ts';
@@ -56,6 +57,9 @@ const fileStore = bucket
   : fileDir
     ? localObjectStore(fileDir)
     : undefined;
+// 03 §7: ClamAV next to OCS scans the market's files; without OCS_CLAMAV_HOST the market's page takes none.
+const clamav = process.env.OCS_CLAMAV_HOST;
+const fileScanner = clamav ? clamavScanner(clamav, Number(process.env.OCS_CLAMAV_PORT ?? '3310')) : undefined;
 // E14: DHL Push webhook. Token and API key from the secret store; without the token the hook refuses every call.
 const dhlApiKey = process.env.OCS_DHL_API_KEY;
 const dhlHook = {
@@ -70,6 +74,7 @@ const options = {
   clientIpHeader: process.env.OCS_CLIENT_IP_HEADER,
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
+  ...(fileScanner ? { fileScanner } : {}),
   dhlHook,
   publicUrl,
 };

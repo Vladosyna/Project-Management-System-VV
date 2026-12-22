@@ -8,11 +8,14 @@ import { createMarketLink, createTemplate, openRequest } from '@ocs/core/forms';
 import { createClient, createSite } from '@ocs/core/org';
 import { createRuntime, type Runtime } from '@ocs/core/runtime';
 import { aStaffActor } from '@ocs/testing';
+import { inviteUser } from '@ocs/core/identity';
+import { acceptInvite } from '../accept-invite.ts';
 import { MARKET_API_PORT } from '../playwright.config.ts';
 
 const director = aStaffActor({ roles: ['director'] });
 let rt: Runtime;
 let token = '';
+let lisbon = '';
 
 test.beforeAll(async () => {
   const databaseUrl = process.env.OCS_E2E_DATABASE_URL ?? '';
@@ -26,6 +29,7 @@ test.beforeAll(async () => {
   const fields = [
     { ...field, key: 'network_contact_name', labelEn: 'Network contact', type: 'text' },
     { ...field, key: 'opening_hours', labelEn: 'Opening hours', type: 'text' },
+    { ...field, key: 'photos', labelEn: 'Photos of the entrance', type: 'attachment_slot' },
     { ...field, key: 'ladder', labelEn: 'Ladder', type: 'checklist_item', dueOffset: 'd_minus_2' },
   ];
   const template = { name: 'Store form', version: 1, clientId, fields };
@@ -36,6 +40,7 @@ test.beforeAll(async () => {
   ]) {
     const site = { clientId, countryCode: 'PT', cityCode, cityName, name: `Store ${String(cityCode)}` };
     const { id: siteId } = await rt.kernel.execute(createSite, director, { ...site, standard: 'S' }, 'test');
+    if (cityCode === 'LIS') lisbon = siteId;
     await rt.kernel.execute(openRequest, director, { siteId, templateId }, 'test');
   }
   const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
@@ -73,7 +78,7 @@ test('a person of the market signs in with a code, fills a store and then all op
 
   await expect(page.getByRole('heading', { name: 'All stores' })).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(3);
-  await expect(page.getByRole('row').filter({ hasText: 'Lisbon' })).toContainText('0 of 3');
+  await expect(page.getByRole('row').filter({ hasText: 'Lisbon' })).toContainText('0 of 4');
   await page.screenshot({ path: 'test-results/market-all-en.png', fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -95,9 +100,49 @@ test('a person of the market signs in with a code, fills a store and then all op
   await expect(page.getByText('Blocks until a Vionvision PM agrees')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Agree: does not block' })).toHaveCount(0);
 
+  // Photos and files under their question: several at once, a refused one is named, a wrong one is taken back.
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+  const file = (name: string, more = name) => ({
+    name,
+    mimeType: 'image/jpeg',
+    buffer: Buffer.concat([jpeg, Buffer.from(more)]),
+  });
+  const photos = page.getByLabel('Add photos or files: Photos of the entrance').and(page.locator('input'));
+  await photos.setInputFiles([
+    file('entrance.jpg'),
+    file('wrong store.jpg'),
+    file('infected.jpg', 'VIRUS'),
+    { name: 'program.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('MZ') },
+  ]);
+  await expect(page.getByText('infected.jpg: the virus scan refused this file.')).toBeVisible();
+  await expect(page.getByText('program.jpg: this type is not accepted.', { exact: false })).toBeVisible();
+  await expect(page.getByLabel(/^Photos of the entrance/)).toHaveValue('included');
+  await page.getByRole('button', { name: 'Take back: wrong store.jpg' }).click();
+  await expect(page.getByText('wrong store.jpg')).toHaveCount(0);
+  await expect(page.getByText('entrance.jpg')).toBeVisible();
+  await page.screenshot({ path: 'test-results/market-files-en.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/market-files-phone-en.png', fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   await page.getByRole('button', { name: 'All stores' }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'Porto' })).toContainText('1 of 3');
+  await expect(page.getByRole('row').filter({ hasText: 'Porto' })).toContainText('1 of 4');
   // The cookie opens nothing of the staff.
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test('a director opens the photo the market sent and confirms it (D-46)', async ({ page }) => {
+  const invite = { email: 'director.files.e2e@example.com', roles: ['director'] };
+  const { token: invitation } = await rt.kernel.execute(inviteUser, director, invite, 'test');
+  await page.goto(`/accept-invitation#${invitation}`);
+  await acceptInvite(page, 'Person 41', randomBytes(12).toString('hex'));
+  await page.goto(`/sites/${lisbon}/forms`);
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'entrance.jpg' }).click();
+  await (await opened).close();
+  await expect(page.getByText('From the market, to confirm')).toBeVisible();
+  await page.screenshot({ path: 'test-results/market-files-staff-en.png', fullPage: true });
+  await page.getByRole('button', { name: 'Confirm: entrance.jpg' }).click();
+  await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
 });

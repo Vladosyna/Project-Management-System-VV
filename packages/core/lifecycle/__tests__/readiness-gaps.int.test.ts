@@ -209,6 +209,23 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
       expect(await r31Of('atD2')).toEqual(['ladder']);
     });
 
+    it('a photo the market sent settles the item once a person confirmed it (MI-5, D-46 (2))', async () => {
+      const file = randomUUID();
+      await sql(
+        `INSERT INTO stored_file (id, client_id, owner_type, owner_id, field_id, sop_folder, object_key, sha256,
+           size_bytes, mime_type, original_name, uploaded_by, uploaded_via)
+         VALUES ($1, $2, 'form_request', $3, $4, '02', $5, $6, 10, 'image/jpeg', 'ladder.jpg', $7, 'market_link')`,
+        [file, clientId, d2Request, field.ladder, `test/${file}`, 'b'.repeat(64), randomUUID()],
+      );
+      expect(await r31Of('atD2')).toEqual(['ladder']);
+      await sql('UPDATE stored_file SET confirmed_by = $2, confirmed_at = now() WHERE id = $1', [
+        file,
+        pm.id,
+      ]);
+      expect(await r31Of('atD2')).toEqual([]);
+      await sql('UPDATE stored_file SET archived_at = now() WHERE id = $1', [file]);
+    });
+
     it('no hit at D−3, or without a request', async () => {
       expect(await r31Of('atD3')).toEqual([]);
       expect(await r31Of('atD20')).toEqual([]);

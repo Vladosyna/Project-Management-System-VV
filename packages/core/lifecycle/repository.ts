@@ -372,7 +372,10 @@ export async function readinessItemsOf(
       template: formTemplate.name,
       value: formAnswer.value,
       hasFile: sql<boolean>`exists (select 1 from ${storedFile} where ${storedFile.ownerType} = 'form_answer'
-        and ${storedFile.ownerId} = ${formAnswer.id} and ${storedFile.archivedAt} is null)`,
+        and ${storedFile.ownerId} = ${formAnswer.id} and ${storedFile.archivedAt} is null)
+        or exists (select 1 from ${storedFile} where ${storedFile.ownerType} = 'form_request'
+        and ${storedFile.ownerId} = ${formRequest.id} and ${storedFile.fieldId} = ${formField.id}
+        and ${storedFile.confirmedAt} is not null and ${storedFile.archivedAt} is null)`,
     })
     .from(formRequest)
     .innerJoin(formField, eq(formField.templateId, formRequest.templateId))

@@ -7,6 +7,7 @@ import { createClient, createSite } from '@ocs/core/org';
 import { createRuntime, migrateDatabase, type Runtime } from '@ocs/core/runtime';
 import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import { createApp } from '../app.ts';
+import type { ObjectStore } from '../object-store.ts';
 
 const O = 'http://localhost:3000';
 const director = aStaffActor({ roles: ['director'] });
@@ -18,6 +19,15 @@ let app: ReturnType<typeof createApp>;
 let token = '';
 let requestId = '';
 let cookie = '';
+const stored = new Map<string, Uint8Array>();
+const fileStore: ObjectStore = {
+  put: (key, data) => Promise.resolve(void stored.set(key, data)),
+  get: () => Promise.reject(new Error('the market reads no file back')),
+  discard: (key) => Promise.resolve(void stored.delete(key)),
+};
+const fileScanner = {
+  isClean: (data: Uint8Array) => Promise.resolve(!Buffer.from(data).includes('VIRUS')),
+};
 const mailer = {
   sendLink: () => Promise.resolve(true),
   sendCode: (_to: string, code: string) => Promise.resolve(codes.push(code) > 0),
@@ -41,7 +51,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   await migrateDatabase(testDb.url);
   rt = runtime(true);
-  app = createApp(rt, { mailer, clientIpHeader: 'X-Real-IP' });
+  app = createApp(rt, { mailer, fileStore, fileScanner, clientIpHeader: 'X-Real-IP' });
   const { id: clientId } = await rt.kernel.execute(
     createClient,
     director,
@@ -59,7 +69,8 @@ beforeAll(async () => {
     requirement: 'required',
     answeredBy: 'market',
   };
-  const template = { name: 'Market Input', version: 1, fields: [contact] };
+  const photos = { ...contact, key: 'photos', labelEn: 'Photos', labelZh: '照片', type: 'attachment_slot' };
+  const template = { name: 'Market Input', version: 1, fields: [contact, photos] };
   const { id: templateId } = await rt.kernel.execute(createTemplate, director, template, 'test');
   ({ id: requestId } = await rt.kernel.execute(openRequest, director, { siteId, templateId }, 'test'));
   const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
@@ -104,6 +115,55 @@ it('from the link to a saved answer; the code goes by e-mail only', async () => 
   const page = await call('GET', '/forms/all');
   expect(page.text).toContain('Store manager');
   expect(page.text).not.toContain(director.id);
+});
+
+const JPEG = '\u00ff\u00d8\u00ff\u00e0';
+const send = async (name: string, content: string, field = 'photos', more: Record<string, string> = {}) => {
+  const body = new FormData();
+  // What the browser says about the type is not used.
+  body.set('file', new File([Buffer.from(content, 'latin1')], name, { type: 'image/jpeg' }));
+  body.set('field', field);
+  const headers = { origin: O, cookie, 'x-real-ip': '192.0.2.1', ...more };
+  const res = await app.request(`${O}/api/market/forms/${requestId}/files`, {
+    method: 'POST',
+    headers,
+    body,
+  });
+  return { status: res.status, body: (await res.json()) as { id?: string; error?: string } };
+};
+
+it('takes a photo for a question, and gives it back until it is confirmed', async () => {
+  const { status, body } = await send('Tür 1.jpg', `${JPEG} photo`);
+  expect(status).toBe(201);
+  expect([...stored.keys()]).toEqual([expect.stringMatching(/^market\//)]);
+  const page = JSON.parse((await call('GET', '/forms/all')).text) as { files: boolean };
+  expect(page.files).toBe(true);
+  expect(JSON.stringify(page)).toContain('Tür 1.jpg');
+  expect((await call('POST', `/forms/${requestId}/files/${body.id ?? ''}/take-back`, {})).status).toBe(200);
+  expect((await call('GET', '/forms/all')).text).not.toContain('Tür 1.jpg');
+});
+
+it('refuses a program named .jpg, a virus, a file too big, another question and a stranger; keeps nothing', async () => {
+  const before = stored.size;
+  expect(await send('photo.jpg', 'MZ program')).toEqual({ status: 415, body: { error: 'type' } });
+  expect(await send('photo.jpg', `${JPEG} VIRUS`)).toEqual({ status: 422, body: { error: 'virus' } });
+  expect((await send('big.jpg', JPEG + 'x'.repeat(26 * 1024 * 1024))).status).toBe(413);
+  const long = [{ field: 'contact', value: 'x'.repeat(300 * 1024) }];
+  expect((await call('POST', `/forms/${requestId}/answers`, { answers: long })).status).toBe(413);
+  expect((await send('photo.jpg', JPEG, 'contact')).status).toBe(404);
+  expect((await send('photo.jpg', JPEG, 'photos', { cookie: '' })).status).toBe(401);
+  expect((await send('photo.jpg', JPEG, 'photos', { origin: 'https://other.example.test' })).status).toBe(
+    403,
+  );
+  expect(stored.size).toBe(before);
+});
+
+it('without a virus scanner the page takes no files', async () => {
+  const bare = createApp(rt, { mailer, fileStore });
+  const request = (path: string, method: string) =>
+    bare.request(`${O}/api/market/forms/${path}`, { method, headers: { origin: O, cookie } });
+  expect(await (await request('all', 'GET')).json()).toMatchObject({ files: false });
+  expect((await request(`${requestId}/files`, 'POST')).status).toBe(503);
 });
 
 it('the cookie opens nothing of the staff, and a write from another site is refused', async () => {

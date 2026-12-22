@@ -5,6 +5,7 @@ import { appendFile } from 'node:fs/promises';
 import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from '../app.ts';
+import { localObjectStore } from '../object-store.ts';
 
 const env = (name: string) => {
   const value = process.env[name];
@@ -17,6 +18,8 @@ const runtime = createRuntime({
   marketAccess: true,
 });
 const app = createApp(runtime, {
+  fileStore: localObjectStore(env('OCS_FILE_STORE_DIR')),
+  fileScanner: { isClean: (data) => Promise.resolve(!Buffer.from(data).includes('VIRUS')) },
   mailer: {
     sendLink: () => Promise.resolve(false),
     sendCode: async (_to, code) => {

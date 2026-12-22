@@ -5,17 +5,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthLayout, Button, Card, DataTable, Form, FormMessage, I18nProvider, LoadFailed } from '@ocs/ui';
 import { PageHeader, PublicPage, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { shownFields } from '../market-input.ts';
+import { shownFields, takesFiles } from '../market-input.ts';
 import {
   askMarketCode,
   enterMarketCode,
   loadMarketStores,
   saveMarketAnswers,
   storeProgress,
+  type MarketData,
   type MarketPageForm,
   type MarketStore,
 } from '../market-page.ts';
 import { useAddress } from '../use-address.ts';
+import { MarketFieldFiles } from './field-files.tsx';
 import { FillForAll } from './market-fill.tsx';
 import { MarketFieldInput } from './market-field.tsx';
 
@@ -169,6 +171,7 @@ function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) 
 
 function StoreForm(props: {
   stores: readonly MarketStore[];
+  files: boolean;
   form: MarketPageForm;
   reload: () => void;
   onSignedOut: () => void;
@@ -193,7 +196,19 @@ function StoreForm(props: {
             key={field.key}
             field={field}
             missing={missing}
-            setup={<FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />}
+            setup={
+              takesFiles(field.type) ? (
+                <MarketFieldFiles
+                  requestId={form.requestId}
+                  field={field}
+                  canAdd={props.files}
+                  onDone={props.reload}
+                  onSignedOut={props.onSignedOut}
+                />
+              ) : (
+                <FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />
+              )
+            }
             onSave={async (value) => {
               const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }]);
               if (r === 'signed_out') props.onSignedOut();
@@ -207,7 +222,7 @@ function StoreForm(props: {
   );
 }
 
-function Stores(props: { stores: readonly MarketStore[]; reload: () => void; onSignedOut: () => void }) {
+function Stores(props: MarketData & { reload: () => void; onSignedOut: () => void }) {
   const { t } = useI18n();
   const address = useAddress();
   const store = props.stores.find((s) => s.id === address.get('store'));
@@ -231,7 +246,11 @@ function Stores(props: { stores: readonly MarketStore[]; reload: () => void; onS
           ) : null
         }
       />
-      {store ? null : <p>{t('market.intro')}</p>}
+      {store ? null : (
+        <p>
+          {t('market.intro')} {t(props.files ? 'market.intro.files' : 'market.intro.noFiles')}
+        </p>
+      )}
       {store ? (
         store.forms.map((form) => <StoreForm key={form.requestId} {...props} form={form} />)
       ) : (
@@ -246,32 +265,32 @@ function Market() {
   const { t } = useI18n();
   // The link's token stays in the address fragment, which never reaches a server log.
   const [token] = useState(() => window.location.hash.slice(1));
-  const [stores, setStores] = useState<readonly MarketStore[] | 'signed_out' | 'failed' | null>(null);
+  const [data, setData] = useState<MarketData | 'signed_out' | 'failed' | null>(null);
   const reload = useCallback(() => {
     loadMarketStores().then(
       (s) => {
-        setStores(s ?? 'signed_out');
+        setData(s ?? 'signed_out');
       },
       () => {
-        setStores('failed');
+        setData('failed');
       },
     );
   }, []);
   useEffect(reload, [reload]);
-  if (stores === null) return <PublicPage>{t('common.loading')}</PublicPage>;
-  if (stores === 'failed')
+  if (data === null) return <PublicPage>{t('common.loading')}</PublicPage>;
+  if (data === 'failed')
     return (
       <PublicPage>
         <LoadFailed onRetry={reload} />
       </PublicPage>
     );
-  if (stores === 'signed_out') return <SignIn token={token} onDone={reload} />;
+  if (data === 'signed_out') return <SignIn token={token} onDone={reload} />;
   return (
     <Stores
-      stores={stores}
+      {...data}
       reload={reload}
       onSignedOut={() => {
-        setStores('signed_out');
+        setData('signed_out');
       }}
     />
   );

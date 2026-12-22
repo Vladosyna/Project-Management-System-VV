@@ -17,6 +17,7 @@ const field = (value?: string, over: Partial<MarketPageField> = {}): MarketPageF
   pending: false,
   common: true,
   answer: value === undefined ? null : { value, via: 'link', at: '2026-12-22T10:00:00Z' },
+  files: [],
   ...over,
 });
 const store = (id: string, f: MarketPageField, status = 'in_progress'): MarketStore => ({
