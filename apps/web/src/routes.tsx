@@ -31,6 +31,7 @@ import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { ClientQuotationDocumentPage } from './pages/client-quotation-document.tsx';
+import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
@@ -87,6 +88,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/installation-schedule': InstallationSchedulePage,
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,
+  '/client-quotations': ClientQuotationsPage,
   '/installation-costs': InstallationCostsPage,
   '/quotation-settings': () => <Navigate to="/admin" replace />,
   '/cases': CasesPage,
