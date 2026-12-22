@@ -27,6 +27,7 @@ export const COMMERCIAL_TABS: readonly SectionTab[] = [
 export const CASE_TABS: readonly SectionTab[] = [
   { href: '/cases', label: 'nav.cases' },
   { href: '/tickets', label: 'nav.tickets' },
+  { href: '/live-changes', label: 'liveChanges.title' },
 ];
 export const REPORT_TABS: readonly SectionTab[] = [
   { href: '/weekly-report', label: 'nav.weeklyReport' },

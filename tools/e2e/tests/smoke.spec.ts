@@ -1225,6 +1225,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
+  { path: '/live-changes', heading: 'Changes to live devices' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/installer-stock', heading: 'Installer stock' },
   { path: '/installer-terms', heading: 'Installer terms' },
@@ -1972,6 +1973,31 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await device.getByLabel('Why it is closed').fill('Fixed on site');
   await device.getByRole('button', { name: 'Archive the problem' }).click();
   await expect(device).not.toContainText('Image turned by 180°');
+  // R22: a change to live devices waits for the client's notice, is made, then checked.
+  await pm.goto('/live-changes');
+  const form = pm.getByRole('region', { name: 'Plan a change' });
+  await form.getByLabel('What will change and why').fill('Firmware 2');
+  await form.getByLabel('Find stores (name or project ID)').fill('CLIENTA-ES-MAD-001');
+  await form.getByRole('checkbox', { name: /^CLIENTA-ES-MAD-001/ }).check();
+  await form.getByLabel('Planned day').fill('2026-01-12');
+  await form.getByLabel('Owner').selectOption({ label: 'Person 32' });
+  await form.getByLabel('Tested or reviewed (where)').fill('Test report 0001');
+  await form.getByLabel('How to undo it, and how a failure shows').fill('Back to firmware 1');
+  await form.getByRole('button', { name: 'Save plan' }).click();
+  const change = pm.getByRole('region', { name: '2026-01-12 · Firmware: Firmware 2' });
+  await expect(change.getByText('Client not told yet')).toBeVisible();
+  await change.getByLabel('How the client agreed').selectOption({ label: 'Client approved' });
+  await change.getByLabel('On', { exact: true }).fill('2026-01-11');
+  await change.getByLabel('Where it is written').fill('Message 0004');
+  await change.getByRole('button', { name: 'Record notice' }).click();
+  await change.getByLabel('Made on').fill('2026-01-12');
+  await change.getByRole('button', { name: 'Record as made' }).click();
+  await expect(change.getByText('Made, not checked yet')).toBeVisible();
+  await change.getByLabel('How it went').selectOption({ label: 'Succeeded' });
+  await change.getByLabel('On-site check or platform log').fill('Platform log, device online');
+  await change.getByRole('button', { name: 'Record outcome' }).click();
+  await expect(change.getByText('Succeeded')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/live-changes.png', fullPage: true });
 });
 
 test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', async ({ page, browser }) => {
