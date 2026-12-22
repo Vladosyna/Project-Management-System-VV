@@ -11,6 +11,7 @@ import {
   migrateUp,
   platformTicket,
   platformTicketLink,
+  platformTicketMessage,
   platformTicketSync,
   site,
   type Database,
@@ -40,11 +41,24 @@ const link = (actor: DbActor, more: Partial<typeof platformTicketLink.$inferInse
       ...more,
     }),
   );
+const message = (actor: DbActor, more: Partial<typeof platformTicketMessage.$inferInsert> = {}) =>
+  inActorTransaction(database.db, actor, (tx) =>
+    tx.insert(platformTicketMessage).values({
+      id: randomUUID(),
+      ticketId: ticket,
+      clientId: clientA,
+      body: 'The device is online again',
+      status: 'queued',
+      writtenBy: staff.id,
+      ...more,
+    }),
+  );
 const seen = (actor: DbActor) =>
   inActorTransaction(database.db, actor, async (tx) => [
     (await tx.select().from(platformTicket)).length,
     (await tx.select().from(platformTicketLink)).length,
     (await tx.select().from(platformTicketSync)).length,
+    (await tx.select().from(platformTicketMessage)).length,
   ]);
 const store = (id: string, clientId: string, code: string) => ({
   id,
@@ -81,6 +95,7 @@ beforeAll(async () => {
   });
   await link(staff);
   await link(staff, { siteId: siteA });
+  await message(staff);
 });
 
 afterAll(async () => {
@@ -89,13 +104,20 @@ afterAll(async () => {
 });
 
 it('staff see tickets, links and sync state; clients and partners never do', async () => {
-  expect(await seen(staff)).toEqual([1, 2, 1]);
-  expect(await seen(userOfA)).toEqual([0, 0, 0]);
-  expect(await seen(partnerOfA)).toEqual([0, 0, 0]);
+  expect(await seen(staff)).toEqual([1, 2, 1, 1]);
+  expect(await seen(userOfA)).toEqual([0, 0, 0, 0]);
+  expect(await seen(partnerOfA)).toEqual([0, 0, 0, 0]);
 });
 
 it('a client cannot write', async () => {
   await expect(link(userOfA, { countryCode: 'DE' })).rejects.toThrow();
+  await expect(message(userOfA, { body: 'Other words' })).rejects.toThrow();
+});
+
+it('the same words stand on a ticket once, unless the first try failed', async () => {
+  await expect(message(staff)).rejects.toThrow();
+  await message(staff, { body: 'Refused', status: 'failed' });
+  await message(staff, { body: 'Refused' });
 });
 
 it('a country or project is linked once while active, and never a project of another client', async () => {

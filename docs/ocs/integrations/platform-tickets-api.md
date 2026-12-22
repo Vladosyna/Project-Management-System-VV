@@ -67,6 +67,10 @@ Tickets already in OCS when linking goes live go through the same three ways onc
 - A send is recorded before the call and is not repeated after an unclear answer: a person checks the ticket first, so a client never gets the same message twice.
 - Status, handler and deadline are changed on the ticket centre's site, not from OCS.
 
+- The comment is stored in OCS first (`platform_ticket_message`: queued → sending → sent, failed or unclear). OCS refuses one with an installer's name, a price or an e-mail address, and the same words twice on one ticket.
+- The request body of the comment call is **unconfirmed**: there is no test environment and a trial would reach a client, so sending stays off until the format is known.
+
 ## 6. Open questions for the platform team
 
 1. May OCS create tasks in the task list through the API, by which route and with which required fields? If not, why?
+2. What is the request body of `POST …/tickets/ops/{ticketId}/messages`, and what does a good answer look like?

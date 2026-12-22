@@ -72,5 +72,5 @@ export {
 export { supplierInvoice } from './schema.ts';
 export { staffLeaver } from './schema.ts';
 export { staffDingtalk } from './schema.ts';
-export { platformTicket, platformTicketLink, platformTicketSync } from './schema.ts';
+export { platformTicket, platformTicketLink, platformTicketMessage, platformTicketSync } from './schema.ts';
 export { installerDocument, installerDocumentLine, installerDocumentSite } from './schema.ts';
