@@ -14,6 +14,8 @@ export interface Decision {
   readonly projectId: string | null;
   /** Null name: the person has left. */
   readonly decider: { readonly userId: string; readonly name: string | null };
+  /** The signed-in person decides it. */
+  readonly forMe: boolean;
   readonly askedBy: { readonly userId: string; readonly name: string | null };
   readonly due: string;
   readonly overdue: boolean;
@@ -41,6 +43,7 @@ export const decisions = defineQuery({
         siteId: d.siteId,
         projectId,
         decider: person(d.deciderId),
+        forMe: d.deciderId === ctx.actor.id,
         askedBy: person(d.askedBy),
         due: d.due,
         overdue: d.status === 'open' && d.due < today,
