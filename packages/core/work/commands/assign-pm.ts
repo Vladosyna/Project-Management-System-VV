@@ -6,6 +6,16 @@ import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
 import { activeStaffAmong, lockActiveLeaver, lockSitePm, setSitePm } from '../repository.ts';
 
+/** Only active staff who are not leaving may be a store's PM. */
+export async function assertMayBePm(
+  tx: Parameters<typeof activeStaffAmong>[0],
+  userId: string,
+): Promise<void> {
+  if (!(await activeStaffAmong(tx, [userId])).has(userId)) throw new NotFound('user', userId);
+  if (await lockActiveLeaver(tx, userId))
+    throw new RuleViolation('D-34 C8', 'the project manager must be someone who stays');
+}
+
 export const assignPm = defineCommand({
   name: 'work.site.assignPm',
   permission: workPermissions.assignPm,
@@ -14,11 +24,7 @@ export const assignPm = defineCommand({
   handle: async (ctx, i) => {
     const current = await lockSitePm(ctx.tx, i.siteId);
     if (!current) throw new NotFound('site', i.siteId);
-    if (i.pmId !== null) {
-      if (!(await activeStaffAmong(ctx.tx, [i.pmId])).has(i.pmId)) throw new NotFound('user', i.pmId);
-      if (await lockActiveLeaver(ctx.tx, i.pmId))
-        throw new RuleViolation('D-34 C8', 'the project manager must be someone who stays');
-    }
+    if (i.pmId !== null) await assertMayBePm(ctx.tx, i.pmId);
     await setSitePm(ctx.tx, current.id, i.pmId);
     ctx.emit('work.site.pmAssigned', { siteId: current.id, pmId: i.pmId }, current.clientId);
     return {

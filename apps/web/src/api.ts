@@ -1393,3 +1393,18 @@ export async function searchServer(q: string): Promise<ServerSearchHit[]> {
   const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
   return res.ok ? ((await res.json()) as ServerSearchHit[]) : [];
 }
+
+/** Vlad (22 Dec): one PM for many stores; stores that have a PM are skipped unless `replace`. Null: refused. */
+export async function savePmBulk(
+  siteIds: readonly string[],
+  pmId: string,
+  replace: boolean,
+): Promise<{ assigned: number; skipped: number } | null> {
+  const res = await fetch('/api/sites/pm', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ siteIds, pmId, replace }),
+  });
+  return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
+}

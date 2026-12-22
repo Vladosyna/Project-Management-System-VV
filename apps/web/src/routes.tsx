@@ -80,7 +80,9 @@ const SCREENS: Record<string, RouteComponent> = {
   '/intake-register': IntakeRegisterPage,
   '/agents': AgentsPage,
   '/commercial': CommercialPage,
-  '/projects': ProjectsPage,
+  '/projects': function ProjectsScreen() {
+    return <ProjectsPage roles={useMe().roles} />;
+  },
   '/installation-schedule': InstallationSchedulePage,
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,

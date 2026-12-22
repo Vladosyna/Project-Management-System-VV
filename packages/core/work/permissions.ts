@@ -111,5 +111,10 @@ export const workPermissions = {
       'Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  assignPmBulk: permission('work.site.assignPmBulk', {
+    description:
+      'Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true',
+    roles: ['director'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
