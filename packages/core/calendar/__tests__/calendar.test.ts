@@ -100,6 +100,17 @@ describe('Europe — nationwide public holidays', () => {
     ['GB', '2026-12-28', 'Boxing Day substitute (26 Dec is a Saturday)'],
     ['GB', '2027-12-27', 'Christmas substitute (25 Dec is a Saturday)'],
     ['GB', '2027-12-28', 'Boxing Day substitute (26 Dec is a Sunday)'],
+    ['AT', '2026-10-26', 'National Day'],
+    ['BE', '2026-07-21', 'National Day'],
+    ['EE', '2026-06-23', 'Victory Day'],
+    ['FR', '2026-07-14', 'Bastille Day'],
+    ['FR', '2027-05-06', 'Ascension'],
+    ['IT', '2026-06-02', 'Republic Day'],
+    ['IT', '2027-10-04', 'San Francesco, from 2026'],
+    ['MT', '2026-09-21', 'Independence Day'],
+    ['NL', '2026-04-27', "King's Day"],
+    ['PL', '2026-06-04', 'Corpus Christi'],
+    ['PL', '2026-12-24', 'Christmas Eve, from 2025'],
   ];
   it.each(holidays)('%s %s is a holiday (%s)', (calendar, date) => {
     expect(isHoliday(date, calendar)).toBe(true);
@@ -109,6 +120,12 @@ describe('Europe — nationwide public holidays', () => {
   it('Easter Monday is a working day in Spain (not a national holiday) but not in Germany', () => {
     expect(isWorkingDay('2026-04-06', 'ES')).toBe(true);
     expect(isWorkingDay('2026-04-06', 'DE')).toBe(false);
+  });
+
+  it('a holiday counts only from the year it applies; a country without Good Friday off works on it', () => {
+    expect(isHoliday('2025-10-04', 'IT')).toBe(false);
+    expect(isWorkingDay('2024-12-24', 'PL')).toBe(true);
+    expect(isWorkingDay('2026-04-03', 'FR')).toBe(true);
   });
 
   it('weekends are never working days in Europe', () => {
@@ -151,7 +168,8 @@ describe('calendarOfCountry — the project country calendar, GB where none exis
     ['CN', 'CN'],
     ['ES', 'ES'],
     ['GB', 'GB'],
-    ['FR', 'GB'],
+    ['FR', 'FR'],
+    ['JP', 'GB'],
     ['', 'GB'],
   ] as const)('%s → %s', (country, calendar) => {
     expect(calendarOfCountry(country)).toBe(calendar);
