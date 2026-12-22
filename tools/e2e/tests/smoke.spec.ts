@@ -1861,3 +1861,16 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
   await expect(row).toBeHidden();
 });
+
+test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 Dec)', async ({ page }) => {
+  await signInWithPassword(page);
+  const box = page.getByRole('combobox', { name: 'Search' });
+  await box.fill('mad 002');
+  const results = page.getByRole('listbox', { name: 'Search results' });
+  await expect(results.getByRole('option')).toContainText(['Project CLIENTA-ES-MAD-002']);
+  await page.screenshot({ path: 'test-results/search-en.png' });
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/sites\/[^/]+\/overview$/);
+  await box.fill('zzzz-nothing');
+  await expect(results).toContainText('Nothing found.');
+});
