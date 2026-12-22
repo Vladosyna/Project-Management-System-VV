@@ -549,6 +549,8 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await expect(pm.getByRole('row', { name: /^Client quotation Q-E2E-1 Issued/ })).toContainText(
     '1200.00 GBP',
   );
+  // The PO comparison picks the new quotation up at once.
+  await expect(pm.getByRole('region', { name: /PO-E2E-1/ })).toContainText('Q-E2E-1');
   await pm.getByRole('button', { name: 'Save record' }).click();
   await expect(pm.getByText('A quotation number can be recorded once per client.')).toBeVisible();
   await pm.screenshot({ path: 'test-results/commercial-en.png', fullPage: true });

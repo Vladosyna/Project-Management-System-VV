@@ -116,15 +116,27 @@ export function SiteCommercial(props: { siteId: string }) {
   const batchable = sites.filter(
     (x) => here && x.id !== here.id && x.clientId === here.clientId && x.countryCode === here.countryCode,
   );
+  // The pricing and PO blocks show our quotations: they load again when a quotation or its stores change (D-68).
+  const quotesKey = rows
+    .filter((r) => r.kind === 'client_quote' && r.confirmed)
+    .map((r) => [r.id, ...r.linkedSites.map((l) => l.siteId)].join('+'))
+    .join();
   const batches = rows.filter((r) => r.linkedFrom === null && BATCH.includes(r.kind));
   return (
     <>
       {here ? <SiteCountryRecords clientId={here.clientId} countryCode={here.countryCode} /> : null}
-      <StorePricing siteId={props.siteId} />
+      <StorePricing key={quotesKey} siteId={props.siteId} />
       {here
         ? rows
             .filter((r) => r.kind === 'client_po' && r.linkedFrom === null && r.money !== null)
-            .map((r) => <PoCheck key={r.id} siteId={props.siteId} projectId={here.projectId} record={r} />)
+            .map((r) => (
+              <PoCheck
+                key={`${r.id}/${quotesKey}`}
+                siteId={props.siteId}
+                projectId={here.projectId}
+                record={r}
+              />
+            ))
         : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
