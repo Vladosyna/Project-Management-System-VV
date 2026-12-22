@@ -11,6 +11,7 @@ import {
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { addWorkItem } from '../commands/add-work-item.ts';
+import { saveCaseFacts } from '../commands/save-case-facts.ts';
 import { openCase } from '../commands/open-case.ts';
 import { setWorkItemEta } from '../commands/set-work-item-eta.ts';
 import { caseList } from '../queries/case-list.ts';
@@ -73,6 +74,7 @@ beforeAll(async () => {
     pm,
     openCase.permission,
     addWorkItem.permission,
+    saveCaseFacts.permission,
     setWorkItemEta.permission,
     caseDetail.permission,
     caseList.permission,
@@ -94,6 +96,29 @@ describe('cases work items — E6 AC2, AC6', () => {
     expect((await add(bare, { team: 'DEL', title: 'Ask the market for photos' })).number).toMatch(
       /^DEL-\d{4}$/,
     );
+  });
+
+  it('the reporter completes the facts, then R&D gets the item; devices are only added', async () => {
+    const c = await open({ devices: ['SN0000001'] });
+    const facts = (more: Record<string, unknown>) =>
+      t.kernel.execute(saveCaseFacts, pm, { caseId: c, ...more }, 'test');
+    const detail = () => t.kernel.read(caseDetail, pm, { caseId: c });
+    expect((await detail()).missingFacts).toEqual([
+      'store',
+      'firmware or algorithm version',
+      'time window',
+      'evidence',
+    ]);
+    await expect(
+      facts({ windowFrom: triaged.windowTo, windowTo: triaged.windowFrom }),
+    ).rejects.toBeInstanceOf(ValidationFailed);
+    await facts({ ...triaged, devices: ['sn0000001', 'sn0000002'] });
+    expect(await detail()).toMatchObject({ missingFacts: [], devices: ['SN0000001', 'SN0000002'] });
+    // What is not given stays.
+    await facts({ algorithmVersion: '7.0' });
+    expect(await detail()).toMatchObject({ firmwareVersion: '3.2.1', algorithmVersion: '7.0' });
+    await add(c);
+    expect((await detail()).workItems[0]?.nextStatuses).toEqual(['accepted', 'needs_info', 'rejected']);
   });
 
   it('the case ETA is the latest ETA of the open blocking items', async () => {

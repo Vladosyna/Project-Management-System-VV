@@ -404,3 +404,32 @@ export async function archiveThreshold(
 export async function insertThreshold(tx: Tx, row: typeof accuracyThreshold.$inferInsert) {
   await tx.insert(accuracyThreshold).values(row);
 }
+
+/** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
+export async function importedDevices(tx: Tx, sns: readonly string[]) {
+  return tx
+    .select({
+      id: device.id,
+      siteId: device.siteId,
+      projectId: site.projectId,
+      sn: device.sn,
+      model: device.model,
+      mac: device.mac,
+      firmware: device.firmware,
+      switchName: device.switchName,
+      switchPort: device.switchPort,
+      ip: device.ip,
+      registeredAt: device.registeredAt,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(
+      and(
+        isNull(device.archivedAt),
+        inArray(
+          sql`upper(${device.sn})`,
+          sns.map((sn) => sn.toUpperCase()),
+        ),
+      ),
+    );
+}
