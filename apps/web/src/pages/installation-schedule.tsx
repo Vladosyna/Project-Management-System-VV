@@ -36,6 +36,7 @@ import { countryName, dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { addDays, BOARD_DAYS, isDate, marketRows, mondayOf } from '../schedule-board.ts';
 import { useAddress } from '../use-address.ts';
+import { BoardHolidays, DayWarning } from './schedule-holidays.tsx';
 
 const blank: InstallationScheduleInput = {
   siteId: '',
@@ -136,6 +137,7 @@ export function InstallationSchedulePage() {
         (a.localTime ?? '\uffff').localeCompare(b.localTime ?? '\uffff') ||
         a.projectId.localeCompare(b.projectId),
     );
+  const draftCountry = data?.sites.find((site) => site.id === draft?.siteId)?.countryCode;
   const statusOptions = installationStatuses.map((value) => ({ value, label: label(value) }));
   const open = (row?: InstallationScheduleRow, siteId = '') => {
     setEditing(row !== undefined);
@@ -391,6 +393,9 @@ export function InstallationSchedulePage() {
             ) : (
               <p>{t('schedule.boardEmpty')}</p>
             )}
+            {list ? null : (
+              <BoardHolidays countries={market ? [market] : countries} from={start} days={BOARD_DAYS} />
+            )}
             {ready.length ? (
               <Card title={t('schedule.ready')} titleId="schedule-ready" aside={t('schedule.readyNote')}>
                 <div className="ocs-row">
@@ -479,6 +484,7 @@ export function InstallationSchedulePage() {
                   {field('owner')}
                   {field('installer')}
                 </div>
+                {draft.date && draftCountry ? <DayWarning country={draftCountry} date={draft.date} /> : null}
                 <TextArea
                   id="schedule-next"
                   label={t('schedule.nextStep')}

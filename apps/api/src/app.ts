@@ -34,6 +34,8 @@ import {
   recordFirmwareIssue,
   registerDevice,
   setAccuracyThreshold,
+  checkDeviceImport,
+  importDevices,
   setVersions,
   siteDevices,
 } from '@ocs/core/devices';
@@ -42,6 +44,7 @@ import {
   gateTemplates,
   agreeInstallation,
   installationSchedules,
+  publicHolidays,
   archiveInstallationPoint,
   installAtPoint,
   installationPoints,
@@ -60,8 +63,12 @@ import {
   addCaseComment,
   caseDetail,
   caseList,
+  addWorkItem,
   caseThread,
   openCase,
+  saveCaseFacts,
+  setWorkItemEta,
+  setWorkItemStatus,
   publishCaseComment,
   setCaseVisibility,
 } from '@ocs/core/cases';
@@ -148,10 +155,18 @@ import {
   recordSystemAccess,
   revokeSystemAccess,
   systemAccessList,
+  changeStandard,
+  createClient,
+  createSite,
   setComplianceScope,
   setDeviceAlerts,
   setSiteStatus,
   siteList,
+  assignPartner,
+  createPartner,
+  partnerList,
+  createProgramme,
+  programmeList,
 } from '@ocs/core/org';
 import {
   addComment,
@@ -179,6 +194,10 @@ import {
   projectFeed,
   recordVisit,
   staffList,
+  flagLeaver,
+  leavers,
+  transferOwner,
+  withdrawLeaver,
 } from '@ocs/core/work';
 import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtime';
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
@@ -377,6 +396,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/forms/requests/:requestId', async (c) =>
     c.json(await rt.kernel.read(requestForm, c.get('actor'), { requestId: c.req.param('requestId') })),
   );
+  // MI-6: one submission, for the page a person prints.
+  api.get('/forms/requests/:requestId/revisions/:revision', async (c) =>
+    c.json(await rt.kernel.read(revisionFile, c.get('actor'), c.req.param())),
+  );
   // MI-6: one submission as an Excel file, for the client's record; a person sends it.
   api.get('/forms/requests/:requestId/revisions/:revision/export.xlsx', async (c) => {
     const submission = await rt.kernel.read(revisionFile, c.get('actor'), c.req.param());
@@ -528,6 +551,32 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { linkId: c.req.param('linkId') };
     return c.json(await rt.kernel.execute(unlinkTicket, c.get('actor'), input, 'web'));
   });
+  // E1: clients and stores added by hand; the store's Project ID comes from OCS (SOP-DEL-02 §5).
+  api.post('/clients', async (c) =>
+    c.json(await rt.kernel.execute(createClient, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.get('/clients/:clientId/programmes', async (c) =>
+    c.json(await rt.kernel.read(programmeList, c.get('actor'), { clientId: c.req.param('clientId') })),
+  );
+  api.post('/programmes', async (c) =>
+    c.json(await rt.kernel.execute(createProgramme, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/sites', async (c) =>
+    c.json(await rt.kernel.execute(createSite, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/sites/:siteId/standard', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(changeStandard, c.get('actor'), input, 'web'));
+  });
+  // E1 AC4: partner companies by their real name (staff only) and the letter each client knows them by.
+  api.get('/partners', async (c) => c.json(await rt.kernel.read(partnerList, c.get('actor'), {})));
+  api.post('/partners', async (c) =>
+    c.json(await rt.kernel.execute(createPartner, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/clients/:clientId/partners', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(assignPartner, c.get('actor'), input, 'web'), 201);
+  });
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
   api.post('/cases', async (c) =>
     c.json(
@@ -552,6 +601,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/cases/:caseId/status', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
     return c.json(await rt.kernel.execute(setCaseStatus, c.get('actor'), input, 'web'));
+  });
+  // E6 AC2, AC6: the facts R&D needs, then the team tasks with their status and ETA.
+  api.post('/cases/:caseId/facts', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(saveCaseFacts, c.get('actor'), input, 'web'));
+  });
+  api.post('/cases/:caseId/work-items', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
+    return c.json(await rt.kernel.execute(addWorkItem, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/work-items/:workItemId/status', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), workItemId: c.req.param('workItemId') };
+    return c.json(await rt.kernel.execute(setWorkItemStatus, c.get('actor'), input, 'web'));
+  });
+  api.post('/work-items/:workItemId/eta', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), workItemId: c.req.param('workItemId') };
+    return c.json(await rt.kernel.execute(setWorkItemEta, c.get('actor'), input, 'web'));
   });
   api.post('/cases/:caseId/close', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
@@ -594,6 +660,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), shipmentId: c.req.param('shipmentId') };
     return c.json(await rt.kernel.execute(confirmArrival, c.get('actor'), input, 'web'));
   });
+  // D-34 C8 / E13 AC3: people who leave, and the one step that hands over what they own.
+  api.get('/leavers', async (c) => c.json(await rt.kernel.read(leavers, c.get('actor'), {})));
+  api.post('/leavers', async (c) =>
+    c.json(await rt.kernel.execute(flagLeaver, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
+  );
+  api.post('/leavers/:userId/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawLeaver, c.get('actor'), { userId: c.req.param('userId') }, 'web')),
+  );
+  api.post('/leavers/:fromUserId/transfer', async (c) =>
+    c.json(await rt.kernel.execute(transferOwner, c.get('actor'), c.req.param(), 'web')),
+  );
   api.get('/staff', async (c) => c.json(await rt.kernel.read(staffList, c.get('actor'), {})));
   api.post('/sites/:siteId/comments', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
@@ -860,6 +937,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.execute(setAccuracyThreshold, c.get('actor'), await c.req.json(), 'web'), 201),
   );
 
+  // E4 AC2: a device list, first the dry run, then the import.
+  api.post('/sites/:siteId/device-import/check', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.read(checkDeviceImport, c.get('actor'), input));
+  });
+  api.post('/sites/:siteId/device-import', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(importDevices, c.get('actor'), input, 'web'));
+  });
+
   // E4 AC1 / D-29 fallback: register a device by SN when it is not (yet) on the device platform.
   api.post('/sites/:siteId/devices', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
@@ -887,6 +974,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const rows = await rt.kernel.read(installationSchedules, actor, { siteId: c.req.query('siteId') });
     return c.json({ rows, canEdit: actor.roles.some((role) => role === 'pm' || role === 'director') });
   });
+  api.get('/public-holidays', async (c) =>
+    c.json(
+      await rt.kernel.read(publicHolidays, c.get('actor'), {
+        countryCodes: (c.req.query('countries') ?? '').split(',').filter(Boolean),
+        from: c.req.query('from'),
+        days: Number(c.req.query('days')),
+      }),
+    ),
+  );
   api.put('/installation-schedule/:siteId', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(saveInstallationSchedule, c.get('actor'), input, 'web'));

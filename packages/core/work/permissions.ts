@@ -73,6 +73,16 @@ export const workPermissions = {
       'Flag a staff member as leaving (D-34 C8): the leaving date, the successor and a handover note. R26 and R33 read the flag; a mistaken flag is withdrawn, never deleted.',
     roles: ['director'],
   }),
+  withdrawLeaver: permission('work.leaver.withdraw', {
+    description:
+      'Withdraw a leaving flag set by mistake (D-34 C8); what was already moved to the successor stays there.',
+    roles: ['director'],
+  }),
+  leavers: permission('work.leavers.read', {
+    description:
+      'The people flagged as leaving: date, successor, handover note and how many actions, stores, cases and work items they still own (D-34 C8, E13 AC3).',
+    roles: ['director'],
+  }),
   leaverItems: permission('work.leaverItems.read', {
     description:
       'For the hourly alert run: the open actions, cases and work items still owned by a person flagged as leaving, per store (R33, D-34 C8).',
