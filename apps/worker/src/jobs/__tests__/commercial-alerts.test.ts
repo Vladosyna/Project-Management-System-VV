@@ -29,6 +29,7 @@ describe('commercial alerts job', () => {
         r27: false,
         r13: false,
         r40: false,
+        r46: true,
       },
       {
         siteId: 's2',
@@ -50,6 +51,7 @@ describe('commercial alerts job', () => {
     };
     expect(raise.alerts.map((a) => [a.ref, a.ownerId])).toEqual([
       [gapRef('R14', 's1'), undefined],
+      [gapRef('R46', 's1'), undefined],
       [gapRef('R26', 's2', 'd1'), 'd1'],
     ]);
     const resolve = k.calls.find((c) => c.name === 'work.alert.resolve')?.input as { refs: string[] };
@@ -68,6 +70,7 @@ describe('commercial alerts job', () => {
       gapRef('R27', 's2'),
       gapRef('R13', 's2'),
       gapRef('R40', 's2'),
+      gapRef('R46', 's2'),
     ]);
   });
 
