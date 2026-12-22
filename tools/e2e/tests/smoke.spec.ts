@@ -2214,6 +2214,8 @@ test('A client and a store are added by hand; the store gets its Project ID (E1)
   await expect(page.getByLabel('Client of the store').locator('option:checked')).toHaveText(
     'CLIENTN — Client N',
   );
+  await page.getByLabel('Programme', { exact: true }).selectOption({ label: 'New programme…' });
+  await page.getByLabel('Programme name').fill('Programme One');
   await page.getByLabel('Store name').fill('Store Porto');
   await page.getByLabel('Country code').fill('pt');
   await page.getByLabel('City', { exact: true }).fill('Porto');
