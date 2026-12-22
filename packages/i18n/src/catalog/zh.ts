@@ -1199,6 +1199,7 @@ export const zh = {
   'files.intro':
     '本项目的文件。你上传的文件立即确认；来自 AI 助手、市场链接或邮件的文件需点击“确认”。“放入文件夹”将已确认的文件上传到钉钉项目文件夹（SOP-DEL-02）；之后可用“在钉钉中打开”。',
   'files.noAccess': '你的角色无法查看本项目的文件。',
+  'files.loadFailed': '无法加载文件。请刷新页面。',
   'files.empty': '暂无文件。',
   'files.col.name': '文件',
   'files.col.folder': 'SOP 文件夹',

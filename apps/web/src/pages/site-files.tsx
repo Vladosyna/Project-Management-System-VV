@@ -12,10 +12,10 @@ type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
 export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS)[number] }) {
   const { t } = useI18n();
-  const [rows, setRows] = useState<SiteFile[] | 'forbidden' | null>(null);
+  const [rows, setRows] = useState<SiteFile[] | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
   const [folder, setFolder] = useState<string>(props.fixedFolder ?? '01');
-  const [owner, setOwner] = useState<string>(props.fixedFolder ? 'other' : 'commercial_record');
+  const [owner, setOwner] = useState<string>('commercial_record');
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
@@ -25,7 +25,7 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
         setRows(r?.filter((row) => !props.fixedFolder || row.sopFolder === props.fixedFolder) ?? 'forbidden');
       },
       () => {
-        setRows([]);
+        setRows('failed');
       },
     );
   }, [props.siteId, props.fixedFolder, version]);
@@ -45,12 +45,13 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
     const form = new FormData();
     form.set('file', file);
     form.set('sopFolder', props.fixedFolder ?? folder);
-    form.set('ownerType', owner);
+    form.set('ownerType', props.fixedFolder ? 'other' : owner);
     return run(() => attachFile(props.siteId, form));
   };
 
   if (rows === null) return <p>{t('common.loading')}</p>;
   if (rows === 'forbidden') return <p>{t('files.noAccess')}</p>;
+  if (rows === 'failed') return <FormMessage tone="error">{t('files.loadFailed')}</FormMessage>;
   return (
     <>
       <p>{t('files.intro')}</p>
@@ -105,25 +106,29 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
         </table>
       )}
       <Form onSubmit={attach}>
-        <SelectField
-          id="file-owner"
-          label={t('files.owner')}
-          value={owner}
-          options={OWNERS.map((o) => ({ value: o, label: t(`files.ownerType.${o}`) }))}
-          onChange={(e) => {
-            setOwner(e.currentTarget.value);
-          }}
-        />
-        <SelectField
-          id="file-folder"
-          label={t('files.folder')}
-          value={folder}
-          disabled={props.fixedFolder !== undefined}
-          options={FOLDERS.map((n) => ({ value: n, label: t(`files.sopFolder.${n}`) }))}
-          onChange={(e) => {
-            setFolder(e.currentTarget.value);
-          }}
-        />
+        {/* Where the page fixes the folder (acceptance: 08), there is nothing to choose but the file. */}
+        {props.fixedFolder ? null : (
+          <>
+            <SelectField
+              id="file-owner"
+              label={t('files.owner')}
+              value={owner}
+              options={OWNERS.map((o) => ({ value: o, label: t(`files.ownerType.${o}`) }))}
+              onChange={(e) => {
+                setOwner(e.currentTarget.value);
+              }}
+            />
+            <SelectField
+              id="file-folder"
+              label={t('files.folder')}
+              value={folder}
+              options={FOLDERS.map((n) => ({ value: n, label: t(`files.sopFolder.${n}`) }))}
+              onChange={(e) => {
+                setFolder(e.currentTarget.value);
+              }}
+            />
+          </>
+        )}
         <label htmlFor="file-input">{t('files.file')}</label>
         <input
           id="file-input"
