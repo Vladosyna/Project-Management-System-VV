@@ -4,6 +4,7 @@ import {
   aiProposal,
   and,
   asc,
+  auditEvent,
   authUser,
   comment,
   desc,
@@ -614,4 +615,24 @@ export async function listProposals(tx: Tx, f: { siteId?: string | undefined; de
       ),
     )
     .orderBy(desc(decidedSince ? aiProposal.decidedAt : aiProposal.proposedAt));
+}
+
+/** People's decisions by these commands from a moment on, the latest first: the audit log keeps who, when and what. */
+export async function decisionsSince(tx: Tx, commands: readonly string[], since: Date) {
+  return tx
+    .select({
+      command: auditEvent.command,
+      recordId: auditEvent.objectId,
+      by: auditEvent.actorId,
+      at: auditEvent.at,
+      after: sql<Record<string, unknown> | null>`${auditEvent.after}`,
+    })
+    .from(auditEvent)
+    .where(
+      and(
+        inArray(auditEvent.command, [...commands]),
+        sql`${auditEvent.at} >= ${since.toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(desc(auditEvent.at));
 }

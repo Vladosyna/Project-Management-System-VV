@@ -1,6 +1,7 @@
 // work.confirmation.list — issue 295 (D-58 steps 3–4): every kind of record that waits for a person to confirm it,
 // one row each with its client (and store where it has one), for the Proposals page. A kind is listed only when the
-// person holds the permission that confirms it; row-level security limits the rows to the clients they may see.
+// person holds the permission that confirms it; row-level security limits the rows to the clients they may see. With
+// state "decided": the records a person confirmed or decided in the last seven days, from the audit log (D-69).
 import { z } from 'zod';
 import { commercialPermissions as commercial } from '../../commercial/index.ts';
 import { pendingCommercial, pendingCountryCompliance } from '../../commercial/index.ts';
@@ -20,6 +21,9 @@ import {
 import { defineQuery, grantOf, type PermissionKey } from '../../kernel/index.ts';
 import { pendingShipments, shipmentsPermissions } from '../../shipments/index.ts';
 import { workPermissions } from '../permissions.ts';
+import { decisionsSince } from '../repository.ts';
+
+const WEEK_MS = 7 * 86_400_000;
 
 export interface Confirmation {
   readonly kind: string;
@@ -28,9 +32,17 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  /** With state "decided": what was decided, by whom and when. */
+  readonly decided?: {
+    readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
+    readonly by: string;
+    readonly at: string;
+    readonly reason: string | null;
+  };
 }
 
-type Loader = (tx: Parameters<typeof pendingFiles>[0]) => Promise<Confirmation[]>;
+/** The records that wait, or with ids those records whatever their state. */
+type Loader = (tx: Parameters<typeof pendingFiles>[0], ids?: readonly string[]) => Promise<Confirmation[]>;
 const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
   [commercial.confirmRecord, pendingCommercial],
   [commercial.confirmCountry, pendingCountryCompliance],
@@ -44,16 +56,56 @@ const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
   [formsPermissions.decideStore, pendingStoreProposals],
 ];
 
+const decisionOf = (e: {
+  by: string;
+  at: Date;
+  after: Record<string, unknown> | null;
+}): NonNullable<Confirmation['decided']> => {
+  const word = e.after?.decision ?? e.after?.status;
+  const reason = e.after?.rejectReason ?? e.after?.reason;
+  return {
+    decision:
+      word === 'reviewed' || word === 'accepted'
+        ? 'accepted'
+        : word === 'rejected' || word === 'returned'
+          ? word
+          : 'confirmed',
+    by: e.by,
+    at: e.at.toISOString(),
+    reason: typeof reason === 'string' ? reason : null,
+  };
+};
+
 export const openConfirmations = defineQuery({
   name: 'work.confirmation.list',
   permission: workPermissions.confirmations,
-  input: z.object({}),
-  handle: async (ctx) => {
+  input: z.object({ state: z.enum(['open', 'decided']).optional() }),
+  handle: async (ctx, i) => {
+    const mine = SOURCES.filter(([key]) =>
+      ctx.actor.roles.some((r) => (grantOf(key)?.roles ?? []).includes(r)),
+    );
     const out: Confirmation[] = [];
-    for (const [key, load] of SOURCES) {
-      const roles = grantOf(key)?.roles ?? [];
-      if (ctx.actor.roles.some((r) => roles.includes(r))) out.push(...(await load(ctx.tx)));
+    if (i.state !== 'decided') {
+      for (const [, load] of mine) out.push(...(await load(ctx.tx)));
+      return out;
     }
-    return out;
+    // A permission has the name of its command, and the audit log names the command.
+    const since = new Date(ctx.now.getTime() - WEEK_MS);
+    const done = await decisionsSince(
+      ctx.tx,
+      mine.map(([key]) => key),
+      since,
+    );
+    for (const [key, load] of mine) {
+      const events = done.filter((e) => e.command === key);
+      if (events.length === 0) continue;
+      const records = await load(ctx.tx, [...new Set(events.map((e) => e.recordId))]);
+      const byId = new Map(records.map((r) => [r.id, r]));
+      for (const e of events) {
+        const record = byId.get(e.recordId);
+        if (record) out.push({ ...record, decided: decisionOf(e) });
+      }
+    }
+    return out.sort((a, b) => (b.decided?.at ?? '').localeCompare(a.decided?.at ?? ''));
   },
 });

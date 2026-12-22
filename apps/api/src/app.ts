@@ -982,7 +982,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/search', async (c) =>
     c.json(await rt.kernel.read(search, c.get('actor'), { q: c.req.query('q') ?? '' })),
   );
-  api.get('/confirmations', async (c) => c.json(await rt.kernel.read(openConfirmations, c.get('actor'), {})));
+  api.get('/confirmations', async (c) => {
+    const input = c.req.query('state') === 'decided' ? { state: 'decided' } : {};
+    return c.json(await rt.kernel.read(openConfirmations, c.get('actor'), input));
+  });
   api.post('/proposals/:proposalId/decide', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), proposalId: c.req.param('proposalId') };
     return c.json(await rt.kernel.execute(decideAiProposal, c.get('actor'), input, 'web'));
