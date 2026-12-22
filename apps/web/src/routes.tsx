@@ -30,6 +30,7 @@ import { ProjectsPage } from './pages/projects.tsx';
 import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
+import { ClientQuotationDocumentPage } from './pages/client-quotation-document.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
@@ -56,7 +57,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   {
     label: 'nav.commercial',
     href: '/commercial',
-    also: ['/country-compliance', '/installation-costs', '/shipments'],
+    also: ['/client-quotations', '/country-compliance', '/installation-costs', '/shipments'],
   },
   {
     label: 'nav.reports',
@@ -173,12 +174,29 @@ const siteTabRoute = createRoute({
   },
 });
 
+/** E15 AC3: one client quotation as a document. */
+const quotationRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/client-quotations/$quotationId',
+  component: function QuotationScreen() {
+    const id = quotationRoute.useParams({ select: (p: { quotationId: string }) => p.quotationId });
+    return <ClientQuotationDocumentPage quotationId={id} />;
+  },
+});
+
 const notYetRoutes = NAV.filter((n) => n.href !== '/' && !(n.href in SCREENS)).map((n) =>
   createRoute({ getParentRoute: () => shellRoute, path: n.href, component: NotYetPage }),
 );
 
 const routeTree = rootRoute.addChildren([
-  shellRoute.addChildren([homeRoute, siteRoute, siteTabRoute, ...screenRoutes, ...notYetRoutes]),
+  shellRoute.addChildren([
+    homeRoute,
+    siteRoute,
+    siteTabRoute,
+    quotationRoute,
+    ...screenRoutes,
+    ...notYetRoutes,
+  ]),
   createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage }),
   // D-33: an AI client asks to act for the signed-in person (OAuth consent, apps/mcp).
   createRoute({ getParentRoute: () => rootRoute, path: '/oauth/consent', component: OAuthConsentPage }),
