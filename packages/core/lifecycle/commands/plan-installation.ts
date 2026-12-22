@@ -1,6 +1,8 @@
-// lifecycle.installation.plan — SOP-DEL-04 §1: the planned installation date, only once the site card is complete.
+// lifecycle.installation.plan — SOP-DEL-04 §1: the planned installation date, only once the site card is complete
+// (not needed where the market has the handover off, D-74).
 // A new date clears the agreement with the market (R8, D-44 (4)); it has to be agreed again.
 import { z } from 'zod';
+import { isHandoverOff } from '../../intake/index.ts';
 import { defineCommand, NotFound } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, lockActiveSite, reviseSchedule, setPlannedInstallation } from '../repository.ts';
@@ -17,6 +19,7 @@ export const planInstallation = defineCommand({
     checkInstallationPlan({
       reached: (await activeSteps(ctx.tx, project.id)).map((s) => s.step),
       status: project.status,
+      handoverOff: await isHandoverOff(ctx.tx, project),
     });
     const changed = project.plannedInstallationDate !== i.date;
     await setPlannedInstallation(ctx.tx, project.id, i.date, changed);

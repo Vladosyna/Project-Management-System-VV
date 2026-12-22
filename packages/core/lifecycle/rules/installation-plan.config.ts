@@ -19,6 +19,8 @@ export const installationPlanRule = {
   ] as const,
   /** Base steps no later step needs (Vlad 29 Nov, R7 option (a)): projects may start at card_received. */
   optionalSteps: ['card_requested'] as const,
+  /** D-74: the site card's steps, optional too where the client's market has the handover off (D-71). */
+  optionalWithoutHandover: ['card_requested', 'card_received', 'card_complete'] as const,
   /**
    * D-70: steps the client confirms. They need the reference and its kind: SOP-DEL-04 §3 step 6 "confirmed by the client
    * in writing", step 8 acceptance (SOP-DEL-02 slot 08: a signed scan or an acceptance e-mail).
