@@ -446,6 +446,21 @@ export const en = {
   'oauth.consent.allow': 'Allow',
   'oauth.consent.deny': 'Deny',
   'oauth.consent.failed': 'Could not complete the request. Start again from the assistant.',
+  'site.pm': 'Project manager',
+  'site.pm.none': '— none —',
+  'site.pm.save': 'Save project manager',
+  'site.pm.saved': 'Saved.',
+  'site.pm.forbidden': 'Only the Delivery Director can do this.',
+  'users.invite': 'Invite a person',
+  'users.inviteEmail': 'Email',
+  'users.inviteSend': 'Create invitation link',
+  'users.inviteLink':
+    'Send this link to the person yourself (valid 7 days, shown once). OCS does not email it.',
+  'users.inviteForbidden':
+    'Only an admin or the Delivery Director can invite; only an admin can give the Admin or Sponsor role.',
+  'site.pm.failed': 'Could not save the project manager. The person must be active staff and not leaving.',
+  'users.inviteFailed':
+    'Could not create the invitation. Check the email; the person may already have an account.',
   'users.title': 'Users and roles',
   'users.intro':
     'Tick the roles of each person and save. A removed role is revoked, never deleted; every change is in the audit. OCS always keeps at least one admin.',

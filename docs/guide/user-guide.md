@@ -116,6 +116,8 @@ One row per submitted card version: Project ID, submitted, decision, decided, re
 
 ## 6. Admin
 - **Gate templates** (director, sponsor): which gates projects pass. Pick the scope — all projects, a client, or a client in one country — add, name, reorder (↑ ↓) and remove gates → **Save template**. **Edit** / **Archive** existing ones. The most specific template applies; steps already recorded never change.
+- **Users & roles**: **Invite a person** (admin, director; only an admin gives the Admin or Sponsor role) → email, roles → **Create invitation link** → copy the link and send it yourself; it works for 7 days and is shown once. OCS does not email it. Below: each person's roles and access reset (admin).
+- **Project manager of a store** (director): **Projects** → the store → **More: Settings** → **Project manager** → choose → **Save project manager**. Only active staff who are not flagged as leaving; everyone else sees the name.
 - **AI connections** (admin, once per installation): **Create the token-check client** → copy the two values shown once into the secret store, restart the API. Then OCS checks every AI agent token strictly and the audit names the agent.
 
 ## 7. Using AI with OCS (ChatGPT, Claude, Copilot…)

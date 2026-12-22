@@ -105,6 +105,7 @@ import {
   companyFeed,
   decideAiProposal,
   openAiProposals,
+  assignPm,
   openConfirmations,
   search,
   hideFeedItem,
@@ -896,6 +897,12 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const body = await c.req.json<Record<string, unknown>>();
     const input = { ...body, siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(setDeviceAlerts, c.get('actor'), input, 'web'));
+  });
+
+  // Vlad (22 Dec): the director names the store's PM on its Settings tab.
+  api.put('/sites/:siteId/pm', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(assignPm, c.get('actor'), input, 'web'));
   });
 
   app.route('/api', api);

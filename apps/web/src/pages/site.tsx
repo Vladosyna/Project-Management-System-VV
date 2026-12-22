@@ -25,6 +25,7 @@ import {
 } from '../api.ts';
 import { sourceLabel } from '../source.ts';
 import { CommentToAction } from './comment-to-action.tsx';
+import { AssignPm } from './assign-pm.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteDevices } from './site-devices.tsx';
@@ -214,6 +215,12 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'settings' ? (
           <Card title={t('site.tab.settings')} titleId="site-settings">
+            <AssignPm
+              site={site}
+              staff={staff}
+              canAssign={props.roles.includes('director')}
+              onDone={reload}
+            />
             <DeviceAlerts site={site} onDone={reload} />
           </Card>
         ) : null}
