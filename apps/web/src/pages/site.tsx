@@ -36,6 +36,7 @@ import { SiteAccuracy } from './site-accuracy.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { SiteIntake } from './site-intake.tsx';
 import { SiteLifecycle, STEP_LABELS } from './site-lifecycle.tsx';
+import { SiteStandard } from './site-standard.tsx';
 import { SiteStatus } from './site-status.tsx';
 import { SiteNetwork } from './site-network.tsx';
 import { SiteActions } from './site-actions.tsx';
@@ -232,7 +233,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'intake' ? (
           <Card title={t('intake.title')} titleId="site-intake">
-            <SiteIntake siteId={props.siteId} canSwitch={setsRules} />
+            <SiteIntake siteId={props.siteId} canSwitch={setsRules} roles={props.roles} />
           </Card>
         ) : null}
         {tab === 'installation' ? (
@@ -340,6 +341,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
               onDone={reload}
             />
             <SiteStatus site={site} onDone={reload} />
+            <SiteStandard site={site} onDone={reload} />
             <DeviceAlerts site={site} onDone={reload} />
           </Card>
         ) : null}

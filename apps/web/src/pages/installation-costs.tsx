@@ -81,6 +81,8 @@ export function InstallationCostsPage() {
       },
     );
 
+  const gaps = costs && typeof costs === 'object' ? costs.stores.filter((s) => s.planGap !== null).length : 0;
+
   return (
     <>
       <PageHeader eyebrow={`/ ${t('commercial.title')}`} title={t('installationCosts.title')} />
@@ -174,6 +176,7 @@ export function InstallationCostsPage() {
             />
             <h2>{t('installationCosts.perStore')}</h2>
             {costs.stores.length === 0 ? <p>{t('installationCosts.none')}</p> : null}
+            {gaps > 0 ? <p role="status">{t('installationCosts.gaps', { count: String(gaps) })}</p> : null}
             {costs.stores.length > 0 ? (
               <table className="ocs-table">
                 <thead>
@@ -183,6 +186,7 @@ export function InstallationCostsPage() {
                     <th scope="col">{t('installationCosts.invoiced')}</th>
                     <th scope="col">{t('installationCosts.difference')}</th>
                     <th scope="col">{t('installationCosts.outcome')}</th>
+                    <th scope="col">{t('installationCosts.plan')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,6 +204,10 @@ export function InstallationCostsPage() {
                         {s.aboveQuote ? <strong> · {t('installationCosts.aboveQuote')}</strong> : null}
                       </td>
                       <td>{s.outcome ? t(`installationCosts.outcome.${s.outcome}`) : '—'}</td>
+                      <td>
+                        {s.plannedInstallationDate ?? '—'}
+                        {s.planGap ? <strong> · {t(`installationCosts.gap.${s.planGap}`)}</strong> : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
