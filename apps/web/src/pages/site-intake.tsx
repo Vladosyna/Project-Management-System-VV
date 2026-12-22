@@ -12,6 +12,7 @@ import {
   type HandoverNeeded,
 } from '../api.ts';
 import { cardContent } from '../card-content.ts';
+import { CardItems } from './card-items.tsx';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
@@ -75,7 +76,7 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
+export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: readonly string[] }) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
@@ -265,7 +266,8 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
           ) : null}
         </Form>
       ) : null}
-      {card ? (
+      {card && !editable ? <CardItems card={card} /> : null}
+      {card && (card.conditionalStart || props.roles.includes('sponsor')) ? (
         <ConditionalStart
           siteId={props.siteId}
           card={card}
@@ -284,7 +286,7 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean }) {
           }}
         />
       ) : null}
-      {card ? (
+      {card && (card.decision || props.roles.includes('director')) ? (
         <IntakeDecision
           siteId={props.siteId}
           card={card}

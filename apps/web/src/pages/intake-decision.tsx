@@ -112,7 +112,10 @@ export function IntakeDecision(props: {
                 id={`cond-${String(n)}-item`}
                 label={`${t('intake.review.item')} ${String(n + 1)}`}
                 value={c.itemCode}
-                options={props.codes.map((code) => ({ value: code, label: code }))}
+                options={props.codes.map((code) => ({
+                  value: code,
+                  label: `${code} ${t(`intake.item.${code}`)}`,
+                }))}
                 onChange={(e) => {
                   setRow(n, { itemCode: e.currentTarget.value });
                 }}

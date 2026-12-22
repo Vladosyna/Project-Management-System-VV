@@ -898,6 +898,7 @@ export interface HandoverCardView {
     readonly code: string;
     readonly status: 'provided' | 'na';
     readonly value: string | null;
+    readonly fileRef: string | null;
     readonly naReason: string | null;
   }[];
   readonly gaps: readonly { readonly code: string; readonly blocking: boolean }[];

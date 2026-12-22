@@ -50,7 +50,7 @@ export function ConditionalStart(props: {
       <h3>{t('intake.start.title')}</h3>
       <CheckboxGroup
         legend={t('intake.start.items')}
-        options={props.codes.map((code) => ({ id: code, label: code }))}
+        options={props.codes.map((code) => ({ id: code, label: `${code} ${t(`intake.item.${code}`)}` }))}
         value={items}
         onChange={setItems}
       />

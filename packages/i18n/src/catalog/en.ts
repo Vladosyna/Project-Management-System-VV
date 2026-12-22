@@ -457,6 +457,7 @@ export const en = {
   'intake.state.none': 'Not covered',
   'intake.state.provided': 'Provided',
   'intake.state.na': 'N/A',
+  'intake.noDetail': 'Provided without a summary',
   'intake.restricted': 'Recorded in the restricted notes (text never on the card)',
   'intake.gaps': 'Still missing before submission: {codes}',
   'intake.ready': 'Nothing missing: the card can be submitted.',
