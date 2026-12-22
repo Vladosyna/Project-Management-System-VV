@@ -78,7 +78,7 @@ export async function writeAnswers(
   ctx: CommandContext,
   request: Request,
   valid: readonly { field: Field; value: unknown }[],
-  via: 'staff' | 'agent' | 'link',
+  via: 'staff' | 'agent' | 'link' | 'excel',
   reason?: string,
 ) {
   const current = new Map((await currentAnswersOf(ctx.tx, request.id)).map((a) => [a.fieldId, a]));

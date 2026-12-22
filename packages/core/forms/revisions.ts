@@ -27,7 +27,7 @@ export const isSubmitted = (status: RequestStatus) =>
 export async function freezeRevision(
   ctx: CommandContext,
   request: RevisedRequest,
-  via: 'link' | 'agent' | 'staff',
+  via: 'link' | 'agent' | 'staff' | 'excel',
   status: RequestStatus,
   changedFields: readonly FieldChange[] = [],
 ): Promise<number> {

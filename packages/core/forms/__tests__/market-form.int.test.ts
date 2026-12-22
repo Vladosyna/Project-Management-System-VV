@@ -31,6 +31,8 @@ import {
   reviewRequest,
   revisionFile,
   marketWorkbook,
+  compareWorkbook,
+  saveWorkbook,
   saveAnswers,
   saveMarketAnswers,
   setUpField,
@@ -386,4 +388,80 @@ it("MI-6: a market's workbook has one row per store of the country, the latest s
   await expect(t.kernel.read(marketWorkbook, market, { clientId, countryCode: 'ES' })).rejects.toBeInstanceOf(
     Forbidden,
   );
+});
+
+it('MI-6: a returned workbook shows what it would change, and saves only what a person chose', async () => {
+  t.grant(staff, compareWorkbook.permission, saveWorkbook.permission);
+  const bcn = await staffForm(1);
+  const clientId = (await t.kernel.read(siteList, staff, {})).find((s) => s.id === bcn.siteId)?.clientId;
+  const book = await t.kernel.read(marketWorkbook, staff, { clientId, countryCode: 'ES' });
+  const head = ['Project ID', 'Store', 'City', 'Submission', ...(book.forms[0]?.questions ?? [])];
+  const rowOf = (n: number) => {
+    const s = book.forms[0]?.stores[n];
+    return [
+      s?.projectId,
+      s?.store,
+      s?.city,
+      s?.revision ? `R${String(s.revision)}, x` : 'Not submitted',
+      ...(s?.answers ?? []),
+    ];
+  };
+  const compare = (...rows: unknown[][]) =>
+    t.kernel.read(compareWorkbook, staff, {
+      clientId,
+      countryCode: 'ES',
+      sheets: [
+        { name: '1 Market Input v1', rows: [head, ...rows] },
+        { name: 'Notes', rows: [['x']] },
+      ],
+    });
+  // As it was given out: nothing to change; the sheet that is not ours is named.
+  expect(await compare(rowOf(0), rowOf(1))).toEqual({
+    stores: [],
+    problems: [{ sheet: 'Notes', projectId: null, question: null, text: null, why: 'sheet_unknown' }],
+  });
+  // columns: contact, parking, photos, ladder
+  const filled = rowOf(0);
+  filled[4] = 'New manager';
+  filled[7] = 'Later, on 2027-02-01 (does not hold the installation)';
+  const wrong = rowOf(1);
+  wrong[5] = 'Behind the store'; // switched off for this store
+  wrong[7] = 'soon';
+  const found = await compare(filled, wrong, filled, ['CLIENTA-FR-PAR-001', '', '', '', 'x']);
+  expect(found.stores).toMatchObject([
+    {
+      requestId: requests[1],
+      projectId: 'CLIENTA-ES-BCN-001',
+      changes: [
+        { field: 'contact', to: 'New manager', newer: false },
+        { field: 'ladder', value: { done: false, later: { on: '2027-02-01', blocks: false } } },
+      ],
+    },
+  ]);
+  expect(found.problems.map((p) => [p.projectId, p.question, p.why])).toEqual([
+    ['CLIENTA-ES-MAD-001', 'parking', 'question_unknown'],
+    ['CLIENTA-ES-MAD-001', 'ladder', 'not_readable'],
+    ['CLIENTA-ES-BCN-001', null, 'store_twice'],
+    ['CLIENTA-FR-PAR-001', null, 'store_unknown'],
+    [null, null, 'sheet_unknown'],
+  ]);
+  const input = { requestId: requests[1], fileName: 'es.xlsx', answers: found.stores[0]?.changes };
+  await expect(
+    t.kernel.execute(saveWorkbook, { ...staff, via: 'mcp:test' }, input, 'test'),
+  ).rejects.toBeInstanceOf(Forbidden);
+  expect(await t.kernel.execute(saveWorkbook, staff, input, 'test')).toEqual({ saved: 2 });
+  const after = await staffForm(1);
+  expect(after.status).toBe('changed_review_needed');
+  const answer = (key: string) => after.fields.find((f) => f.key === key)?.answer;
+  expect(answer('contact')).toMatchObject({ value: 'New manager', via: 'excel' });
+  // As on the market's link, "does not block" waits for a PM.
+  expect(answer('ladder')?.value).toMatchObject({ later: { agreed: false } });
+  // The same file again changes nothing, and what was compared before no longer fits.
+  expect((await compare(filled)).stores).toEqual([]);
+  await expect(t.kernel.execute(saveWorkbook, staff, input, 'test')).rejects.toBeInstanceOf(Conflict);
+  // An older file: the untouched cell is left alone, a changed one is marked as newer in OCS.
+  const old = rowOf(0);
+  expect((await compare(old)).stores).toEqual([]);
+  old[4] = 'Third person';
+  expect((await compare(old)).stores[0]?.changes).toMatchObject([{ field: 'contact', newer: true }]);
 });
