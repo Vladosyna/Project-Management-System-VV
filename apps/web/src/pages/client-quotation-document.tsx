@@ -169,8 +169,8 @@ export function ClientQuotationDocumentPage(props: { quotationId: string }) {
               </tr>
             </thead>
             <tbody>
-              {q.lines.map((l) => (
-                <tr key={l.label}>
+              {q.lines.map((l, n) => (
+                <tr key={n}>
                   <td>{l.label}</td>
                   <td>{l.unitPrice}</td>
                   <td>{String(l.units)}</td>

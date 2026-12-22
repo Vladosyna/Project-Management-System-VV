@@ -211,6 +211,42 @@ export async function moveOpenCaseOwnership(tx: Tx, from: string, to: string) {
   return { cases: cases.map((c) => c.id), workItems: workItems.map((w) => w.id) };
 }
 
+/** R33: the stores of the open cases and work items these people own, one row per item (null: a case without a store). */
+export async function openCaseWorkOf(tx: Tx, ownerIds: readonly string[]) {
+  if (ownerIds.length === 0) return [];
+  const cases = await tx
+    .select({ ownerId: supportCase.ownerId, siteId: supportCase.siteId })
+    .from(supportCase)
+    .where(
+      and(
+        inArray(supportCase.ownerId, [...ownerIds]),
+        inArray(
+          supportCase.status,
+          CASE_STATUSES.filter((st) => st !== 'closed'),
+        ),
+        isNull(supportCase.archivedAt),
+      ),
+    );
+  const items = await tx
+    .select({ ownerId: workItem.ownerId, siteId: supportCase.siteId })
+    .from(workItem)
+    .innerJoin(supportCase, eq(supportCase.id, workItem.caseId))
+    .where(
+      and(
+        inArray(workItem.ownerId, [...ownerIds]),
+        inArray(
+          workItem.status,
+          WORK_ITEM_STATUSES.filter((st) => st !== 'done' && st !== 'rejected'),
+        ),
+        isNull(workItem.archivedAt),
+      ),
+    );
+  return [
+    ...cases.map((c) => ({ ...c, kind: 'case' as const })),
+    ...items.map((i) => ({ ...i, kind: 'workItem' as const })),
+  ];
+}
+
 /** The work items that still hold a case open: blocking, neither done nor rejected (case-rules, "One problem = one case"). */
 export async function openBlockingItems(tx: Tx) {
   return tx
