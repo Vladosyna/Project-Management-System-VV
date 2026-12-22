@@ -24,7 +24,9 @@ export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSet
         <SiteForms siteId={site.id} canSetUp={canSetUp} />
       </Card>
       <Card title={t('workbench.acceptance')} titleId="installation-acceptance">
+        <h3>{t('files.sopFolder.08')}</h3>
         <SiteFiles siteId={site.id} fixedFolder="08" />
+        <h3>{t('site.tab.lifecycle')}</h3>
         <SiteLifecycle siteId={site.id} />
       </Card>
     </>

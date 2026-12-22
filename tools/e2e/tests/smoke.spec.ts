@@ -1523,6 +1523,17 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.reload({ waitUntil: 'domcontentloaded' });
   await expect(entrance).toContainText('192.0.2.11');
   await expect(points.getByRole('row')).toHaveCount(4);
+  // Acceptance: only the file is chosen; the folder (08) is fixed, and the lifecycle has its own heading.
+  const acceptance = pm.getByRole('region', { name: 'Acceptance and handover' });
+  await expect(acceptance.getByLabel('Belongs to')).toHaveCount(0);
+  await expect(acceptance.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
+  await acceptance.getByLabel('File', { exact: true }).setInputFiles({
+    name: 'Handover-E2E.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  });
+  await acceptance.getByRole('button', { name: 'Attach file' }).click();
+  await expect(acceptance.getByRole('row', { name: /Handover-E2E\.pdf 08/ })).toBeVisible();
   await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
 });
 

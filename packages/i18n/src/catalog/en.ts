@@ -1216,6 +1216,7 @@ export const en = {
   'files.intro':
     'Files of this project. A file you attach is confirmed at once; one from an AI assistant, the market link or a mail waits for Confirm. Put in folder uploads a confirmed file into its DingTalk project folder (SOP-DEL-02); then Open in DingTalk opens it there.',
   'files.noAccess': 'Your role cannot see the files of this project.',
+  'files.loadFailed': 'Could not load the files. Reload the page.',
   'files.empty': 'No files yet.',
   'files.col.name': 'File',
   'files.col.folder': 'SOP folder',
