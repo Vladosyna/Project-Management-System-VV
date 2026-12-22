@@ -14,6 +14,8 @@ export interface OpenAction {
   readonly due: string;
   readonly overdue: boolean;
   readonly status: 'open' | 'in_progress';
+  /** Chosen as the store's next step (D-69 (2)). */
+  readonly nextStep: boolean;
   readonly source: { readonly kind: string; readonly ref: string | null };
 }
 
@@ -40,6 +42,7 @@ export const openActions = defineQuery({
       due: r.due,
       overdue: r.due < today,
       status: r.status as 'open' | 'in_progress',
+      nextStep: r.isNextStep,
       source: { kind: r.sourceKind, ref: r.sourceRef },
     }));
   },
