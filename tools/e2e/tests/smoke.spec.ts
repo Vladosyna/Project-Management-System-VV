@@ -1333,6 +1333,11 @@ test('a PM adds and edits an installation schedule for an existing store', async
     data: { sn: 'POINT-E2E-SN-001', model: 'G6S', ip: '192.0.2.11' },
   });
   expect(register.ok()).toBeTruthy();
+  // Top-bar search on the server finds the device by part of its SN (Vlad, 22 Dec).
+  const box = pm.getByRole('combobox', { name: 'Search' });
+  await box.fill('e2e-sn-001');
+  await expect(pm.getByRole('option')).toContainText(['Device POINT-E2E-SN-001']);
+  await box.fill('');
   await row.getByRole('link', { name: projectId }).click();
   await pm.getByRole('link', { name: 'Installation', exact: true }).click();
   await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();

@@ -310,3 +310,18 @@ export async function activeFirmwareIssues(tx: Tx) {
     .from(firmwareIssue)
     .where(isNull(firmwareIssue.archivedAt));
 }
+
+/** Top-bar search (Vlad, 22 Dec): active devices whose SN or MAC contains the text, any case; RLS limits the rows. */
+export async function searchDevices(tx: Tx, text: string) {
+  const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+  const rows = await tx
+    .select({ id: device.id, siteId: device.siteId, sn: device.sn, mac: device.mac })
+    .from(device)
+    .where(and(isNull(device.archivedAt), sql`(${device.sn} ilike ${like} or ${device.mac} ilike ${like})`))
+    .limit(10);
+  return rows.map((r) => ({
+    kind: 'device',
+    siteId: r.siteId,
+    label: [r.sn, r.mac].filter(Boolean).join(' · '),
+  }));
+}
