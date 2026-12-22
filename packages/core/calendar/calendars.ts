@@ -2,9 +2,24 @@
 // European calendars hold nationwide public holidays only — regional holidays (e.g. Spanish autonomous
 // communities, German Länder) are not included yet. Weekends are Saturday and Sunday everywhere.
 import { CN_YEARS } from './data/cn.ts';
+import { EUROPE, type FixedPattern } from './data/europe.ts';
 import { addDays, makeLocalDate, weekday, yearOf, type LocalDate } from './local-date.ts';
 
-export const calendarIds = ['CN', 'ES', 'DE', 'PT', 'GB'] as const;
+export const calendarIds = [
+  'CN',
+  'ES',
+  'DE',
+  'PT',
+  'GB',
+  'AT',
+  'BE',
+  'EE',
+  'FR',
+  'IT',
+  'MT',
+  'NL',
+  'PL',
+] as const;
 export type CalendarId = (typeof calendarIds)[number];
 
 /** A project's working calendar: its country's, or GB (Mon–Fri, GB holidays) where none exists yet. */
@@ -54,7 +69,16 @@ const fixed = (year: number, md: readonly [number, number][]) =>
 function europeanHolidays(calendar: Exclude<CalendarId, 'CN'>, year: number): LocalDate[] {
   const easter = easterSunday(year);
   const fromEaster = (days: number) => addDays(easter, days);
-  switch (calendar) {
+  if (calendar in EUROPE) {
+    const { days, fromEaster: moving }: FixedPattern = EUROPE[calendar as keyof typeof EUROPE];
+    return [
+      ...days
+        .filter(([, , since]) => since === undefined || year >= since)
+        .map(([m, d]) => makeLocalDate(year, m, d)),
+      ...moving.map(fromEaster),
+    ];
+  }
+  switch (calendar as Exclude<typeof calendar, keyof typeof EUROPE>) {
     case 'ES': // fiestas nacionales common to all of Spain
       return [
         ...fixed(year, [

@@ -18,3 +18,23 @@ export const NEXT_STATUS: Record<CaseStatus, readonly CaseStatus[]> = {
   resolved: ['in_progress'],
   closed: [],
 };
+
+/** The same for a work item; Done and Rejected are final. */
+export const ITEM_TARGETS = [
+  'accepted',
+  'in_progress',
+  'in_review',
+  'done',
+  'needs_info',
+  'rejected',
+] as const;
+export type ItemStatus = (typeof ITEM_TARGETS)[number] | 'open';
+export const NEXT_ITEM_STATUS: Record<ItemStatus, readonly ItemStatus[]> = {
+  open: ['accepted', 'needs_info', 'rejected'],
+  accepted: ['in_progress', 'needs_info', 'rejected'],
+  in_progress: ['in_review', 'done', 'needs_info'],
+  in_review: ['done', 'in_progress'],
+  needs_info: ['accepted', 'in_progress', 'rejected'],
+  done: [],
+  rejected: [],
+};

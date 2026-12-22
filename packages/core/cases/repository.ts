@@ -59,8 +59,11 @@ export async function insertCase(
   devices: readonly (typeof caseDevice.$inferInsert)[],
 ) {
   const [made] = await tx.insert(supportCase).values(row).returning({ number: supportCase.number });
-  if (devices.length > 0) await tx.insert(caseDevice).values([...devices]);
+  await insertCaseDevices(tx, devices);
   return made?.number ?? 0;
+}
+export async function insertCaseDevices(tx: Tx, devices: readonly (typeof caseDevice.$inferInsert)[]) {
+  if (devices.length > 0) await tx.insert(caseDevice).values([...devices]);
 }
 export async function caseById(tx: Tx, id: string) {
   return (
