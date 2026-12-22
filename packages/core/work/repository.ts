@@ -414,7 +414,35 @@ export async function lockActiveLeaver(tx: Tx, userId: string) {
   )[0];
 }
 export async function insertLeaver(tx: Tx, row: typeof staffLeaver.$inferInsert): Promise<void> {
-  await tx.insert(staffLeaver).values(row);
+  // One row per person: a withdrawn flag is set again with the new details.
+  await tx
+    .insert(staffLeaver)
+    .values(row)
+    .onConflictDoUpdate({ target: staffLeaver.userId, set: { ...row, withdrawnAt: null } });
+}
+export async function setLeaverWithdrawn(tx: Tx, userId: string, at: Date): Promise<void> {
+  await tx.update(staffLeaver).set({ withdrawnAt: at }).where(eq(staffLeaver.userId, userId));
+}
+export async function activeLeavers(tx: Tx) {
+  return tx
+    .select({
+      userId: staffLeaver.userId,
+      name: authUser.name,
+      leftOn: staffLeaver.leftOn,
+      successorId: staffLeaver.successorId,
+      handoverNote: staffLeaver.handoverNote,
+    })
+    .from(staffLeaver)
+    .innerJoin(authUser, eq(authUser.id, staffLeaver.userId))
+    .where(isNull(staffLeaver.withdrawnAt))
+    .orderBy(asc(staffLeaver.leftOn), asc(authUser.name));
+}
+export async function sitesOfPms(tx: Tx, pmIds: readonly string[]) {
+  if (pmIds.length === 0) return [];
+  return tx
+    .select({ pmId: site.pmId })
+    .from(site)
+    .where(and(inArray(site.pmId, [...pmIds]), isNull(site.archivedAt)));
 }
 /** R33: the people flagged as leaving, their open actions per store, and who gets the alert (the directors). */
 export async function leaverWork(tx: Tx) {

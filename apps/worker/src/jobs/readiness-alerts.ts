@@ -10,6 +10,8 @@
 // market; withdrawn once it is agreed, the date moves beyond D−20 or the project is installed.
 // R7 (P1, SOP-DEL-04; Vlad 29 Nov): Site Information Card not complete 10 calendar days after card_requested; withdrawn
 // once card_complete is recorded. Projects without card_requested never trigger.
+// R4 (P2): the planned installation day has passed and the installation is not recorded; withdrawn once it is, or the date
+// moves.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -17,18 +19,20 @@ import { raiseAlert, resolveAlert } from '@ocs/core/work';
 export const readinessRef = (siteId: string) => `R9:${siteId}`;
 export const readinessD20Ref = (siteId: string) => `R32:${siteId}`;
 export const readinessEvidenceRef = (siteId: string) => `R31:${siteId}`;
+export const lateInstallationRef = (siteId: string) => `R4:${siteId}`;
 export const cardRequestRef = (siteId: string) => `R7:${siteId}`;
 export const agreedDateRef = (siteId: string) => `R8:${siteId}`;
 
 export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('readiness-alerts');
   const sites = await kernel.read(readinessGaps, actor, {});
-  const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1' }[] = [];
+  const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1' | 'P2' }[] = [];
   const clear: string[] = [];
   const clearD20: string[] = [];
   const clearEvidence: string[] = [];
   const clearCard: string[] = [];
   const clearAgreed: string[] = [];
+  const clearLate: string[] = [];
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -72,6 +76,14 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
         title: `${s.projectId}: installation ${String(s.plannedInstallationDate)} is 20 working days away or less and the date is not agreed with the market — agree it and record it on the Lifecycle tab (R8)`,
       });
     else clearAgreed.push(agreedDateRef(s.siteId));
+    if (s.r4)
+      raise.push({
+        siteId: s.siteId,
+        ref: lateInstallationRef(s.siteId),
+        level: 'P2',
+        title: `${s.projectId}: installation was planned for ${String(s.plannedInstallationDate)} and is not recorded — record it, or set the new date (R4)`,
+      });
+    else clearLate.push(lateInstallationRef(s.siteId));
   }
   const raised =
     raise.length > 0 ? await kernel.execute(raiseAlert, actor, { alerts: raise }, 'system') : null;
@@ -84,6 +96,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
     (await resolve(clearD20, 'Readiness confirmed, date removed or not yet D−20')) +
     (await resolve(clearEvidence, 'Readiness evidence complete, date removed or not yet D−2')) +
     (await resolve(clearCard, 'Site Information Card complete or not yet due')) +
-    (await resolve(clearAgreed, 'Installation date agreed, date removed or not yet D−20'));
+    (await resolve(clearAgreed, 'Installation date agreed, date removed or not yet D−20')) +
+    (await resolve(clearLate, 'Installation recorded, or its date has moved'));
   return { raised: raised?.created.length ?? 0, withdrawn };
 }
