@@ -29,11 +29,13 @@ import { dayLabel } from '../dates.ts';
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const EMPTY = { question: '', context: '', options: '', deciderId: '', due: '', clientId: '', siteId: '' };
 
-export function DecisionQuestions(props: {
+interface Lists {
   clients: readonly ClientSummary[];
   sites: readonly SiteSummary[];
   staff: readonly StaffMember[];
-}) {
+}
+
+export function DecisionQuestions(props: Lists) {
   const { t } = useI18n();
   const [rows, setRows] = useState<DecisionQuestion[] | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
@@ -168,12 +170,7 @@ function Question({ q, onDone }: { q: DecisionQuestion; onDone: () => void }) {
   );
 }
 
-function Ask(props: {
-  clients: readonly ClientSummary[];
-  sites: readonly SiteSummary[];
-  staff: readonly StaffMember[];
-  onDone: () => void;
-}) {
+function Ask(props: Lists & { onDone: () => void }) {
   const { t } = useI18n();
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
