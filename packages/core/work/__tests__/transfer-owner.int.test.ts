@@ -8,6 +8,8 @@ import { Forbidden, RuleViolation, systemActor } from '../../kernel/index.ts';
 import { flagLeaver } from '../commands/flag-leaver.ts';
 import { transferOwner } from '../commands/transfer-owner.ts';
 import { leaverItems } from '../queries/leaver-items.ts';
+import { withdrawLeaver } from '../commands/withdraw-leaver.ts';
+import { leavers } from '../queries/leavers.ts';
 import { raiseAlert } from '../commands/raise-alert.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
@@ -46,7 +48,13 @@ const addCase = async (owner: string, status: string, item?: string, archived = 
 
 beforeAll(async () => {
   w = await openWorkWorld();
-  w.t.grant(director, flagLeaver.permission, transferOwner.permission);
+  w.t.grant(
+    director,
+    flagLeaver.permission,
+    transferOwner.permission,
+    leavers.permission,
+    withdrawLeaver.permission,
+  );
   w.t.grant(system, leaverItems.permission, raiseAlert.permission);
   for (const a of [director, leaver, successor, stayer]) await w.account(a);
   await runAsOwner(w.testDb.url, `UPDATE site SET pm_id = $2 WHERE id = $1`, [w.siteId, leaver.id]);
@@ -97,6 +105,11 @@ describe('work.owner.transfer — D-34 C8', () => {
   });
 
   it('moves the open actions and the PM sites to the successor in one audit event; closed items stay', async () => {
+    const owns = async () =>
+      (await w.t.kernel.read(leavers, director, {})).map((l) => [l.userId, l.successorId, l.owns]);
+    expect(await owns()).toEqual([
+      [leaver.id, successor.id, { actions: 2, sites: 1, cases: 2, workItems: 1 }],
+    ]);
     expect(await transfer({ fromUserId: leaver.id })).toEqual({
       toUserId: successor.id,
       actions: 2,
@@ -104,6 +117,9 @@ describe('work.owner.transfer — D-34 C8', () => {
       cases: 2,
       workItems: 1,
     });
+    expect(await owns()).toEqual([
+      [leaver.id, successor.id, { actions: 0, sites: 0, cases: 0, workItems: 0 }],
+    ]);
     expect(await owned('support_case', 'owner_id', successor.id)).toBe(2);
     expect(await owned('support_case', 'owner_id', leaver.id, 'AND archived_at IS NOT NULL')).toBe(1);
     expect(await owned('work_item', 'owner_id', successor.id, `AND status = 'open'`)).toBe(1);
@@ -121,6 +137,24 @@ describe('work.owner.transfer — D-34 C8', () => {
       over: [`R33:${leaver.id}:${w.siteId}:${director.id}`],
     });
     await expect(w.t.kernel.read(leaverItems, director, {})).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('a flag is withdrawn, not deleted, and can be set again; a person only', async () => {
+    const withdraw = (actor = director) =>
+      w.t.kernel.execute(withdrawLeaver, actor, { userId: leaver.id }, 'test');
+    await expect(withdraw({ ...director, via: 'mcp:test-agent' })).rejects.toBeInstanceOf(Forbidden);
+    await withdraw();
+    expect(await w.t.kernel.read(leavers, director, {})).toEqual([]);
+    expect(await countRows(w.testDb.url, 'staff_leaver WHERE user_id = $1', [leaver.id])).toBe(1);
+    await w.t.kernel.execute(
+      flagLeaver,
+      director,
+      { userId: leaver.id, leftOn: '2027-01-31', successorId: stayer.id },
+      'test',
+    );
+    expect(await w.t.kernel.read(leavers, director, {})).toMatchObject([
+      { leftOn: '2027-01-31', successorId: stayer.id, handoverNote: null },
+    ]);
   });
 
   it('a person only', async () => {
