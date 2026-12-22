@@ -144,6 +144,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `shipments.shipment.propose` | Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.recordTracking` | Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key. |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `shipments.shipmentList.read` | The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |
+| `tickets.platform.autoLink` | Link new tickets the way people linked the same account, store or device before (system only, D-65) |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `tickets.platform.linkTicket` | Link a ticket to a project, or to a country of a client (E6 AC7, D-65) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `tickets.platform.list` | The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |
 | `tickets.platform.recordSyncFailure` | Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65) |  |  |  |  |  |  |  |  |  |  | ✓ |

@@ -13,6 +13,11 @@ export const ticketsPermissions = {
       'Record that the ticket centre could not be read, so the screen says the tickets are old (system only, D-65)',
     roles: ['system'],
   }),
+  autoLink: permission('tickets.platform.autoLink', {
+    description:
+      'Link new tickets the way people linked the same account, store or device before (system only, D-65)',
+    roles: ['system'],
+  }),
   linkTicket: permission('tickets.platform.linkTicket', {
     description: 'Link a ticket to a project, or to a country of a client (E6 AC7, D-65)',
     roles: ['director', 'pm'],

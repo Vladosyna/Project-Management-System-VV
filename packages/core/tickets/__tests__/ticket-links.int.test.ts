@@ -1,4 +1,4 @@
-// tickets.platform.linkTicket, unlinkTicket and list — E6 AC7, D-65 (2).
+// tickets.platform.linkTicket, unlinkTicket, autoLink and list — E6 AC7, D-65 (2).
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
@@ -11,7 +11,8 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
-import { linkTicket, syncTickets, ticketList, unlinkTicket } from '../index.ts';
+import { projectFeed } from '../../work/index.ts';
+import { autoLink, linkTicket, syncTickets, ticketList, unlinkTicket } from '../index.ts';
 
 const sync = systemActor('platform-tickets');
 const pm = aStaffActor({ roles: ['pm'] });
@@ -49,12 +50,13 @@ const byNumber = async (number: string) => {
   return found;
 };
 const link = (input: unknown, actor = pm) => t.kernel.execute(linkTicket, actor, input, 'test');
+const follow = () => t.kernel.execute(autoLink, sync, { center: 'eu' }, 'system');
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
-  t.grant(sync, syncTickets.permission);
-  t.grant(pm, createClient.permission, createSite.permission);
+  t.grant(sync, syncTickets.permission, autoLink.permission);
+  t.grant(pm, createClient.permission, createSite.permission, projectFeed.permission);
   t.grant(pm, linkTicket.permission, unlinkTicket.permission, ticketList.permission);
   const client = async (shortCode: string) =>
     (await t.kernel.execute(createClient, pm, { shortCode, name: shortCode }, 'test')).id;
@@ -80,7 +82,8 @@ afterAll(async () => {
   await testDb.drop();
 });
 
-it('the list leaves out finished tickets', async () => {
+it('nothing is linked before a person linked something; the list leaves out finished tickets', async () => {
+  expect(await follow()).toEqual({ linked: 0 });
   expect((await list({ unlinked: true })).map((x) => x.number).sort()).toEqual(['1', '2', '3', '4', '5']);
 });
 
@@ -97,13 +100,24 @@ it('a person links to a project once, never across clients', async () => {
   });
 });
 
-it('a removed link is archived and frees the ticket for the right client', async () => {
-  await link({ ticketId: (await byNumber('2')).id, siteId: a1 });
-  await link({ ticketId: (await byNumber('3')).id, siteId: a2 });
+it('the next run follows the store code and an unambiguous store name; an account alone waits', async () => {
+  expect(await follow()).toEqual({ linked: 3 });
+  expect((await byNumber('2')).links).toMatchObject([{ siteId: a1, automatic: true }]);
+  expect((await byNumber('5')).links).toMatchObject([{ siteId: a1, automatic: true }]);
+  expect((await byNumber('3')).links).toMatchObject([{ siteId: a2, automatic: true }]);
+  expect(await list({ unlinked: true })).toMatchObject([{ number: '4', candidateClientIds: [clientA] }]);
+  const audits = `audit_event WHERE command = 'tickets.platform.autoLink'`;
+  expect(await countRows(testDb.url, audits)).toBe(1);
+  expect(await follow()).toEqual({ linked: 0 });
+  expect(await countRows(testDb.url, audits)).toBe(1);
+});
+
+it('a removed link is archived, not made again, and frees the ticket for the right client', async () => {
   const wrong = await byNumber('2');
   const linkId = wrong.links[0]?.id ?? '';
   await t.kernel.execute(unlinkTicket, pm, { linkId }, 'test');
   await expect(t.kernel.execute(unlinkTicket, pm, { linkId }, 'test')).rejects.toBeInstanceOf(NotFound);
+  expect(await follow()).toEqual({ linked: 0 });
   expect(await byNumber('2')).toMatchObject({ clientId: null, links: [] });
   expect(
     await countRows(testDb.url, 'platform_ticket_link WHERE id = $1 AND archived_at IS NOT NULL', [linkId]),
@@ -112,8 +126,13 @@ it('a removed link is archived and frees the ticket for the right client', async
   expect((await byNumber('2')).links).toMatchObject([{ siteId: b1 }]);
 });
 
-it('a ticket of a whole country belongs to each of its projects', async () => {
+it('a ticket of a whole country belongs to each of its projects, in the list and in the feed', async () => {
   const { id: ticketId } = await byNumber('4');
   await link({ ticketId, clientId: clientA, countryCode: 'ES' });
   expect((await list({ siteId: a2 })).map((x) => x.number).sort()).toEqual(['3', '4']);
+  const items = (await t.kernel.read(projectFeed, pm, { siteId: a2 })).items.filter(
+    (x) => x.kind === 'ticket_linked',
+  );
+  expect(items.map((x) => x.text).sort()).toEqual(['Ticket 3: Title 3', 'Ticket 4: Title 4']);
+  expect(JSON.stringify(items)).not.toContain('free text');
 });
