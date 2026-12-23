@@ -3,7 +3,7 @@
 // (staff see everything; a client only what is shown to it). Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Card, LoadFailed, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import { loadCompanyFeed, loadPortfolio, type ClientSummary, type FeedItem } from '../api.ts';
 import { sourceLabel } from '../source.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
@@ -14,18 +14,26 @@ export function CompanyFeedPage() {
   const [clientId, setClientId] = useState('');
   const [country, setCountry] = useState('');
   const [items, setItems] = useState<FeedItem[] | 'forbidden' | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const broken = () => {
+    setFailed(true);
+  };
   useEffect(() => {
-    void loadPortfolio().then((p) => {
+    loadPortfolio().then((p) => {
       setClients(p.clients);
-    });
-  }, []);
+      setFailed(false);
+    }, broken);
+  }, [attempt]);
   useEffect(() => {
     if (!clientId) return;
     const code = /^[A-Z]{2}$/.test(country) ? country : undefined;
-    void loadCompanyFeed(clientId, code).then((page) => {
+    setItems(null);
+    loadCompanyFeed(clientId, code).then((page) => {
       setItems(page ? page.items : 'forbidden');
-    });
-  }, [clientId, country]);
+      setFailed(false);
+    }, broken);
+  }, [clientId, country, attempt]);
 
   return (
     <>
@@ -33,6 +41,13 @@ export function CompanyFeedPage() {
       <SectionTabs tabs={REPORT_TABS} section="reports" />
       <Card>
         <p>{t('companyFeed.intro')}</p>
+        {failed ? (
+          <LoadFailed
+            onRetry={() => {
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : null}
         <SelectField
           id="cf-client"
           label={t('companyFeed.client')}

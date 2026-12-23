@@ -1811,7 +1811,6 @@ export const zh = {
   'weeklyReport.part.hardware': '硬件',
   'weeklyReport.part.installation': '安装',
   'weeklyReport.summary': '{client} · {start} 至 {end} 当周',
-  'weeklyReport.failed': '无法加载报告，请重试。',
   'weeklyReport.noAccess': '你的角色无权查看此报告。',
   'weeklyReport.projects': '项目',
   'weeklyReport.noProjects': '本周没有项目变化。',

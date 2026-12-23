@@ -1562,6 +1562,25 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
   await expect(page.getByRole('combobox', { name: 'Search' })).toBeInViewport();
 });
 
+test('with the server failing a list says so and can be read again (visual audit, 23 Dec, item 8)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  let down = true;
+  await page.route(/\/api\/(shipments|portfolio|clients|sites)(\?.*)?$/, (route) =>
+    down ? route.fulfill({ status: 500, json: { error: 'internal' } }) : route.continue(),
+  );
+  const failure = page.getByText('Could not load everything.', { exact: false });
+  for (const path of ['/weekly-report', '/company-feed', '/shipments']) {
+    await page.goto(path);
+    await expect(failure.first()).toBeVisible();
+    await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
+  }
+  down = false;
+  await page.getByRole('button', { name: 'Try again' }).first().click();
+  await expect(failure).toHaveCount(0);
+});
+
 test('Shipments: a PM records a shipment, confirms it and records its arrival (E14)', async ({
   page,
   browser,

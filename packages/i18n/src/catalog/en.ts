@@ -1849,7 +1849,6 @@ export const en = {
   'weeklyReport.part.hardware': 'hardware',
   'weeklyReport.part.installation': 'installation',
   'weeklyReport.summary': '{client} · week {start} – {end}',
-  'weeklyReport.failed': 'Could not load the report. Try again.',
   'weeklyReport.noAccess': 'Your role may not see this report.',
   'weeklyReport.projects': 'Projects',
   'weeklyReport.noProjects': 'No project changed this week.',
