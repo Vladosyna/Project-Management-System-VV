@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { addWorkingDays, calendarOfCountry, localDateIn } from '../../calendar/index.ts';
 import { defineCommand } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { findSitePm, insertAction, lockAlertAction } from '../repository.ts';
+import { findSitePm, insertAction, lockAlertAction, retitleAction } from '../repository.ts';
 
 /** domain/rules.md levels: working days until the action is due (P2 "within the week" = 5 working days). */
 const WORKING_DAYS = { P0: 0, P1: 2, P2: 5 } as const;
@@ -38,10 +38,17 @@ export const raiseAlert = defineCommand({
     const created: { ref: string; actionId: string }[] = [];
     /** Not raised: the project is gone, on hold or closed (D-69 (3)), or has no PM to own the action — reported. */
     const skipped: { ref: string; reason: 'no_project' | 'not_open' | 'no_pm' }[] = [];
+    /** Still the same episode, but its facts changed: the open action takes the new title. */
+    const retitled: { ref: string; actionId: string }[] = [];
     let existing = 0;
     for (const alert of i.alerts) {
-      if (await lockAlertAction(ctx.tx, alert.ref)) {
+      const known = await lockAlertAction(ctx.tx, alert.ref);
+      if (known) {
         existing += 1;
+        if (known.title !== alert.title && (known.status === 'open' || known.status === 'in_progress')) {
+          await retitleAction(ctx.tx, known.id, alert.title);
+          retitled.push({ ref: alert.ref, actionId: known.id });
+        }
         continue;
       }
       const project = await findSitePm(ctx.tx, alert.siteId);
@@ -81,7 +88,7 @@ export const raiseAlert = defineCommand({
       );
       created.push({ ref: alert.ref, actionId: row.id });
     }
-    const result = { created, existing, skipped };
+    const result = { created, existing, retitled, skipped };
     return {
       result,
       audit: { objectType: 'alert_run', objectId: ctx.newId(), clientId: null, before: null, after: result },
