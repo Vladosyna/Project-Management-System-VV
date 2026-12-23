@@ -1272,6 +1272,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/team-figures', heading: 'Team figures' },
   { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
+  { path: '/device-check', heading: 'Device check' },
   { path: '/installer-stock', heading: 'Installer stock' },
   { path: '/installer-terms', heading: 'Installer terms' },
   { path: '/blockers', heading: 'Blockers' },
@@ -1524,6 +1525,15 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
   await pm.reload();
   await expect(boxes).not.toContainText('Device ID not linked');
+  // E4 AC3: they arrived, and no store has them in its device list.
+  await boxes.getByRole('button', { name: 'Arrived today' }).click();
+  await expect(boxes).toContainText('Delivered');
+  await pm.getByRole('link', { name: 'Device check' }).click();
+  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText(
+    'Arrived with AWB-E2E-2, in no device list',
+  );
+  await pm.screenshot({ path: 'test-results/device-check-en.png', fullPage: true });
+  await pm.goBack();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
@@ -1824,6 +1834,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
+    'Device check',
     'Installer stock',
     'Installer terms',
   ]);

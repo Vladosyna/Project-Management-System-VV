@@ -1674,6 +1674,31 @@ export const en = {
   'files.outcome.invalid':
     'Not accepted: check the file type (PDF, Office, image, DWG, zip; up to 100 MB) or whether it is confirmed first.',
   'files.outcome.failed': 'Something went wrong. Try again.',
+  'deviceCheck.title': 'Device check',
+  'deviceCheck.intro':
+    'Compares three records of each store: the device list in OCS, the device platform, and the shipments that arrived. A line goes away by itself once the records agree.',
+  'deviceCheck.checked':
+    'Stores checked: {stores}. Linked to the platform: {linked}; only there can the platform be compared.',
+  'deviceCheck.client': 'Client',
+  'deviceCheck.all': 'All clients',
+  'deviceCheck.none': 'Nothing differs.',
+  'deviceCheck.noAccess': 'Your role cannot see the device check.',
+  'deviceCheck.store': 'Store',
+  'deviceCheck.code': 'Serial number or device ID',
+  'deviceCheck.model': 'Model',
+  'deviceCheck.what': 'What differs',
+  'deviceCheck.do': 'What to do',
+  'deviceCheck.kind.not_registered': 'On the platform, not registered in OCS',
+  'deviceCheck.do.not_registered': 'Register the device on the Technical tab of the store.',
+  'deviceCheck.kind.not_on_platform': 'In OCS, not on the platform',
+  'deviceCheck.do.not_on_platform':
+    'Check that it is installed and connected, and that the serial number is right.',
+  'deviceCheck.kind.arrived_not_listed': 'Arrived with {awb}, in no device list',
+  'deviceCheck.do.arrived_not_listed': 'Register it at the store, or record where it went.',
+  'deviceCheck.kind.listed_elsewhere': 'Arrived with {awb}, listed at {store}',
+  'deviceCheck.do.listed_elsewhere': 'Find out where it is and correct the record that is wrong.',
+  'deviceCheck.kind.no_serial': 'Arrived with {awb}, serial number unknown',
+  'deviceCheck.do.no_serial': 'Load the factory list on the Shipments tab.',
   'teamFigures.title': 'Team figures',
   'teamFigures.intro':
     'One week of the cases and of the work items of each team. Working days, China calendar. No names.',

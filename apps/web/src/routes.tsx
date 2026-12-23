@@ -30,6 +30,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
+import { DeviceCheckPage } from './pages/device-check.tsx';
 import { TeamFiguresPage } from './pages/team-figures.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
@@ -73,6 +74,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
       '/country-compliance',
       '/installation-costs',
       '/shipments',
+      '/device-check',
       '/installer-stock',
       '/installer-terms',
     ],
@@ -120,6 +122,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/live-changes': LiveChangesPage,
   '/team-figures': TeamFiguresPage,
   '/shipments': ShipmentsPage,
+  '/device-check': DeviceCheckPage,
   '/installer-stock': InstallerStockPage,
   '/installer-terms': InstallerTermsPage,
   '/blockers': BlockersPage,

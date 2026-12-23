@@ -1198,6 +1198,33 @@ export async function loadTeamFigures(weekStart: string): Promise<TeamFigures | 
   return (await res.json()) as TeamFigures;
 }
 
+/** E4 AC3: stores where the device list, the platform and the arrived shipments do not agree. */
+export interface DeviceCheck {
+  readonly checked: number;
+  readonly withPlatform: number;
+  readonly stores: readonly {
+    readonly siteId: string;
+    readonly projectId: string;
+    readonly name: string;
+    readonly clientCode: string;
+    readonly findings: readonly {
+      readonly kind:
+        'not_registered' | 'not_on_platform' | 'arrived_not_listed' | 'listed_elsewhere' | 'no_serial';
+      readonly code: string;
+      readonly model: string | null;
+      readonly awb: string | null;
+      readonly otherStore: string | null;
+    }[];
+  }[];
+}
+/** `undefined`: the role may not see it. */
+export async function loadDeviceCheck(): Promise<DeviceCheck | undefined> {
+  const res = await fetch('/api/device-check', { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET device-check → ${String(res.status)}`);
+  return (await res.json()) as DeviceCheck;
+}
+
 /** E15 AC1 (D-40): a client's active quotation settings per country and model prices. */
 export interface QuotationConfig {
   readonly countryCode: string;
