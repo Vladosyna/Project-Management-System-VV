@@ -196,6 +196,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
               className="ocs-button ocs-button--primary"
               to="/sites/$siteId/$tab"
               params={{ siteId: props.siteId, tab: 'lifecycle' }}
+              search={{ form: 'step' }}
             >
               {t('lifecycle.record')}
             </Link>
