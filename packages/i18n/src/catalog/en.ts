@@ -728,6 +728,16 @@ export const en = {
     'Tick the roles of each person and save. A removed role is revoked, never deleted; every change is in the audit. OCS always keeps at least one admin.',
   'users.person': 'Person',
   'users.roles': 'Roles',
+  'users.end': 'End access',
+  'users.endYes': 'End access now',
+  'users.endHint':
+    'The person is signed out everywhere at once and cannot sign in. The account, its roles and its history stay.',
+  'users.restore': 'Restore access',
+  'users.restoreYes': 'Restore access now',
+  'users.restoreHint': 'The person can sign in again with the same account and roles.',
+  'users.accessReason': 'Reason',
+  'users.accessFailed': "Not saved. Your own access and the last admin's cannot be ended.",
+  'users.ended': 'Access ended',
   'users.reset': 'Reset access',
   'users.resetLink':
     'One-time link, valid 7 days. Pass it to the person yourself; they set a new password and set up two-factor again.',

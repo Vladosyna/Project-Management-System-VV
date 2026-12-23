@@ -209,3 +209,12 @@ export async function listUsers(tx: Tx): Promise<(UserRow & { roles: Role[] })[]
       .sort(),
   }));
 }
+
+/** ADR-002 §5: the one user column business code may change (0072). */
+export async function setUserArchived(tx: Tx, id: string, at: Date | null): Promise<void> {
+  await tx.update(authUser).set({ archivedAt: at }).where(eq(authUser.id, id));
+}
+
+export async function revokeInvitation(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(invitation).set({ revokedAt: at }).where(eq(invitation.id, id));
+}

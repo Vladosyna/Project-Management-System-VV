@@ -55,6 +55,16 @@ export const identityPermissions = {
       'Disconnect an AI agent the person connected to OCS: revoke its tokens and the consent at once (D-33)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  endAccess: permission('identity.user.endAccess', {
+    description:
+      'End the access of a person at once, with a reason: sign-in, open sessions, AI agents and tokens. The account and its roles stay on record; never oneself, never the last admin (ADR-002 §5).',
+    roles: ['admin'],
+  }),
+  restoreAccess: permission('identity.user.restoreAccess', {
+    description:
+      'Give a person whose access ended the same account and roles back, with a reason (ADR-002 §5).',
+    roles: ['admin'],
+  }),
   setupAgentResource: permission('identity.agentResource.setup', {
     description:
       'Create the MCP resource client OCS uses to check AI agent tokens (introspection); its secret is shown once (D-33)',

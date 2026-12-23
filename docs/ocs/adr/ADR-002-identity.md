@@ -19,4 +19,4 @@
 - ~~Passkey ceremonies not covered by automated tests~~ — covered since F0.9b: `tools/e2e` registers a passkey on a Chromium virtual authenticator and signs in with it.
 - Rate limiting relies on better-auth's built-in limiter (in-memory per instance); a shared store is needed with more than one API instance.
 - No self-service password reset yet (needs staff email sending; until then an admin re-invites).
-- Archiving and role changes are admin commands in a follow-up slice; the archive flag is honoured everywhere already.
+- Archiving and role changes are admin commands: `identity.user.assignRoles`, `identity.user.endAccess`, `identity.user.restoreAccess` (0072 lets business code set `archivedAt` and nothing else on `auth."user"`).
