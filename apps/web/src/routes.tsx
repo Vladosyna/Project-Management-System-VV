@@ -30,6 +30,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
+import { TeamFiguresPage } from './pages/team-figures.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { ClientQuotationDocumentPage } from './pages/client-quotation-document.tsx';
@@ -63,7 +64,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
   { label: 'nav.proposals', href: '/proposals' },
-  { label: 'nav.cases', href: '/cases', also: ['/tickets', '/live-changes'] },
+  { label: 'nav.cases', href: '/cases', also: ['/tickets', '/live-changes', '/team-figures'] },
   {
     label: 'nav.commercial',
     href: '/commercial',
@@ -117,6 +118,7 @@ const SCREENS: Record<string, RouteComponent> = {
     return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
   },
   '/live-changes': LiveChangesPage,
+  '/team-figures': TeamFiguresPage,
   '/shipments': ShipmentsPage,
   '/installer-stock': InstallerStockPage,
   '/installer-terms': InstallerTermsPage,

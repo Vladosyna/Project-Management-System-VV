@@ -1269,6 +1269,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
   { path: '/live-changes', heading: 'Changes to live devices' },
+  { path: '/team-figures', heading: 'Team figures' },
   { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/installer-stock', heading: 'Installer stock' },

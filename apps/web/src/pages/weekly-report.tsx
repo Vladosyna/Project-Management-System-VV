@@ -37,7 +37,7 @@ interface Week {
 const iso = (d: Date) =>
   `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** This week's Monday and the 7 before it, newest first (the viewer's calendar). */
-function recentWeeks(today = new Date()): { start: string; end: string }[] {
+export function recentWeeks(today = new Date()): { start: string; end: string }[] {
   const monday = new Date(
     today.getFullYear(),
     today.getMonth(),
