@@ -6,6 +6,15 @@ import { defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../
 import { shipmentsPermissions } from '../permissions.ts';
 import { activeSites, insertShipment, isLeaver, SHIPMENT_PURPOSES } from '../repository.ts';
 
+/** E14 AC1: the actual sales price of what is in the shipment. */
+export const declaredValue = z.object({
+  amount: z
+    .string()
+    .regex(/^\d{1,12}(\.\d{1,2})?$/, 'up to 12 digits and 2 decimals')
+    .refine((a) => Number(a) > 0, 'above 0'),
+  currency: z.string().regex(/^[A-Z]{3}$/, 'ISO 4217 code'),
+});
+
 export const proposeShipment = defineCommand({
   name: 'shipments.shipment.propose',
   permission: shipmentsPermissions.proposeShipment,
@@ -16,15 +25,7 @@ export const proposeShipment = defineCommand({
     /** I11 (D-58): spares and replacements ship on their own; only "installation" counts in the stock check (R44). */
     purpose: z.enum(SHIPMENT_PURPOSES).optional(),
     /** AC1: the actual sales price; may come later, but is required to confirm. */
-    declared: z
-      .object({
-        amount: z
-          .string()
-          .regex(/^\d{1,12}(\.\d{1,2})?$/, 'up to 12 digits and 2 decimals')
-          .refine((a) => Number(a) > 0, 'above 0'),
-        currency: z.string().regex(/^[A-Z]{3}$/, 'ISO 4217 code'),
-      })
-      .optional(),
+    declared: declaredValue.optional(),
     /** The person receiving it: a name at the market, or a staff member (then also consigneeUserId). */
     consignee: z.string().trim().min(1).max(200),
     consigneeUserId: z.uuid().optional(),

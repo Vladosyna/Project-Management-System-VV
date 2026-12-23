@@ -59,7 +59,6 @@ const confirm = (shipmentId: string) => t.kernel.execute(confirmShipment, pm, { 
 it('confirms with a code of every device; an unknown one is linked when the list with it is loaded', async () => {
   const { id } = await propose();
   const row = async () => (await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id);
-  await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation);
   await set(id, ['AAAA-0000-0000-0002']);
   expect(await set(id, ['AAAA-0000-0000-0001', 'SN:VV-0077', 'AAAA-0000-0000-0002'])).toEqual({
     devices: 3,
@@ -71,19 +70,37 @@ it('confirms with a code of every device; an unknown one is linked when the list
   });
   expect(await confirm(id)).toEqual({
     id,
+    withoutCode: 0,
     notLinked: ['VV-0077'],
     withoutMac: expect.arrayContaining(['VV-0002', 'VV-0077']) as string[],
   });
-  await expect(set(id, ['AAAA-0000-0000-0001'])).rejects.toBeInstanceOf(Conflict);
   expect(await load([{ deviceId: 'AAAA-0000-0000-0077', sn: 'VV-0077', model: 'G6' }])).toMatchObject({
     linked: 1,
   });
   expect(await row()).toMatchObject({ notLinked: 0, withoutMac: 2 });
 });
 
-it('lets spares go without a serial number or a device ID', async () => {
-  const { id } = await propose({ purpose: 'spares' });
-  expect(await confirm(id)).toEqual({ id, notLinked: [], withoutMac: [] });
+it('D-80: missing codes do not hold a shipment; they follow after the confirmation, its stores stay', async () => {
+  const { id } = await propose({ items: [{ siteId }, { siteId: second }] });
+  expect(await confirm(id)).toEqual({ id, withoutCode: 2, notLinked: [], withoutMac: [] });
+  expect(await set(id, ['VV-LATER-1'])).toEqual({ devices: 1, notLinked: 1 });
+  expect((await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id)).toMatchObject({
+    confirmed: true,
+    devices: 1,
+    withoutCode: 1,
+  });
+  await expect(set(id, [])).rejects.toBeInstanceOf(Conflict);
+  const { id: one } = await propose();
+  await confirm(one);
+  await expect(set(one, ['VV-LATER-2'], { siteId: second })).rejects.toBeInstanceOf(Conflict);
+});
+
+it('the declared value may be given with the confirmation, and is needed by then', async () => {
+  const { id } = await propose({ declared: undefined });
+  await expect(confirm(id)).rejects.toMatchObject({ code: 'validation_failed' });
+  const declared = { amount: '12.00', currency: 'EUR' };
+  await t.kernel.execute(confirmShipment, pm, { shipmentId: id, declared }, 'test');
+  expect((await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id)?.declared).toEqual(declared);
 });
 
 it('refuses a store of another client, or a device already in a shipment, known or not', async () => {
@@ -111,7 +128,6 @@ it('a store joins an open shipment with its codes and leaves it with an empty li
   await expect(set(id, [], { siteId: second })).rejects.toMatchObject({ code: 'not_found' });
   await set(id, ['VV-JOIN-1'], { siteId: second });
   expect(await stores()).toEqual([siteId, second].sort());
-  await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation); // the first store has no code
   await set(id, []);
   expect(await stores()).toEqual([second]);
   await confirm(id);
