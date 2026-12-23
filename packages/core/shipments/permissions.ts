@@ -19,7 +19,7 @@ export const shipmentsPermissions = {
   }),
   confirmShipment: permission('shipments.shipment.confirm', {
     description:
-      'Confirm a proposed shipment (a person only, never an AI agent); the declared value and, except for spares, every serial number must be set (E14 AC1, AC2, D-77).',
+      'Confirm a proposed shipment (a person only, never an AI agent); the declared value and, except for spares, the code or serial number of every device must be set (E14 AC1, AC2, D-77).',
     roles: ['director', 'pm'],
   }),
   recordTracking: permission('shipments.shipment.recordTracking', {

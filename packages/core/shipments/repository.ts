@@ -56,7 +56,7 @@ export async function insertShipment(
 export async function insertItems(tx: Tx, items: (typeof shipmentItem.$inferInsert)[]) {
   await tx.insert(shipmentItem).values(items);
 }
-/** D-77: a new list of devices replaces the store's earlier one; the serial numbers it held. */
+/** D-77: a new list of devices replaces the store's earlier one; what it held. */
 export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: string, at: Date) {
   const rows = await tx
     .update(shipmentItem)
@@ -68,8 +68,8 @@ export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: str
         isNull(shipmentItem.archivedAt),
       ),
     )
-    .returning({ sn: shipmentItem.sn });
-  return rows.map((r) => r.sn);
+    .returning({ cpuCode: shipmentItem.cpuCode, sn: shipmentItem.sn });
+  return rows;
 }
 
 /** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
@@ -117,11 +117,12 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
-/** D-77: where devices already are in an active shipment, by serial number in upper case. */
+/** D-77: where devices already are in an active shipment, by serial or CPU number in upper case. */
 export async function shippedDevices(tx: Tx, sns: readonly string[]) {
   return tx
     .select({
       sn: shipmentItem.sn,
+      cpuCode: shipmentItem.cpuCode,
       shipmentId: shipmentItem.shipmentId,
       siteId: shipmentItem.siteId,
       awb: shipment.awb,
@@ -130,7 +131,15 @@ export async function shippedDevices(tx: Tx, sns: readonly string[]) {
     .from(shipmentItem)
     .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
-    .where(and(inArray(sql`upper(${shipmentItem.sn})`, [...sns]), isNull(shipmentItem.archivedAt)));
+    .where(
+      and(
+        or(
+          inArray(sql`upper(${shipmentItem.sn})`, [...sns]),
+          inArray(sql`upper(${shipmentItem.cpuCode})`, [...sns]),
+        ),
+        isNull(shipmentItem.archivedAt),
+      ),
+    );
 }
 
 /** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
@@ -219,6 +228,7 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
       siteId: shipmentItem.siteId,
       projectId: site.projectId,
       sn: shipmentItem.sn,
+      cpuCode: shipmentItem.cpuCode,
     })
     .from(shipmentItem)
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
