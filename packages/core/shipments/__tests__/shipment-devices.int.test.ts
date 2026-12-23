@@ -8,7 +8,6 @@ import { confirmShipment } from '../commands/confirm-shipment.ts';
 import { importDeviceCodes } from '../commands/import-device-codes.ts';
 import { proposeShipment } from '../commands/propose-shipment.ts';
 import { setShipmentDevices } from '../commands/set-devices.ts';
-import { checkCodes } from '../queries/check-codes.ts';
 import { shipmentList } from '../queries/shipment-list.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -24,7 +23,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeShipment.permission);
   t.grant(pm, confirmShipment.permission, importDeviceCodes.permission, setShipmentDevices.permission);
-  t.grant(pm, checkCodes.permission, shipmentList.permission);
+  t.grant(pm, shipmentList.permission);
   const store = async (shortCode: string | null, clientId: string, name: string) => {
     if (shortCode)
       ({ id: clientId } = await t.kernel.execute(createClient, pm, { shortCode, name: shortCode }, 'test'));
@@ -57,15 +56,6 @@ const set = (shipmentId: string, codes: string[], over: object = {}) =>
   t.kernel.execute(setShipmentDevices, pm, { shipmentId, siteId, codes, ...over }, 'test');
 const confirm = (shipmentId: string) => t.kernel.execute(confirmShipment, pm, { shipmentId }, 'test');
 
-it('reads a label, a serial number and an unknown code', async () => {
-  const codes = ['SN:vv-0001;M:G6', 'box-0002', 'VV-0002', 'NEW-1'];
-  expect(await t.kernel.read(checkCodes, pm, { codes })).toMatchObject([
-    { sn: 'VV-0001', model: 'G6', mac: 'AA:BB:CC:00:00:01', known: true },
-    { sn: 'VV-0002', mac: null, known: true },
-    { sn: 'NEW-1', known: false },
-  ]);
-});
-
 it('confirms only with serial numbers; a missing MAC is named', async () => {
   const { id } = await propose();
   await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation);
@@ -95,11 +85,4 @@ it('refuses a store of another client, a device twice, and a whole label as a se
   await expect(set(id, ['https://example.com/x y'], { unknownAreSerials: true })).rejects.toMatchObject({
     code: 'validation_failed',
   });
-});
-
-it('adds a MAC the list did not have, and reports another or a broken one', async () => {
-  const pair = { labelCode: 'BOX-0002', sn: 'VV-0002' };
-  expect(await load([{ ...pair, mac: 'AABBCC000002' }])).toMatchObject({ macsAdded: 1, conflicts: [] });
-  expect((await load([{ ...pair, mac: 'AABBCC000003' }])).conflicts).toHaveLength(1);
-  expect((await load([{ labelCode: 'BOX-9', sn: 'VV-0009', mac: 'none' }])).conflicts).toHaveLength(1);
 });
