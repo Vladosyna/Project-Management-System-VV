@@ -4,8 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { URI, type TOTP } from 'otpauth';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { invitePartnerUser } from '@ocs/core/identity';
-import { createJob, partnerJobs } from '@ocs/core/installers';
-import { Forbidden } from '@ocs/core/kernel';
+import { createJob, partnerJobs, settleCrewList, siteCrews } from '@ocs/core/installers';
+import { Conflict, Forbidden, ValidationFailed } from '@ocs/core/kernel';
 import {
   confirmReading,
   installationPoints,
@@ -167,6 +167,46 @@ it('the PM confirms the visit at once: the camera is installed; one a rule stops
   const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
   expect(seen[0]?.device).toMatchObject({ sn: 'CABINET-SN-1' });
   await expect(confirmReadings(rt, pm, siteId, [good?.id])).resolves.toMatchObject({ confirmed: 0 });
+});
+
+it('AC2: the installer names its crew, the PM confirms; a changed crew is confirmed anew; no name in the audit', async () => {
+  const siteId = points[0]?.siteId ?? '';
+  const pm = aStaffActor({ roles: ['pm'] });
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const jobId = jobs[0]?.id ?? '';
+  const at = `/api/partner/jobs/${jobId}/crew`;
+  const person = {
+    firstName: 'Crewfirst',
+    lastName: 'Crewlast',
+    phone: '+34 600 000 001',
+    vehicle: '0000 AAA',
+  };
+  const crews = async (actor = pm) => (await rt.kernel.read(siteCrews, actor, { siteId })).crews;
+  const settle = async (outcome: string, more: object = {}, actor = pm) => {
+    const input = { jobId, crewId: (await crews())[0]?.id, outcome, ...more };
+    return rt.kernel.execute(settleCrewList, actor, input, 'test');
+  };
+  expect((await call('GET', at)).json).toEqual({ crew: null });
+  expect((await call('POST', at, { members: [{ ...person, phone: 'none' }] })).status).toBe(400);
+  expect((await call('POST', `/api/partner/jobs/${siteId}/crew`, { members: [person] })).status).toBe(404);
+  expect((await call('POST', at, { members: [person] })).status).toBe(201);
+  expect(await crews()).toMatchObject([
+    { installer: 'Installer Company 01', state: 'waiting', members: [person] },
+  ]);
+  await expect(settle('refused')).rejects.toBeInstanceOf(ValidationFailed);
+  await expect(settle('confirmed', {}, { ...pm, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
+  await settle('confirmed');
+  await expect(settle('confirmed')).rejects.toBeInstanceOf(Conflict);
+  expect((await call('GET', at)).json).toMatchObject({ crew: { state: 'confirmed' } });
+  await call('POST', at, { members: [person, { ...person, firstName: 'Second' }] });
+  await settle('refused', { reason: 'Vehicle missing' });
+  expect((await call('GET', at)).json).toMatchObject({
+    crew: { state: 'refused', reason: 'Vehicle missing' },
+  });
+  await runAsOwner(
+    testDb.url,
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM audit_event a WHERE a::text LIKE '%Crewlast%') THEN RAISE 'name in audit'; END IF; END $$`,
+  );
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

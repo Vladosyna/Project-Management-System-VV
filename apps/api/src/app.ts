@@ -193,7 +193,11 @@ import {
   siteChanges,
   terms as installerTerms,
   partnerJobs,
+  nameCrew,
+  partnerCrew,
   partnerPoints,
+  settleCrewList,
+  siteCrews,
   readPoint,
 } from '@ocs/core/installers';
 import {
@@ -431,6 +435,21 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/partner/jobs/:jobId/points', async (c) =>
     c.json(await rt.kernel.read(partnerPoints, c.get('actor'), c.req.param())),
   );
+  // PC AC2 (D-50): the people the installer sends; a director or PM confirms them.
+  api.get('/partner/jobs/:jobId/crew', async (c) =>
+    c.json(await rt.kernel.read(partnerCrew, c.get('actor'), c.req.param())),
+  );
+  api.post('/partner/jobs/:jobId/crew', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(nameCrew, c.get('actor'), input, 'web'), 201);
+  });
+  api.get('/sites/:siteId/installer-crews', async (c) =>
+    c.json(await rt.kernel.read(siteCrews, c.get('actor'), c.req.param())),
+  );
+  api.post('/installer-jobs/:jobId/crew/:crewId/settle', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(settleCrewList, c.get('actor'), input, 'web'));
+  });
   // D-81: the label read at a point; the PM confirms it.
   api.post('/partner/jobs/:jobId/points/:pointId/readings', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
