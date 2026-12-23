@@ -30,12 +30,12 @@ export const shipmentsPermissions = {
   }),
   importDeviceCodes: permission('shipments.deviceCode.import', {
     description:
-      'Import device label codes with their serial numbers (E14): a factory list or manual entry. A label already linked to another SN is reported, never overwritten.',
+      'Import device IDs with their serial numbers (E14): a factory list or manual entry. A device ID already linked to another SN is reported, never overwritten.',
     roles: ['director', 'pm'],
   }),
   recordMovement: permission('shipments.device.recordMovement', {
     description:
-      'Record where a device goes and why (E14): from a scanned label code or the SN — warehouse in, shipment, installer issue, installation, replacement, return.',
+      'Record where a device goes and why (E14): from the SN on its label or its device ID — warehouse in, shipment, installer issue, installation, replacement, return.',
     roles: ['director', 'pm'],
   }),
   shipmentList: permission('shipments.shipmentList.read', {

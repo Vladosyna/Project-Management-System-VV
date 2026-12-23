@@ -97,16 +97,16 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
-/** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
+/** E14: known pairs whose device ID or SN (upper case) is any of the given codes, so an ID equal to another SN is seen. */
 export async function codesMatching(tx: Tx, codes: readonly string[]) {
   return tx
-    .select({ labelCode: deviceCode.labelCode, sn: deviceCode.sn })
+    .select({ deviceId: deviceCode.deviceId, sn: deviceCode.sn })
     .from(deviceCode)
     .where(
       and(
         isNull(deviceCode.archivedAt),
         or(
-          inArray(sql`upper(${deviceCode.labelCode})`, [...codes]),
+          inArray(sql`upper(${deviceCode.deviceId})`, [...codes]),
           inArray(sql`upper(${deviceCode.sn})`, [...codes]),
         ),
       ),
@@ -115,7 +115,7 @@ export async function codesMatching(tx: Tx, codes: readonly string[]) {
 export async function insertDeviceCodes(tx: Tx, rows: (typeof deviceCode.$inferInsert)[]): Promise<void> {
   if (rows.length > 0) await tx.insert(deviceCode).values(rows);
 }
-/** E14: the device behind a scanned label or a typed SN (upper case), if its code is known; a label match comes first. */
+/** E14: the device behind a device ID or SN (upper case), if its pair is known; a match of the ID comes first. */
 export async function deviceByCode(tx: Tx, code: string) {
   return (
     await tx
@@ -124,10 +124,10 @@ export async function deviceByCode(tx: Tx, code: string) {
       .where(
         and(
           isNull(deviceCode.archivedAt),
-          or(sql`upper(${deviceCode.labelCode}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
+          or(sql`upper(${deviceCode.deviceId}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
         ),
       )
-      .orderBy(sql`upper(${deviceCode.labelCode}) = ${code} desc`)
+      .orderBy(sql`upper(${deviceCode.deviceId}) = ${code} desc`)
       .limit(1)
   )[0];
 }

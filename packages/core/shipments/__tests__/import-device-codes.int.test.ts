@@ -23,7 +23,7 @@ let testDb: TestDatabase;
 let t: TestKernel;
 let siteId: string;
 let clientB: string;
-const importCodes = (codes: { labelCode: string; sn: string; model?: string }[], source = 'factory_list') =>
+const importCodes = (codes: { deviceId: string; sn: string; model?: string }[], source = 'factory_list') =>
   t.kernel.execute(importDeviceCodes, pm, { codes, source }, 'test');
 const move = (input: Record<string, unknown>, actor = pm) =>
   t.kernel.execute(recordMovement, actor, input, 'test');
@@ -63,17 +63,17 @@ describe('device codes and movements — E14', () => {
   it('imports codes; the same pair again is unchanged; a label or SN linked to something else is reported', async () => {
     expect(
       await importCodes([
-        { labelCode: 'VV-0001', sn: 'SN-AAA-1', model: 'G6' },
-        { labelCode: 'VV-0002', sn: 'SN-AAA-2', model: 'G6' },
+        { deviceId: 'VV-0001', sn: 'SN-AAA-1', model: 'G6' },
+        { deviceId: 'VV-0002', sn: 'SN-AAA-2', model: 'G6' },
       ]),
     ).toEqual({ added: 2, unchanged: 0, conflicts: [] });
     expect(
       await importCodes(
         [
-          { labelCode: 'vv-0001', sn: 'SN-AAA-1' },
-          { labelCode: 'VV-0002', sn: 'SN-OTHER' },
-          { labelCode: 'VV-0009', sn: 'sn-aaa-1' },
-          { labelCode: 'VV-0003', sn: 'SN-AAA-3' },
+          { deviceId: 'vv-0001', sn: 'SN-AAA-1' },
+          { deviceId: 'VV-0002', sn: 'SN-OTHER' },
+          { deviceId: 'VV-0009', sn: 'sn-aaa-1' },
+          { deviceId: 'VV-0003', sn: 'SN-AAA-3' },
         ],
         'manual',
       ),
@@ -81,8 +81,8 @@ describe('device codes and movements — E14', () => {
       added: 1,
       unchanged: 1,
       conflicts: [
-        { labelCode: 'VV-0002', sn: 'SN-OTHER', reason: 'label linked to SN-AAA-2' },
-        { labelCode: 'VV-0009', sn: 'sn-aaa-1', reason: 'SN linked to label VV-0001' },
+        { deviceId: 'VV-0002', sn: 'SN-OTHER', reason: 'device ID linked to SN-AAA-2' },
+        { deviceId: 'VV-0009', sn: 'sn-aaa-1', reason: 'SN linked to device ID VV-0001' },
       ],
     });
     expect(await countRows(testDb.url, 'device_code WHERE archived_at IS NULL')).toBe(3);
@@ -91,18 +91,18 @@ describe('device codes and movements — E14', () => {
   it("a label equal to another device's SN, or an SN equal to another label, is reported (SHOULD 2 on PR 250)", async () => {
     expect(
       await importCodes([
-        { labelCode: 'SN-AAA-2', sn: 'SN-NEW-1' },
-        { labelCode: 'VV-0100', sn: 'VV-0001' },
-        { labelCode: 'VV-0101', sn: 'VV-0102' },
-        { labelCode: 'VV-0102', sn: 'SN-NEW-2' },
+        { deviceId: 'SN-AAA-2', sn: 'SN-NEW-1' },
+        { deviceId: 'VV-0100', sn: 'VV-0001' },
+        { deviceId: 'VV-0101', sn: 'VV-0102' },
+        { deviceId: 'VV-0102', sn: 'SN-NEW-2' },
       ]),
     ).toEqual({
       added: 1,
       unchanged: 0,
       conflicts: [
-        { labelCode: 'SN-AAA-2', sn: 'SN-NEW-1', reason: 'label is the SN of label VV-0002' },
-        { labelCode: 'VV-0100', sn: 'VV-0001', reason: 'SN is the label of SN-AAA-1' },
-        { labelCode: 'VV-0102', sn: 'SN-NEW-2', reason: 'twice in this list' },
+        { deviceId: 'SN-AAA-2', sn: 'SN-NEW-1', reason: 'device ID is the SN of device ID VV-0002' },
+        { deviceId: 'VV-0100', sn: 'VV-0001', reason: 'SN is the device ID of SN-AAA-1' },
+        { deviceId: 'VV-0102', sn: 'SN-NEW-2', reason: 'twice in this list' },
       ],
     });
   });
