@@ -1454,7 +1454,10 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
     .click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Shipments' })).toBeVisible();
   const form = pm.getByRole('region', { name: 'New shipment' });
-  await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
+  await form.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
+  await form.getByLabel('Market', { exact: true }).selectOption('ES');
+  await expect(form.getByRole('button', { name: 'Save shipment' })).toBeDisabled();
+  await form.getByLabel('CLIENTA-ES-MAD-001 · Site 001').check();
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-1');
   await form.getByLabel('What it is for').selectOption({ label: 'Spares' });
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
@@ -1482,7 +1485,9 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await factory.getByLabel('Rows from Excel, with the header row').fill(table);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 added')).toBeVisible();
-  await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
+  await form.getByLabel('CLIENTA-ES-MAD-001 · Site 001').check();
+  await form.getByLabel('CLIENTA-ES-MAD-002').check();
+  await expect(form.getByText('Stores in this shipment: 2')).toBeVisible();
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-2');
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
   await form.getByLabel('Declared value (actual sales price)').fill('900.00');
@@ -1490,7 +1495,13 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   const boxes = pm.getByRole('row', { name: /DHL AWB-E2E-2/ });
   await expect(boxes).toContainText('Device codes missing');
   await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await expect(boxes).toContainText('CLIENTA-ES-MAD-001, CLIENTA-ES-MAD-002');
   await boxes.getByRole('button', { name: 'Devices' }).click();
+  // Many stores in one shipment: one leaves it before the confirmation, and could come back with its devices.
+  await pm.screenshot({ path: 'test-results/shipment-stores-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Take CLIENTA-ES-MAD-002 out of the shipment' }).click();
+  await expect(pm.getByLabel(/^Codes for/)).toHaveCount(1);
+  await expect(boxes).not.toContainText('CLIENTA-ES-MAD-002');
   const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
   await pm
     .getByLabel('Or read photos of the QR codes')
