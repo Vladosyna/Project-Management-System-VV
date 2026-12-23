@@ -35,11 +35,12 @@ import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { proposalTitle } from '../proposal-text.ts';
 import { useAddress } from '../use-address.ts';
+import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import { StoreProposalReview } from './store-proposal.tsx';
 
-const TABS = ['ai', 'records', 'decided'] as const;
+const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 
 /** Where each kind lives: a store tab when the record has a store, otherwise a list page. */
 const STORE_TAB: Record<string, string> = {
@@ -121,6 +122,8 @@ export function ProposalsPage() {
   const tab = TABS.find((x) => x === address.get('tab')) ?? 'ai';
   const clientId = address.get('client');
   const type = address.get('type');
+  /** These tabs have no type to filter by. */
+  const untyped = tab === 'records' || tab === 'questions';
   const reload = () => {
     setVersion((n) => n + 1);
   };
@@ -259,6 +262,7 @@ export function ProposalsPage() {
   const counts = {
     ai: Array.isArray(open) ? shown.length : null,
     records: Array.isArray(rows) ? records.length : null,
+    questions: null,
     decided: Array.isArray(decided) ? past.length : null,
   };
   return (
@@ -284,7 +288,7 @@ export function ProposalsPage() {
         ))}
       </nav>
       <FilterBar
-        value={{ client: clientId, type: tab === 'records' ? '' : type }}
+        value={{ client: clientId, type: untyped ? '' : type }}
         onChange={address.set}
         filters={[
           {
@@ -292,7 +296,7 @@ export function ProposalsPage() {
             label: t('cases.col.client'),
             options: names.clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
           },
-          ...(tab === 'records'
+          ...(untyped
             ? []
             : [
                 {
@@ -305,6 +309,7 @@ export function ProposalsPage() {
               ]),
         ]}
       />
+      {tab === 'questions' ? <DecisionQuestions {...names} staff={staff} code={client(clientId)} /> : null}
       {tab === 'ai' ? (
         open === 'failed' ? (
           <LoadFailed onRetry={reload} />
