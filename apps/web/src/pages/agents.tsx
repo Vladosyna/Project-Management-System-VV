@@ -2,7 +2,7 @@
 // allowed to work in OCS for them, and Disconnect: the agent's tokens stop working at once and a new connection
 // asks for consent again. Every person sees only their own agents.
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { AgentTokens } from './agent-tokens.tsx';
 import { ConnectAgent } from './connect-agent.tsx';
 import { loadAgents, revokeAgentAccess, type ConnectedAgent } from '../api.ts';
@@ -31,34 +31,34 @@ export function AgentsPage() {
         {agents === 'failed' ? <FormMessage tone="error">{t('agents.failed')}</FormMessage> : null}
         {Array.isArray(agents) && agents.length === 0 ? <p>{t('agents.none')}</p> : null}
         {Array.isArray(agents) && agents.length > 0 ? (
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('agents.col.agent')}</th>
-                <th scope="col">{t('agents.col.since')}</th>
-                <th scope="col">{t('agents.col.do')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {agents.map((a) => (
-                <tr key={a.clientId}>
-                  <td>{a.name ?? a.clientId}</td>
-                  <td>
-                    <Day on={a.since} />
-                  </td>
-                  <td>
-                    <Button
-                      type="button"
-                      aria-label={`${t('agents.disconnect')}: ${a.name ?? a.clientId}`}
-                      onClick={() => void disconnect(a.clientId)}
-                    >
-                      {t('agents.disconnect')}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            caption={t('agents.title')}
+            rows={agents}
+            rowId={(a) => a.clientId}
+            columns={[
+              {
+                key: 'agent',
+                label: t('agents.col.agent'),
+                render: (a) => a.name ?? a.clientId,
+                sortValue: (a) => a.name ?? a.clientId,
+                phone: 'title',
+              },
+              { key: 'since', label: t('agents.col.since'), render: (a) => <Day on={a.since} /> },
+              {
+                key: 'do',
+                label: t('agents.col.do'),
+                render: (a) => (
+                  <Button
+                    size="sm"
+                    aria-label={`${t('agents.disconnect')}: ${a.name ?? a.clientId}`}
+                    onClick={() => void disconnect(a.clientId)}
+                  >
+                    {t('agents.disconnect')}
+                  </Button>
+                ),
+              },
+            ]}
+          />
         ) : null}
       </Card>
       <AgentTokens />
