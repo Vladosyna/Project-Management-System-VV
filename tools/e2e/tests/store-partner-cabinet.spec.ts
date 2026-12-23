@@ -116,6 +116,8 @@ test('the PM confirms the whole visit with one button', async ({ page }) => {
   await expect(page.getByText('Confirmed: 2.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'CABINET-E2E-2', exact: false })).toBeVisible();
   await page.goto(`/sites/${store}/files`);
-  await page.getByRole('button', { name: 'Confirm: camera-1.jpg' }).click();
-  await expect(page.getByRole('button', { name: 'Confirm: camera-1.jpg' })).toHaveCount(0);
+  const confirm = page.getByRole('row', { name: /camera-1\.jpg/ }).getByRole('button', { name: 'Confirm' });
+  await confirm.click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /camera-1\.jpg/ })).toBeVisible();
 });
