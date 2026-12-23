@@ -13,6 +13,7 @@ import {
   type InstallerJob,
   type MarketCosts,
 } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { Day } from '../day.tsx';
 import { InstallerChangesCard } from './installer-changes.tsx';
 import { NewJob, NewQuote } from './installer-forms.tsx';
@@ -42,12 +43,14 @@ function JobCard(props: {
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const run = async (path: string, body: Record<string, unknown>) => {
+  const run = async (path: string, body: Record<string, unknown>, close?: () => void) => {
     setOutcome(null);
     try {
       const r = await installerWrite(path, body);
       setOutcome(r);
-      if (r === 'ok') props.onDone();
+      if (r !== 'ok') return;
+      close?.();
+      props.onDone();
     } catch {
       setOutcome('failed');
     }
@@ -113,104 +116,130 @@ function JobCard(props: {
         </table>
       ) : null}
       {job.status === 'planned' || job.status === 'quoting' ? (
-        <NewQuote jobId={job.id} partners={props.partners} onDone={props.onDone} />
-      ) : null}
-      {job.status === 'planned' || job.status === 'quoting' ? (
-        <Form
-          onSubmit={() =>
-            run(`installer-jobs/${id}/approval`, {
-              quoteId,
-              approvalRef: ref,
-              approvedOn,
-              ...(reason.trim() ? { singleQuoteReason: reason.trim() } : {}),
-            })
-          }
-        >
-          <h4>{t('installers.approval')}</h4>
-          <SelectField
-            id={`approve-quote-${job.id}`}
-            label={t('installers.chosen')}
-            value={quoteId}
-            options={job.quotes
-              .filter((q) => q.confirmed)
-              .map((q) => ({ value: q.id, label: `${q.installer} — ${q.eur} EUR` }))}
-            onChange={(e) => {
-              setQuoteId(e.currentTarget.value);
-            }}
-          />
-          <TextField
-            id={`approve-ref-${job.id}`}
-            label={t('installers.approvalRef')}
-            value={ref}
-            onChange={(e) => {
-              setRef(e.currentTarget.value);
-            }}
-          />
-          <TextField
-            id={`approve-date-${job.id}`}
-            type="date"
-            label={t('installers.approvedOn')}
-            value={approvedOn}
-            onChange={(e) => {
-              setApprovedOn(e.currentTarget.value);
-            }}
-          />
-          <TextField
-            id={`approve-reason-${job.id}`}
-            label={t('installers.singleReason')}
-            value={reason}
-            onChange={(e) => {
-              setReason(e.currentTarget.value);
-            }}
-          />
-          <div>
-            <Button type="submit">{t('installers.recordApproval')}</Button>
-          </div>
-        </Form>
-      ) : null}
-      {job.status !== 'done' && job.status !== 'cancelled' && job.status !== 'attended_not_ready' ? (
-        <Form
-          onSubmit={() =>
-            run(`installer-jobs/${id}/status`, {
-              status: next,
-              ...(date ? { scheduledOn: date } : {}),
-              ...(note.trim() ? { note: note.trim() } : {}),
-            })
-          }
-        >
-          <SelectField
-            id={`status-${job.id}`}
-            label={t('installers.newStatus')}
-            value={next}
-            options={NEXT.map((s) => ({ value: s, label: t(`installers.status.${s}`) }))}
-            onChange={(e) => {
-              setNext(e.currentTarget.value as Next);
-            }}
-          />
-          {next === 'scheduled' ? (
-            <TextField
-              id={`status-date-${job.id}`}
-              type="date"
-              label={t('installers.scheduledOn')}
-              value={date}
-              onChange={(e) => {
-                setDate(e.currentTarget.value);
-              }}
-            />
-          ) : (
-            <TextField
-              id={`status-note-${job.id}`}
-              label={t('installers.note')}
-              value={note}
-              onChange={(e) => {
-                setNote(e.currentTarget.value);
+        <FormButton label={t('installers.newQuote')}>
+          {(close) => (
+            <NewQuote
+              jobId={job.id}
+              partners={props.partners}
+              onDone={() => {
+                close();
+                props.onDone();
               }}
             />
           )}
-          <div>
-            <Button type="submit">{t('installers.saveStatus')}</Button>
-          </div>
-        </Form>
+        </FormButton>
+      ) : null}
+      {job.status === 'planned' || job.status === 'quoting' ? (
+        <FormButton label={t('installers.approval')}>
+          {(close) => (
+            <Form
+              onSubmit={() =>
+                run(
+                  `installer-jobs/${id}/approval`,
+                  {
+                    quoteId,
+                    approvalRef: ref,
+                    approvedOn,
+                    ...(reason.trim() ? { singleQuoteReason: reason.trim() } : {}),
+                  },
+                  close,
+                )
+              }
+            >
+              <SelectField
+                id={`approve-quote-${job.id}`}
+                label={t('installers.chosen')}
+                value={quoteId}
+                options={job.quotes
+                  .filter((q) => q.confirmed)
+                  .map((q) => ({ value: q.id, label: `${q.installer} — ${q.eur} EUR` }))}
+                onChange={(e) => {
+                  setQuoteId(e.currentTarget.value);
+                }}
+              />
+              <TextField
+                id={`approve-ref-${job.id}`}
+                label={t('installers.approvalRef')}
+                value={ref}
+                onChange={(e) => {
+                  setRef(e.currentTarget.value);
+                }}
+              />
+              <TextField
+                id={`approve-date-${job.id}`}
+                type="date"
+                label={t('installers.approvedOn')}
+                value={approvedOn}
+                onChange={(e) => {
+                  setApprovedOn(e.currentTarget.value);
+                }}
+              />
+              <TextField
+                id={`approve-reason-${job.id}`}
+                label={t('installers.singleReason')}
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.currentTarget.value);
+                }}
+              />
+              <div>
+                <Button type="submit">{t('installers.recordApproval')}</Button>
+              </div>
+            </Form>
+          )}
+        </FormButton>
+      ) : null}
+      {job.status !== 'done' && job.status !== 'cancelled' && job.status !== 'attended_not_ready' ? (
+        <FormButton label={t('installers.moveOn')}>
+          {(close) => (
+            <Form
+              onSubmit={() =>
+                run(
+                  `installer-jobs/${id}/status`,
+                  {
+                    status: next,
+                    ...(date ? { scheduledOn: date } : {}),
+                    ...(note.trim() ? { note: note.trim() } : {}),
+                  },
+                  close,
+                )
+              }
+            >
+              <SelectField
+                id={`status-${job.id}`}
+                label={t('installers.newStatus')}
+                value={next}
+                options={NEXT.map((s) => ({ value: s, label: t(`installers.status.${s}`) }))}
+                onChange={(e) => {
+                  setNext(e.currentTarget.value as Next);
+                }}
+              />
+              {next === 'scheduled' ? (
+                <TextField
+                  id={`status-date-${job.id}`}
+                  type="date"
+                  label={t('installers.scheduledOn')}
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.currentTarget.value);
+                  }}
+                />
+              ) : (
+                <TextField
+                  id={`status-note-${job.id}`}
+                  label={t('installers.note')}
+                  value={note}
+                  onChange={(e) => {
+                    setNote(e.currentTarget.value);
+                  }}
+                />
+              )}
+              <div>
+                <Button type="submit">{t('installers.saveStatus')}</Button>
+              </div>
+            </Form>
+          )}
+        </FormButton>
       ) : null}
       {job.status !== 'planned' && job.status !== 'quoting' ? (
         <JobInvoices jobId={job.id} invoices={job.invoices} partners={props.partners} onDone={props.onDone} />
@@ -297,7 +326,17 @@ export function SiteInstallers(props: { siteId: string; clientId: string; countr
           {t('installerPage.open')}
         </Link>
       </p>
-      <NewJob siteId={props.siteId} onDone={reload} />
+      <FormButton label={t('installers.newJob')}>
+        {(close) => (
+          <NewJob
+            siteId={props.siteId}
+            onDone={() => {
+              close();
+              reload();
+            }}
+          />
+        )}
+      </FormButton>
       <InstallerChangesCard siteId={props.siteId} partners={partners} />
     </>
   );

@@ -1240,6 +1240,7 @@ export const zh = {
   'installers.approvedOn': '批准日期',
   'installers.singleReason': '若只有一份可比报价，请填写理由',
   'installers.recordApproval': '记录批准',
+  'installers.moveOn': '更新任务状态',
   'installers.newStatus': '下一状态',
   'installers.scheduledOn': '安装日期',
   'installers.note': '备注（发生了什么，哪里未就绪）',

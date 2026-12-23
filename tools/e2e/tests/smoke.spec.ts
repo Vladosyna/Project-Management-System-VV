@@ -642,6 +642,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     .getByRole('link', { name: 'Technical' })
     .click();
   await expect(pm.getByText('No installer job yet.')).toBeVisible();
+  await pm.getByRole('button', { name: 'New installer job' }).click();
   await pm.getByLabel('Sensors').fill('4');
   await pm.getByLabel('SOW version').fill('v1');
   await pm.getByRole('button', { name: 'Create job' }).click();
@@ -650,6 +651,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     ['Installer Company 01', '95'],
     ['Installer Company 02', '80'],
   ] as const) {
+    await pm.getByRole('button', { name: 'Add a quote' }).click();
     await pm.getByLabel('Installer', { exact: true }).selectOption({ label: installer });
     await pm.getByLabel('Description 1').fill('Mount and cable a sensor');
     await pm.getByLabel('Quantity 1').fill('4');
@@ -664,10 +666,12 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   // R29 (D-44): two quotes are too few to compare against an average (review of #136).
   await expect(pm.getByRole('columnheader', { name: 'Per sensor vs average' })).toBeVisible();
   await expect(rows.nth(1)).toContainText('Fewer than 3 to compare');
+  await pm.getByRole('button', { name: 'CEO approval of the chosen quote' }).click();
   await pm.getByLabel('Approval reference (DingTalk OA or message)').fill('OA-E2E-1');
   await pm.getByLabel('Approved on').fill('2026-11-27');
   await pm.getByRole('button', { name: 'Record approval' }).click();
   await expect(pm.getByRole('heading', { name: 'Partial installation, 4 sensors — Approved' })).toBeVisible();
+  await pm.getByRole('button', { name: 'Move the job on' }).click();
   await pm.getByLabel('Installation date').fill('2026-12-01');
   await pm.getByRole('button', { name: 'Save status' }).click();
   await expect(
@@ -675,6 +679,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   ).toBeVisible();
   // E12 AC7 (D-56 (1)): after the visit, the installer's invoice is checked against the approved 320.00 EUR (at most
   // +10 %), then the payment request is recorded; one above the quote is refused with the amounts and disputed.
+  await pm.getByRole('button', { name: 'Move the job on' }).click();
   await pm.getByLabel('Next status').selectOption({ label: 'Done' });
   await pm.getByRole('button', { name: 'Save status' }).click();
   await expect(pm.getByRole('heading', { name: 'Partial installation, 4 sensors — Done' })).toBeVisible();
@@ -682,6 +687,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     ['INV-E2E-1', '336.00'],
     ['INV-E2E-2', '400.00'],
   ] as const) {
+    await pm.getByRole('button', { name: 'Record an invoice' }).click();
     await pm.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 02' });
     await pm.getByLabel('Invoice number').fill(ref);
     await pm.getByLabel('Invoice date').fill('2026-12-02');
