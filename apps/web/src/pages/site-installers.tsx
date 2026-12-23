@@ -289,6 +289,11 @@ export function SiteInstallers(props: { siteId: string; clientId: string; countr
       {jobs.map((j) => (
         <JobCard key={j.id} job={j} partners={partners} onDone={reload} />
       ))}
+      <p>
+        <Link to="/installer-page/$siteId" params={{ siteId: props.siteId }}>
+          {t('installerPage.open')}
+        </Link>
+      </p>
       <NewJob siteId={props.siteId} onDone={reload} />
       <InstallerChangesCard siteId={props.siteId} partners={partners} />
     </>
