@@ -1,6 +1,6 @@
 # Platform storage-out list → OCS shipments and factory list — facts (v0.1)
 
-Status: **facts only, nothing built**. Checked by **read-only** calls on 23 Dec 2026 (Vlad asked whether the device serial numbers
+Status: **in use** for the factory list (Shipments → Factory list → Take it from the platform). Adapter: `apps/worker/src/adapters/platform-storage`; not tried against the live platform from OCS yet. Checked by **read-only** calls on 23 Dec 2026 (Vlad asked whether the device serial numbers
 on the platform's Storage → 出库管理 page can be read).
 
 **Confirmed by Vlad, 23 Dec 2026:** the code printed on the device label is the **serial number** (`serialNum`); OCS must show
@@ -75,8 +75,7 @@ stores; one project can have several contracts.
 ## 6. Open before building
 
 1. ~~Which number is on the label?~~ Answered 23 Dec: the serial number; OCS shows the device ID. D-77 to be corrected.
-2. **Who imports.** `shipments.deviceCode.import` accepts a person only. A daily read runs as the system: either the job
-   only prepares the list and a person loads it with one click, or Vlad allows the system actor for source `platform`
-   (a decision entry).
+2. **Who imports.** A person: they take the days they need from the platform and press Load. A daily read without a
+   person would need Vlad's decision to allow the system actor (a decision entry).
 3. What `status=1` is (platform team).
 4. Where the contract ↔ project link lives in OCS (with the commercial module's contracts, or its own table).
