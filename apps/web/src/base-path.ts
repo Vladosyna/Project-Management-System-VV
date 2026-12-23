@@ -15,6 +15,9 @@ export function withBase(path: string): string {
   return hit ? `${BASE_PATH}${path}` : path;
 }
 
+/** The address of an OCS page for a plain link or a full page load. Inside the router use <Link>, which adds it itself. */
+export const pageHref = (path: string): string => `${BASE_PATH}${path}`;
+
 /**
  * Installs the prefix for every fetch the app makes. No-op at the root. Request objects are rewritten to a
  * URL because their path cannot be edited; everything else passes through untouched.

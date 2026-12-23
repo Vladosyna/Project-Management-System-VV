@@ -30,6 +30,7 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { withBase } from '../base-path.ts';
 import { dayLabel } from '../dates.ts';
 import { CaseWorkItems } from './case-work-items.tsx';
 import { CaseStatusForm } from './case-status.tsx';
@@ -168,7 +169,7 @@ export function CasePanel(props: {
       />
       {shared ? (
         <p>
-          <a href={`/api/cases/${c.id}/draft.eml`} download>
+          <a href={withBase(`/api/cases/${c.id}/draft.eml`)} download>
             {t('cases.draft')}
           </a>{' '}
           <span className="ocs-muted">{t('cases.draftHint')}</span>
