@@ -666,17 +666,9 @@ a:hover {
   .ocs-main {
     display: block;
   }
-  /* A long card begins on the page it is on; a line of it is never cut in two. */
   .ocs-card {
     overflow: visible;
-  }
-  .ocs-card tr,
-  .ocs-card li {
     break-inside: avoid;
-  }
-  .ocs-card > header,
-  .ocs-card h2 {
-    break-after: avoid;
   }
 }
 
