@@ -18,6 +18,11 @@ export const installersPermissions = {
       'Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison.',
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  siteSheet: permission('installers.siteSheet.read', {
+    description:
+      "The site page of an installer's scope of work: the store, planned devices, site answers from the Market Input, readiness items and the job. No price, no installer name, no contact person. A person sends it.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   confirmQuote: permission('installers.quote.confirm', {
     description: 'Confirm an installer quote an AI agent proposed (a person only, never an agent).',
     roles: ['director', 'pm', 'finance'],
