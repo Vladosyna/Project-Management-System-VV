@@ -20,6 +20,7 @@ export const COMMERCIAL_TABS: readonly SectionTab[] = [
   { href: '/country-compliance', label: 'section.commercial.country' },
   { href: '/installation-costs', label: 'section.commercial.installation' },
   { href: '/shipments', label: 'nav.shipments' },
+  { href: '/device-check', label: 'deviceCheck.title' },
   { href: '/installer-stock', label: 'installerStock.title' },
   { href: '/installer-terms', label: 'installerTerms.title' },
 ];
