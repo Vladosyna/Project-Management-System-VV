@@ -1355,6 +1355,10 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await expect(card.getByText('Visitor counts lower than expected')).toBeVisible();
   await thread.getByRole('button', { name: 'Publish to the client' }).click();
   await expect(thread.getByText('Client sees this')).toBeVisible();
+  // E7 AC4: the update as an e-mail draft of the person's own; what was published is in it.
+  const draft = pm.waitForEvent('download');
+  await card.getByRole('link', { name: 'E-mail draft to the client' }).click();
+  expect((await draft).suggestedFilename()).toMatch(/^CS-\d{4}\.eml$/);
   // A comment may go to the client at once; the person chooses it, and the box says who will read it (D-69).
   await card.getByRole('button', { name: 'CLIENTA will see it' }).click();
   await card.getByLabel('Comment').fill('Counts are correct from tomorrow.');

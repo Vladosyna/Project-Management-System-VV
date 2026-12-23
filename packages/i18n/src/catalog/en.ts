@@ -1640,6 +1640,9 @@ export const en = {
   'cases.visibility.internal': 'Internal',
   'cases.visibility.client': 'Client',
   'cases.clientTitle': 'Client-facing title',
+  'cases.draft': 'E-mail draft to the client',
+  'cases.draftHint': 'Opens in your mail program. You check it, add the recipient and send it.',
+
   'caseItems.title': 'Team tasks',
   'caseItems.none': 'No task for a team yet.',
   'caseItems.line': '{team} · {owner} · ETA {eta}',

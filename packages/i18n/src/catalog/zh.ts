@@ -1613,6 +1613,9 @@ export const zh = {
   'cases.visibility.internal': '内部',
   'cases.visibility.client': '客户',
   'cases.clientTitle': '客户可见标题',
+  'cases.draft': '给客户的邮件草稿',
+  'cases.draftHint': '在您的邮件程序中打开。由您检查、填写收件人并发送。',
+
   'caseItems.title': '团队任务',
   'caseItems.none': '尚无团队任务。',
   'caseItems.line': '{team} · {owner} · 预计 {eta}',
