@@ -22,6 +22,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { Day } from '../day.tsx';
+import { WithPanel } from '../with-panel.tsx';
 import { DeviceLink } from './device-log.tsx';
 import { InstallerCrews } from './installer-crews.tsx';
 import { InstallerReadings } from './installer-readings.tsx';
@@ -236,165 +237,177 @@ function InstallationPoints({ siteId }: { siteId: string }) {
           </div>
         </Form>
       ) : null}
-      {link ? (
-        <Form
-          onSubmit={() =>
-            run(() =>
-              installDeviceAtPoint({
-                ...link,
-                ...(code.trim() ? { code: code.trim(), deviceId: null } : { code: null, deviceId }),
-                note: note.trim() || null,
-              }),
-            )
-          }
-        >
-          <h3>{t('workbench.linkPoint', { number: String(link.pointNo) })}</h3>
-          <p>{t('workbench.byCode')}</p>
-          <QrScanner
-            count={code ? 1 : 0}
-            onCode={(read) => {
-              setCode(read);
-              return read !== code;
-            }}
-          />
-          <TextField
-            id="point-code"
-            label={t('workbench.code')}
-            maxLength={500}
-            value={code}
-            onChange={(event) => {
-              setCode(event.currentTarget.value);
-            }}
-          />
-          <SelectField
-            id="point-device"
-            label={t('workbench.device')}
-            disabled={code.trim() !== ''}
-            value={deviceId}
-            options={[
-              { value: '', label: '—' },
-              ...devices.map((item) => ({ value: item.id, label: `${item.sn} · ${item.model}` })),
-            ]}
-            onChange={(event) => {
-              setDevice(event.currentTarget.value);
-            }}
-          />
-          <TextField
-            id="point-note"
-            label={t('workbench.exception')}
-            maxLength={500}
-            value={note}
-            onChange={(event) => {
-              setNote(event.currentTarget.value);
-            }}
-          />
-          <div className="ocs-schedule-fields">
-            <Button type="submit" disabled={busy || (!deviceId && !code.trim())}>
-              {t('workbench.save')}
-            </Button>
-            <Button type="button" disabled={busy} onClick={close}>
-              {t('schedule.cancel')}
-            </Button>
-          </div>
-        </Form>
-      ) : null}
-      {points.length ? (
-        <DataTable
-          caption={t('workbench.points')}
-          rows={points}
-          rowId={(point) => point.id}
-          columns={[
-            { key: 'number', label: t('workbench.number'), align: 'end', render: (point) => point.pointNo },
-            {
-              key: 'location',
-              label: t('workbench.location'),
-              phone: 'title',
-              render: (point) => [zoneOf(point), point.location].filter(Boolean).join(' · ') || '—',
-            },
-            {
-              key: 'state',
-              label: t('workbench.state'),
-              render: (point) => {
-                const state = stateOf(point);
-                return (
-                  <>
-                    <StatusChip tone={STATE_TONE[state]}>{t(`workbench.${state}`)}</StatusChip>
-                    {point.flags.map((flag) => (
-                      <div key={flag}>
-                        <StatusChip tone="risk">{t(`workbench.flag.${flag}`)}</StatusChip>
-                      </div>
-                    ))}
-                  </>
-                );
+      <WithPanel
+        open={link !== null}
+        title={t('workbench.linkPoint', { number: String(link?.pointNo ?? '') })}
+        onClose={close}
+        panel={
+          <>
+            {' '}
+            {link ? (
+              <Form
+                onSubmit={() =>
+                  run(() =>
+                    installDeviceAtPoint({
+                      ...link,
+                      ...(code.trim() ? { code: code.trim(), deviceId: null } : { code: null, deviceId }),
+                      note: note.trim() || null,
+                    }),
+                  )
+                }
+              >
+                <p>{t('workbench.byCode')}</p>
+                <QrScanner
+                  count={code ? 1 : 0}
+                  onCode={(read) => {
+                    setCode(read);
+                    return read !== code;
+                  }}
+                />
+                <TextField
+                  id="point-code"
+                  label={t('workbench.code')}
+                  maxLength={500}
+                  value={code}
+                  onChange={(event) => {
+                    setCode(event.currentTarget.value);
+                  }}
+                />
+                <SelectField
+                  id="point-device"
+                  label={t('workbench.device')}
+                  disabled={code.trim() !== ''}
+                  value={deviceId}
+                  options={[
+                    { value: '', label: '—' },
+                    ...devices.map((item) => ({ value: item.id, label: `${item.sn} · ${item.model}` })),
+                  ]}
+                  onChange={(event) => {
+                    setDevice(event.currentTarget.value);
+                  }}
+                />
+                <TextField
+                  id="point-note"
+                  label={t('workbench.exception')}
+                  maxLength={500}
+                  value={note}
+                  onChange={(event) => {
+                    setNote(event.currentTarget.value);
+                  }}
+                />
+                <div className="ocs-schedule-fields">
+                  <Button type="submit" disabled={busy || (!deviceId && !code.trim())}>
+                    {t('workbench.save')}
+                  </Button>
+                  <Button type="button" disabled={busy} onClick={close}>
+                    {t('schedule.cancel')}
+                  </Button>
+                </div>
+              </Form>
+            ) : null}
+          </>
+        }
+      >
+        {points.length ? (
+          <DataTable
+            caption={t('workbench.points')}
+            rows={points}
+            rowId={(point) => point.id}
+            columns={[
+              { key: 'number', label: t('workbench.number'), align: 'end', render: (point) => point.pointNo },
+              {
+                key: 'location',
+                label: t('workbench.location'),
+                phone: 'title',
+                render: (point) => [zoneOf(point), point.location].filter(Boolean).join(' · ') || '—',
               },
-            },
-            { key: 'model', label: t('workbench.model'), render: (point) => point.model },
-            {
-              key: 'device',
-              label: t('workbench.device'),
-              render: (point) =>
-                point.device ? (
-                  <>
-                    <DeviceLink siteId={siteId} sn={point.device.sn} /> · {point.device.model}
-                    <div className="ocs-muted">
-                      {[point.device.ip, point.device.switchName, point.device.switchPort]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </div>
-                  </>
-                ) : (
-                  '—'
-                ),
-            },
-            ...(canEdit
-              ? [
-                  {
-                    key: 'edit',
-                    label: t('workbench.edit'),
-                    render: (point: InstallationPoint) => (
-                      <div className="ocs-row">
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => {
-                            attach(point);
-                          }}
-                        >
-                          {t('workbench.link')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          disabled={busy}
-                          onClick={() => {
-                            edit(point);
-                          }}
-                        >
-                          {t('workbench.edit')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              window.confirm(t('workbench.archiveConfirm', { number: String(point.pointNo) }))
-                            )
-                              void run(() => archiveInstallationPoint(point));
-                          }}
-                        >
-                          {t('workbench.archive')}
-                        </Button>
+              {
+                key: 'state',
+                label: t('workbench.state'),
+                render: (point) => {
+                  const state = stateOf(point);
+                  return (
+                    <>
+                      <StatusChip tone={STATE_TONE[state]}>{t(`workbench.${state}`)}</StatusChip>
+                      {point.flags.map((flag) => (
+                        <div key={flag}>
+                          <StatusChip tone="risk">{t(`workbench.flag.${flag}`)}</StatusChip>
+                        </div>
+                      ))}
+                    </>
+                  );
+                },
+              },
+              { key: 'model', label: t('workbench.model'), render: (point) => point.model },
+              {
+                key: 'device',
+                label: t('workbench.device'),
+                render: (point) =>
+                  point.device ? (
+                    <>
+                      <DeviceLink siteId={siteId} sn={point.device.sn} /> · {point.device.model}
+                      <div className="ocs-muted">
+                        {[point.device.ip, point.device.switchName, point.device.switchPort]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </div>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ) : (
-        <p>{t('workbench.empty')}</p>
-      )}
+                    </>
+                  ) : (
+                    '—'
+                  ),
+              },
+              ...(canEdit
+                ? [
+                    {
+                      key: 'edit',
+                      label: t('workbench.edit'),
+                      render: (point: InstallationPoint) => (
+                        <div className="ocs-row">
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => {
+                              attach(point);
+                            }}
+                          >
+                            {t('workbench.link')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            disabled={busy}
+                            onClick={() => {
+                              edit(point);
+                            }}
+                          >
+                            {t('workbench.edit')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  t('workbench.archiveConfirm', { number: String(point.pointNo) }),
+                                )
+                              )
+                                void run(() => archiveInstallationPoint(point));
+                            }}
+                          >
+                            {t('workbench.archive')}
+                          </Button>
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ) : (
+          <p>{t('workbench.empty')}</p>
+        )}
+      </WithPanel>
       <InstallationZones
         siteId={siteId}
         zones={zones}
