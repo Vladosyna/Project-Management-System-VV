@@ -32,6 +32,7 @@ import { CommentToAction } from './comment-to-action.tsx';
 import { AssignPm } from './assign-pm.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
+import { SiteAccuracy } from './site-accuracy.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { RestrictedNotes } from './restricted-notes.tsx';
 import { SiteIntake } from './site-intake.tsx';
@@ -289,6 +290,14 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'technical' ? (
           <Card title={t('site.tab.network')} titleId="site-network">
             <SiteNetwork key={decided} siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'technical' ? (
+          <Card title={t('accuracy.title')} titleId="site-accuracy">
+            <SiteAccuracy
+              siteId={props.siteId}
+              canSet={props.roles.some((r) => r === 'director' || r === 'pm')}
+            />
           </Card>
         ) : null}
         {tab === 'open' ? (
