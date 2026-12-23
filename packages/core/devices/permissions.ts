@@ -101,6 +101,19 @@ export const devicesPermissions = {
     description: "I8: a store's accuracy tests with their percent and the verdict by the client's threshold.",
     roles: ['director', 'pm', 'rnd', 'sales', 'management', 'sponsor'],
   }),
+  addDeviceRecord: permission('devices.deviceRecord.add', {
+    description: 'D-76: write in the log of a device what was calibrated, tested or seen, and when.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  archiveDeviceRecord: permission('devices.deviceRecord.archive', {
+    description:
+      'D-76: take back a wrong entry of a device log, with the reason; it is archived, never deleted.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  deviceLog: permission('devices.deviceLog.read', {
+    description: 'D-76: see the log of one device: entries with their photos and files, and accuracy tests.',
+    roles: ['director', 'pm', 'rnd', 'sales', 'management', 'sponsor'],
+  }),
   archiveFirmwareIssue: permission('devices.firmwareIssue.archive', {
     description: 'I9: archive a known problem that is solved or was wrong, with the reason.',
     roles: ['director', 'rnd'],

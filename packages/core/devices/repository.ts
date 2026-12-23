@@ -10,6 +10,8 @@ import {
   desc,
   device,
   deviceChannel,
+  DEVICE_RECORD_KINDS,
+  deviceRecord,
   eq,
   firmwareIssue,
   inArray,
@@ -18,6 +20,7 @@ import {
   liveChange,
   site,
   sql,
+  storedFile,
   supportCase,
   zone,
   type Tx,
@@ -25,7 +28,7 @@ import {
 
 /** The device life cycle, re-exported so commands validate against the schema's own list. */
 export { DEVICE_STATUSES } from '@ocs/db';
-export { ACCURACY_METRICS };
+export { ACCURACY_METRICS, DEVICE_RECORD_KINDS };
 export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, NOTICE_KINDS } from '@ocs/db';
 export { CAPABILITY_STATUSES } from '@ocs/db';
 export type { Tx };
@@ -360,8 +363,8 @@ export async function lockAccuracyTest(tx: Tx, id: string) {
 export async function archiveAccuracyTest(tx: Tx, id: string, at: Date) {
   await tx.update(accuracyTest).set({ archivedAt: at }).where(eq(accuracyTest.id, id));
 }
-export async function testsOfSite(tx: Tx, siteId: string) {
-  return tx
+const selectTests = (tx: Tx, which: Parameters<typeof and>[number]) =>
+  tx
     .select({
       id: accuracyTest.id,
       sn: accuracyTest.sn,
@@ -377,8 +380,67 @@ export async function testsOfSite(tx: Tx, siteId: string) {
     .from(accuracyTest)
     .leftJoin(supportCase, eq(supportCase.id, accuracyTest.caseId))
     .leftJoin(authUser, eq(authUser.id, accuracyTest.testedBy))
-    .where(and(eq(accuracyTest.siteId, siteId), isNull(accuracyTest.archivedAt)))
+    .where(and(which, isNull(accuracyTest.archivedAt)))
     .orderBy(desc(accuracyTest.windowFrom), accuracyTest.sn);
+export const testsOfSite = (tx: Tx, siteId: string) => selectTests(tx, eq(accuracyTest.siteId, siteId));
+/** D-76: the tests of one device, at any store of the client. */
+export const testsOfDevice = (tx: Tx, clientId: string, sn: string) =>
+  selectTests(tx, and(eq(accuracyTest.clientId, clientId), sql`lower(${accuracyTest.sn}) = lower(${sn})`));
+
+/** D-76: the log of a device. */
+export async function insertDeviceRecord(tx: Tx, row: typeof deviceRecord.$inferInsert) {
+  await tx.insert(deviceRecord).values(row);
+}
+export async function lockDeviceRecord(tx: Tx, id: string) {
+  const active = and(eq(deviceRecord.id, id), isNull(deviceRecord.archivedAt));
+  return (await tx.select().from(deviceRecord).where(active).for('update'))[0];
+}
+export async function archiveDeviceRecord(tx: Tx, id: string, at: Date) {
+  await tx.update(deviceRecord).set({ archivedAt: at }).where(eq(deviceRecord.id, id));
+}
+/** The entries of one device within the client, newest first, and their files (read only: they belong to files). */
+export async function logOfDevice(tx: Tx, clientId: string, sn: string) {
+  const records = await tx
+    .select({
+      id: deviceRecord.id,
+      projectId: site.projectId,
+      kind: deviceRecord.kind,
+      happenedAt: deviceRecord.happenedAt,
+      note: deviceRecord.note,
+      recordedBy: authUser.name,
+    })
+    .from(deviceRecord)
+    .innerJoin(site, eq(site.id, deviceRecord.siteId))
+    .leftJoin(authUser, eq(authUser.id, deviceRecord.recordedBy))
+    .where(
+      and(
+        eq(deviceRecord.clientId, clientId),
+        sql`lower(${deviceRecord.sn}) = lower(${sn})`,
+        isNull(deviceRecord.archivedAt),
+      ),
+    )
+    .orderBy(desc(deviceRecord.happenedAt), desc(deviceRecord.createdAt));
+  const ids = records.map((r) => r.id);
+  const files =
+    ids.length === 0
+      ? []
+      : await tx
+          .select({
+            id: storedFile.id,
+            ownerId: storedFile.ownerId,
+            name: storedFile.originalName,
+            mimeType: storedFile.mimeType,
+          })
+          .from(storedFile)
+          .where(
+            and(
+              eq(storedFile.ownerType, 'device_record'),
+              inArray(storedFile.ownerId, ids),
+              isNull(storedFile.archivedAt),
+            ),
+          )
+          .orderBy(storedFile.createdAt);
+  return { records, files };
 }
 export async function thresholdsOf(tx: Tx, clientId: string) {
   return tx

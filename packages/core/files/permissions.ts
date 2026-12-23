@@ -5,8 +5,8 @@ import { permission } from '../kernel/index.ts';
 export const filesPermissions = {
   storeFile: permission('files.file.store', {
     description:
-      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person.',
-    roles: ['director', 'pm', 'finance', 'sales'],
+      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person. R&D: only the files of a device log (D-76).',
+    roles: ['director', 'pm', 'finance', 'sales', 'rnd'],
   }),
   confirmFile: permission('files.file.confirm', {
     description:
@@ -25,8 +25,8 @@ export const filesPermissions = {
   }),
   storedCopy: permission('files.storedCopy.read', {
     description:
-      'Open the copy of a project file kept in OCS, for example a photo to check before confirming it (D-46). Staff only.',
-    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+      'Open the copy of a project file kept in OCS, for example a photo to check before confirming it (D-46). Staff only. R&D: only the files of a device log (D-76).',
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor', 'rnd'],
   }),
   pendingUploads: permission('files.pendingUploads.read', {
     description:
