@@ -10,9 +10,11 @@ import {
   cardHistory,
   handoverOffFor,
   insertCard,
+  isActiveStaff,
   lockActiveSite,
   openCard,
   replaceItems,
+  setSalesOwner,
   updateCard,
 } from '../repository.ts';
 import { itemCodes } from '../rules/handover-checklist.ts';
@@ -60,6 +62,18 @@ export const saveHandoverCard = defineCommand({
         .map((it) => ({ path: `items.${it.code}`, message: 'group F text goes in the restricted notes' })),
     ];
     if (issues.length > 0 || !projectType) throw new ValidationFailed(issues);
+
+    // Annex B §1 Sales Owner, D-28: reads the restricted notes, so a salesperson names only themselves and only when
+    // nobody is named; a director names anyone.
+    const owner = i.content.identification?.salesOwnerId;
+    if (owner && owner !== project.salesOwnerId) {
+      const own = owner === ctx.actor.id && project.salesOwnerId === null;
+      if (!own && !ctx.actor.roles.includes('director'))
+        throw new RuleViolation('D-28', 'only a director names another Sales owner');
+      if (!(await isActiveStaff(ctx.tx, owner)))
+        throw new RuleViolation('D-28', 'the Sales owner must be an active staff member');
+      await setSalesOwner(ctx.tx, project.id, owner);
+    }
 
     const card = await openCard(ctx.tx, project.id);
     if (card?.status === 'submitted') throw new Conflict('the card is under intake review');
@@ -111,7 +125,11 @@ export const saveHandoverCard = defineCommand({
         objectId: id,
         clientId: project.clientId,
         before: card ? { package: card.package } : null,
-        after: { ...result, items: i.items.map((it) => `${it.code}:${it.status}`) },
+        after: {
+          ...result,
+          items: i.items.map((it) => `${it.code}:${it.status}`),
+          salesOwnerId: owner ?? null,
+        },
       },
     };
   },
