@@ -1872,6 +1872,8 @@ export const zh = {
   'weeklyReport.noAccess': '你的角色无权查看此报告。',
   'weeklyReport.projects': '项目',
   'weeklyReport.noProjects': '本周没有项目变化。',
+  'weeklyReport.col.stores': '门店',
+  'weeklyReport.stores': '{count} 家门店',
   'weeklyReport.col.changes': '变化',
   'weeklyReport.step': '步骤：{step}（完成于 {done}，记录于 {on}）',
   'weeklyReport.dateSet': '安装日期设定：{to}（{on}）',
