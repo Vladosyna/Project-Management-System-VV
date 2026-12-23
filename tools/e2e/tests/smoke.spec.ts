@@ -697,6 +697,38 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await pm.getByLabel('Dispute note').fill('Above the approved quote');
   await pm.getByRole('button', { name: 'Dispute' }).click();
   await expect(pm.getByText(/^Disputed · Above the approved quote/)).toBeVisible();
+  // Vlad, 23 Dec: an AI agent proposes the check of this invoice; the PM reads its number and installer, and accepts.
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(pm.url()).pathname)?.[1] ?? '';
+  const jobs = (await (await pm.request.get(`/api/sites/${siteId}/installer-jobs`)).json()) as {
+    invoices: { id: string; reference: string }[];
+  }[];
+  const invoiceId = jobs.flatMap((j) => j.invoices).find((v) => v.reference === 'INV-E2E-2')?.id;
+  const made = await pm.request.post('/api/agent-tokens', { data: { name: 'E2E invoice agent', days: 1 } });
+  const { token } = (await made.json()) as { token: string };
+  const call = await pm.request.post('/mcp', {
+    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'work_proposal_create',
+        arguments: {
+          siteId,
+          targetCommand: 'installers.supplierInvoice.check',
+          input: { invoiceId, outcome: 'disputed', note: 'The installer sends a new invoice' },
+          source: { kind: 'mail', ref: '<e2e-invoice@example.com>', label: 'Installer mail' },
+        },
+      },
+    },
+  });
+  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  await pm.reload();
+  const proposals = pm.getByRole('region', { name: /^AI proposals to decide/ });
+  await expect(proposals).toContainText('INV-E2E-2, Installer Company 02, 400.00 EUR');
+  await pm.screenshot({ path: 'test-results/invoice-proposal-en.png', fullPage: true });
+  await proposals.getByRole('button', { name: /^Accept: Check of an installer invoice/ }).click();
+  await expect(pm.getByText(/^Disputed · The installer sends a new invoice/)).toBeVisible();
   // I2: an extra day billed outside the quote waits for a director; a PM may not decide it.
   const changes = pm.getByRole('region', { name: 'Changes outside the quote' });
   await changes.getByText('Record a change').click();

@@ -27,7 +27,8 @@ export async function rehearse(
   input: unknown,
 ): Promise<void> {
   if (!REHEARSED.has(target)) return;
-  const { via: _agent, ...person } = ctx.actor;
+  const person = structuredClone(ctx.actor) as { via?: string } & typeof ctx.actor;
+  delete person.via;
   const handle = proposalTargets[target].handle as (c: CommandContext, i: unknown) => Promise<unknown>;
   await ctx.tx
     .transaction(async (tx) => {
