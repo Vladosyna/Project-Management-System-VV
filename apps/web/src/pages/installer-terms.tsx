@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
-  Card,
   DataTable,
   Form,
   FormMessage,
@@ -17,6 +16,7 @@ import {
 import { installerWrite, loadInstallerTerms, type InstallerTerms } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
+import { WithPanel } from '../with-panel.tsx';
 
 const EMPTY = {
   partnerId: '',
@@ -38,6 +38,7 @@ export function InstallerTermsPage() {
   const [rows, setRows] = useState<InstallerTerms[] | 'failed' | 'forbidden' | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = () => {
     setVersion((n) => n + 1);
@@ -59,6 +60,7 @@ export function InstallerTermsPage() {
     setOutcome(r);
     if (r !== 'ok') return;
     setForm(EMPTY);
+    setOpen(false);
     reload();
   };
   /** The form starts from the terms in force, so a change does not drop the rest. */
@@ -76,7 +78,7 @@ export function InstallerTermsPage() {
       cancellationRule: text(now?.cancellationRule),
       standbyRule: text(now?.standbyRule),
     });
-    document.getElementById('it-partnerId')?.focus();
+    setOpen(true);
   };
   const field = (key: Key, type = 'text') => (
     <TextField
@@ -89,14 +91,67 @@ export function InstallerTermsPage() {
   );
   return (
     <>
-      <PageHeader eyebrow={t('nav.commercial')} title={t('installerTerms.title')} />
+      <PageHeader
+        eyebrow={t('nav.commercial')}
+        title={t('installerTerms.title')}
+        actions={
+          Array.isArray(rows) ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setForm(EMPTY);
+                setOutcome(null);
+                setOpen(true);
+              }}
+            >
+              {t('installerTerms.record')}
+            </Button>
+          ) : null
+        }
+      />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <p>{t('installerTerms.intro')}</p>
       {rows === null ? <p>{t('common.loading')}</p> : null}
       {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {rows === 'forbidden' ? <p>{t('installerTerms.noAccess')}</p> : null}
       {Array.isArray(rows) ? (
-        <>
+        <WithPanel
+          open={open}
+          title={t('installerTerms.record')}
+          onClose={() => {
+            setOpen(false);
+          }}
+          panel={
+            <>
+              {outcome ? (
+                <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+                  {t(`installerTerms.outcome.${outcome}`)}
+                </FormMessage>
+              ) : null}
+              <Form onSubmit={save}>
+                <SelectField
+                  id="it-partnerId"
+                  label={t('installerTerms.partnerId')}
+                  value={form.partnerId}
+                  options={[
+                    { value: '', label: '—' },
+                    ...rows.map((r) => ({ value: r.partnerId, label: r.partner })),
+                  ]}
+                  onChange={set('partnerId')}
+                />
+                {field('currency')}
+                {field('creditLimit', 'number')}
+                {field('paymentDays', 'number')}
+                {field('advancePercent', 'number')}
+                {field('cancellationRule')}
+                {field('standbyRule')}
+                {field('validFrom', 'date')}
+                {field('sourceRef')}
+                <Button type="submit">{t('installerTerms.save')}</Button>
+              </Form>
+            </>
+          }
+        >
           {rows.length === 0 ? <p>{t('installerTerms.none')}</p> : null}
           {rows.length > 0 ? (
             <DataTable
@@ -188,35 +243,7 @@ export function InstallerTermsPage() {
               ]}
             />
           ) : null}
-          {outcome ? (
-            <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-              {t(`installerTerms.outcome.${outcome}`)}
-            </FormMessage>
-          ) : null}
-          <Card title={t('installerTerms.record')} titleId="installer-terms-record">
-            <Form onSubmit={save}>
-              <SelectField
-                id="it-partnerId"
-                label={t('installerTerms.partnerId')}
-                value={form.partnerId}
-                options={[
-                  { value: '', label: '—' },
-                  ...rows.map((r) => ({ value: r.partnerId, label: r.partner })),
-                ]}
-                onChange={set('partnerId')}
-              />
-              {field('currency')}
-              {field('creditLimit', 'number')}
-              {field('paymentDays', 'number')}
-              {field('advancePercent', 'number')}
-              {field('cancellationRule')}
-              {field('standbyRule')}
-              {field('validFrom', 'date')}
-              {field('sourceRef')}
-              <Button type="submit">{t('installerTerms.save')}</Button>
-            </Form>
-          </Card>
-        </>
+        </WithPanel>
       ) : null}
     </>
   );
