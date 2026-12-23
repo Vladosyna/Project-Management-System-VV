@@ -1207,3 +1207,10 @@ a.ocs-source {
   max-width: 24rem;
   border-radius: var(--ocs-radius-md);
 }
+
+/* Read from arm's length, with a device in the other hand. */
+.ocs-scanner__count {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+}

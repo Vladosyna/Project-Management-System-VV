@@ -7,12 +7,33 @@ import { FRAME_SIDE, loadQrReader, middleOf, pixelsOf, readPhoto } from '../qr-r
 /** `onCode` answers false when the code is in the list already. */
 type OnCode = (code: string) => boolean;
 
-export function QrScanner(props: { onCode: OnCode }) {
+/** A short sound and a buzz for each new code, so nobody looks at the screen between two devices. */
+function signal(sound: AudioContext | null) {
+  if ('vibrate' in navigator) navigator.vibrate(60);
+  if (!sound) return;
+  const tone = sound.createOscillator();
+  const volume = sound.createGain();
+  volume.gain.value = 0.1;
+  tone.frequency.value = 880;
+  tone.connect(volume).connect(sound.destination);
+  tone.start();
+  tone.stop(sound.currentTime + 0.12);
+}
+
+export function QrScanner(props: { count: number; onCode: OnCode }) {
   const { t } = useI18n();
   const [on, setOn] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const sound = useRef<AudioContext | null>(null);
+  useEffect(
+    () => () => {
+      void sound.current?.close();
+    },
+    [],
+  );
   const take = (code: string) => {
     const added = props.onCode(code);
+    if (added) signal(sound.current);
     setMessage({ tone: 'ok', text: t(added ? 'scanner.added' : 'scanner.again', { code }) });
   };
   const readPhotos = async (files: readonly File[]) => {
@@ -34,6 +55,8 @@ export function QrScanner(props: { onCode: OnCode }) {
           variant="secondary"
           onClick={() => {
             setMessage(null);
+            // A browser lets a page make a sound only after a press.
+            sound.current ??= new AudioContext();
             setOn(!on);
           }}
         >
@@ -41,14 +64,18 @@ export function QrScanner(props: { onCode: OnCode }) {
         </Button>
       </div>
       {on ? (
-        <Camera
-          onCode={take}
-          onRefused={() => {
-            setOn(false);
-            setMessage({ tone: 'error', text: t('scanner.refused') });
-          }}
-        />
+        <>
+          <Camera
+            onCode={take}
+            onRefused={() => {
+              setOn(false);
+              setMessage({ tone: 'error', text: t('scanner.refused') });
+            }}
+          />
+          <p className="ocs-scanner__count">{t('scanner.count', { n: String(props.count) })}</p>
+        </>
       ) : null}
+      {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
       <label className="ocs-field">
         <span className="ocs-field__label">{t('scanner.photos')}</span>
         <input
@@ -62,7 +89,6 @@ export function QrScanner(props: { onCode: OnCode }) {
           }}
         />
       </label>
-      {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
     </div>
   );
 }

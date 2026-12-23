@@ -197,7 +197,8 @@ export function ShipmentsPage() {
             key={opened.id}
             shipment={opened}
             onDone={() => {
-              setPacking('');
+              // With several stores the form stays open: the codes of the others may not be saved yet.
+              if (opened.packing.length < 2) setPacking('');
               setReload((n) => n + 1);
             }}
           />

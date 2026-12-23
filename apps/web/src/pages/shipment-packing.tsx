@@ -1,7 +1,7 @@
 // D-77: what a shipment holds, store by store, until it is confirmed. Codes come from a scanner (one per line) or are typed;
 // the QR code holds the CPU number, and the factory list gives the serial number of the camera. A code the list does not know
-// yet is saved all the same and gets its serial number when an updated list is loaded.
-import { useRef, useState } from 'react';
+// yet is saved all the same and gets its serial number when an updated list is loaded. Scan one after another, then save once.
+import { useEffect, useRef, useState } from 'react';
 import { Button, DataTable, Form, FormMessage, StatusChip, TextArea, useI18n } from '@ocs/ui';
 import { QrScanner } from './qr-scanner.tsx';
 import { checkCodes, setShipmentDevices, type ReadCode, type ShipmentRow } from '../api.ts';
@@ -43,28 +43,38 @@ function StorePacking({
   /** What is in the field, in upper case: the scanner asks between two renders. */
   const scanned = useRef(new Set(store.codes.map((c) => c.toUpperCase())));
   const unknown = read?.filter((r) => !r.sn).length ?? 0;
+  // The list below follows what is scanned by itself; nothing waits for it, and saving does not need it.
+  useEffect(() => {
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      const now = linesOf(text);
+      const looked = now.length > 0 ? checkCodes(now).catch(() => null) : Promise.resolve(null);
+      void looked.then((r) => {
+        if (!stale) setRead(Array.isArray(r) ? r : null);
+      });
+    }, 400);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [text]);
   const submit = async () => {
-    setOutcome(null);
-    if (read === null) {
-      const r = await checkCodes(codes).catch(() => 'failed' as const);
-      if (typeof r === 'string') setOutcome(r);
-      else setRead(r);
-      return;
-    }
-    const input = { siteId: store.siteId, codes };
-    const r = await setShipmentDevices(shipmentId, input).catch(() => 'failed' as const);
+    const r = await setShipmentDevices(shipmentId, { siteId: store.siteId, codes }).catch(
+      () => 'failed' as const,
+    );
     setOutcome(r);
     if (r === 'ok') onDone();
   };
   return (
     <Form onSubmit={submit}>
       <QrScanner
+        count={codes.length}
         onCode={(code) => {
           const isNew = !scanned.current.has(code.toUpperCase());
           if (isNew) {
             scanned.current.add(code.toUpperCase());
             setText((before) => [before.trimEnd(), code].filter((x) => x !== '').join('\n'));
-            setRead(null);
+            setOutcome(null);
           }
           return isNew;
         }}
@@ -76,7 +86,7 @@ function StorePacking({
         onChange={(e) => {
           setText(e.currentTarget.value);
           scanned.current = new Set(linesOf(e.currentTarget.value).map((c) => c.toUpperCase()));
-          setRead(null);
+          setOutcome(null);
         }}
       />
       <p aria-live="polite">{t('packing.read', { n: String(codes.length) })}</p>
@@ -107,7 +117,7 @@ function StorePacking({
       ) : null}
       <div>
         <Button type="submit" disabled={codes.length === 0}>
-          {t(read ? 'packing.save' : 'packing.check')}
+          {t('packing.save', { n: String(codes.length) })}
         </Button>
       </div>
     </Form>
