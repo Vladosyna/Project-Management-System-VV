@@ -12,3 +12,4 @@ export { shipmentList } from './queries/shipment-list.ts';
 
 export { recordPointInstallation } from './point-installation.ts';
 export { pendingShipments, sentToStores } from './repository.ts';
+export { checkCodes } from './queries/check-codes.ts';

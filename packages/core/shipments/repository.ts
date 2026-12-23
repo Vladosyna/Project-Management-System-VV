@@ -5,6 +5,7 @@ import {
   deviceCode,
   deviceMovement,
   client,
+  device,
   desc,
   eq,
   or,
@@ -21,6 +22,7 @@ import {
 } from '@ocs/db';
 
 export { DEVICE_MOVE_PURPOSES, SHIPMENT_STATUSES };
+export type { Tx };
 export type ShipmentRow = typeof shipment.$inferSelect;
 
 /** The active sites of the items, with their client. */
@@ -49,7 +51,25 @@ export async function insertShipment(
   items: (typeof shipmentItem.$inferInsert)[],
 ) {
   await tx.insert(shipment).values(row);
+  await insertItems(tx, items);
+}
+export async function insertItems(tx: Tx, items: (typeof shipmentItem.$inferInsert)[]) {
   await tx.insert(shipmentItem).values(items);
+}
+/** D-77: a new list of devices replaces the store's earlier one; the serial numbers it held. */
+export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: string, at: Date) {
+  const rows = await tx
+    .update(shipmentItem)
+    .set({ archivedAt: at })
+    .where(
+      and(
+        eq(shipmentItem.shipmentId, shipmentId),
+        eq(shipmentItem.siteId, siteId),
+        isNull(shipmentItem.archivedAt),
+      ),
+    )
+    .returning({ sn: shipmentItem.sn });
+  return rows.map((r) => r.sn);
 }
 
 /** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
@@ -97,10 +117,40 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
+/** D-77: where devices already are in an active shipment, by serial number or device ID in upper case. */
+export async function shippedDevices(tx: Tx, sns: readonly string[]) {
+  return tx
+    .select({
+      id: shipmentItem.id,
+      sn: shipmentItem.sn,
+      shipmentId: shipmentItem.shipmentId,
+      siteId: shipmentItem.siteId,
+      awb: shipment.awb,
+      projectId: site.projectId,
+    })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .innerJoin(site, eq(site.id, shipmentItem.siteId))
+    .where(
+      and(
+        or(
+          inArray(sql`upper(${shipmentItem.sn})`, [...sns]),
+          inArray(sql`upper(${shipmentItem.deviceId})`, [...sns]),
+        ),
+        isNull(shipmentItem.archivedAt),
+      ),
+    );
+}
+
 /** E14: known pairs whose device ID or SN (upper case) is any of the given codes, so an ID equal to another SN is seen. */
 export async function codesMatching(tx: Tx, codes: readonly string[]) {
   return tx
-    .select({ deviceId: deviceCode.deviceId, sn: deviceCode.sn })
+    .select({
+      deviceId: deviceCode.deviceId,
+      sn: deviceCode.sn,
+      model: deviceCode.model,
+      mac: deviceCode.mac,
+    })
     .from(deviceCode)
     .where(
       and(
@@ -114,6 +164,38 @@ export async function codesMatching(tx: Tx, codes: readonly string[]) {
 }
 export async function insertDeviceCodes(tx: Tx, rows: (typeof deviceCode.$inferInsert)[]): Promise<void> {
   if (rows.length > 0) await tx.insert(deviceCode).values(rows);
+}
+/** D-77: a MAC address the first factory list did not give. */
+export async function setCodeMac(tx: Tx, sn: string, mac: string): Promise<void> {
+  await tx
+    .update(deviceCode)
+    .set({ mac })
+    .where(and(eq(deviceCode.sn, sn), isNull(deviceCode.archivedAt)));
+}
+/** D-77: devices registered in OCS, by serial number in upper case. */
+export async function registeredDevices(tx: Tx, sns: readonly string[]) {
+  if (sns.length === 0) return [];
+  return tx
+    .select({ sn: device.sn, model: device.model, mac: device.mac })
+    .from(device)
+    .where(and(inArray(sql`upper(${device.sn})`, [...sns]), isNull(device.archivedAt)));
+}
+/** D-77: devices of a shipment with only one of the two numbers: the serial number or the device ID. */
+export async function waitingItems(tx: Tx) {
+  const known = sql<string>`coalesce(${shipmentItem.sn}, ${shipmentItem.deviceId})`;
+  return tx
+    .select({ id: shipmentItem.id, known, awb: shipment.awb })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .where(
+      and(
+        sql`num_nonnulls(${shipmentItem.sn}, ${shipmentItem.deviceId}) = 1`,
+        isNull(shipmentItem.archivedAt),
+      ),
+    );
+}
+export async function linkItem(tx: Tx, id: string, set: { sn: string; deviceId: string; model?: string }) {
+  await tx.update(shipmentItem).set(set).where(eq(shipmentItem.id, id));
 }
 /** E14: the device behind a device ID or SN (upper case), if its pair is known; a match of the ID comes first. */
 export async function deviceByCode(tx: Tx, code: string) {
@@ -146,7 +228,12 @@ export async function allShipments(tx: Tx) {
 export async function itemsOf(tx: Tx, ids: readonly string[]) {
   if (ids.length === 0) return [];
   return tx
-    .select({ shipmentId: shipmentItem.shipmentId, projectId: site.projectId, sn: shipmentItem.sn })
+    .select({
+      shipmentId: shipmentItem.shipmentId,
+      siteId: shipmentItem.siteId,
+      projectId: site.projectId,
+      sn: shipmentItem.sn,
+    })
     .from(shipmentItem)
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
     .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));

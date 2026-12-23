@@ -96,7 +96,14 @@ import {
   setCaseVisibility,
 } from '@ocs/core/cases';
 import { linkTicket, ticketList, unlinkTicket } from '@ocs/core/tickets';
-import { confirmArrival, confirmShipment, proposeShipment, shipmentList } from '@ocs/core/shipments';
+import {
+  checkCodes,
+  confirmArrival,
+  confirmShipment,
+  importDeviceCodes,
+  proposeShipment,
+  shipmentList,
+} from '@ocs/core/shipments';
 import {
   approvePoException,
   archiveRecord,
@@ -687,6 +694,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       ),
       201,
     ),
+  );
+  // D-77: the factory list, and what a scanned code is.
+  api.post('/device-codes', async (c) =>
+    c.json(await rt.kernel.execute(importDeviceCodes, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/device-codes/check', async (c) =>
+    c.json(await rt.kernel.read(checkCodes, c.get('actor'), await c.req.json())),
   );
   api.post('/shipments/:shipmentId/confirm', async (c) =>
     c.json(

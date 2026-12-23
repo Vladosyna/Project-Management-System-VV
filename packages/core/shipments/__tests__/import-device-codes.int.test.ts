@@ -66,7 +66,7 @@ describe('device codes and movements — E14', () => {
         { deviceId: 'VV-0001', sn: 'SN-AAA-1', model: 'G6' },
         { deviceId: 'VV-0002', sn: 'SN-AAA-2', model: 'G6' },
       ]),
-    ).toEqual({ added: 2, unchanged: 0, conflicts: [] });
+    ).toEqual({ added: 2, unchanged: 0, macsAdded: 0, linked: 0, conflicts: [] });
     expect(
       await importCodes(
         [
@@ -80,6 +80,8 @@ describe('device codes and movements — E14', () => {
     ).toEqual({
       added: 1,
       unchanged: 1,
+      macsAdded: 0,
+      linked: 0,
       conflicts: [
         { deviceId: 'VV-0002', sn: 'SN-OTHER', reason: 'device ID linked to SN-AAA-2' },
         { deviceId: 'VV-0009', sn: 'sn-aaa-1', reason: 'SN linked to device ID VV-0001' },
@@ -99,6 +101,8 @@ describe('device codes and movements — E14', () => {
     ).toEqual({
       added: 1,
       unchanged: 0,
+      macsAdded: 0,
+      linked: 0,
       conflicts: [
         { deviceId: 'SN-AAA-2', sn: 'SN-NEW-1', reason: 'device ID is the SN of device ID VV-0002' },
         { deviceId: 'VV-0100', sn: 'VV-0001', reason: 'SN is the device ID of SN-AAA-1' },

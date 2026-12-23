@@ -8,6 +8,10 @@ export const shipmentsPermissions = {
       'Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2).',
     roles: ['director', 'pm'],
   }),
+  checkCodes: permission('shipments.codes.check', {
+    description: 'See what scanned or typed codes are by the factory list, before saving them (D-77).',
+    roles: ['director', 'pm'],
+  }),
   confirmShipment: permission('shipments.shipment.confirm', {
     description:
       'Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2).',
