@@ -2455,7 +2455,9 @@ export const en = {
   'workbench.archiveConfirm': 'Archive installation point {number}?',
   'workbench.link': 'Link device',
   'workbench.linkPoint': 'Link device to point {number}',
-  'workbench.registerFirst': 'If the device is missing, register it under Technical before linking it.',
+  'workbench.byCode':
+    'Scan the label of the camera or type its serial number. A camera from a shipment joins the device list of this store. Or choose a registered device.',
+  'workbench.code': 'Code on the device',
   'workbench.exception': 'Exception note',
   'workbench.save': 'Save',
   'workbench.yes': 'Yes',

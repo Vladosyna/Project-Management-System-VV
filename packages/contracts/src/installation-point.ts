@@ -14,9 +14,11 @@ export const InstallationPointInput = pointKey
   .refine(({ id, revision }) => (id === null) === (revision === null));
 export const InstallationPointRevision = pointKey.extend({ id: z.uuid(), revision: z.uuid() });
 export const InstallAtPointInput = InstallationPointRevision.extend({
-  deviceId: z.uuid(),
+  /** A device of the client's list, or the code read from its label (D-81). */
+  deviceId: z.uuid().nullable(),
+  code: z.string().trim().min(1).max(500).nullable().default(null),
   note: z.string().trim().min(1).max(500).nullable(),
-});
+}).refine(({ deviceId, code }) => (deviceId === null) !== (code === null), 'name the device or its code');
 
 export type InstallationPointInput = z.infer<typeof InstallationPointInput>;
 export type InstallAtPointInput = z.infer<typeof InstallAtPointInput>;

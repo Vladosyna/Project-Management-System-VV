@@ -10,6 +10,7 @@ export { platformSites } from './queries/platform-sites.ts';
 export { siteDevices } from './queries/site-devices.ts';
 export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
+export { deviceForInstallation } from './register-installed.ts';
 export { recordedDevice } from './recorded-device.ts';
 export { activeZonesOf, searchDevices } from './repository.ts';
 export { archiveTest, recordAccuracyTest, setAccuracyThreshold } from './commands/accuracy.ts';

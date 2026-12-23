@@ -51,6 +51,7 @@ export async function activeDevicesWithSn(tx: Tx, sn: string) {
     .select({
       id: device.id,
       siteId: device.siteId,
+      clientId: device.clientId,
       sn: device.sn,
       registeredAt: device.registeredAt,
       projectId: site.projectId,

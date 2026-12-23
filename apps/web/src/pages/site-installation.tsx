@@ -11,6 +11,7 @@ import {
   saveInstallationPoint,
   type SiteSummary,
 } from '../api.ts';
+import { QrScanner } from './qr-scanner.tsx';
 import { SiteFiles } from './site-files.tsx';
 import { SiteForms } from './site-forms.tsx';
 import { InstallationZones } from './installation-zones.tsx';
@@ -47,6 +48,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
   const [draft, setDraft] = useState<InstallationPointInput | null>(null);
   const [link, setLink] = useState<InstallationPoint | null>(null);
   const [deviceId, setDevice] = useState('');
+  const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,6 +116,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
     close();
     setStatus(null);
     setDevice(point.device?.id ?? '');
+    setCode('');
     setNote('');
     setLink(point);
   };
@@ -209,13 +212,38 @@ function InstallationPoints({ siteId }: { siteId: string }) {
       ) : null}
       {link ? (
         <Form
-          onSubmit={() => run(() => installDeviceAtPoint({ ...link, deviceId, note: note.trim() || null }))}
+          onSubmit={() =>
+            run(() =>
+              installDeviceAtPoint({
+                ...link,
+                ...(code.trim() ? { code: code.trim(), deviceId: null } : { code: null, deviceId }),
+                note: note.trim() || null,
+              }),
+            )
+          }
         >
           <h3>{t('workbench.linkPoint', { number: String(link.pointNo) })}</h3>
-          <p>{t('workbench.registerFirst')}</p>
+          <p>{t('workbench.byCode')}</p>
+          <QrScanner
+            count={code ? 1 : 0}
+            onCode={(read) => {
+              setCode(read);
+              return read !== code;
+            }}
+          />
+          <TextField
+            id="point-code"
+            label={t('workbench.code')}
+            maxLength={500}
+            value={code}
+            onChange={(event) => {
+              setCode(event.currentTarget.value);
+            }}
+          />
           <SelectField
             id="point-device"
             label={t('workbench.device')}
+            disabled={code.trim() !== ''}
             value={deviceId}
             options={[
               { value: '', label: '—' },
@@ -235,7 +263,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
             }}
           />
           <div className="ocs-schedule-fields">
-            <Button type="submit" disabled={busy || !deviceId}>
+            <Button type="submit" disabled={busy || (!deviceId && !code.trim())}>
               {t('workbench.save')}
             </Button>
             <Button type="button" disabled={busy} onClick={close}>
