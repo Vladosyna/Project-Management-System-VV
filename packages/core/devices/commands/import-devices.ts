@@ -18,7 +18,10 @@ export const importDevices = defineCommand({
   }),
   describe: (i) => `Import ${String(i.rows.length)} devices on site ${i.siteId} from ${i.source}`,
   handle: async (ctx, i) => {
-    if (ctx.actor.via !== undefined) throw new Forbidden('devices.device.import (a person, not an AI agent)');
+    if (ctx.actor.via !== undefined)
+      throw new Forbidden(
+        'devices.device.import (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const project = await findActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
     const known = await importedDevices(

@@ -115,6 +115,11 @@ export async function insertRequest(tx: Tx, row: typeof formRequest.$inferInsert
 }
 
 /** MI-1b: an active request, locked for the answers being saved. */
+/** The store a form was opened for. */
+export async function storeOfRequest(tx: Tx, id: string): Promise<string | undefined> {
+  const where = and(eq(formRequest.id, id), isNull(formRequest.archivedAt));
+  return (await tx.select({ siteId: formRequest.siteId }).from(formRequest).where(where))[0]?.siteId;
+}
 export async function lockRequest(tx: Tx, id: string) {
   return (
     await tx

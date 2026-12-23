@@ -12,7 +12,9 @@ export const confirmArrival = defineCommand({
   describe: (i) => `Confirm arrival of shipment ${i.shipmentId} on ${i.deliveredOn}`,
   handle: async (ctx, i) => {
     if (ctx.actor.kind !== 'staff' || ctx.actor.via !== undefined)
-      throw new Forbidden('shipments.shipment.confirmArrival (a person, not an AI agent)');
+      throw new Forbidden(
+        'shipments.shipment.confirmArrival (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const current = await lockShipment(ctx.tx, { id: i.shipmentId });
     if (!current) throw new NotFound('shipment', i.shipmentId);
     if (current.status === 'delivered' && current.statusSource === 'manual')

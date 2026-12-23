@@ -6,7 +6,9 @@ import { Button, FormMessage, SourceTag, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   loadInstallerPartners,
+  loadNotes,
   loadPortfolio,
+  loadShipments,
   loadCommercial,
   loadInstallerJobs,
   loadStaff,
@@ -55,6 +57,13 @@ const FIELDS = [
   'recordId',
   'siteIds',
   'quotationId',
+  'shipmentId',
+  'deliveredOn',
+  'code',
+  'purpose',
+  'noteId',
+  'field',
+  'rows',
   'jobId',
   'quoteId',
   'invoiceId',
@@ -98,6 +107,8 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
       .join();
   const recordStores = storesWith(['recordId']);
   const jobStores = storesWith(['jobId', 'invoiceId']);
+  const noteStores = storesWith(['noteId']);
+  const shipped = list.some((p) => 'shipmentId' in p.input);
   const quoted = list.some((p) => 'quotationId' in p.input);
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
@@ -110,7 +121,9 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
       Promise.all(ids(recordStores).map((id) => loadPart(loadCommercial(id), []))),
       Promise.all(ids(jobStores).map((id) => loadPart(loadInstallerJobs(id), []))),
       quoted ? loadPart(loadQuotations(), []) : null,
-    ]).then(([staff, p, partners, tickets, records, jobs, quotations]) => {
+      shipped ? loadPart(loadShipments(), []) : null,
+      Promise.all(ids(noteStores).map((id) => loadPart(loadNotes(id), []))),
+    ]).then(([staff, p, partners, tickets, records, jobs, quotations, shipments, notes]) => {
       const work = jobs.flatMap((j) => j.value);
       setNames(
         new Map([
@@ -122,6 +135,8 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
           ...records
             .flatMap((r) => r.value)
             .map((x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const),
+          ...(shipments?.value ?? []).map((x) => [x.id, `${x.carrier} ${x.awb}`] as const),
+          ...notes.flatMap((n) => n.value).map((x) => [x.id, x.body] as const),
           ...work.map(
             (j) => [j.id, `${t(`installers.scope.${j.scope}`)}, ${String(j.sensorCount)}`] as const,
           ),
@@ -137,7 +152,7 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
         ]),
       );
     });
-  }, [needed, recordStores, jobStores, quoted, t]);
+  }, [needed, recordStores, jobStores, noteStores, quoted, shipped, t]);
   return names;
 }
 
