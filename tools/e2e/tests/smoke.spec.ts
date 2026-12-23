@@ -3046,6 +3046,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(bulk.getByRole('button', { name: 'Assign to 0 projects' })).toBeDisabled();
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
   await page.goto('/admin');
+  await me.getByRole('button', { name: /^Change/ }).click();
   await director.uncheck();
   await save.click();
   await expect(save).toBeDisabled();
