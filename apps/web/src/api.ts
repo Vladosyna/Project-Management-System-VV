@@ -998,6 +998,8 @@ export interface ProgrammeTrackerRow {
   readonly workingDaysToInstallation: number | null;
   readonly readinessAtRisk: boolean;
   readonly status: StoreStatus;
+  /** The date each step was done, by step (SOP-DEL-04 §1). */
+  readonly stepDates?: Readonly<Record<string, string>>;
 }
 
 /**
