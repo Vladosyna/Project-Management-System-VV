@@ -2059,6 +2059,18 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   );
   await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
 
+  // D-76: from the serial number to the page of the device; an entry of its log.
+  const technical = new URL(pm.url()).pathname;
+  await accuracy.getByRole('link', { name: 'SN-E2E-AI-2' }).click();
+  const log = pm.getByRole('region', { name: 'Device log' });
+  await log.getByLabel('When (your time)').fill('2026-01-10T10:30');
+  await log.getByLabel('What was done and the result').fill('Angle set to 30 degrees');
+  await log.getByRole('button', { name: 'Add to the log' }).click();
+  await expect(log.getByText('Angle set to 30 degrees')).toBeVisible();
+  await expect(pm.getByRole('region', { name: 'Accuracy tests' })).toContainText('Below the threshold');
+  await pm.screenshot({ path: 'test-results/device-log-en.png', fullPage: true });
+  await pm.goto(technical);
+
   // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
   const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
   await director.goto(new URL(pm.url()).pathname);

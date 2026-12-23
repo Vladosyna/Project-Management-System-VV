@@ -21,6 +21,7 @@ import { LoginPage } from './pages/login.tsx';
 import { OAuthConsentPage } from './pages/oauth-consent.tsx';
 import { SetupMfaPage } from './pages/setup-mfa.tsx';
 import { ActionsPage } from './pages/actions.tsx';
+import { DeviceLogPage } from './pages/device-log.tsx';
 import { SitePage } from './pages/site.tsx';
 import { LEGACY_TABS, SITE_TABS, type SiteTab } from './pages/site-overview.tsx';
 import { AdminPage } from './pages/admin.tsx';
@@ -206,6 +207,17 @@ const siteTabRoute = createRoute({
   },
 });
 
+/** D-76: one device of a store, by its serial number: its log with photos, and its accuracy tests. */
+const deviceRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/sites/$siteId/devices/$sn',
+  component: function DeviceScreen() {
+    const p = deviceRoute.useParams({ select: (x: { siteId: string; sn: string }) => x });
+    const canWrite = useMe().roles.some((r) => r === 'director' || r === 'pm' || r === 'rnd');
+    return <DeviceLogPage siteId={p.siteId} sn={p.sn} canWrite={canWrite} />;
+  },
+});
+
 /** E15 AC3: one client quotation as a document. */
 const quotationRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -243,6 +255,7 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     siteRoute,
     siteTabRoute,
+    deviceRoute,
     quotationRoute,
     installerPageRoute,
 

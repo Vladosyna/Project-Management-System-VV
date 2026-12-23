@@ -467,6 +467,21 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+/* The log of a device (D-76): entries one under another. */
+.ocs-device-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ocs-device-log > li {
+  border-top: 1px solid var(--ocs-rule);
+  padding: var(--ocs-space-3) 0;
+}
+.ocs-device-log__note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Board: columns of small cards (Actions mockup) */
 .ocs-board {
   display: grid;
