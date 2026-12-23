@@ -2407,18 +2407,22 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
   const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
   await director.goto(new URL(pm.url()).pathname);
+  await director.getByRole('button', { name: 'Known firmware problem (R&D)' }).click();
   await director.getByLabel('Model', { exact: true }).last().fill('G6');
   await director.getByLabel('Batch: how its SNs start').fill('SN-E2E-AI');
   await director.getByLabel('What goes wrong').fill('Image turned by 180°');
   await director.getByRole('button', { name: 'Record problem' }).click();
   await expect(director.getByText('Saved.', { exact: true }).first()).toBeVisible();
   await director.reload();
-  const device = director.getByRole('row', { name: /^SN-E2E-AI-2/ }).first();
-  await expect(device).toContainText('Image turned by 180°');
+  const device = director
+    .getByRole('region', { name: 'Known problems of the firmware' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Image turned by 180°' });
+  await expect(device).toContainText('SN-E2E-AI-2');
   await device.getByText('Solved?').click();
   await device.getByLabel('Why it is closed').fill('Fixed on site');
   await device.getByRole('button', { name: 'Archive the problem' }).click();
-  await expect(device).not.toContainText('Image turned by 180°');
+  await expect(device).toBeHidden();
   // R22: a change to live devices waits for the client's notice, is made, then checked.
   await pm.goto('/live-changes');
   const form = pm.getByRole('region', { name: 'Plan a change' });
