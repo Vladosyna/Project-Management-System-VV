@@ -1711,6 +1711,7 @@ export const zh = {
   'deviceCheck.all': '全部客户',
   'deviceCheck.none': '没有差异。',
   'deviceCheck.noAccess': '您的角色无权查看设备核对。',
+  'deviceCheck.waiting': '随 {awb} 到货，尚未归属门店：{n} 台。',
   'deviceCheck.store': '门店',
   'deviceCheck.code': '序列号或设备 ID',
   'deviceCheck.model': '型号',

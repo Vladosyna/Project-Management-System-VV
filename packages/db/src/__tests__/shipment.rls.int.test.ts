@@ -74,6 +74,8 @@ beforeAll(async () => {
     await tx.insert(site).values([store(siteA, clientA, 'CLIENTA'), store(siteB, clientB, 'CLIENTB')]);
     await tx.insert(shipment).values(ship({ id: shipA }));
     await tx.insert(shipmentItem).values(item());
+    // D-81 (0078): a device without a store yet, but never a row with neither.
+    await tx.insert(shipmentItem).values(item({ siteId: null, sn: 'SN-SHARED' }));
   });
 });
 
@@ -95,6 +97,9 @@ it('one active per AWB; delivered needs a date; one active item per SN; same cli
     asStaff((tx) => tx.insert(shipment).values(ship({ awb: 'AWB-2', status: 'delivered' }))),
   ).rejects.toThrow();
   await expect(asStaff((tx) => tx.insert(shipmentItem).values(item({ sn: 'sn-1' })))).rejects.toThrow();
+  await expect(
+    asStaff((tx) => tx.insert(shipmentItem).values(item({ siteId: null, sn: null }))),
+  ).rejects.toThrow();
   await expect(
     asStaff((tx) => tx.insert(shipmentItem).values(item({ sn: 'SN-2', siteId: siteB }))),
   ).rejects.toThrow();

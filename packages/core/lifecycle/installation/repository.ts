@@ -9,6 +9,7 @@ import {
   eq,
   inArray,
   installerJob,
+  isNotNull,
   isNull,
   or,
   shipment,
@@ -119,6 +120,8 @@ export function latestMovements(tx: Tx, serials: string[]) {
 }
 
 export function siteShipments(tx: Tx, siteId: string) {
+  const servesStore = sql`exists (select 1 from shipment_item s where s.shipment_id = ${shipment.id}
+    and s.site_id = ${siteId} and s.archived_at is null)`;
   const sn = sql<string>`upper(${deviceMovement.sn})`;
   return tx
     .selectDistinctOn([sn], {
@@ -131,7 +134,8 @@ export function siteShipments(tx: Tx, siteId: string) {
       shipmentItem,
       and(
         eq(shipmentItem.shipmentId, deviceMovement.shipmentId),
-        eq(shipmentItem.siteId, siteId),
+        // D-81: a device of the whole shipment is sent to each of its stores.
+        or(eq(shipmentItem.siteId, siteId), and(isNull(shipmentItem.siteId), servesStore)),
         isNull(shipmentItem.archivedAt),
         sql`upper(${shipmentItem.sn}) = ${sn}`,
       ),
@@ -147,7 +151,7 @@ export function siteShipments(tx: Tx, siteId: string) {
     )
     .where(
       and(
-        or(eq(deviceMovement.siteId, siteId), eq(shipmentItem.siteId, siteId)),
+        or(eq(deviceMovement.siteId, siteId), isNotNull(shipmentItem.id)),
         eq(deviceMovement.purpose, 'shipment'),
       ),
     )

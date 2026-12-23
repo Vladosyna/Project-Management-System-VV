@@ -1163,7 +1163,8 @@ export const shipmentItem = pgTable('shipment_item', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
   shipmentId: uuid('shipment_id').notNull(),
-  siteId: uuid('site_id').notNull(),
+  /** 0078 (D-81): empty for a device of the whole shipment, until it is installed at one of its stores. */
+  siteId: uuid('site_id'),
   sn: text('sn'),
   /** 0075 (D-77): the device ID of the platform, linked by the list that pairs it with the SN. */
   deviceId: text('device_id'),

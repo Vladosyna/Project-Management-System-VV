@@ -1201,6 +1201,8 @@ export async function loadTeamFigures(weekStart: string): Promise<TeamFigures | 
 
 /** E4 AC3: stores where the device list, the platform and the arrived shipments do not agree. */
 export interface DeviceCheck {
+  /** D-81: arrived with a shipment for several stores, not at one of them yet. */
+  readonly waiting: readonly { readonly code: string; readonly awb: string; readonly clientCode: string }[];
   readonly checked: number;
   readonly withPlatform: number;
   readonly stores: readonly {

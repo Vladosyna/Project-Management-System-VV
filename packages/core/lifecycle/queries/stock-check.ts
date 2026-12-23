@@ -1,11 +1,11 @@
 // lifecycle.stockCheck.read — R44 (D-59, design/stock-check-and-store-plan.md §4.3): the stores 10 working days or closer
-// to their installation and what each is short of: its plan, minus what was sent to it or used there, minus its installer's
+// to their installation and what each is short of: its plan, minus what was sent to it (or to several stores together, D-81) or used there, minus its installer's
 // free stock (earlier installations first). The system actor only.
 import { z } from 'zod';
 import { openInstallers, stockTotals } from '../../installers/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { catalogueItem, plannedItems } from '../../quotations/index.ts';
-import { sentToStores } from '../../shipments/index.ts';
+import { sentShared, sentToStores } from '../../shipments/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf } from '../repository.ts';
 import { coveredAtStore, stockShortfalls } from '../rules/stock-check.ts';
@@ -44,6 +44,8 @@ export const stockCheck = defineQuery({
     const short = stockShortfalls(
       needs,
       new Map(free.map((f) => [`${f.partnerId}:${f.itemCode}`, f.quantity])),
+      await sentShared(ctx.tx),
+      (code) => catalogueItem(code)?.model,
     );
     return sites.map((s) => ({
       siteId: s.id,

@@ -29,8 +29,14 @@ export function DeviceCheckPage() {
     };
   }, [version]);
   const loaded = data !== null && typeof data === 'object' ? data : null;
-  const clients = [...new Set(loaded?.stores.map((s) => s.clientCode))].sort();
+  const clients = [
+    ...new Set([...(loaded?.stores ?? []), ...(loaded?.waiting ?? [])].map((s) => s.clientCode)),
+  ].sort();
   const stores = loaded?.stores.filter((s) => clientCode === '' || s.clientCode === clientCode) ?? [];
+  const waiting = new Map<string, string[]>();
+  for (const w of loaded?.waiting ?? [])
+    if (clientCode === '' || w.clientCode === clientCode)
+      waiting.set(w.awb, [...(waiting.get(w.awb) ?? []), w.code]);
 
   return (
     <>
@@ -69,7 +75,7 @@ export function DeviceCheckPage() {
             }}
           />
         ) : null}
-        {loaded && stores.length === 0 ? <p>{t('deviceCheck.none')}</p> : null}
+        {loaded && stores.length === 0 && waiting.size === 0 ? <p>{t('deviceCheck.none')}</p> : null}
         {stores.length > 0 ? (
           <table className="ocs-table">
             <thead>
@@ -103,6 +109,12 @@ export function DeviceCheckPage() {
             </tbody>
           </table>
         ) : null}
+        {[...waiting].map(([awb, codes]) => (
+          <p key={awb}>
+            {t('deviceCheck.waiting', { awb, n: String(codes.length) })}{' '}
+            <span className="ocs-muted">{codes.join(', ')}</span>
+          </p>
+        ))}
       </Card>
     </>
   );

@@ -1743,6 +1743,7 @@ export const en = {
   'deviceCheck.all': 'All clients',
   'deviceCheck.none': 'Nothing differs.',
   'deviceCheck.noAccess': 'Your role cannot see the device check.',
+  'deviceCheck.waiting': 'Arrived with {awb}, not at a store yet: {n}.',
   'deviceCheck.store': 'Store',
   'deviceCheck.code': 'Serial number or device ID',
   'deviceCheck.model': 'Model',
