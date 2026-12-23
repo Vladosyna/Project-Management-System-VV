@@ -1384,7 +1384,7 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await director.getByLabel('Date', { exact: true }).fill('2026-11-20');
   await director.getByRole('button', { name: 'Save record' }).click();
   await expect(
-    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E 2026-11-20 Yes$/ }),
+    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E Fri 20 Nov( 2026)? Yes$/ }),
   ).toBeVisible();
   await director.screenshot({ path: 'test-results/country-compliance-en.png', fullPage: true });
   // Back to per store, as the other tests expect.
@@ -2326,7 +2326,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await form.getByLabel('Tested or reviewed (where)').fill('Test report 0001');
   await form.getByLabel('How to undo it, and how a failure shows').fill('Back to firmware 1');
   await form.getByRole('button', { name: 'Save plan' }).click();
-  const change = pm.getByRole('region', { name: '2026-01-12 · Firmware: Firmware 2' });
+  const change = pm.getByRole('region', { name: /^Mon 12 Jan( 2026)? · Firmware: Firmware 2$/ });
   await expect(change.getByText('Client not told yet')).toBeVisible();
   await change.getByLabel('How the client agreed').selectOption({ label: 'Client approved' });
   await change.getByLabel('On', { exact: true }).fill('2026-01-11');
@@ -2605,7 +2605,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   ).toBeVisible();
   // I2: a visited store is not compared with the plan any more.
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\d{4}-\d\d-\d\d)$/ }),
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\w{3} \d+ \w{3})$/ }),
   ).toBeVisible();
   await pm.screenshot({ path: 'test-results/costs-plan-en.png', fullPage: true });
   // E12 AC2: the site page that goes with the installer's scope of work.
