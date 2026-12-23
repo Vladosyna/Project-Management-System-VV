@@ -768,6 +768,25 @@ export interface PartnerJob {
 export const loadPartnerJobs = () =>
   getOrForbidden<{ readonly jobs: readonly PartnerJob[] }>('/api/partner/jobs');
 
+/** PC (D-83): the points of one own job and what became of the last reading there. */
+export interface PartnerPoint {
+  readonly id: string;
+  readonly pointNo: number;
+  readonly model: string;
+  readonly location: string | null;
+  readonly zone: string | null;
+  readonly reading: {
+    readonly code: string;
+    readonly state: 'waiting' | 'confirmed' | 'refused';
+    readonly reason: string | null;
+  } | null;
+}
+const partnerPointsPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/points`;
+export const loadPartnerPoints = (jobId: string) =>
+  getOrForbidden<{ readonly points: readonly PartnerPoint[] }>(partnerPointsPath(jobId));
+export const sendReading = (jobId: string, pointId: string, code: string) =>
+  send('POST', `${partnerPointsPath(jobId)}/${encodeURIComponent(pointId)}/readings`, { code });
+
 /** PC AC1: 'closed' while external access waits for its security review. */
 export async function invitePartnerUser(
   partnerId: string,

@@ -325,6 +325,18 @@ export const en = {
   'partners.inviteOutcome.invalid': 'Check the company and the e-mail.',
   'partners.inviteOutcome.conflict': 'This e-mail already has an account or an open invitation.',
   'partners.inviteOutcome.failed': 'Something went wrong. Try again.',
+  'cabinet.cameras': 'Cameras at {store}',
+  'cabinet.camerasIntro':
+    'Scan the label of each camera at its point. After a code the next point opens by itself; press a point to choose it. The project manager confirms.',
+  'cabinet.noPoints': 'No camera points for this job yet.',
+  'cabinet.now': 'Now point {number}: {place}',
+  'cabinet.point': 'Point {number}',
+  'cabinet.allRead': 'Every point has its camera. The project manager confirms them.',
+  'cabinet.readingFailed': 'The last code was not saved. Check the list and scan it again.',
+  'cabinet.back': 'Close',
+  'cabinet.reading.waiting': 'Waits for confirmation',
+  'cabinet.reading.confirmed': 'Confirmed',
+  'cabinet.reading.refused': 'Scan again',
   'partners.title': 'Partner companies',
   'partners.intro':
     'Real names are for staff only. A client sees only Partner A, B or C, the next free letter of that client.',

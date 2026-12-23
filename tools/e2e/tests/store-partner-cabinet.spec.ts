@@ -5,7 +5,9 @@ import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { invitePartnerUser } from '@ocs/core/identity';
 import { createJob } from '@ocs/core/installers';
+import { installerReadings, saveInstallationPoint } from '@ocs/core/lifecycle';
 import { createClient, createPartner, createSite } from '@ocs/core/org';
+import { saveProposal } from '@ocs/core/quotations';
 import { createRuntime, type Runtime } from '@ocs/core/runtime';
 import { aStaffActor, runAsOwner } from '@ocs/testing';
 import { acceptInvite } from '../accept-invite.ts';
@@ -14,6 +16,7 @@ import { MARKET_API_PORT } from '../playwright.config.ts';
 const director = aStaffActor({ roles: ['director'] });
 let rt: Runtime;
 let token = '';
+let store = '';
 
 test.beforeAll(async () => {
   const databaseUrl = process.env.OCS_E2E_DATABASE_URL ?? '';
@@ -30,6 +33,14 @@ test.beforeAll(async () => {
     const { id: siteId } = await rt.kernel.execute(createSite, director, site, 'test');
     const job = { siteId, partnerId, scope: 'full', sensorCount: 4, sowVersion: 'v1.0' };
     ids.push(partnerId);
+    const proposal = { siteId, proposalRef: 'P-1', items: [{ code: 'G6S-W', count: 2 }] };
+    const { id: proposalId } = await rt.kernel.execute(saveProposal, director, proposal, 'test');
+    if (n === '1') store = siteId;
+    for (const pointNo of [1, 2]) {
+      const point = { siteId, proposalId, id: null, revision: null, pointNo, model: 'G6S' };
+      const placed = { ...point, location: `Door ${String(pointNo)}` };
+      await rt.kernel.execute(saveInstallationPoint, director, placed, 'test');
+    }
     const { id } = await rt.kernel.execute(createJob, director, job, 'test');
     const told = `UPDATE installer_job SET status = 'scheduled', scheduled_on = '2027-02-01' WHERE id = $1`;
     await runAsOwner(databaseUrl, told, [id]);
@@ -43,18 +54,30 @@ test.afterAll(async () => {
 
 test('an installer signs in and sees the own jobs only, on every address', async ({ page }) => {
   let open = true;
-  await page.route(/\/api\/(me|partner\/jobs)$/, async (route) => {
+  await page.route(/\/api\/(me|partner\/.*)$/, async (route) => {
     if (!open) return route.continue();
     const url = new URL(route.request().url());
     url.port = String(MARKET_API_PORT);
     await route.fulfill({ response: await route.fetch({ url: url.href }) });
   });
   await page.goto(`/accept-invitation#${token}`);
-  await acceptInvite(page, 'Person Installer', 'a long installer passphrase');
+  await acceptInvite(page, 'Person Installer', randomBytes(12).toString('hex'));
   await expect(page.getByRole('heading', { name: 'Your installation jobs' })).toBeVisible();
   await expect(page.getByText('Cabinet store 1', { exact: false })).toBeVisible();
   await expect(page.getByText('Cabinet store 2', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
+  // One code after another: the next point opens by itself.
+  await page.getByRole('button', { name: 'Cabinet store 1', exact: false }).click();
+  for (const n of ['1', '2']) {
+    await expect(page.getByRole('heading', { name: `Now point ${n}: Door ${n}` })).toBeVisible();
+    await page.getByLabel('Code on the device').fill(`SN:CABINET-E2E-${n}`);
+    await page.getByRole('button', { name: 'Save' }).click();
+  }
+  await expect(page.getByText('Every point has its camera.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Waits for confirmation')).toHaveCount(2);
+  await expect
+    .poll(async () => (await rt.kernel.read(installerReadings, director, { siteId: store })).readings.length)
+    .toBe(2);
   await page.screenshot({ path: 'test-results/partner-cabinet.png', fullPage: true });
   await page.goto('/projects');
   await expect(page.getByRole('heading', { name: 'Your installation jobs' })).toBeVisible();
