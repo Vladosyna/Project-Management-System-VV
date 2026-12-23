@@ -112,6 +112,8 @@ function StorePacking({
   };
   return (
     <Form onSubmit={() => save(codes)}>
+      {/* Above the scan button: with several stores it must be plain whose devices are scanned. */}
+      <h4>{store.projectId}</h4>
       <QrScanner
         count={codes.length}
         onCode={(code) => {
