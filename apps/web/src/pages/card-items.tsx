@@ -2,6 +2,8 @@
 // the items themselves and the PM can look them up later.
 import { StatusChip, useI18n } from '@ocs/ui';
 import type { HandoverCardView } from '../api.ts';
+import { listsOf } from '../card-content.ts';
+import { CardListsView } from './card-lists.tsx';
 
 export function CardItems(props: { card: HandoverCardView }) {
   const { t } = useI18n();
@@ -12,6 +14,10 @@ export function CardItems(props: { card: HandoverCardView }) {
       <p>
         {t('intake.projectName')}: {id?.projectName ?? '—'} · {t('intake.projectType')}:{' '}
         {id?.projectType ? t(`intake.type.${id.projectType}`) : '—'}
+      </p>
+      <p>
+        {t('cardLists.legalEntity')}: {id?.clientLegalEntity ?? '—'} · {t('cardLists.addresses')}:{' '}
+        {id?.siteAddresses ?? '—'}
       </p>
       <table className="ocs-table">
         <thead>
@@ -43,6 +49,7 @@ export function CardItems(props: { card: HandoverCardView }) {
           ))}
         </tbody>
       </table>
+      <CardListsView lists={listsOf(content)} />
     </>
   );
 }

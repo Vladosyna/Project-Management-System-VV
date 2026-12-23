@@ -410,6 +410,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(sales.getByText(/^No Handover Card yet/)).toBeVisible();
   await sales.getByLabel('Project name').fill('Mall A counting');
   await sales.getByLabel('Project type').selectOption('new');
+  await sales.getByLabel('Sales owner').selectOption({ label: 'Person 04' });
   // N/A without a reason is refused (Annex B: blanks are not accepted).
   await sales.getByLabel('State A1').selectOption('na');
   await sales.getByRole('button', { name: 'Save draft' }).click();
@@ -418,20 +419,39 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await sales.getByLabel(/^Summary, folder link or N\/A reason A1$/).fill('Signed PO in the folder');
   await sales.getByRole('button', { name: 'Save draft' }).click();
   await expect(sales.getByText(/^Still missing before submission: A2, A3/)).toBeVisible();
+  // D-28: now the Sales owner of the project, they see and write its restricted notes.
+  await sales.getByLabel('Restricted note', { exact: true }).fill('Promised a second visit at no cost');
+  await sales.getByRole('button', { name: 'Save restricted note' }).click();
+  await expect(sales.getByRole('listitem').getByText('Promised a second visit at no cost')).toBeVisible();
   // Everything else provided; group F only as "recorded in the restricted notes".
   for (const select of await sales.getByLabel(/^State [A-G][1-9]$/).all()) {
     if ((await select.inputValue()) === 'none') await select.selectOption('provided');
   }
   await expect(sales.getByRole('row', { name: /^F1 Verbal commitments/ })).toContainText('restricted notes');
+  // Annex B §3 and §8: who is who, and what is still open.
+  await sales.getByLabel('Client (legal entity)').fill('Client A Iberia');
+  await sales.getByRole('button', { name: 'Add a person' }).click();
+  await sales.getByRole('group', { name: 'Person 1' }).getByLabel('Name').fill('Contact 01');
+  await sales.getByRole('button', { name: 'Add an open item' }).click();
+  await sales.getByLabel('Question, pending approval or blocker').fill('Who hires the lift?');
+  await sales.getByLabel('Who settles it').selectOption({ label: 'Person 04' });
+  await sales.getByLabel('Due', { exact: true }).fill('2027-01-15');
   await sales.getByRole('button', { name: 'Save draft' }).click();
   await expect(sales.getByText('Nothing missing: the card can be submitted.')).toBeVisible();
   await sales.getByRole('button', { name: 'Submit for intake review' }).click();
+  await expect(sales.getByRole('listitem').filter({ hasText: 'Decision maker: Contact 01' })).toBeVisible();
+  await expect(sales.getByText('Who hires the lift? · Person 04 · 2027-01-15')).toBeVisible();
   await expect(
     sales.getByText(/^Status: Submitted — under review · Version 1 · Package: Full/),
   ).toBeVisible();
   await expect(sales.getByRole('row', { name: /^A1 .*Provided Signed PO in the folder$/ })).toBeVisible();
   await expect(sales.getByRole('button', { name: 'Record decision' })).toHaveCount(0);
   await sales.screenshot({ path: 'test-results/intake-submitted-en.png', fullPage: true });
+  // Another salesperson sees the card, never the notes.
+  const other = await join(browser, page, 'sales69.e2e@example.com', 'Person 69', ['sales']);
+  await other.goto(sales.url());
+  await expect(other.getByText(/^Status: Submitted — under review/)).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Restricted notes' })).toHaveCount(0);
 });
 
 test('the Delivery Director decides on the submitted card: a blocking item is refused as a condition (E2 AC2, SOP-DEL-01 §8)', async ({
@@ -1336,6 +1356,10 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await expect(card.getByText('Visitor counts lower than expected')).toBeVisible();
   await thread.getByRole('button', { name: 'Publish to the client' }).click();
   await expect(thread.getByText('Client sees this')).toBeVisible();
+  // E7 AC4: the update as an e-mail draft of the person's own; what was published is in it.
+  const draft = pm.waitForEvent('download');
+  await card.getByRole('link', { name: 'E-mail draft to the client' }).click();
+  expect((await draft).suggestedFilename()).toMatch(/^CS-\d{4}\.eml$/);
   // A comment may go to the client at once; the person chooses it, and the box says who will read it (D-69).
   await card.getByRole('button', { name: 'CLIENTA will see it' }).click();
   await card.getByLabel('Comment').fill('Counts are correct from tomorrow.');
