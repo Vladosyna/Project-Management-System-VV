@@ -1485,7 +1485,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 added')).toBeVisible();
   await form.getByLabel('CLIENTA-ES-MAD-001 · Site 001').check();
-  await form.getByLabel(/^CLIENTA-ES-MAD-002 · /).check();
+  await form.getByLabel('CLIENTA-ES-MAD-002').check();
   await expect(form.getByText('Stores in this shipment: 2')).toBeVisible();
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-2');
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
