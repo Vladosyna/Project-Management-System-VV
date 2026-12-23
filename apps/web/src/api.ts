@@ -1835,6 +1835,34 @@ export const archiveAccuracyTest = (id: string, reason: string) =>
 export const setAccuracyThreshold = (input: Record<string, unknown>) =>
   send('POST', '/api/accuracy-thresholds', input);
 
+/** I1: the terms agreed with an installer and what is open against them. */
+export interface InstallerTerms {
+  readonly partnerId: string;
+  readonly partner: string;
+  readonly terms: {
+    readonly currency: string;
+    readonly creditLimit: string | null;
+    readonly paymentDays: number | null;
+    readonly advancePercent: string | null;
+    readonly cancellationRule: string | null;
+    readonly standbyRule: string | null;
+    readonly validFrom: string;
+    readonly sourceRef: string | null;
+  } | null;
+  readonly open: {
+    readonly amount: string;
+    readonly overLimit: boolean;
+    readonly otherCurrency: readonly string[];
+    readonly overdue: readonly string[];
+  } | null;
+}
+export async function loadInstallerTerms(): Promise<InstallerTerms[] | 'forbidden'> {
+  const res = await fetch('/api/installer-terms', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET installer-terms → ${String(res.status)}`);
+  return (await res.json()) as InstallerTerms[];
+}
+
 /** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
 export interface RestrictedNote {
   readonly id: string;

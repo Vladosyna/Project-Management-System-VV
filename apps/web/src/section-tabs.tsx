@@ -21,6 +21,7 @@ export const COMMERCIAL_TABS: readonly SectionTab[] = [
   { href: '/installation-costs', label: 'section.commercial.installation' },
   { href: '/shipments', label: 'nav.shipments' },
   { href: '/installer-stock', label: 'installerStock.title' },
+  { href: '/installer-terms', label: 'installerTerms.title' },
 ];
 /** Our cases, and the tickets of the platform's ticket centre (D-65). */
 export const CASE_TABS: readonly SectionTab[] = [

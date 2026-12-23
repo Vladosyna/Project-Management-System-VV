@@ -1254,6 +1254,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/installer-stock', heading: 'Installer stock' },
+  { path: '/installer-terms', heading: 'Installer terms' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
@@ -1449,6 +1450,26 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
+});
+
+test('Installer terms: a director records them; a change starts from the terms in force (I1)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.terms.e2e@example.com', 'Person 61', ['director']);
+  await director.goto('/installer-terms');
+  const row = director.getByRole('row', { name: /^Installer Company 01/ });
+  await row.getByRole('button', { name: 'Change' }).click();
+  await director.getByLabel('Credit limit').fill('5000');
+  await director.getByLabel('Payment days').fill('30');
+  await director.getByLabel('Valid from').fill('2026-12-01');
+  await director.getByLabel('Source (contract, message)').fill('Frame contract');
+  await director.getByRole('button', { name: 'Save terms' }).click();
+  await expect(row).toContainText('5000.00 EUR');
+  await row.getByRole('button', { name: 'Change' }).click();
+  await expect(director.getByLabel('Payment days')).toHaveValue('30');
+  await director.screenshot({ path: 'test-results/installer-terms-en.png', fullPage: true });
 });
 
 test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
@@ -1700,6 +1721,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'Installation costs',
     'Shipments',
     'Installer stock',
+    'Installer terms',
   ]);
   await tabs.getByRole('link', { name: 'Shipments' }).click();
   await expect(nav.getByRole('link', { name: 'Commercial' })).toHaveAttribute('aria-current', 'page');

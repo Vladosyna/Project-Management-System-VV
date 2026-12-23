@@ -38,6 +38,7 @@ import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
+import { InstallerTermsPage } from './pages/installer-terms.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
@@ -68,6 +69,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
       '/installation-costs',
       '/shipments',
       '/installer-stock',
+      '/installer-terms',
     ],
   },
   {
@@ -108,6 +110,7 @@ const SCREENS: Record<string, RouteComponent> = {
   },
   '/shipments': ShipmentsPage,
   '/installer-stock': InstallerStockPage,
+  '/installer-terms': InstallerTermsPage,
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
   '/company-feed': CompanyFeedPage,
