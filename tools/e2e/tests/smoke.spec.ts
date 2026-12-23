@@ -1823,6 +1823,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
+    'Device check',
     'Installer stock',
     'Installer terms',
   ]);
