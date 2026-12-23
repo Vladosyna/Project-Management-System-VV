@@ -99,3 +99,21 @@ it('refuses a store of another client, or a device already in a shipment, known 
     code: 'validation_failed',
   });
 });
+
+it('a store joins an open shipment with its codes and leaves it with an empty list, never the last one', async () => {
+  const { id } = await propose({ items: [{ siteId }] });
+  const stores = async () =>
+    (await t.kernel.read(shipmentList, pm, {}))
+      .find((r) => r.id === id)
+      ?.packing.map((p) => p.siteId)
+      .sort();
+  await expect(set(id, [])).rejects.toBeInstanceOf(RuleViolation);
+  await expect(set(id, [], { siteId: second })).rejects.toMatchObject({ code: 'not_found' });
+  await set(id, ['VV-JOIN-1'], { siteId: second });
+  expect(await stores()).toEqual([siteId, second].sort());
+  await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation); // the first store has no code
+  await set(id, []);
+  expect(await stores()).toEqual([second]);
+  await confirm(id);
+  await expect(set(id, ['VV-JOIN-2'])).rejects.toBeInstanceOf(Conflict);
+});
