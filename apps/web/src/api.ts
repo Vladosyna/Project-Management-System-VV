@@ -18,7 +18,8 @@ export interface Me {
   readonly mfaEnabled: boolean;
 }
 
-export type Session = { state: 'signed-in'; me: Me } | { state: 'signed-out' | 'mfa-required' | 'closed' };
+export type Session =
+  { state: 'signed-in'; me: Me } | { state: 'signed-out' } | { state: 'mfa-required' } | { state: 'closed' };
 
 export async function loadSession(): Promise<Session> {
   const res = await fetch('/api/me', { credentials: 'same-origin' });
@@ -26,7 +27,7 @@ export async function loadSession(): Promise<Session> {
   if (res.status === 403) {
     const body = (await res.json()) as { error?: string };
     // Every member of staff may read the own profile: refused, it is an installer or client while their access is closed.
-    return { state: body.error === 'mfa_required' ? 'mfa-required' : 'closed' };
+    return body.error === 'mfa_required' ? { state: 'mfa-required' } : { state: 'closed' };
   }
   if (!res.ok) throw new Error(`GET /api/me → ${String(res.status)}`);
   return { state: 'signed-in', me: (await res.json()) as Me };
