@@ -2,7 +2,7 @@
 // Project ID, submitted, decision, decided, returns, working days to acceptance — with a month filter for the
 // monthly review with the Sales Lead and a CSV export of what is shown. Director, sponsor and management only.
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, PageHeader, TextField, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, FormMessage, PageHeader, TextField, useI18n } from '@ocs/ui';
 import { loadIntakeRegister, type IntakeRegisterRow } from '../api.ts';
 import { Day } from '../day.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
@@ -68,34 +68,25 @@ export function IntakeRegisterPage() {
             {rows.length === 0 ? (
               <p>{t('intakeRegister.none')}</p>
             ) : (
-              <table className="ocs-table">
-                <thead>
-                  <tr>
-                    {COLUMNS.map((c) => (
-                      <th key={c} scope="col">
-                        {t(`intakeRegister.col.${c}`)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={`${r.projectId}-${String(r.version)}`}>
-                      <td>{r.projectId}</td>
-                      <td>{r.version}</td>
-                      <td>
-                        <Day on={r.submittedOn} />
-                      </td>
-                      <td>{t(`intakeRegister.decision.${r.decision}`)}</td>
-                      <td>
-                        <Day on={r.decidedOn} />
-                      </td>
-                      <td>{r.returns}</td>
-                      <td>{r.daysToAcceptance ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                caption={t('intakeRegister.title')}
+                rows={rows}
+                rowId={(r) => `${r.projectId}-${String(r.version)}`}
+                columns={COLUMNS.map((c) => ({
+                  key: c,
+                  label: t(`intakeRegister.col.${c}`),
+                  render: (r: IntakeRegisterRow) =>
+                    c === 'submittedOn' || c === 'decidedOn' ? (
+                      <Day on={r[c]} />
+                    ) : c === 'decision' ? (
+                      t(`intakeRegister.decision.${r.decision}`)
+                    ) : (
+                      (r[c] ?? '—')
+                    ),
+                  sortValue: (r: IntakeRegisterRow) => r[c] ?? '',
+                  ...(c === 'projectId' ? { phone: 'title' as const } : {}),
+                }))}
+              />
             )}
             <div>
               <Button

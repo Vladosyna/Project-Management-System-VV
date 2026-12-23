@@ -139,7 +139,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
   await expect(fold).toHaveAttribute('open');
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
-    await expect(clients.getByRole('rowheader', { name: new RegExp(client) })).toBeVisible();
+    await expect(clients.getByRole('cell', { name: new RegExp(client) })).toBeVisible();
   }
   await expect(clients.getByRole('columnheader', { name: 'Next installation' })).toBeVisible();
   await expect(clients.getByRole('cell', { name: 'CLIENTA-ES-MAD-001' })).toHaveCount(0);
