@@ -39,7 +39,7 @@ export function ShipmentPacking(props: {
   };
   return (
     <div className="ocs-stack">
-      <h3>{t('packing.title', { awb: `${shipment.carrier} ${shipment.awb}` })}</h3>
+      <h3>{t('packing.open')}</h3>
       <p>{t('packing.optional')}</p>
       <DeviceList shipment={shipment} onDone={props.onDone} />
       {shipment.confirmed ? null : (
