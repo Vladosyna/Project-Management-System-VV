@@ -475,6 +475,7 @@ export const zh = {
   'lifecycle.cardFirst': '请先记录“信息卡已完整”：没有完整的门店信息卡不能设置安装日期（SOP-DEL-04 §1）。',
   'lifecycle.record': '记录步骤',
   'lifecycle.recordSave': '记录',
+  'lifecycle.planOpen': '安排日期',
   'lifecycle.planSave': '设置安装日期',
   'lifecycle.agreedOn': '已于 {on} 与市场确认',
   'lifecycle.notAgreed': '尚未与市场确认',

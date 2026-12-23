@@ -486,6 +486,7 @@ export const en = {
     'Record "Card complete" first: no installation date without a complete site card (SOP-DEL-04 §1).',
   'lifecycle.record': 'Record a step',
   'lifecycle.recordSave': 'Record step',
+  'lifecycle.planOpen': 'Plan the date',
   'lifecycle.planSave': 'Set installation date',
   'lifecycle.agreedOn': 'agreed with the market on {on}',
   'lifecycle.notAgreed': 'not agreed with the market yet',

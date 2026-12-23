@@ -277,10 +277,12 @@ test('a PM comments on a Site with a mention turns it into an action and records
 
   // E3 (SOP-DEL-04 §1): no installation date before the card is complete; steps go in order.
   await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  await pm.getByRole('button', { name: 'Plan the date', exact: true }).click();
   await pm.getByLabel('Planned installation').fill('2026-12-15');
   await expect(pm.getByRole('button', { name: 'Set installation date' })).toBeDisabled();
   await expect(pm.getByText(/^Record "Card complete" first/)).toBeVisible();
   // A later step names what is not recorded yet, before the person presses.
+  await pm.getByRole('button', { name: 'Record a step', exact: true }).click();
   await pm.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
   await expect(pm.getByText('Not recorded yet: Card received, Card complete')).toBeVisible();
   for (const [step, label] of [
@@ -291,7 +293,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
     await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
     await pm.getByRole('button', { name: 'Record step' }).click();
     await expect(pm.getByRole('row', { name: new RegExp(`^${label} Mon 16 Nov`) })).toBeVisible();
+    if (step === 'card_received')
+      await pm.getByRole('button', { name: 'Record a step', exact: true }).click();
   }
+  await pm.getByRole('button', { name: 'Plan the date', exact: true }).click();
   await pm.getByLabel('Planned installation').fill('2026-12-15');
   await pm.getByRole('button', { name: 'Set installation date' }).click();
   await expect(pm.getByText(/^Planned installation: Tue 15 Dec/)).toBeVisible();
@@ -306,6 +311,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(pm.getByRole('definition').filter({ hasText: 'Card complete' })).toBeVisible();
   await expect(pm.getByRole('definition').filter({ hasText: 'Tue 15 Dec' })).toBeVisible();
   await pm.getByRole('link', { name: 'Record a step', exact: true }).click();
+  await expect(pm.getByRole('complementary', { name: 'Record a step' })).toBeVisible();
   await expect(pm.getByText(/^Planned installation: Tue 15 Dec/)).toBeVisible();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await expect(
@@ -1926,6 +1932,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
     ['card_received', 'Card received'],
     ['card_complete', 'Card complete'],
   ] as const) {
+    await pm.getByRole('button', { name: 'Record a step', exact: true }).click();
     await pm.getByLabel('Step', { exact: true }).selectOption(step);
     await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
     await pm.getByRole('button', { name: 'Record step' }).click();
@@ -2213,6 +2220,7 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByText(/^Permits.* · This store · Never needed here$/)).toBeVisible();
   // The Lifecycle step names what the checklist still lacks.
   await director.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  await director.getByRole('button', { name: 'Record a step', exact: true }).click();
   await director.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
   await expect(
     director.getByText(/^Checklist: 0 of 8 items settled\. Still open: Installation date/),
