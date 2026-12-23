@@ -4,16 +4,9 @@
 // title, internal ETA, work items, owner, R&D names, author ids or partner names.
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
+import { clientStatus } from '../client-status.ts';
 import { casesPermissions } from '../permissions.ts';
-import { caseNumber, threadOf, visibleCases, type CaseRow } from '../repository.ts';
-
-const simple = (c: CaseRow) => {
-  if (c.status === 'resolved' || c.status === 'closed') return 'resolved' as const;
-  if (c.status === 'fix_ready' || c.status === 'verifying') return 'fix_in_progress' as const;
-  if (c.status === 'waiting' && c.waitingOn === 'client') return 'waiting_on_you' as const;
-  if (c.status === 'new' || c.status === 'triaged') return 'received' as const;
-  return 'investigating' as const;
-};
+import { caseNumber, threadOf, visibleCases } from '../repository.ts';
 
 export const clientCases = defineQuery({
   name: 'cases.clientCases.read',
@@ -29,7 +22,7 @@ export const clientCases = defineQuery({
       id: c.id,
       number: caseNumber(c.number),
       title: c.clientTitle ?? '',
-      status: simple(c),
+      status: clientStatus(c),
       committedDate: c.committedClientDate,
       open: c.status !== 'closed',
       thread: thread
