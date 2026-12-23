@@ -5,6 +5,7 @@ import type { MessageKey } from '@ocs/i18n';
 import { Fragment, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { loadProposal, loadStaff, saveProposal, type PlanLine, type SiteProposal } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
 type Outcome = Awaited<ReturnType<typeof saveProposal>> | 'failed';
@@ -44,7 +45,7 @@ export function SiteProposalBlock(props: { siteId: string }) {
 
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? '—';
 
-  const save = async () => {
+  const save = async (close: () => void) => {
     setOutcome(null);
     const items = Object.entries(counts)
       .filter(([, c]) => c.trim() !== '' && c.trim() !== '0')
@@ -52,7 +53,9 @@ export function SiteProposalBlock(props: { siteId: string }) {
     try {
       const r = await saveProposal(props.siteId, { proposalRef: reference.trim(), items });
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r !== 'ok') return;
+      close();
+      setVersion((v) => v + 1);
     } catch {
       setOutcome('failed');
     }
@@ -96,60 +99,63 @@ export function SiteProposalBlock(props: { siteId: string }) {
           ))}
         </ul>
       ) : null}
-      <Form onSubmit={save}>
-        <h3>{active ? t('proposal.revise') : t('proposal.record')}</h3>
-        <TextField
-          id="proposal-ref"
-          label={t('proposal.ref')}
-          value={reference}
-          onChange={(e) => {
-            setReference(e.currentTarget.value);
-          }}
-        />
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('proposal.model')}</th>
-              <th scope="col">{t('proposal.count')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {KINDS.map((kind) => (
-              <Fragment key={kind}>
+      <FormButton label={active ? t('proposal.revise') : t('proposal.record')}>
+        {(close) => (
+          <Form onSubmit={() => save(close)}>
+            <TextField
+              id="proposal-ref"
+              label={t('proposal.ref')}
+              value={reference}
+              onChange={(e) => {
+                setReference(e.currentTarget.value);
+              }}
+            />
+            <table className="ocs-table">
+              <thead>
                 <tr>
-                  <th scope="rowgroup" colSpan={2}>
-                    {t(`proposal.kind.${kind}`)}
-                  </th>
+                  <th scope="col">{t('proposal.model')}</th>
+                  <th scope="col">{t('proposal.count')}</th>
                 </tr>
-                {catalogue
-                  .filter((c) => c.kind === kind)
-                  .map((c) => (
-                    <tr key={c.code}>
-                      <th scope="row">
-                        <label htmlFor={`plan-${c.code}`}>{label(c.code)}</label>
+              </thead>
+              <tbody>
+                {KINDS.map((kind) => (
+                  <Fragment key={kind}>
+                    <tr>
+                      <th scope="rowgroup" colSpan={2}>
+                        {t(`proposal.kind.${kind}`)}
                       </th>
-                      <td>
-                        <input
-                          id={`plan-${c.code}`}
-                          className="ocs-input"
-                          inputMode="numeric"
-                          size={5}
-                          value={counts[c.code] ?? ''}
-                          onChange={(e) => {
-                            setCounts({ ...counts, [c.code]: e.currentTarget.value });
-                          }}
-                        />
-                      </td>
                     </tr>
-                  ))}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-        <div>
-          <Button type="submit">{t('proposal.save')}</Button>
-        </div>
-      </Form>
+                    {catalogue
+                      .filter((c) => c.kind === kind)
+                      .map((c) => (
+                        <tr key={c.code}>
+                          <th scope="row">
+                            <label htmlFor={`plan-${c.code}`}>{label(c.code)}</label>
+                          </th>
+                          <td>
+                            <input
+                              id={`plan-${c.code}`}
+                              className="ocs-input"
+                              inputMode="numeric"
+                              size={5}
+                              value={counts[c.code] ?? ''}
+                              onChange={(e) => {
+                                setCounts({ ...counts, [c.code]: e.currentTarget.value });
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+            <div>
+              <Button type="submit">{t('proposal.save')}</Button>
+            </div>
+          </Form>
+        )}
+      </FormButton>
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
           {Array.isArray(outcome)

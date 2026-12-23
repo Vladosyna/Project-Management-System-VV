@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, LoadFailed, StatusChip, TextField, useI18n } from '@ocs/ui';
 import { loadCalibration, writeCalibration, type SiteCalibration as Calibration } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
 type Outcome = Awaited<ReturnType<typeof writeCalibration>> | 'failed';
@@ -82,45 +83,63 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
           {t(`calibration.outcome.${outcome}`)}
         </FormMessage>
       ) : null}
-      {canWrite && !running ? (
-        <Form onSubmit={() => run('request', { requestedOn: form.date, requestRef: form.ref })}>
-          {field('date', 'date')}
-          {field('ref')}
-          <Button type="submit" disabled={!form.date || form.ref.trim().length < 3}>
-            {t('calibration.request')}
-          </Button>
-        </Form>
-      ) : null}
-      {running && allowed ? (
-        <Form
-          onSubmit={() =>
-            run('access', { from: new Date(form.from).toISOString(), hours: Number(form.hours) })
-          }
-        >
-          {field('from', 'datetime-local')}
-          {field('hours', 'number')}
-          <Button type="submit" variant="secondary" disabled={!form.from || !form.hours}>
-            {t('calibration.access')}
-          </Button>
-        </Form>
-      ) : null}
-      {running?.accessFrom && allowed ? (
-        <Form onSubmit={() => run('complete', { doneOn: form.done, result: form.result })}>
-          {field('done', 'date')}
-          {field('result')}
-          <Button type="submit" disabled={!form.done || form.result.trim().length < 3}>
-            {t('calibration.complete')}
-          </Button>
-        </Form>
-      ) : null}
-      {running && canWrite ? (
-        <Form onSubmit={() => run('withdraw', { reason: form.reason })}>
-          {field('reason')}
-          <Button type="submit" variant="quiet" disabled={form.reason.trim().length < 3}>
-            {t('calibration.withdraw')}
-          </Button>
-        </Form>
-      ) : null}
+      <div className="ocs-stack">
+        {canWrite && !running ? (
+          <FormButton label={t('calibration.request.open')}>
+            {() => (
+              <Form onSubmit={() => run('request', { requestedOn: form.date, requestRef: form.ref })}>
+                {field('date', 'date')}
+                {field('ref')}
+                <Button type="submit" disabled={!form.date || form.ref.trim().length < 3}>
+                  {t('calibration.request')}
+                </Button>
+              </Form>
+            )}
+          </FormButton>
+        ) : null}
+        {running && allowed ? (
+          <FormButton label={t('calibration.access.open')}>
+            {() => (
+              <Form
+                onSubmit={() =>
+                  run('access', { from: new Date(form.from).toISOString(), hours: Number(form.hours) })
+                }
+              >
+                {field('from', 'datetime-local')}
+                {field('hours', 'number')}
+                <Button type="submit" variant="secondary" disabled={!form.from || !form.hours}>
+                  {t('calibration.access')}
+                </Button>
+              </Form>
+            )}
+          </FormButton>
+        ) : null}
+        {running?.accessFrom && allowed ? (
+          <FormButton label={t('calibration.complete.open')}>
+            {() => (
+              <Form onSubmit={() => run('complete', { doneOn: form.done, result: form.result })}>
+                {field('done', 'date')}
+                {field('result')}
+                <Button type="submit" disabled={!form.done || form.result.trim().length < 3}>
+                  {t('calibration.complete')}
+                </Button>
+              </Form>
+            )}
+          </FormButton>
+        ) : null}
+        {running && canWrite ? (
+          <FormButton label={t('calibration.withdraw.open')}>
+            {() => (
+              <Form onSubmit={() => run('withdraw', { reason: form.reason })}>
+                {field('reason')}
+                <Button type="submit" variant="quiet" disabled={form.reason.trim().length < 3}>
+                  {t('calibration.withdraw')}
+                </Button>
+              </Form>
+            )}
+          </FormButton>
+        ) : null}
+      </div>
     </>
   );
 }
