@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { URI, type TOTP } from 'otpauth';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { confirmFile } from '@ocs/core/files';
 import { invitePartnerUser } from '@ocs/core/identity';
 import { createJob, partnerJobs, settleCrewList, siteCrews } from '@ocs/core/installers';
 import { Conflict, Forbidden, ValidationFailed } from '@ocs/core/kernel';
@@ -28,6 +29,7 @@ let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
 let token = '';
+const kept = new Map<string, Uint8Array>();
 const points: { siteId: string; pointId: string }[] = [];
 
 const runtime = (externalAccess?: boolean) =>
@@ -52,7 +54,14 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   await migrateDatabase(testDb.url);
   rt = runtime(true);
-  app = createApp(rt);
+  app = createApp(rt, {
+    fileStore: {
+      put: (key, data) => Promise.resolve(void kept.set(key, data)),
+      get: () => Promise.reject(new Error('the installer reads no file back')),
+      discard: (key) => Promise.resolve(void kept.delete(key)),
+    },
+    fileScanner: { isClean: (data) => Promise.resolve(!data.includes(0x56)) },
+  });
   const client = { shortCode: 'CLIENTA', name: 'Client A' };
   const { id: clientId } = await rt.kernel.execute(createClient, director, client, 'test');
   const place = { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
@@ -207,6 +216,36 @@ it('AC2: the installer names its crew, the PM confirms; a changed crew is confir
     testDb.url,
     `DO $$ BEGIN IF EXISTS (SELECT 1 FROM audit_event a WHERE a::text LIKE '%Crewlast%') THEN RAISE 'name in audit'; END IF; END $$`,
   );
+});
+
+it('AC4: photos of the visit are checked, wait for a person, and can be taken back until then', async () => {
+  const siteId = points[0]?.siteId ?? '';
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const at = `/api/partner/jobs/${jobs[0]?.id ?? ''}/files`;
+  const send = async (name: string, data: Uint8Array<ArrayBuffer>, path = at) => {
+    const body = new FormData();
+    body.set('file', new File([data], name));
+    const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    const res = await app.request(`${O}${path}`, { method: 'POST', headers: { origin: O, cookie }, body });
+    return { status: res.status, id: ((await res.json()) as { id?: string }).id ?? '' };
+  };
+  const photo = (last: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, last]);
+  expect((await send('photo.jpg', new TextEncoder().encode('no photo'))).status).toBe(415);
+  expect((await send('photo.jpg', new Uint8Array([...photo(1), 0x56]))).status).toBe(422); // the scanner says no
+  expect((await send('photo.jpg', photo(1), `/api/partner/jobs/${siteId}/files`)).status).toBe(404);
+  expect(kept.size).toBe(0); // a refused file leaves nothing in the store
+  const first = await send('door.jpg', photo(1));
+  expect(first.status).toBe(201);
+  expect((await send('again.jpg', photo(1))).status).toBe(409);
+  const second = await send('wrong.jpg', photo(2));
+  const back = (id: string) => call('POST', `${at}/${id}/take-back`);
+  expect((await back(second.id)).status).toBe(200);
+  const list = async () =>
+    ((await call('GET', at)).json as { files: { name: string; confirmed: boolean }[] }).files;
+  expect(await list()).toMatchObject([{ name: 'door.jpg', confirmed: false }]);
+  await rt.kernel.execute(confirmFile, director, { fileId: first.id }, 'test');
+  expect(await list()).toMatchObject([{ name: 'door.jpg', confirmed: true }]);
+  expect((await back(first.id)).status).toBe(409);
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

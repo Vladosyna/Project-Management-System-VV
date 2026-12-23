@@ -740,3 +740,11 @@ export async function settleCrew(
 ): Promise<void> {
   await tx.update(installerCrew).set(settled).where(eq(installerCrew.id, id));
 }
+
+/** Where a file of an own job belongs (app.partner_job_place, 0083); undefined for any other job. */
+export async function ownJobPlace(tx: Tx, jobId: string) {
+  const { rows } = await tx.execute<{ siteId: string; clientId: string }>(
+    sql`SELECT site_id AS "siteId", client_id AS "clientId" FROM app.partner_job_place(${jobId})`,
+  );
+  return rows[0];
+}

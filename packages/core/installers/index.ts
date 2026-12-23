@@ -37,3 +37,6 @@ export { readPoint } from './commands/read-point.ts';
 export { lockReading, openReadingsOfSite, settleReading } from './repository.ts';
 export { nameCrew, settleCrewList } from './commands/crew.ts';
 export { partnerCrew, siteCrews } from './queries/crews.ts';
+export { sendVisitFile, takeBackVisitFile } from './commands/visit-files.ts';
+export { partnerFiles } from './queries/partner-files.ts';
+export { visitFilePolicy } from './rules/visit-files.config.ts';
