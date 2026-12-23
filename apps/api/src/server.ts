@@ -6,7 +6,7 @@ import { smtpMailer } from './mailer.ts';
 import { clamavScanner } from './file-scanner.ts';
 import { localObjectStore } from './object-store.ts';
 import { s3ObjectStore } from './s3-object-store.ts';
-import { createDhlPush } from '../../worker/src/index.ts';
+import { createDhlPush, createPlatformStorage } from '../../worker/src/index.ts';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -67,6 +67,13 @@ const dhlHook = {
   header: process.env.OCS_DHL_HOOK_HEADER ?? 'X-Ocs-Hook-Token',
   ...(dhlApiKey ? { push: createDhlPush({ apiKey: dhlApiKey }) } : {}),
 };
+// D-77: the platform's shipped devices, with the appkey of the ticket centre (D-65); without it, no button works.
+const platformUrl = process.env.OCS_TICKETS_URL;
+const platformKey = process.env.OCS_TICKETS_APPKEY;
+const platformStorage =
+  platformUrl && platformKey
+    ? createPlatformStorage({ baseUrl: platformUrl, appkey: platformKey })
+    : undefined;
 // D-73: the mail account for registration and access links; without it, the inviter passes the link on.
 const mailer = smtpMailer(process.env);
 const options = {
@@ -75,6 +82,7 @@ const options = {
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
   ...(fileScanner ? { fileScanner } : {}),
+  ...(platformStorage ? { platformStorage } : {}),
   dhlHook,
   publicUrl,
 };

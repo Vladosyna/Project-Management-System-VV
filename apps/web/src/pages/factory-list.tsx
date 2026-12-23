@@ -1,9 +1,69 @@
-// D-77: the factory list, which says what device ID, model and MAC belong to a serial number. Pasted from Excel or opened as
-// CSV. Devices shipped before get their device ID from it.
+// D-77: the factory list, which says what device ID, model and MAC belong to a serial number. Pasted from Excel, opened as
+// CSV, or taken from the platform's list of shipped devices. Devices shipped before get their device ID from it.
 import { useState } from 'react';
-import { Button, Form, FormMessage, TextArea, useI18n } from '@ocs/ui';
-import { importFactoryList, type FactoryListResult } from '../api.ts';
+import { Button, Form, FormMessage, TextArea, TextField, useI18n } from '@ocs/ui';
+import {
+  importFactoryList,
+  loadPlatformDevices,
+  type FactoryListResult,
+  type PlatformDevice,
+} from '../api.ts';
 import { readDeviceList } from '../device-list.ts';
+
+/** The rows as a table, the same as one pasted from Excel, so that the person sees them before loading. */
+export const platformTable = (devices: readonly PlatformDevice[]) =>
+  [
+    'SN\tDevice ID\tModel\tMAC',
+    ...devices.map((d) => [d.sn, d.deviceId, d.model ?? '', d.mac ?? ''].join('\t')),
+  ].join('\n');
+
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+/** Takes the devices shipped between two days from the platform into the text field; loading stays a person's step. */
+function FromPlatform(props: { onTable: (table: string) => void }) {
+  const { t } = useI18n();
+  const [days, setDays] = useState({ from: daysAgo(7), to: daysAgo(0) });
+  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'forbidden' | 'days' | 'off' | 'failed'>(
+    'idle',
+  );
+  const take = async () => {
+    setState('busy');
+    const devices = await loadPlatformDevices(days.from, days.to).catch(() => 'failed' as const);
+    if (typeof devices === 'string') {
+      setState(devices);
+      return;
+    }
+    setState(devices.length === 0 ? 'none' : 'idle');
+    if (devices.length > 0) props.onTable(platformTable(devices));
+  };
+  return (
+    <fieldset className="ocs-form">
+      <legend>{t('factoryList.platform')}</legend>
+      {(['from', 'to'] as const).map((key) => (
+        <TextField
+          key={key}
+          id={`factory-${key}`}
+          type="date"
+          label={t(`factoryList.${key}`)}
+          value={days[key]}
+          onChange={(e) => {
+            setDays({ ...days, [key]: e.currentTarget.value });
+          }}
+        />
+      ))}
+      <div>
+        <Button variant="secondary" disabled={state === 'busy'} onClick={() => void take()}>
+          {t(state === 'busy' ? 'factoryList.taking' : 'factoryList.take')}
+        </Button>
+      </div>
+      {state !== 'idle' && state !== 'busy' ? (
+        <FormMessage tone={state === 'none' ? 'ok' : 'error'}>
+          {t(`factoryList.platform.${state}`)}
+        </FormMessage>
+      ) : null}
+    </fieldset>
+  );
+}
 
 export function FactoryList() {
   const { t } = useI18n();
@@ -32,6 +92,7 @@ export function FactoryList() {
   return (
     <Form onSubmit={save}>
       <p>{t('factoryList.intro')}</p>
+      <FromPlatform onTable={edit} />
       <label className="ocs-field">
         <span className="ocs-field__label">{t('deviceImport.file')}</span>
         <input

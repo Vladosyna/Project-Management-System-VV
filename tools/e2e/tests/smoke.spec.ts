@@ -1468,6 +1468,15 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
 
   // D-77: the factory list, then a shipment for an installation: no confirmation without device codes.
   const factory = pm.getByRole('region', { name: 'Factory list' });
+  // Not connected here: it says so. Connected, the devices land in the field for a person to load.
+  await factory.getByRole('button', { name: 'Take the devices' }).click();
+  await expect(factory.getByText('The platform is not connected.')).toBeVisible();
+  const shipped = { sn: 'SN-E2E-P-1', deviceId: 'AAAA-0000-0000-00F1', model: '04.X.00000', mac: null };
+  await pm.route('**/api/device-codes/platform?*', (r) => r.fulfill({ json: { devices: [shipped] } }));
+  await factory.getByRole('button', { name: 'Take the devices' }).click();
+  await factory.getByRole('button', { name: 'Load 1 devices' }).click();
+  await expect(factory.getByText('1 added')).toBeVisible();
+  await expect(factory.getByLabel('Rows from Excel, with the header row')).toHaveValue(/SN-E2E-P-1/);
   const table = 'Device ID\tSN\tModel\tMAC\nAAAA-0000-0000-00E1\tSN-E2E-BOX-1\tG6\tAABBCC0000E1';
   await factory.getByLabel('Rows from Excel, with the header row').fill(table);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();

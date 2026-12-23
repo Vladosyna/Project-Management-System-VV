@@ -239,6 +239,8 @@ import {
 import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtime';
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
+import { platformDevices } from './platform-devices.ts';
+import type { PlatformStorage } from '../../worker/src/index.ts';
 import { errorResponse } from './errors.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
@@ -265,6 +267,8 @@ export interface AppOptions {
   readonly fileStore?: ObjectStore;
   /** 03 §7: the virus scan of files from outside; without it, the market's page takes no files. */
   readonly fileScanner?: FileScanner;
+  /** D-77: the platform's shipped devices, read only; without it, the factory list is pasted by hand. */
+  readonly platformStorage?: PlatformStorage;
   /** E14: DHL Push webhook; without a token every call is refused (401). */
   readonly dhlHook?: DhlHookOptions;
   /**
@@ -700,6 +704,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/device-codes', async (c) =>
     c.json(await rt.kernel.execute(importDeviceCodes, c.get('actor'), await c.req.json(), 'web')),
   );
+  api.get('/device-codes/platform', async (c) => {
+    const range = { from: c.req.query('from'), to: c.req.query('to') };
+    const r = await platformDevices(rt.kernel, options.platformStorage, c.get('actor'), range);
+    return c.json(r.body, r.status);
+  });
   api.post('/device-codes/check', async (c) =>
     c.json(await rt.kernel.read(checkCodes, c.get('actor'), await c.req.json())),
   );
