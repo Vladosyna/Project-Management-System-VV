@@ -1750,6 +1750,34 @@ export const answerQuestion = (id: string, answer: string, reason: string) =>
 export const withdrawQuestion = (id: string, reason: string) =>
   send('POST', `/api/decisions/${encodeURIComponent(id)}/withdraw`, { reason });
 
+/** D-59: the installers' own stock. */
+export interface InstallerStock {
+  readonly items: readonly string[];
+  readonly balances: readonly {
+    readonly partnerId: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly onHand: number;
+    readonly inTransit: number;
+  }[];
+  readonly recent: readonly {
+    readonly id: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly kind: string;
+    readonly quantity: number;
+    readonly projectId: string | null;
+    readonly reason: string | null;
+    readonly recordedAt: string;
+  }[];
+}
+export async function loadInstallerStock(): Promise<InstallerStock | 'forbidden'> {
+  const res = await fetch('/api/installer-stock', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET installer-stock → ${String(res.status)}`);
+  return (await res.json()) as InstallerStock;
+}
+
 /** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
 export interface RestrictedNote {
   readonly id: string;
