@@ -64,6 +64,15 @@ export async function archiveItems(tx: Tx, ids: readonly string[], at: Date): Pr
       .set({ archivedAt: at })
       .where(inArray(shipmentItem.id, [...ids]));
 }
+/** D-81: devices packed for a store that leaves the shipment stay in it, for the other stores. */
+export async function releaseItems(tx: Tx, ids: readonly string[]): Promise<void> {
+  if (ids.length > 0)
+    await tx
+      .update(shipmentItem)
+      .set({ siteId: null })
+      .where(inArray(shipmentItem.id, [...ids]));
+}
+
 /** The latest movement of a shipped device (by SN). */
 const lastMovement = (column: 'site_id' | 'purpose') =>
   sql`(select ${sql.raw(`m.${column}`)} from device_movement m where upper(m.sn) = upper(${shipmentItem.sn}) order by m.recorded_at desc limit 1)`;

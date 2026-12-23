@@ -1,12 +1,19 @@
-// D-77: what a shipment holds, store by store; codes may follow after the confirmation (D-80). They come from a scanner (one per line) or are typed;
-// the QR code holds the serial number, and the factory list gives the device ID, model and MAC. A code the list does not know
-// yet is saved all the same and gets its device ID when an updated list is loaded. Scan one after another, then save once.
+// D-81: the devices of a shipment, one list for all its stores; which store gets which device is known when it is installed.
+// The list is optional and may follow after the confirmation (D-80). Codes come from a scanner (one per line) or are typed;
+// the QR code holds the serial number, and the factory list gives the device ID, model and MAC (D-77), later if it does not
+// know the code yet. Scan one after another, then save once. The stores can be changed until the shipment is confirmed.
 import { useEffect, useRef, useState } from 'react';
-import { Button, DataTable, Form, FormMessage, SelectField, StatusChip, TextArea, useI18n } from '@ocs/ui';
+import { Button, CheckboxGroup, DataTable, Form, FormMessage, StatusChip, TextArea, useI18n } from '@ocs/ui';
 import { QrScanner } from './qr-scanner.tsx';
-import { checkCodes, setShipmentDevices, type ReadCode, type ShipmentRow, type SiteSummary } from '../api.ts';
+import {
+  checkCodes,
+  setShipmentDevices,
+  setShipmentStores,
+  type ReadCode,
+  type ShipmentRow,
+  type SiteSummary,
+} from '../api.ts';
 
-type Store = ShipmentRow['packing'][number];
 const linesOf = (text: string) =>
   text
     .split('\n')
@@ -16,77 +23,56 @@ type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
 export function ShipmentPacking(props: {
   shipment: ShipmentRow;
-  /** Stores of the same client and country that are not in the shipment: any of them can join it. */
-  others: readonly SiteSummary[];
+  /** Stores of the client in the country of the shipment: any of them can be in it. */
+  stores: readonly SiteSummary[];
   onDone: () => void;
 }) {
   const { t } = useI18n();
-  const [joining, setJoining] = useState('');
-  const { packing } = props.shipment;
-  const added = props.others.find((s) => s.id === joining);
+  const { shipment, stores } = props;
+  const [chosen, setChosen] = useState<string[]>([...shipment.siteIds]);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const same = chosen.length === shipment.siteIds.length && chosen.every((s) => shipment.siteIds.includes(s));
+  const saveStores = async () => {
+    const r = await setShipmentStores(shipment.id, chosen).catch(() => 'failed' as const);
+    setOutcome(r);
+    if (r === 'ok') props.onDone();
+  };
   return (
     <div className="ocs-stack">
-      <h3>{t('packing.title', { awb: `${props.shipment.carrier} ${props.shipment.awb}` })}</h3>
-      {packing.map((s) => (
-        <StorePacking
-          key={s.siteId}
-          shipmentId={props.shipment.id}
-          store={s}
-          removable={packing.length > 1 && !props.shipment.confirmed}
-          onDone={props.onDone}
-        />
-      ))}
-      {props.others.length > 0 && !props.shipment.confirmed ? (
-        <>
-          <SelectField
-            id="pk-join"
-            label={t('packing.addStore')}
-            value={joining}
-            options={[
-              { value: '', label: '—' },
-              ...props.others.map((s) => ({ value: s.id, label: `${s.projectId} · ${s.name}` })),
-            ]}
-            onChange={(e) => {
-              setJoining(e.currentTarget.value);
-            }}
+      <h3>{t('packing.title', { awb: `${shipment.carrier} ${shipment.awb}` })}</h3>
+      <p>{t('packing.optional')}</p>
+      <DeviceList shipment={shipment} onDone={props.onDone} />
+      {shipment.confirmed ? null : (
+        <Form onSubmit={saveStores}>
+          <CheckboxGroup
+            legend={t('shipments.stores', { n: String(chosen.length) })}
+            options={stores.map((s) => ({ id: s.id, label: `${s.projectId} · ${s.name}` }))}
+            value={chosen}
+            onChange={setChosen}
           />
-          <p className="ui-caption ocs-muted">{t('packing.addStoreHint')}</p>
-        </>
-      ) : null}
-      {added ? (
-        <StorePacking
-          key={added.id}
-          shipmentId={props.shipment.id}
-          store={{ siteId: added.id, projectId: added.projectId, codes: [] }}
-          removable={false}
-          onDone={() => {
-            setJoining('');
-            props.onDone();
-          }}
-        />
-      ) : null}
+          {outcome ? (
+            <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+              {t(`shipments.outcome.${outcome}`)}
+            </FormMessage>
+          ) : null}
+          <Button type="submit" variant="secondary" disabled={same || chosen.length === 0}>
+            {t('packing.saveStores')}
+          </Button>
+        </Form>
+      )}
     </div>
   );
 }
 
-function StorePacking({
-  shipmentId,
-  store,
-  removable,
-  onDone,
-}: {
-  shipmentId: string;
-  store: Store;
-  removable: boolean;
-  onDone: () => void;
-}) {
+function DeviceList({ shipment, onDone }: { shipment: ShipmentRow; onDone: () => void }) {
   const { t } = useI18n();
-  const [text, setText] = useState(store.codes.join('\n'));
+  const [text, setText] = useState(shipment.packing.map((p) => p.code).join('\n'));
   const [read, setRead] = useState<readonly ReadCode[] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const codes = linesOf(text);
   /** What is in the field, in upper case: the scanner asks between two renders. */
-  const scanned = useRef(new Set(store.codes.map((c) => c.toUpperCase())));
+  const scanned = useRef(new Set(shipment.packing.map((p) => p.code.toUpperCase())));
+  const at = new Map(shipment.packing.map((p) => [p.code.toUpperCase(), p.at]));
   const unknown = read?.filter((r) => !r.deviceId).length ?? 0;
   // The list below follows what is scanned by itself; nothing waits for it, and saving does not need it.
   useEffect(() => {
@@ -103,17 +89,13 @@ function StorePacking({
       window.clearTimeout(timer);
     };
   }, [text]);
-  const save = async (list: readonly string[]) => {
-    const r = await setShipmentDevices(shipmentId, { siteId: store.siteId, codes: list }).catch(
-      () => 'failed' as const,
-    );
+  const save = async () => {
+    const r = await setShipmentDevices(shipment.id, { codes }).catch(() => 'failed' as const);
     setOutcome(r);
     if (r === 'ok') onDone();
   };
   return (
-    <Form onSubmit={() => save(codes)}>
-      {/* Above the scan button: with several stores it must be plain whose devices are scanned. */}
-      <h4>{store.projectId}</h4>
+    <Form onSubmit={save}>
       <QrScanner
         count={codes.length}
         onCode={(code) => {
@@ -127,8 +109,8 @@ function StorePacking({
         }}
       />
       <TextArea
-        id={`pk-${store.siteId}`}
-        label={t('packing.codes', { store: store.projectId })}
+        id="pk-codes"
+        label={t('packing.codes')}
         value={text}
         onChange={(e) => {
           setText(e.currentTarget.value);
@@ -149,6 +131,11 @@ function StorePacking({
               label: t('packing.deviceId'),
               render: (r) => r.deviceId ?? <StatusChip tone="risk">{t('packing.notLinked')}</StatusChip>,
             },
+            {
+              key: 'store',
+              label: t('packing.store'),
+              render: (r) => at.get((r.sn ?? r.deviceId ?? '').toUpperCase()) ?? t('packing.storeLater'),
+            },
             { key: 'model', label: t('packing.model'), render: (r) => r.model ?? '—' },
             {
               key: 'mac',
@@ -162,16 +149,9 @@ function StorePacking({
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`packing.outcome.${outcome}`)}</FormMessage>
       ) : null}
-      <div>
-        <Button type="submit" disabled={codes.length === 0}>
-          {t('packing.save', { n: String(codes.length) })}
-        </Button>{' '}
-        {removable ? (
-          <Button variant="secondary" onClick={() => void save([])}>
-            {t('packing.removeStore', { store: store.projectId })}
-          </Button>
-        ) : null}
-      </div>
+      <Button type="submit" disabled={codes.length === 0 && shipment.packing.length === 0}>
+        {t('packing.save', { n: String(codes.length) })}
+      </Button>
     </Form>
   );
 }

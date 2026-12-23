@@ -1424,13 +1424,9 @@ export interface ShipmentRow {
   readonly proposedVia: 'web' | 'ai';
   readonly stores: readonly string[];
   readonly devices: number;
-  /** D-77: what each store gets, and what is still unknown. */
-  readonly packing: readonly {
-    readonly siteId: string;
-    readonly projectId: string;
-    readonly codes: readonly string[];
-  }[];
-  readonly withoutCode: number;
+  readonly siteIds: readonly string[];
+  /** D-81: every device, with the store (Project ID) it is at or packed for; null while nobody knows. */
+  readonly packing: readonly { readonly code: string; readonly at: string | null }[];
   readonly notLinked: number;
   readonly withoutMac: number;
 }
@@ -1483,6 +1479,8 @@ export interface PlatformDevice {
 }
 export const setShipmentDevices = (id: string, input: Record<string, unknown>) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/devices`, input);
+export const setShipmentStores = (id: string, siteIds: readonly string[]) =>
+  send('POST', `/api/shipments/${encodeURIComponent(id)}/stores`, { siteIds });
 export async function loadShipments(): Promise<ShipmentRow[] | undefined> {
   const res = await fetch('/api/shipments', { credentials: 'same-origin' });
   if (res.status === 403) return undefined;

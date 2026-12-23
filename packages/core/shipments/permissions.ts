@@ -10,7 +10,11 @@ export const shipmentsPermissions = {
   }),
   setShipmentDevices: permission('shipments.shipment.setDevices', {
     description:
-      'Set the devices one store gets in a shipment, before or after its confirmation, from scanned serial numbers matched with the factory list (D-77, D-80).',
+      'Set the devices of a shipment, one list for all its stores or the list of one store, before or after its confirmation, from scanned serial numbers matched with the factory list (D-77, D-80, D-81).',
+    roles: ['director', 'pm'],
+  }),
+  setShipmentStores: permission('shipments.shipment.setStores', {
+    description: 'Set the stores a shipment serves, until it is confirmed (E14 AC1, D-81).',
     roles: ['director', 'pm'],
   }),
   checkCodes: permission('shipments.codes.check', {

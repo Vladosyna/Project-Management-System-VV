@@ -1,7 +1,7 @@
 // shipments.shipment.confirm — E14 AC2 (08-ai-and-mcp): a person confirms a proposed shipment; an AI agent or the
 // system never does. AC1: the declared value (actual sales price) must be set by then. It may be given
-// with the confirmation. D-80: devices without a serial number or device ID do not hold it: their codes may follow later. How
-// many are missing, a device ID not linked yet and a missing MAC are named in the answer.
+// with the confirmation. D-80: devices without a serial number or device ID do not hold it: their codes may follow later. Their
+// number, a device ID not linked yet and a missing MAC are in the answer.
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { declaredValue } from './propose-shipment.ts';
@@ -42,7 +42,7 @@ export const confirmShipment = defineCommand({
     return {
       result: {
         id: current.id,
-        withoutCode: items.filter((x) => !x.sn && !x.deviceId).length,
+        devices: items.filter((x) => x.sn ?? x.deviceId).length,
         notLinked: items.filter((x) => !x.sn !== !x.deviceId).map((x) => x.sn ?? x.deviceId),
         withoutMac: devices.flatMap((d) => (d.sn && !d.mac ? [d.sn] : [])),
       },

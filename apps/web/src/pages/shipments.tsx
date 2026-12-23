@@ -41,7 +41,7 @@ const EMPTY = {
   currency: 'EUR',
 };
 /** D-80: said, never a blocker: the codes may follow. Spares may be parts without one. */
-const lacksCode = (r: ShipmentRow) => r.purpose !== 'spares' && (r.withoutCode > 0 || r.devices === 0);
+const lacksCode = (r: ShipmentRow) => r.purpose !== 'spares' && r.devices === 0;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ShipmentsPage() {
@@ -177,7 +177,7 @@ export function ShipmentsPage() {
                   <td>
                     {r.stores.join(', ')}
                     {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
-                    {lacksCode(r) ? <StatusChip tone="risk">{t('packing.noCode')}</StatusChip> : null}
+                    {lacksCode(r) ? <span className="ocs-muted"> · {t('packing.noCode')}</span> : null}
                     {r.notLinked > 0 ? (
                       <StatusChip tone="risk">
                         {t('packing.idMissing', { n: String(r.notLinked) })}
@@ -255,16 +255,14 @@ export function ShipmentsPage() {
           <ShipmentPacking
             key={opened.id}
             shipment={opened}
-            others={sites.filter(
+            stores={sites.filter(
               (s) =>
-                s.countryCode === opened.countryCode &&
-                s.status !== 'closed' &&
-                clients.find((c) => c.id === s.clientId)?.shortCode === opened.clientCode &&
-                !opened.packing.some((p) => p.siteId === s.id),
+                opened.siteIds.includes(s.id) ||
+                (s.countryCode === opened.countryCode &&
+                  s.status !== 'closed' &&
+                  clients.find((c) => c.id === s.clientId)?.shortCode === opened.clientCode),
             )}
             onDone={() => {
-              // With several stores the form stays open: the codes of the others may not be saved yet.
-              if (opened.packing.length < 2) setPacking('');
               setReload((n) => n + 1);
             }}
           />
