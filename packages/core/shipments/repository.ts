@@ -22,6 +22,7 @@ import {
 } from '@ocs/db';
 
 export { DEVICE_MOVE_PURPOSES, SHIPMENT_STATUSES };
+export type { Tx };
 export type ShipmentRow = typeof shipment.$inferSelect;
 
 /** The active sites of the items, with their client. */
@@ -162,16 +163,25 @@ export async function setCodeMac(tx: Tx, sn: string, mac: string): Promise<void>
     .set({ mac })
     .where(and(eq(deviceCode.sn, sn), isNull(deviceCode.archivedAt)));
 }
-/** D-77: the MAC of devices registered in OCS, by serial number in upper case. */
-export async function macsOfDevices(tx: Tx, sns: readonly string[]): Promise<Map<string, string>> {
-  if (sns.length === 0) return new Map();
-  const rows = await tx
-    .select({ sn: device.sn, mac: device.mac })
+/** D-77: devices registered in OCS, by serial number in upper case. */
+export async function registeredDevices(tx: Tx, sns: readonly string[]) {
+  if (sns.length === 0) return [];
+  return tx
+    .select({ sn: device.sn, model: device.model, mac: device.mac })
     .from(device)
-    .where(
-      and(inArray(sql`upper(${device.sn})`, [...sns]), isNotNull(device.mac), isNull(device.archivedAt)),
-    );
-  return new Map(rows.flatMap((r) => (r.mac ? [[r.sn.toUpperCase(), r.mac] as const] : [])));
+    .where(and(inArray(sql`upper(${device.sn})`, [...sns]), isNull(device.archivedAt)));
+}
+/** D-77: shipped devices known only by the CPU number of their QR code. */
+export async function waitingItems(tx: Tx) {
+  const rows = await tx
+    .select({ id: shipmentItem.id, cpuCode: shipmentItem.cpuCode, awb: shipment.awb })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .where(and(isNull(shipmentItem.sn), isNotNull(shipmentItem.cpuCode), isNull(shipmentItem.archivedAt)));
+  return rows.flatMap((r) => (r.cpuCode ? [{ ...r, cpuCode: r.cpuCode }] : []));
+}
+export async function linkItem(tx: Tx, id: string, sn: string, model: string | null): Promise<void> {
+  await tx.update(shipmentItem).set({ sn, model }).where(eq(shipmentItem.id, id));
 }
 /** E14: the device behind a scanned label or a typed SN (upper case), if its code is known; a label match comes first. */
 export async function deviceByCode(tx: Tx, code: string) {
