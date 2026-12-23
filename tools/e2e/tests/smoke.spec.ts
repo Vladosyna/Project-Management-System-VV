@@ -2548,6 +2548,8 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.getByRole('button', { name: 'Confirm selected' }).click();
   await expect(list.getByRole('listitem').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0);
   await expect.poll(waiting).toBe(before - 2);
+  const inMenu = director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Decisions/ });
+  await expect(inMenu).toHaveText(before > 2 ? new RegExp(`${String(before - 2)}$`) : /^Decisions$/);
   await director
     .getByRole('navigation', { name: 'Decision sections' })
     .getByRole('link', { name: /^Decided/ })
