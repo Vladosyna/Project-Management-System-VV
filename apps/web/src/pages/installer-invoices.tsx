@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { checkInstallerInvoice, installerWrite, type InstallerInvoice } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
@@ -141,45 +142,52 @@ export function JobInvoices(props: {
           <InvoiceRow key={v.id} invoice={v} onDone={props.onDone} />
         ))}
       </ul>
-      <Form
-        onSubmit={async () => {
-          const r = await installerWrite(`installer-jobs/${encodeURIComponent(props.jobId)}/invoices`, {
-            partnerId: partnerId || props.partners[0]?.id,
-            reference: reference.trim(),
-            invoiceDate: date,
-            amount: amount.trim(),
-            currency: cur,
-            fxDate: date,
-            ...(cur === 'EUR' ? {} : { fxRate: rate.trim() }),
-          }).catch(() => 'failed' as const);
-          setOutcome(r);
-          if (r === 'ok') props.onDone();
-        }}
-      >
-        <h4>{t('invoices.new')}</h4>
-        <SelectField
-          id={`invoice-${key}-partner`}
-          label={t('installers.col.installer')}
-          value={partnerId}
-          options={props.partners.map((p) => ({ value: p.id, label: p.name }))}
-          onChange={(e) => {
-            setPartnerId(e.currentTarget.value);
-          }}
-        />
-        {field('ref', t('invoices.reference'), reference, setReference)}
-        {field('date', t('invoices.date'), date, setDate, 'date')}
-        {field('amount', t('invoices.amount'), amount, setAmount)}
-        {field('currency', t('invoices.currency'), currency, setCurrency)}
-        {cur === 'EUR' ? null : field('rate', t('invoices.rate'), rate, setRate)}
-        <div>
-          <Button type="submit">{t('invoices.record')}</Button>
-        </div>
-        {outcome ? (
-          <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-            {t(`installers.outcome.${outcome}`)}
-          </FormMessage>
-        ) : null}
-      </Form>
+      <FormButton label={t('invoices.new')}>
+        {(close) => (
+          <Form
+            onSubmit={async () => {
+              const r = await installerWrite(`installer-jobs/${encodeURIComponent(props.jobId)}/invoices`, {
+                partnerId: partnerId || props.partners[0]?.id,
+                reference: reference.trim(),
+                invoiceDate: date,
+                amount: amount.trim(),
+                currency: cur,
+                fxDate: date,
+                ...(cur === 'EUR' ? {} : { fxRate: rate.trim() }),
+              }).catch(() => 'failed' as const);
+              setOutcome(r);
+              if (r !== 'ok') return;
+              setReference('');
+              setAmount('');
+              close();
+              props.onDone();
+            }}
+          >
+            <SelectField
+              id={`invoice-${key}-partner`}
+              label={t('installers.col.installer')}
+              value={partnerId}
+              options={props.partners.map((p) => ({ value: p.id, label: p.name }))}
+              onChange={(e) => {
+                setPartnerId(e.currentTarget.value);
+              }}
+            />
+            {field('ref', t('invoices.reference'), reference, setReference)}
+            {field('date', t('invoices.date'), date, setDate, 'date')}
+            {field('amount', t('invoices.amount'), amount, setAmount)}
+            {field('currency', t('invoices.currency'), currency, setCurrency)}
+            {cur === 'EUR' ? null : field('rate', t('invoices.rate'), rate, setRate)}
+            <div>
+              <Button type="submit">{t('invoices.record')}</Button>
+            </div>
+            {outcome ? (
+              <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+                {t(`installers.outcome.${outcome}`)}
+              </FormMessage>
+            ) : null}
+          </Form>
+        )}
+      </FormButton>
     </div>
   );
 }

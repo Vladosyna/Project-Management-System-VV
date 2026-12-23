@@ -49,7 +49,6 @@ export function NewJob(props: { siteId: string; onDone: () => void }) {
         })
       }
     >
-      <h3>{t('installers.newJob')}</h3>
       <SelectField
         id="job-scope"
         label={t('installers.scope')}
@@ -116,7 +115,6 @@ export function NewQuote(props: { jobId: string; partners: readonly Partner[]; o
         })
       }
     >
-      <h4>{t('installers.newQuote')}</h4>
       <SelectField
         id={`quote-partner-${key}`}
         label={t('installers.col.installer')}

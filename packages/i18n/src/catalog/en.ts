@@ -1313,6 +1313,7 @@ export const en = {
   'installers.approvedOn': 'Approved on',
   'installers.singleReason': 'Reason, if there is only one comparable quote',
   'installers.recordApproval': 'Record approval',
+  'installers.moveOn': 'Move the job on',
   'installers.newStatus': 'Next status',
   'installers.scheduledOn': 'Installation date',
   'installers.note': 'Note (what happened, what was not ready)',
