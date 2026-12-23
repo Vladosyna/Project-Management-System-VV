@@ -31,6 +31,21 @@ it('puts late work, stores at risk and urgent cases first, then this week, then 
   expect(list[1]?.kind).toBe('alert');
 });
 
+it('a case shows its internal ETA; a late one and a store whose date is gone are late work', () => {
+  const store = (id: string, date: string) =>
+    ({ siteId: id, projectId: id, name: id, plannedInstallationDate: date }) as ProgrammeTrackerRow;
+  const list = workList('2026-12-23', {
+    actions: [],
+    atRisk: [store('gone', '2026-12-20'), store('soon', '2026-12-24')],
+    cases: [{ ...kase('CS-1', 'P3'), eta: '2026-12-21', committedClientDate: '2027-01-10' }],
+  });
+  expect(list.map((i) => [i.id, i.group, i.date, i.overdue])).toEqual([
+    ['gone', 'now', '2026-12-20', true],
+    ['CS-1', 'now', '2026-12-21', true],
+    ['soon', 'now', '2026-12-24', false],
+  ]);
+});
+
 it('sums up who outside OCS owes us an answer, the oldest first', () => {
   const by = (name: string, due: string) => ({ ...action(due, due), owner: { name } }) as OpenAction;
   const ours = { ...action('x', '2026-01-01'), owner: { userId: 'u', name: 'Person 01' } } as OpenAction;

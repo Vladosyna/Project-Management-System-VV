@@ -1,5 +1,5 @@
 // UX audit (22 Dec): one order across my actions, alerts, stores at risk and cases, so the first line is the first thing
-// to do. Now = late, a P0/P1 case or a store whose readiness is at risk; this week = due in 7 days; the rest is later.
+// to do. Now = late, a P0/P1 case or a store that is at risk or whose date has passed; this week = due in 7 days; the rest is later.
 import type { CaseRow, OpenAction, ProgrammeTrackerRow } from './api.ts';
 
 export const GROUPS = ['now', 'week', 'later'] as const;
@@ -20,6 +20,8 @@ export interface WorkItem {
 }
 
 const WEEK_MS = 7 * 86_400_000;
+const caseDate = (c: CaseRow) => c.eta ?? c.committedClientDate;
+const isLate = (c: CaseRow, today: string) => (caseDate(c) ?? '9999') < today;
 const isUrgent = (c: CaseRow) => c.priority === 'P0' || c.priority === 'P1';
 
 export function workList(
@@ -51,17 +53,18 @@ export function workList(
       projectId: r.projectId,
       title: r.name,
       date: r.plannedInstallationDate,
-      overdue: false,
+      overdue: r.plannedInstallationDate !== null && r.plannedInstallationDate < today,
     })),
+    // The internal ETA, as in Cases; without one the date promised to the client.
     ...mine.cases.map((c) => ({
       key: `c-${c.id}`,
       kind: 'case' as const,
-      group: isUrgent(c) ? ('now' as const) : ('later' as const),
+      group: isUrgent(c) || isLate(c, today) ? ('now' as const) : ('later' as const),
       id: c.id,
       projectId: null,
       title: `${c.number} ${c.title}`,
-      date: c.committedClientDate,
-      overdue: false,
+      date: caseDate(c),
+      overdue: isLate(c, today),
       priority: c.priority,
     })),
   ];
