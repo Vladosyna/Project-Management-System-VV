@@ -104,6 +104,8 @@ Under **Installation**, below the points, open **Zones inside the site**: choose
 
 The installer presses a store and scans the cameras one after another: each code goes to the open point, then the next point opens. For you they appear under **Installation** as **Scanned by the installer** → **Confirm all**; only then do the cameras count as installed. One that cannot be installed (unknown device ID, other model, already used) stays in the list with the reason. **Refuse** needs a reason: the installer sees it and scans again.
 
+The installer also names **Who comes to the store**: first and last name, mobile phone, vehicle. You see it under **Installation** as **Crew named by the installer** → **Confirm the crew**, or refuse it with a reason. A changed list waits for you again. AI assistants do not see these people.
+
 ### Which camera is at which point
 Under **Installation** press **Link device** at the point, then **Scan with the camera** or type the serial number under **Code on the device** → **Save**. A camera from a shipment for several stores joins this store's device list at that moment; nobody has to register it first. OCS refuses a camera that is already installed elsewhere or is a different model than planned.
 

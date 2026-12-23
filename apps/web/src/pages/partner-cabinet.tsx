@@ -4,6 +4,7 @@ import type { MessageKey } from '@ocs/i18n';
 import { useEffect, useState } from 'react';
 import { AuthLayout, Button, Card, DataTable, FormMessage, PublicPage, useI18n } from '@ocs/ui';
 import { loadPartnerJobs, type PartnerJob } from '../api.ts';
+import { CabinetCrew } from './cabinet-crew.tsx';
 import { CabinetPoints } from './cabinet-points.tsx';
 import { UserMenu } from '../user-menu.tsx';
 
@@ -84,6 +85,7 @@ export function PartnerCabinet({ name }: { name: string }) {
           />
         ) : null}
       </Card>
+      {openJob ? <CabinetCrew key={`crew-${openJob.id}`} job={openJob} /> : null}
       {openJob ? (
         <CabinetPoints
           key={openJob.id}

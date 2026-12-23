@@ -820,6 +820,44 @@ export async function refuseReading(siteId: string, readingId: string, reason: s
   return outcome === 'ok' ? 'refused' : outcome === 'forbidden' ? 'forbidden' : 'failed';
 }
 
+/** PC AC2 (D-50): the people an installer sends to a job. */
+export interface CrewMember {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly phone: string;
+  readonly vehicle: string | null;
+}
+export interface Crew {
+  readonly id: string;
+  readonly members: readonly CrewMember[];
+  readonly state: 'waiting' | 'confirmed' | 'refused';
+  readonly reason: string | null;
+}
+export interface SiteCrew extends Crew {
+  readonly jobId: string;
+  readonly installer: string;
+  readonly scheduledOn: string | null;
+}
+const partnerCrewPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/crew`;
+export const loadPartnerCrew = (jobId: string) =>
+  getOrForbidden<{ readonly crew: Crew | null }>(partnerCrewPath(jobId));
+export const sendCrew = (jobId: string, members: readonly CrewMember[]) =>
+  send('POST', partnerCrewPath(jobId), { members });
+export const loadSiteCrews = (siteId: string) =>
+  getOrForbidden<{ readonly crews: readonly SiteCrew[] }>(
+    `/api/sites/${encodeURIComponent(siteId)}/installer-crews`,
+  );
+export const settleCrew = (
+  jobId: string,
+  crewId: string,
+  input: { outcome: 'confirmed' | 'refused'; reason?: string },
+) =>
+  send(
+    'POST',
+    `/api/installer-jobs/${encodeURIComponent(jobId)}/crew/${encodeURIComponent(crewId)}/settle`,
+    input,
+  );
+
 /** PC AC1: 'closed' while external access waits for its security review. */
 export async function invitePartnerUser(
   partnerId: string,
