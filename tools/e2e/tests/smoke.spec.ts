@@ -1560,6 +1560,18 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
   await expect(page.getByRole('combobox', { name: 'Search' })).toBeInViewport();
 });
 
+test('one view is marked as open on every list with views (visual check, 23 Dec)', async ({ page }) => {
+  await signInWithPassword(page);
+  for (const [path, nav] of [
+    ['/projects?view=noDate', 'Views'],
+    ['/cases?view=closed', 'Case views'],
+  ] as const) {
+    await page.goto(path);
+    const tabs = page.getByRole('navigation', { name: nav });
+    await expect(tabs.locator('[aria-current="page"]')).toHaveCount(1);
+  }
+});
+
 test('with the server failing a list says so and can be read again (visual audit, 23 Dec, item 8)', async ({
   page,
 }) => {

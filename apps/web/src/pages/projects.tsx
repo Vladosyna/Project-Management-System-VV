@@ -306,6 +306,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                 search={(prev: Record<string, unknown>) =>
                   ({ ...prev, view: v.view === 'all' ? undefined : v.view }) as never
                 }
+                activeOptions={{ includeSearch: true, explicitUndefined: true }}
                 aria-current={v.view === view ? 'page' : undefined}
               >
                 {t(`projects.view.${v.view}`)} <span className="ocs-tabs__count">{v.count}</span>
