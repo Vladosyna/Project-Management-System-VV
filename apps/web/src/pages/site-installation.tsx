@@ -178,72 +178,75 @@ function InstallationPoints({ siteId }: { siteId: string }) {
       {status ? (
         <FormMessage tone={status === 'ok' ? 'ok' : 'error'}>{t(`workbench.${status}`)}</FormMessage>
       ) : null}
-      {draft ? (
-        <Form onSubmit={() => run(() => saveInstallationPoint(draft))}>
-          <h3>{t(draft.id ? 'workbench.edit' : 'workbench.add')}</h3>
-          <div className="ocs-schedule-fields">
-            <TextField
-              id="point-number"
-              label={t('workbench.number')}
-              type="number"
-              min={1}
-              max={10000}
-              required
-              value={draft.pointNo || ''}
-              onChange={(event) => {
-                update({ pointNo: Number(event.currentTarget.value) });
-              }}
-            />
-            <SelectField
-              id="point-model"
-              label={t('workbench.model')}
-              value={draft.model}
-              options={(proposal?.models ?? []).map((model) => ({ value: model, label: model }))}
-              onChange={(event) => {
-                update({ model: event.currentTarget.value });
-              }}
-            />
-            {zones.length > 0 ? (
-              <SelectField
-                id="point-zone"
-                label={t('zones.zone')}
-                value={draft.zoneId ?? ''}
-                options={[
-                  { value: '', label: '—' },
-                  ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
-                ]}
-                onChange={(event) => {
-                  update({ zoneId: event.currentTarget.value || null });
-                }}
-              />
-            ) : null}
-            <TextField
-              id="point-location"
-              label={t('workbench.location')}
-              maxLength={200}
-              value={draft.location ?? ''}
-              onChange={(event) => {
-                update({ location: event.currentTarget.value || null });
-              }}
-            />
-          </div>
-          <div className="ocs-schedule-fields">
-            <Button type="submit" disabled={busy}>
-              {t('workbench.save')}
-            </Button>
-            <Button type="button" disabled={busy} onClick={close}>
-              {t('schedule.cancel')}
-            </Button>
-          </div>
-        </Form>
-      ) : null}
       <WithPanel
-        open={link !== null}
-        title={t('workbench.linkPoint', { number: String(link?.pointNo ?? '') })}
+        open={draft !== null || link !== null}
+        title={
+          link
+            ? t('workbench.linkPoint', { number: String(link.pointNo) })
+            : t(draft?.id ? 'workbench.edit' : 'workbench.add')
+        }
         onClose={close}
         panel={
           <>
             {' '}
+            {draft ? (
+              <Form onSubmit={() => run(() => saveInstallationPoint(draft))}>
+                <div className="ocs-schedule-fields">
+                  <TextField
+                    id="point-number"
+                    label={t('workbench.number')}
+                    type="number"
+                    min={1}
+                    max={10000}
+                    required
+                    value={draft.pointNo || ''}
+                    onChange={(event) => {
+                      update({ pointNo: Number(event.currentTarget.value) });
+                    }}
+                  />
+                  <SelectField
+                    id="point-model"
+                    label={t('workbench.model')}
+                    value={draft.model}
+                    options={(proposal?.models ?? []).map((model) => ({ value: model, label: model }))}
+                    onChange={(event) => {
+                      update({ model: event.currentTarget.value });
+                    }}
+                  />
+                  {zones.length > 0 ? (
+                    <SelectField
+                      id="point-zone"
+                      label={t('zones.zone')}
+                      value={draft.zoneId ?? ''}
+                      options={[
+                        { value: '', label: '—' },
+                        ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
+                      ]}
+                      onChange={(event) => {
+                        update({ zoneId: event.currentTarget.value || null });
+                      }}
+                    />
+                  ) : null}
+                  <TextField
+                    id="point-location"
+                    label={t('workbench.location')}
+                    maxLength={200}
+                    value={draft.location ?? ''}
+                    onChange={(event) => {
+                      update({ location: event.currentTarget.value || null });
+                    }}
+                  />
+                </div>
+                <div className="ocs-schedule-fields">
+                  <Button type="submit" disabled={busy}>
+                    {t('workbench.save')}
+                  </Button>
+                  <Button type="button" disabled={busy} onClick={close}>
+                    {t('schedule.cancel')}
+                  </Button>
+                </div>
+              </Form>
+            ) : null}
             {link ? (
               <Form
                 onSubmit={() =>
