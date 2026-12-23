@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
-  Card,
   DataTable,
   Form,
   FormMessage,
@@ -18,6 +17,7 @@ import { installerWrite, loadCapabilities, loadStaff, type Capability, type Staf
 import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
 import { dayLabel } from '../dates.ts';
+import { WithPanel } from '../with-panel.tsx';
 
 const STATUSES = ['available', 'beta', 'roadmap', 'not_possible'] as const;
 const TONE = { available: 'ok', beta: 'risk', roadmap: 'wait', not_possible: 'breach' } as const;
@@ -45,6 +45,7 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
   const [filter, setFilter] = useState('');
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = () => {
     setVersion((n) => n + 1);
@@ -68,6 +69,7 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
     setOutcome(r);
     if (r !== 'ok') return;
     setForm(EMPTY);
+    setOpen(false);
     reload();
   };
   /** The form starts from the answer in force; only what changed is typed again. */
@@ -84,7 +86,7 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
       note: c.note ?? '',
       ownerId: c.ownerId,
     });
-    document.getElementById('cap-evidence')?.focus();
+    setOpen(true);
   };
   const field = (key: Key, type = 'text') => (
     <TextField
@@ -101,13 +103,78 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
     : [];
   return (
     <>
-      <PageHeader eyebrow={t('nav.knowledge')} title={t('knowledge.title')} />
+      <PageHeader
+        eyebrow={t('nav.knowledge')}
+        title={t('knowledge.title')}
+        actions={
+          canRecord && Array.isArray(rows) ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setForm(EMPTY);
+                setOutcome(null);
+                setOpen(true);
+              }}
+            >
+              {t('knowledge.record')}
+            </Button>
+          ) : null
+        }
+      />
       <p>{t('knowledge.intro')}</p>
       {rows === null ? <p>{t('common.loading')}</p> : null}
       {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {rows === 'forbidden' ? <p>{t('knowledge.noAccess')}</p> : null}
       {Array.isArray(rows) ? (
-        <>
+        <WithPanel
+          open={open}
+          title={t('knowledge.record')}
+          onClose={() => {
+            setOpen(false);
+          }}
+          panel={
+            <>
+              {outcome ? (
+                <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+                  {t(`knowledge.outcome.${outcome}`)}
+                </FormMessage>
+              ) : null}
+              <Form onSubmit={save}>
+                {field('feature')}
+                {field('model')}
+                {field('firmware')}
+                {field('algorithmVersion')}
+                {field('countryCode')}
+                <SelectField
+                  id="cap-status"
+                  label={t('knowledge.status')}
+                  value={form.status}
+                  options={STATUSES.map((s) => ({ value: s, label: t(`knowledge.status.${s}`) }))}
+                  onChange={set('status')}
+                />
+                {field('note')}
+                {field('evidence')}
+                {field('answeredOn', 'date')}
+                <SelectField
+                  id="cap-ownerId"
+                  label={t('knowledge.ownerId')}
+                  value={form.ownerId}
+                  options={[{ value: '', label: '—' }, ...staff.map((s) => ({ value: s.id, label: s.name }))]}
+                  onChange={set('ownerId')}
+                />
+                {field('changeReason')}
+                <Button
+                  type="submit"
+                  disabled={[form.feature, form.model, form.evidence, form.answeredOn, form.ownerId].some(
+                    (v) => v.trim() === '',
+                  )}
+                >
+                  {t('knowledge.save')}
+                </Button>
+              </Form>
+            </>
+          }
+        >
           <TextField
             id="cap-filter"
             label={t('knowledge.filter')}
@@ -185,49 +252,7 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
               ]}
             />
           )}
-          {outcome ? (
-            <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-              {t(`knowledge.outcome.${outcome}`)}
-            </FormMessage>
-          ) : null}
-          {canRecord ? (
-            <Card title={t('knowledge.record')} titleId="cap-record">
-              <Form onSubmit={save}>
-                {field('feature')}
-                {field('model')}
-                {field('firmware')}
-                {field('algorithmVersion')}
-                {field('countryCode')}
-                <SelectField
-                  id="cap-status"
-                  label={t('knowledge.status')}
-                  value={form.status}
-                  options={STATUSES.map((s) => ({ value: s, label: t(`knowledge.status.${s}`) }))}
-                  onChange={set('status')}
-                />
-                {field('note')}
-                {field('evidence')}
-                {field('answeredOn', 'date')}
-                <SelectField
-                  id="cap-ownerId"
-                  label={t('knowledge.ownerId')}
-                  value={form.ownerId}
-                  options={[{ value: '', label: '—' }, ...staff.map((s) => ({ value: s.id, label: s.name }))]}
-                  onChange={set('ownerId')}
-                />
-                {field('changeReason')}
-                <Button
-                  type="submit"
-                  disabled={[form.feature, form.model, form.evidence, form.answeredOn, form.ownerId].some(
-                    (v) => v.trim() === '',
-                  )}
-                >
-                  {t('knowledge.save')}
-                </Button>
-              </Form>
-            </Card>
-          ) : null}
-        </>
+        </WithPanel>
       ) : null}
     </>
   );

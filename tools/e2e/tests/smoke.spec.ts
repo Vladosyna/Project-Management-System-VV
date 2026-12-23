@@ -1743,7 +1743,8 @@ test('Installer terms: a director records them; a change starts from the terms i
   // Capability matrix (R21): another answer to the same question is refused until it says why.
   await director.goto('/knowledge');
   await expect(director.getByText('No answers recorded yet.')).toBeVisible();
-  const answer = director.getByRole('region', { name: 'Record an answer' });
+  const answer = director.getByRole('complementary', { name: 'Record an answer' });
+  await director.getByRole('button', { name: 'Record an answer' }).click();
   const record = async (status: string, evidence: string) => {
     await answer.getByLabel('Answer', { exact: true }).selectOption({ label: status });
     await answer.getByLabel('Where it comes from').fill(evidence);
@@ -1786,6 +1787,7 @@ test('Installer stock: received goods are on hand, more than that cannot be used
   const pm = await join(browser, page, 'pm.stock.e2e@example.com', 'Person 59', ['pm']);
   await pm.goto('/installer-stock');
   await expect(pm.getByText('No installer stock is recorded yet.')).toBeVisible();
+  await pm.getByRole('button', { name: 'Record a movement' }).click();
   await pm.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
   await pm.getByLabel('Item').selectOption({ label: 'Sensor G6, white' });
   await pm.getByLabel('How many').fill('4');
