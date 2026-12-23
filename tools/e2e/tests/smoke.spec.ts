@@ -1484,7 +1484,8 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
   await pm
     .getByLabel('Or read photos of the QR codes')
-    .setInputFiles([photo('label.png', await QRCode.toBuffer('CPU:BOX-E2E-1'))]);
+    .setInputFiles([photo('label.png', await QRCode.toBuffer('CPU:BOX-E2E-1', { scale: 3, margin: 350 }))]);
+  // A small code on a large photo, as on the label of a camera.
   await expect(pm.getByText('Added: CPU:BOX-E2E-1')).toBeVisible();
   await expect(pm.getByLabel(/^Codes for/)).toHaveValue('CPU:BOX-E2E-1');
   await pm.getByLabel(/^Codes for/).fill('CPU:BOX-E2E-1\nBOX-E2E-2');

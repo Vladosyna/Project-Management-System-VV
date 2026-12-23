@@ -2,7 +2,7 @@
 // Each code is counted once.
 import { useEffect, useRef, useState } from 'react';
 import { Button, FormMessage, useI18n } from '@ocs/ui';
-import { loadQrReader, pixelsOf } from '../qr-reader.ts';
+import { FRAME_SIDE, loadQrReader, middleOf, pixelsOf, readPhoto } from '../qr-reader.ts';
 
 /** `onCode` answers false when the code is in the list already. */
 type OnCode = (code: string) => boolean;
@@ -20,8 +20,7 @@ export function QrScanner(props: { onCode: OnCode }) {
     const without: string[] = [];
     for (const file of files) {
       const image = await createImageBitmap(file).catch(() => null);
-      const pixels = image && pixelsOf(document.createElement('canvas'), image, image.width, image.height);
-      const code = pixels && read(pixels.data, pixels.width, pixels.height);
+      const code = image && readPhoto(read, image);
       if (code) take(code);
       else without.push(file.name);
     }
@@ -88,7 +87,7 @@ function Camera(props: { onCode: (code: string) => void; onRefused: () => void }
       const [read, camera] = await Promise.all([
         loadQrReader(),
         navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 } },
+          video: { facingMode: 'environment', width: { ideal: 1920 } },
           audio: false,
         }),
       ]);
@@ -102,21 +101,28 @@ function Camera(props: { onCode: (code: string) => void; onRefused: () => void }
       await view.play();
       const canvas = document.createElement('canvas');
       let last: string | null = null;
-      timer = window.setInterval(() => {
-        const pixels = pixelsOf(canvas, view, view.videoWidth, view.videoHeight);
+      let middle = false;
+      const look = () => {
+        const [width, height] = [view.videoWidth, view.videoHeight];
+        middle = !middle;
+        const part = middle ? middleOf(width, height) : { x: 0, y: 0, width, height };
+        const pixels = pixelsOf(canvas, view, part, FRAME_SIDE);
         const code = pixels && read(pixels.data, pixels.width, pixels.height);
         // The same label stays in front of the camera for many frames: it is said once.
-        if (!code || code === last) return;
-        last = code;
-        handlers.current.onCode(code);
-      }, 200);
+        if (code && code !== last) {
+          last = code;
+          handlers.current.onCode(code);
+        }
+        timer = window.setTimeout(look, 120);
+      };
+      look();
     };
     start().catch(() => {
       if (!stopped) handlers.current.onRefused();
     });
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       stop();
     };
   }, []);
