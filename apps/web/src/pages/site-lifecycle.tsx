@@ -1,5 +1,6 @@
 // Lifecycle tab (E3, SOP-DEL-04): the base steps with their dates and evidence, the client's gates, the planned
 // installation date with R9 readiness, and forms to record the next step or set the date.
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
   Button,
@@ -227,7 +228,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               {t('lifecycle.goNoGo.open', {
                 items: open.map((o) => (language === 'zh' ? o.labelZh : o.labelEn)).join(', '),
               })}{' '}
-              <a href={`/sites/${props.siteId}/forms`}>{t('lifecycle.checklist.open')}</a>
+              <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'forms' }}>
+                {t('lifecycle.checklist.open')}
+              </Link>
             </FormMessage>
             <TextField
               id="lifecycle-open-reason"

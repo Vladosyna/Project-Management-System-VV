@@ -7,6 +7,7 @@ import { Button, FormMessage, SelectField, StatusChip, TextArea, useI18n } from 
 import type { MessageKey } from '@ocs/i18n';
 import { reviewForm, type MarketForm } from '../api.ts';
 import { answerText } from '../market-input.ts';
+import { withBase } from '../base-path.ts';
 
 const TONE: Record<string, 'ok' | 'wait' | 'risk' | 'progress'> = {
   submitted: 'wait',
@@ -145,7 +146,9 @@ export function FormReview(props: { form: MarketForm; onDone: () => void }) {
                   : t(r.via === 'agent' ? 'mi.review.byAgent' : 'mi.review.byStaff')}
                 {' · '}
                 <a
-                  href={`/api/forms/requests/${form.id}/revisions/${String(r.revision)}/export.xlsx`}
+                  href={withBase(
+                    `/api/forms/requests/${form.id}/revisions/${String(r.revision)}/export.xlsx`,
+                  )}
                   download
                   aria-label={t('mi.review.fileOf', { n: String(r.revision) })}
                 >
