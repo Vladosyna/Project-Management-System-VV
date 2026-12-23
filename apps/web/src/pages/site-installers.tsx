@@ -4,7 +4,7 @@
 // (installer-invoices.tsx). The API decides who may do what. Staff only.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, DataTable, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   installerWrite,
   loadInstallerJobs,
@@ -67,53 +67,56 @@ function JobCard(props: {
       </h3>
       {job.quotes.length === 0 ? <p>{t('installers.noQuotes')}</p> : null}
       {job.quotes.length > 0 ? (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('installers.col.installer')}</th>
-              <th scope="col">{t('installers.col.amount')}</th>
-              <th scope="col">{t('installers.col.eur')}</th>
-              <th scope="col">{t('installers.col.valid')}</th>
-              <th scope="col">{t('installers.col.vsAverage')}</th>
-              <th scope="col">{t('installers.col.state')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {job.quotes.map((q) => (
-              <tr key={q.id}>
-                <td>{q.installer}</td>
-                <td>{`${q.amount} ${q.currency}`}</td>
-                <td>{t('commercial.overview.eur', { eur: q.eur })}</td>
-                <td>
-                  <Day on={q.validUntil} />
-                </td>
-                <td>
-                  {q.vsAverage === null
-                    ? ''
-                    : q.vsAverage.labourPercent === null || q.vsAverage.totalPercent === null
-                      ? t('installers.vsAverage.tooFew')
-                      : t('installers.vsAverage', {
-                          labour: signed(q.vsAverage.labourPercent),
-                          total: signed(q.vsAverage.totalPercent),
-                        })}
-                </td>
-                <td>
-                  {q.confirmed ? (
-                    t('installers.confirmed')
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      aria-label={`${t('commercial.confirm')}: ${q.installer}`}
-                      onClick={() => void run(`installer-quotes/${encodeURIComponent(q.id)}/confirm`, {})}
-                    >
-                      {t('commercial.confirm')}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={t('installers.col.installer')}
+          rows={job.quotes}
+          rowId={(q) => q.id}
+          columns={[
+            {
+              key: 'installer',
+              label: t('installers.col.installer'),
+              phone: 'title',
+              sortValue: (q) => q.installer,
+              render: (q) => q.installer,
+            },
+            { key: 'amount', label: t('installers.col.amount'), render: (q) => `${q.amount} ${q.currency}` },
+            {
+              key: 'eur',
+              label: t('installers.col.eur'),
+              render: (q) => t('commercial.overview.eur', { eur: q.eur }),
+            },
+            { key: 'valid', label: t('installers.col.valid'), render: (q) => <Day on={q.validUntil} /> },
+            {
+              key: 'average',
+              label: t('installers.col.vsAverage'),
+              render: (q) =>
+                q.vsAverage === null
+                  ? ''
+                  : q.vsAverage.labourPercent === null || q.vsAverage.totalPercent === null
+                    ? t('installers.vsAverage.tooFew')
+                    : t('installers.vsAverage', {
+                        labour: signed(q.vsAverage.labourPercent),
+                        total: signed(q.vsAverage.totalPercent),
+                      }),
+            },
+            {
+              key: 'state',
+              label: t('installers.col.state'),
+              render: (q) =>
+                q.confirmed ? (
+                  t('installers.confirmed')
+                ) : (
+                  <Button
+                    variant="secondary"
+                    aria-label={`${t('commercial.confirm')}: ${q.installer}`}
+                    onClick={() => void run(`installer-quotes/${encodeURIComponent(q.id)}/confirm`, {})}
+                  >
+                    {t('commercial.confirm')}
+                  </Button>
+                ),
+            },
+          ]}
+        />
       ) : null}
       {job.status === 'planned' || job.status === 'quoting' ? (
         <FormButton label={t('installers.newQuote')}>
