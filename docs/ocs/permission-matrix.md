@@ -204,6 +204,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `work.companyFeed.read` | A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.confirmation.list` | List the records waiting for a person to confirm, with their client and store, or those decided in the last seven days; each kind only for roles that may confirm it (issue 295, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.decide` | Answer a decision request: one of its options or another answer, with the reason (I12). Only the person it was put to; never an AI agent. | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.list` | Decision requests: open ones by due date with the overdue marked, then the decided ones (I12). Staff only. | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.open` | Ask for a decision (I12, D-58): the question, its options, who decides and by when; for the company, a client or a store. Internal. | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |
+| `work.decision.withdraw` | Withdraw a decision request that is no longer needed, with a reason: who asked, or a director (I12). | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |
 | `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.feedItem.hide` | Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.feedItem.unhide` | Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |

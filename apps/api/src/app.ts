@@ -163,6 +163,10 @@ import {
   setNextStep,
   assignPm,
   assignPmBulk,
+  decide,
+  decisions,
+  openDecision,
+  withdrawDecision,
   openConfirmations,
   search,
   hideFeedItem,
@@ -1243,6 +1247,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
   );
+  // I12 (D-58): questions somebody has to decide.
+  api.get('/decisions', async (c) => c.json(await rt.kernel.read(decisions, c.get('actor'), {})));
+  api.post('/decisions', async (c) =>
+    c.json(await rt.kernel.execute(openDecision, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/decisions/:id/decide', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(decide, c.get('actor'), input, 'web'));
+  });
+  api.post('/decisions/:id/withdraw', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(withdrawDecision, c.get('actor'), input, 'web'));
+  });
   // D-69 (2): which open action is the store's next step.
   api.post('/actions/:actionId/next-step', async (c) => {
     const input = { actionId: c.req.param('actionId') };
