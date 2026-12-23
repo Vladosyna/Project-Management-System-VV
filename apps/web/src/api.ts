@@ -1,5 +1,5 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
-import type { CardType, Code } from './card-content.ts';
+import type { CardType, Code, SavedLists } from './card-content.ts';
 import type {
   InstallAtPointInput,
   InstallationPointRevision,
@@ -926,7 +926,15 @@ export interface HandoverCardView {
   readonly version: number;
   readonly status: CardStatus;
   readonly package: 'full' | 'light';
-  readonly content: { identification?: { projectName?: string; projectType?: CardType } };
+  readonly content: SavedLists & {
+    identification?: {
+      projectName?: string;
+      projectType?: CardType;
+      clientLegalEntity?: string;
+      siteAddresses?: string;
+      salesOwnerId?: string;
+    };
+  };
   readonly items: readonly {
     readonly code: Code;
     readonly status: 'provided' | 'na';
@@ -1874,6 +1882,17 @@ export const changePoLetter = (
   what: 'request' | 'approve' | 'withdraw',
   input: Record<string, string>,
 ) => installerWrite(`sites/${encodeURIComponent(siteId)}/po-letter/${what}`, input);
+
+/** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
+export interface RestrictedNote {
+  readonly id: string;
+  readonly itemCode: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | null;
+  readonly body: string;
+  readonly author: string | null;
+  readonly createdAt: string;
+}
+export const loadRestrictedNotes = (siteId: string) =>
+  getOrForbidden<RestrictedNote[]>(`/api/sites/${encodeURIComponent(siteId)}/restricted-notes`);
 
 /** E1: adds a client or a store and returns its id; 'conflict' = the code or the store is there already. */
 export async function createRecord(
