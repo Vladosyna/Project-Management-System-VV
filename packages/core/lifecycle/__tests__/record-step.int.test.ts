@@ -26,6 +26,7 @@ import {
   openRequest,
   saveAnswers,
 } from '../../forms/index.ts';
+import { confirmRecord, proposeRecord } from '../../commercial/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { setHandoverNeeded } from '../../intake/index.ts';
 import { planInstallation } from '../commands/plan-installation.ts';
@@ -207,6 +208,56 @@ describe('lifecycle (E3)', () => {
     await t.kernel.execute(saveAnswers, pm, { requestId: id, answers }, 'test');
     const { accepted } = (await read(siteS)).checklists;
     expect([accepted?.settled, accepted?.total, accepted?.open.map((o) => o.key)]).toEqual([4, 5, [first]]);
+  });
+
+  it('R48, D-84: the PO gate opens with a confirmed PO; without one only a director closes it, with a reason', async () => {
+    const place = { clientId, countryCode: 'PT', cityCode: 'LIS', cityName: 'Lisbon', standard: 'S' };
+    const make = async (name: string) =>
+      (await t.kernel.execute(createSite, setup, { ...place, name }, 'test')).id;
+    const [bare, ordered] = [await make('No PO'), await make('With PO')];
+    const old = randomUUID();
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO gate_template (id, client_id, country_code, name, gates) VALUES ($1, $2, 'PT', 'PO first', $3)`,
+      [randomUUID(), clientId, JSON.stringify([{ key: 'po', name: 'PO', order: 1 }])],
+    );
+    const gate = async (id: string) => (await read(id)).gates[0];
+    // Typed before the rule, without a PO: the gate is open again.
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'po', '2026-11-02', $4)`,
+      [old, clientId, bare, pm.id],
+    );
+    expect(await gate(bare)).toMatchObject({ status: 'current', needsPo: true });
+
+    await expect(step(bare, 'po', { noPoReason: 'It comes' })).rejects.toThrow('only a director');
+    t.grant(setup, recordStep.permission);
+    const input = { siteId: bare, step: 'po', doneOn: '2026-11-16' };
+    await expect(t.kernel.execute(recordStep, setup, input, 'test')).rejects.toThrow('give a reason');
+    await t.kernel.execute(recordStep, setup, { ...input, noPoReason: 'Number follows' }, 'test');
+    expect(await gate(bare)).toMatchObject({ status: 'passed', doneOn: '2026-11-16', needsPo: false });
+    expect((await read(bare)).steps[0]?.note).toBe('Closed without a confirmed PO. Reason: Number follows');
+    expect(await countRows(testDb.url, `site_step WHERE id = $1 AND archived_at IS NOT NULL`, [old])).toBe(1);
+
+    const [sales, finance] = [aStaffActor({ roles: ['sales'] }), aStaffActor({ roles: ['director'] })];
+    t.grant(sales, proposeRecord.permission);
+    t.grant(finance, confirmRecord.permission);
+    const po = { siteId: ordered, kind: 'client_po', status: 'received', recordDate: '2026-11-10' };
+    // From an AI agent it is only a proposal until a person confirms it.
+    const { id: recordId } = await t.kernel.execute(
+      proposeRecord,
+      { ...sales, via: 'mcp' as const },
+      {
+        ...po,
+        reference: 'PO-TEST-1',
+        sourceRef: 'E-mail of 10 Nov',
+        money: { amount: '100.00', currency: 'EUR' },
+      },
+      'test',
+    );
+    expect(await gate(ordered)).toMatchObject({ status: 'current' });
+    await t.kernel.execute(confirmRecord, finance, { recordId }, 'test');
+    expect(await gate(ordered)).toMatchObject({ status: 'passed', doneOn: '2026-11-10' });
   });
 
   it('R36, D-79: open D−2 items refuse the go/no-go; a PM goes on only with a reason, kept with the step', async () => {

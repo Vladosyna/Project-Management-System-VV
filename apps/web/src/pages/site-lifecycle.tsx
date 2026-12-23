@@ -54,6 +54,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const [evidence, setEvidence] = useState('');
   const [withEarlier, setWithEarlier] = useState(false);
   const [openReason, setOpenReason] = useState('');
+  const [poReason, setPoReason] = useState('');
   const [kind, setKind] = useState<EvidenceKind | ''>('');
   const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
@@ -75,7 +76,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const done = new Map(data.steps.map((s) => [s.step, s]));
   // A gate passed by a record (PO, DPIA, readiness) is not typed a second time.
   const openGates = data.gates.filter((g) => g.status !== 'passed').map((g) => g.key);
-  const options = [...data.baseSteps, ...openGates].filter((k) => !done.has(k));
+  const options = [...data.baseSteps.filter((k) => !done.has(k)), ...openGates];
   const label = (key: string) => {
     const gate = data.gates.find((g) => g.key === key)?.name;
     const base = STEP_LABELS[key];
@@ -96,6 +97,8 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const noProof = evidence.trim() === '' || kind === '';
   // R36: the readiness items that hold the go/no-go back.
   const open = step === 'go_no_go' ? (data.checklists.go_no_go?.open ?? []) : [];
+  // R48: no confirmed PO covers the store.
+  const noPo = data.gates.some((g) => g.key === step && g.needsPo);
   const send = async (run: () => ReturnType<typeof writeLifecycle>) => {
     setOutcome(null);
     try {
@@ -108,6 +111,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
         setEvidence('');
         setWithEarlier(false);
         setOpenReason('');
+        setPoReason('');
         address.set({ form: '' });
         setVersion((v) => v + 1);
         props.onChange?.();
@@ -196,6 +200,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 <div className="ocs-board__meta">
                   {t(`lifecycle.gate.${g.status}`)}
                   {g.doneOn ? ` · ${dayLabel(g.doneOn, language)}` : ''}
+                  {g.status === 'passed' && proof(g.key) ? ` · ${proof(g.key)}` : ''}
                 </div>
               </li>
             ))}
@@ -239,6 +244,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                   ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
                   ...(kind ? { evidenceKind: kind } : {}),
                   ...(open.length > 0 ? { openItemsReason: openReason.trim() } : {}),
+                  ...(noPo ? { noPoReason: poReason.trim() } : {}),
                 }),
               )
             }
@@ -252,6 +258,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 setStep(e.currentTarget.value);
                 setWithEarlier(false);
                 setOpenReason('');
+                setPoReason('');
               }}
             />
             {missing.length > 0 ? (
@@ -295,6 +302,25 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 />
               </>
             ) : null}
+            {noPo ? (
+              <>
+                <FormMessage tone="error">
+                  {t('lifecycle.poGate.open')}{' '}
+                  <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'commercial' }}>
+                    {t('lifecycle.poGate.link')}
+                  </Link>
+                </FormMessage>
+                <TextField
+                  id="lifecycle-po-reason"
+                  label={t('lifecycle.poGate.reason')}
+                  hint={t('lifecycle.poGate.reasonHint')}
+                  value={poReason}
+                  onChange={(e) => {
+                    setPoReason(e.currentTarget.value);
+                  }}
+                />
+              </>
+            ) : null}
             <TextField
               id="lifecycle-date"
               type="date"
@@ -332,6 +358,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                   step === '' ||
                   doneOn === '' ||
                   (missing.length > 0 && !withEarlier) ||
+                  (noPo && poReason.trim() === '') ||
                   (open.length > 0 && openReason.trim() === '') ||
                   (CONFIRMED.includes(step) && noProof) ||
                   (kind !== '' && evidence.trim() === '')

@@ -1010,6 +1010,8 @@ export interface SiteLifecycle {
     readonly name: string;
     readonly status: 'passed' | 'current' | 'not_started';
     readonly doneOn: string | null;
+    /** R48: no confirmed PO; only a director closes the gate, with a reason. */
+    readonly needsPo?: boolean;
   }[];
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;
