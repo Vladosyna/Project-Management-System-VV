@@ -1,6 +1,7 @@
 // intake repository — the only place in this module that touches tables.
 import {
   and,
+  authUser,
   desc,
   conditionalStart,
   eq,
@@ -13,6 +14,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  restrictedNote,
   site,
   userRole,
   sql,
@@ -23,7 +25,12 @@ import {
 export async function lockActiveSite(tx: Tx, id: string) {
   return (
     await tx
-      .select({ id: site.id, clientId: site.clientId, countryCode: site.countryCode })
+      .select({
+        id: site.id,
+        clientId: site.clientId,
+        countryCode: site.countryCode,
+        salesOwnerId: site.salesOwnerId,
+      })
       .from(site)
       .where(and(eq(site.id, id), isNull(site.archivedAt)))
       .for('update')
@@ -370,4 +377,54 @@ export async function insertHandoverOff(tx: Tx, row: typeof handoverOff.$inferIn
 
 export async function archiveHandoverOff(tx: Tx, id: string, at: Date): Promise<void> {
   await tx.update(handoverOff).set({ archivedAt: at }).where(eq(handoverOff.id, id));
+}
+
+/** D-28: PostgreSQL knows who reads a project's restricted notes (0010). */
+export async function mayReadRestricted(tx: Tx, siteId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ may: sql<boolean>`app.may_read_restricted(${site.id})` })
+    .from(site)
+    .where(and(eq(site.id, siteId), isNull(site.archivedAt)));
+  return rows[0]?.may === true;
+}
+export async function insertRestrictedNote(tx: Tx, row: typeof restrictedNote.$inferInsert) {
+  await tx.insert(restrictedNote).values(row);
+}
+export async function lockRestrictedNote(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ id: restrictedNote.id, clientId: restrictedNote.clientId })
+      .from(restrictedNote)
+      .where(and(eq(restrictedNote.id, id), isNull(restrictedNote.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function archiveRestrictedNote(tx: Tx, id: string, at: Date) {
+  await tx.update(restrictedNote).set({ archivedAt: at }).where(eq(restrictedNote.id, id));
+}
+export async function restrictedNotesOf(tx: Tx, siteId: string) {
+  return tx
+    .select({
+      id: restrictedNote.id,
+      itemCode: restrictedNote.itemCode,
+      body: restrictedNote.body,
+      authorId: restrictedNote.authorId,
+      author: authUser.name,
+      createdAt: restrictedNote.createdAt,
+    })
+    .from(restrictedNote)
+    .leftJoin(authUser, eq(authUser.id, restrictedNote.authorId))
+    .where(and(eq(restrictedNote.siteId, siteId), isNull(restrictedNote.archivedAt)))
+    .orderBy(desc(restrictedNote.createdAt));
+}
+/** D-28: the Sales owner reads the restricted notes, so who that is stands on the project, not only on the card. */
+export async function setSalesOwner(tx: Tx, siteId: string, userId: string) {
+  await tx.update(site).set({ salesOwnerId: userId }).where(eq(site.id, siteId));
+}
+export async function isActiveStaff(tx: Tx, userId: string) {
+  const rows = await tx
+    .select({ kind: authUser.kind })
+    .from(authUser)
+    .where(and(eq(authUser.id, userId), isNull(authUser.archivedAt)));
+  return rows[0]?.kind === 'staff';
 }
