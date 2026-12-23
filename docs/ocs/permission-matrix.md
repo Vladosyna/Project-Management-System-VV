@@ -225,6 +225,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `shipments.alerts.read` | For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `shipments.codes.check` | See what scanned or typed codes are by the factory list, before saving them (D-77). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `shipments.device.recordMovement` | Record where a device goes and why (E14): from the SN on its label or its device ID — warehouse in, shipment, installer issue, installation, replacement, return. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `shipments.deviceCheck.read` | See where the device list in OCS, the device platform and the arrived shipments do not agree, per store (E4 AC3). | ✓ | ✓ |  |  |  | ✓ | ✓ |  |  |  |  |  |
 | `shipments.deviceCode.import` | Import device IDs with their serial numbers (E14): a factory list or manual entry. A device ID already linked to another SN is reported, never overwritten. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.confirm` | Confirm a proposed shipment (a person only, never an AI agent); the declared value and, except for spares, the code or serial number of every device must be set (E14 AC1, AC2, D-77). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.confirmArrival` | Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |

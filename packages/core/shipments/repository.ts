@@ -259,6 +259,71 @@ export async function pendingShipments(
   return rows.map((r) => ({ kind: 'shipment', ...r }));
 }
 
+/** E4 AC3: the stores whose devices are compared: active and not closed. */
+export async function checkedStores(tx: Tx) {
+  return tx
+    .select({
+      siteId: site.id,
+      projectId: site.projectId,
+      name: site.name,
+      platformRef: site.platformRef,
+      clientCode: client.shortCode,
+    })
+    .from(site)
+    .innerJoin(client, eq(client.id, site.clientId))
+    .where(and(isNull(site.archivedAt), sql`${site.status} <> 'closed'`))
+    .orderBy(site.projectId);
+}
+/** E4 AC3: every active device of the registry with when it was registered and when the platform last listed it. */
+export async function listedDevices(tx: Tx) {
+  return tx
+    .select({
+      siteId: device.siteId,
+      projectId: site.projectId,
+      sn: device.sn,
+      model: device.model,
+      status: device.status,
+      registeredAt: device.registeredAt,
+      syncedAt: device.syncedAt,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(isNull(device.archivedAt))
+    .orderBy(device.sn);
+}
+/** The latest movement of a shipped device (by SN). */
+const lastMovement = (column: 'site_id' | 'purpose') =>
+  sql`(select ${sql.raw(`m.${column}`)} from device_movement m where upper(m.sn) = upper(${shipmentItem.sn}) order by m.recorded_at desc limit 1)`;
+/** The device has not been returned, replaced or moved to another store since. */
+const stillAtStore = [
+  sql`coalesce(${lastMovement('purpose')}, 'shipment') not in ('replacement_out', 'return')`,
+  sql`coalesce(${lastMovement('site_id')}, ${shipmentItem.siteId}) = ${shipmentItem.siteId}`,
+];
+/** E4 AC3: devices of delivered, confirmed shipments that still belong to the store; spares wait in a box, so not they. */
+export async function arrivedDevices(tx: Tx) {
+  return tx
+    .select({
+      siteId: shipmentItem.siteId,
+      sn: shipmentItem.sn,
+      deviceId: shipmentItem.deviceId,
+      model: shipmentItem.model,
+      awb: shipment.awb,
+    })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .where(
+      and(
+        isNull(shipmentItem.archivedAt),
+        isNull(shipment.archivedAt),
+        isNotNull(shipment.confirmedAt),
+        eq(shipment.status, 'delivered'),
+        sql`${shipment.purpose} <> 'spares'`,
+        ...stillAtStore,
+      ),
+    )
+    .orderBy(shipment.awb, shipmentItem.sn);
+}
+
 /**
  * D-59: how many of each model were sent or delivered to these stores for their installation (confirmed shipments; spares
  * and replacements do not count, I11), without a device whose latest movement took it away from the store again.
@@ -268,8 +333,6 @@ export async function sentToStores(tx: Tx, siteIds: readonly string[]) {
   const model = sql<
     string | null
   >`coalesce(${shipmentItem.model}, (select dc.model from device_code dc where upper(dc.sn) = upper(${shipmentItem.sn}) and dc.archived_at is null limit 1))`;
-  const last = (column: 'site_id' | 'purpose') =>
-    sql`(select ${sql.raw(`m.${column}`)} from device_movement m where upper(m.sn) = upper(${shipmentItem.sn}) order by m.recorded_at desc limit 1)`;
   return tx
     .select({ siteId: shipmentItem.siteId, model, count: sql<number>`count(*)::int` })
     .from(shipmentItem)
@@ -282,8 +345,7 @@ export async function sentToStores(tx: Tx, siteIds: readonly string[]) {
         isNotNull(shipment.confirmedAt),
         eq(shipment.purpose, 'installation'),
         inArray(shipment.status, ['planned', 'in_transit', 'customs_hold', 'delivered']),
-        sql`coalesce(${last('purpose')}, 'shipment') not in ('replacement_out', 'return')`,
-        sql`coalesce(${last('site_id')}, ${shipmentItem.siteId}) = ${shipmentItem.siteId}`,
+        ...stillAtStore,
       ),
     )
     .groupBy(shipmentItem.siteId, model);

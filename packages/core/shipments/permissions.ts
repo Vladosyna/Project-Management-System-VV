@@ -52,5 +52,10 @@ export const shipmentsPermissions = {
       'The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first.',
     roles: ['director', 'pm', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  deviceCheck: permission('shipments.deviceCheck.read', {
+    description:
+      'See where the device list in OCS, the device platform and the arrived shipments do not agree, per store (E4 AC3).',
+    roles: ['director', 'pm', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
