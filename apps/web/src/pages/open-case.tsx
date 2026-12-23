@@ -22,6 +22,7 @@ const TYPES = [
   'infrastructure',
   'question',
   'security',
+  'complaint',
 ];
 const SOURCES = ['manual', 'mail', 'dingtalk', 'portal'];
 const EMPTY = {

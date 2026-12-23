@@ -7,12 +7,18 @@
 // record per run. System only (worker alert jobs).
 import { z } from 'zod';
 import { addWorkingDays, calendarOfCountry, localDateIn } from '../../calendar/index.ts';
-import { defineCommand } from '../../kernel/index.ts';
+import { defineCommand, type CommandContext } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { findSitePm, insertAction, lockAlertAction } from '../repository.ts';
+import { activeClientId, findSitePm, insertAction, lockAlertAction, retitleAction } from '../repository.ts';
 
 /** domain/rules.md levels: working days until the action is due (P2 "within the week" = 5 working days). */
 const WORKING_DAYS = { P0: 0, P1: 2, P2: 5 } as const;
+/** An alert about a client has no store: no PM, due by our own working days (the team is in China). */
+async function clientAsProject(tx: CommandContext['tx'], clientId: string | undefined) {
+  const id = clientId ? await activeClientId(tx, clientId) : undefined;
+  return id ? { id: null, clientId: id, pmId: null, countryCode: 'CN', status: 'open' as const } : undefined;
+}
+
 export const raiseAlert = defineCommand({
   name: 'work.alert.raise',
   permission: workPermissions.raiseAlert,
@@ -20,7 +26,9 @@ export const raiseAlert = defineCommand({
     alerts: z
       .array(
         z.object({
-          siteId: z.uuid(),
+          siteId: z.uuid().optional(),
+          /** Without a store (R45: a role in the client's system): its client, and then an owner. */
+          clientId: z.uuid().optional(),
           /** Stable per alert episode, e.g. "R15:<deviceId>:<offlineSince ISO>". */
           ref: z.string().trim().min(1).max(300),
           title: z.string().trim().min(1).max(300),
@@ -38,13 +46,22 @@ export const raiseAlert = defineCommand({
     const created: { ref: string; actionId: string }[] = [];
     /** Not raised: the project is gone, on hold or closed (D-69 (3)), or has no PM to own the action — reported. */
     const skipped: { ref: string; reason: 'no_project' | 'not_open' | 'no_pm' }[] = [];
+    /** Still the same episode, but its facts changed: the open action takes the new title. */
+    const retitled: { ref: string; actionId: string }[] = [];
     let existing = 0;
     for (const alert of i.alerts) {
-      if (await lockAlertAction(ctx.tx, alert.ref)) {
+      const known = await lockAlertAction(ctx.tx, alert.ref);
+      if (known) {
         existing += 1;
+        if (known.title !== alert.title && (known.status === 'open' || known.status === 'in_progress')) {
+          await retitleAction(ctx.tx, known.id, alert.title);
+          retitled.push({ ref: alert.ref, actionId: known.id });
+        }
         continue;
       }
-      const project = await findSitePm(ctx.tx, alert.siteId);
+      const project = alert.siteId
+        ? await findSitePm(ctx.tx, alert.siteId)
+        : await clientAsProject(ctx.tx, alert.clientId);
       if (!project) {
         skipped.push({ ref: alert.ref, reason: 'no_project' });
         continue;
@@ -81,7 +98,7 @@ export const raiseAlert = defineCommand({
       );
       created.push({ ref: alert.ref, actionId: row.id });
     }
-    const result = { created, existing, skipped };
+    const result = { created, existing, retitled, skipped };
     return {
       result,
       audit: { objectType: 'alert_run', objectId: ctx.newId(), clientId: null, before: null, after: result },

@@ -8,13 +8,16 @@ import {
   grantOf,
   NotFound,
   openTestKernel,
+  systemActor,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { archiveFirmwareIssue } from '../commands/archive-firmware-issue.ts';
 import { recordFirmwareIssue } from '../commands/record-firmware-issue.ts';
 import { registerDevice } from '../commands/register-device.ts';
 import { setVersions } from '../commands/set-versions.ts';
+import { batchIssues } from '../queries/batch-issues.ts';
 import { siteDevices } from '../queries/site-devices.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -103,6 +106,31 @@ describe('D-31 firmware and algorithm versions', () => {
         ['3.2.1', 'ff-2.4', ['Counts drop after 72 h uptime']],
         ['3.2.1', 'ff-2.4', ['Counts drop after 72 h uptime']],
       ],
+    );
+  });
+
+  it('a batch is matched by the start of the SN, whatever the firmware; archived, it is gone (I9, R47)', async () => {
+    const system = systemActor('batch-issue-alerts');
+    t.grant(system, batchIssues.permission);
+    t.grant(rnd, archiveFirmwareIssue.permission);
+    const batch = { model: 'G6', snPrefix: 'sn-0002', summary: 'Image turned by 180°', severity: 'critical' };
+    const { id } = await t.kernel.execute(recordFirmwareIssue, rnd, batch, 'test');
+    const seen = async () =>
+      (await t.kernel.read(siteDevices, pm, { siteId: siteA }))
+        .filter((d) => d.firmwareIssues.some((x) => x.id === id))
+        .map((d) => d.sn);
+    expect(await seen()).toEqual(['SN-0002']);
+    const read = async () => (await t.kernel.read(batchIssues, system, {})).map((s) => [s.siteId, s.sns]);
+    expect(await read()).toEqual([[siteA, ['SN-0002']]]);
+    const archive = () =>
+      t.kernel.execute(archiveFirmwareIssue, rnd, { issueId: id, reason: 'Fixed on site' }, 'test');
+    await archive();
+    await expect(archive()).rejects.toBeInstanceOf(NotFound);
+    expect(await seen()).toEqual([]);
+    expect(await read()).toEqual([[siteA, []]]);
+    const neither = { model: 'G6', summary: 'No target', severity: 'info' };
+    await expect(t.kernel.execute(recordFirmwareIssue, rnd, neither, 'test')).rejects.toBeInstanceOf(
+      ValidationFailed,
     );
   });
 });

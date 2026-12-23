@@ -8,6 +8,8 @@ interface PartnerView {
   id: string;
   realName: string;
   countryCode: string;
+  /** ISO 639-1; null = not asked yet. */
+  languages: string[] | null;
   labels: { clientId: string; label: string }[];
 }
 
@@ -22,6 +24,7 @@ export const partnerList = defineQuery({
         id: r.id,
         realName: r.realName,
         countryCode: r.countryCode,
+        languages: r.languages,
         labels: [],
       };
       if (r.clientId && r.letter) view.labels.push({ clientId: r.clientId, label: `Partner ${r.letter}` });

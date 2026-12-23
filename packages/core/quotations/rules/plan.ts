@@ -48,3 +48,13 @@ export function proposedSensorModels(items: unknown): Map<string, number> {
   }
   return modelCounts;
 }
+
+/** What a stored plan needs, per catalogue code, or per model in a plan older than D-60. */
+export function plannedCounts(items: unknown): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of storedPlan.parse(items)) {
+    const key = keyOf(line);
+    counts.set(key, (counts.get(key) ?? 0) + line.count);
+  }
+  return counts;
+}

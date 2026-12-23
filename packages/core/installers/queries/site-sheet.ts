@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { installerFacts } from '../../forms/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
-import { plannedItems } from '../../quotations/index.ts';
+import { plannedLines } from '../../quotations/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { jobsOfSite, storeForPage } from '../repository.ts';
 
@@ -34,7 +34,7 @@ export const siteSheet = defineQuery({
           sowVersion: job.sowVersion,
           scheduledOn: job.scheduledOn,
         })),
-      devices: await plannedItems(ctx.tx, store.id),
+      devices: await plannedLines(ctx.tx, store.id),
       facts,
       readiness,
       /** What the page still lacks, so the person sees it before sending. */

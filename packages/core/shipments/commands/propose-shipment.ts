@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { shipmentsPermissions } from '../permissions.ts';
-import { activeSites, insertShipment, isLeaver } from '../repository.ts';
+import { activeSites, insertShipment, isLeaver, SHIPMENT_PURPOSES } from '../repository.ts';
 
 export const proposeShipment = defineCommand({
   name: 'shipments.shipment.propose',
@@ -13,6 +13,8 @@ export const proposeShipment = defineCommand({
     carrier: z.string().trim().min(1).max(50),
     awb: z.string().trim().min(1).max(50),
     countryCode: z.string().regex(/^[A-Z]{2}$/, 'ISO 3166-1 alpha-2'),
+    /** I11 (D-58): spares and replacements ship on their own; only "installation" counts in the stock check (R44). */
+    purpose: z.enum(SHIPMENT_PURPOSES).optional(),
     /** AC1: the actual sales price; may come later, but is required to confirm. */
     declared: z
       .object({
@@ -62,6 +64,7 @@ export const proposeShipment = defineCommand({
       countryCode: i.countryCode,
       carrier: i.carrier,
       awb: i.awb,
+      purpose: i.purpose ?? ('installation' as const),
       declaredAmount: i.declared?.amount ?? null,
       declaredCurrency: i.declared?.currency ?? null,
       consignee: i.consignee,

@@ -2,16 +2,70 @@
 // is revoked, never deleted, and the change is in the audit. The last admin cannot lose the role.
 import { useEffect, useState } from 'react';
 import { staffRoles } from '@ocs/contracts';
-import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
+import { Button, Card, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   inviteStaff,
   loadUsers,
   resetUserAccess,
   saveUserRoles,
+  setUserAccess,
   type IssuedLink,
   type UserWithRoles,
 } from '../api.ts';
+
+/** ADR-002 §5: ending access needs a reason and a second click; it takes effect at once. */
+function Access(props: { user: UserWithRoles; onSaved: () => void }) {
+  const { t } = useI18n();
+  const what = props.user.archived ? 'restore' : 'end';
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [failed, setFailed] = useState(false);
+  const save = async () => {
+    const ok = await setUserAccess(props.user.id, what, reason.trim()).catch(() => false);
+    setFailed(!ok);
+    if (ok) props.onSaved();
+  };
+  if (!open)
+    return (
+      <Button
+        variant="quiet"
+        aria-label={`${t(`users.${what}`)}: ${props.user.name}`}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t(`users.${what}`)}
+      </Button>
+    );
+  return (
+    <Form onSubmit={save}>
+      <TextField
+        id={`access-${props.user.id}`}
+        label={t('users.accessReason')}
+        hint={t(`users.${what}Hint`)}
+        value={reason}
+        onChange={(e) => {
+          setReason(e.currentTarget.value);
+        }}
+      />
+      <div>
+        <Button type="submit" disabled={reason.trim() === ''}>
+          {t(`users.${what}Yes`)}
+        </Button>{' '}
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setOpen(false);
+          }}
+        >
+          {t('commercial.cancel')}
+        </Button>
+      </div>
+      {failed ? <FormMessage tone="error">{t('users.accessFailed')}</FormMessage> : null}
+    </Form>
+  );
+}
 
 function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   const { t } = useI18n();
@@ -72,6 +126,7 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
         >
           {t('users.reset')}
         </Button>
+        <Access user={props.user} onSaved={props.onSaved} />
         {reset === 'failed' ? <FormMessage tone="error">{t('users.resetFailed')}</FormMessage> : null}
         {reset && reset !== 'failed' ? (
           <div>
@@ -165,6 +220,7 @@ export function UserRoles() {
       setUsers('failed');
     });
   }, [version]);
+  const ended = Array.isArray(users) ? users.filter((u) => u.kind === 'staff' && u.archived) : [];
   return (
     <Card title={t('users.title')} titleId="admin-users">
       <p>{t('users.intro')}</p>
@@ -197,6 +253,24 @@ export function UserRoles() {
               ))}
           </tbody>
         </table>
+      ) : null}
+      {ended.length > 0 ? (
+        <>
+          <h3>{t('users.ended')}</h3>
+          <ul>
+            {ended.map((u) => (
+              <li key={u.id}>
+                {u.name} · {u.email}{' '}
+                <Access
+                  user={u}
+                  onSaved={() => {
+                    setVersion((v) => v + 1);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
     </Card>
   );

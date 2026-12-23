@@ -26,8 +26,10 @@ import {
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
+const PURPOSES = ['installation', 'spares', 'replacement'] as const;
 const EMPTY = {
   siteId: '',
+  purpose: 'installation',
   carrier: 'DHL',
   awb: '',
   consignee: '',
@@ -92,6 +94,7 @@ export function ShipmentsPage() {
       proposeShipment({
         carrier: form.carrier.trim(),
         awb: form.awb.trim(),
+        purpose: form.purpose,
         countryCode: store?.countryCode ?? '',
         consignee: form.consignee.trim(),
         ...(form.eta ? { eta: form.eta } : {}),
@@ -128,6 +131,7 @@ export function ShipmentsPage() {
                 <tr key={r.id}>
                   <td>
                     {r.carrier} {r.awb}
+                    {r.purpose === 'installation' ? '' : ` · ${t(`shipments.purpose.${r.purpose}`)}`}
                   </td>
                   <td>
                     {t(`shipments.status.${r.status}`)}
@@ -178,6 +182,13 @@ export function ShipmentsPage() {
               ...sites.map((s) => ({ value: s.id, label: `${s.projectId} · ${s.name}` })),
             ]}
             onChange={set('siteId')}
+          />
+          <SelectField
+            id="sh-purpose"
+            label={t('shipments.purpose')}
+            value={form.purpose}
+            options={PURPOSES.map((p) => ({ value: p, label: t(`shipments.purpose.${p}`) }))}
+            onChange={set('purpose')}
           />
           {field('carrier')}
           {field('awb')}

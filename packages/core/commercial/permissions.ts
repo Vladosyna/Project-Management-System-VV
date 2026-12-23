@@ -61,5 +61,23 @@ export const commercialPermissions = {
       "A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal).",
     roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
   }),
+  requestPoException: permission('commercial.poException.request', {
+    description:
+      "I3: ask to go on under the client's letter of commitment until the PO is due (SOP-DEL-01 §8 C2).",
+    roles: ['director', 'pm', 'sales'],
+  }),
+  approvePoException: permission('commercial.poException.approve', {
+    description: 'I3: accept a letter of commitment instead of the client PO, in person (SOP-DEL-01 §8 C2).',
+    roles: ['sponsor'],
+  }),
+  withdrawPoException: permission('commercial.poException.withdraw', {
+    description: 'I3: withdraw a letter of commitment with the reason; it is archived, never deleted.',
+    roles: ['director', 'pm', 'sponsor'],
+  }),
+  readPoException: permission('commercial.poException.read', {
+    description:
+      "I3: a store's letter of commitment, the day its PO is due and whether the sponsor accepted it.",
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

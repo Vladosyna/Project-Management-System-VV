@@ -1,5 +1,5 @@
 // commercial.gaps.read — the hourly alert run (domain/rules.md, D-34 N2): every active site with its commercial gaps.
-// R14 installed without a confirmed client PO; R25 a confirmed installer invoice without one; R24 installed without an
+// R14 installed without a confirmed client PO (R46: the PO an approved letter promised is late); R25 a confirmed installer invoice without one; R24 installed without an
 // approved DPIA; R26 no owner (no PM); R5 accepted 5 working days ago or more without a confirmed client invoice
 // (project country's calendar); R27 approved installer cost above the client price (EUR); R13 overlapping open client
 // POs (same part of the work, D-45); R41 input: confirmed client POs with their stores (D-62); R40 a confirmed PO without the country's LPA (per-country clients, D-45). R24
@@ -15,6 +15,7 @@ import { eurOf, sharesOf } from '../store-shares.ts';
 import { documentShares, fmtCents, toEurCents } from '../rules/document-share.ts';
 import { invoiceReadyRule } from '../rules/invoice-ready.config.ts';
 import { negativeMargin } from '../rules/negative-margin.ts';
+import { poGap } from '../rules/po-exception.ts';
 import { poWithoutLpa } from '../rules/po-without-lpa.ts';
 import { inTwoPos } from '../rules/site-in-two-pos.ts';
 
@@ -26,8 +27,17 @@ export const gaps = defineQuery({
   permission: commercialPermissions.gaps,
   input: z.object({}),
   handle: async (ctx) => {
-    const { sites, installed, acceptedOn, records, links, approvedCosts, invoiced, countryApproved } =
-      await commercialGaps(ctx.tx, invoiceReadyRule.afterStep);
+    const {
+      sites,
+      installed,
+      acceptedOn,
+      records,
+      links,
+      approvedCosts,
+      invoiced,
+      countryApproved,
+      letters,
+    } = await commercialGaps(ctx.tx, invoiceReadyRule.afterStep);
     const leavers = await activeLeaverIds(ctx.tx);
     /**
      * D-45 (1): a client PO or client invoice also covers the stores linked to it (a batch), for R13, R14, R25 and R5.
@@ -78,7 +88,13 @@ export const gaps = defineQuery({
     const rows = sites.map((s) => ({
       siteId: s.id,
       projectId: s.projectId,
-      r14: installed.has(s.id) && !has(s.id, 'client_po'),
+      // R14, or R46 once the PO promised by an approved letter of commitment is late (I3).
+      ...poGap({
+        installed: installed.has(s.id),
+        hasPo: has(s.id, 'client_po'),
+        exception: letters.get(s.id),
+        today,
+      }),
       r25: invoiced.has(s.id) && !has(s.id, 'client_po'),
       r24: installed.has(s.id) && !has(s.id, 'dpia', 'approved') && !inCountry(s, 'dpia'),
       r40: poWithoutLpa({

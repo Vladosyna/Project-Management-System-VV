@@ -764,13 +764,17 @@ export function saveVersions(
 /** D-31: a known problem of one firmware of one model (R&D). */
 export function saveFirmwareIssue(input: {
   model: string;
-  firmware: string;
+  /** One version, or the start of the SNs of a batch (I9); at least one of them. */
+  firmware?: string;
+  snPrefix?: string;
   summary: string;
   severity: 'info' | 'degraded' | 'critical';
   source?: string;
 }): Promise<WriteOutcome> {
   return send('POST', '/api/firmware-issues', input);
 }
+export const archiveFirmwareIssue = (id: string, reason: string) =>
+  send('POST', `/api/firmware-issues/${encodeURIComponent(id)}/archive`, { reason });
 
 /** E4 AC1 / D-29: register a device by SN (fallback to the platform sync). R6 refuses a duplicate SN (422). */
 export async function registerSiteDevice(
@@ -1324,6 +1328,7 @@ export interface ShipmentRow {
   readonly countryCode: string;
   readonly carrier: string;
   readonly awb: string;
+  readonly purpose: 'installation' | 'spares' | 'replacement';
   readonly status: 'planned' | 'in_transit' | 'customs_hold' | 'delivered' | 'returned' | 'lost';
   readonly eta: string | null;
   readonly deliveredOn: string | null;
@@ -1550,6 +1555,17 @@ export async function resetUserAccess(userId: string): Promise<IssuedLink | null
   return res.ok ? ((await res.json()) as IssuedLink) : null;
 }
 
+/** ADR-002 §5: ends a person's access at once, or gives it back; the reason is kept in the audit. */
+export async function setUserAccess(userId: string, what: 'end' | 'restore', reason: string) {
+  const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/access/${what}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  return res.ok;
+}
+
 /** Sets a staff user's roles; 'invalid' also when it would leave OCS without an admin. */
 export async function saveUserRoles(userId: string, roles: readonly string[]): Promise<WriteOutcome> {
   const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/roles`, {
@@ -1724,6 +1740,267 @@ export async function savePmBulk(
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }
 
+/** I12 (D-58): a question somebody has to decide. */
+export interface DecisionQuestion {
+  readonly id: string;
+  readonly question: string;
+  readonly context: string | null;
+  readonly options: readonly string[];
+  readonly clientCode: string | null;
+  readonly siteId: string | null;
+  readonly projectId: string | null;
+  readonly decider: { readonly userId: string; readonly name: string | null };
+  readonly forMe: boolean;
+  readonly askedBy: { readonly userId: string; readonly name: string | null };
+  readonly due: string;
+  readonly overdue: boolean;
+  readonly status: 'open' | 'decided' | 'withdrawn';
+  readonly answer: string | null;
+  readonly reason: string | null;
+  readonly closedOn: string | null;
+}
+export const loadQuestions = () => getJson<DecisionQuestion[]>('/api/decisions');
+export const askQuestion = (input: Record<string, unknown>) => send('POST', '/api/decisions', input);
+export const answerQuestion = (id: string, answer: string, reason: string) =>
+  send('POST', `/api/decisions/${encodeURIComponent(id)}/decide`, { answer, reason });
+export const withdrawQuestion = (id: string, reason: string) =>
+  send('POST', `/api/decisions/${encodeURIComponent(id)}/withdraw`, { reason });
+
+/** D-59: the installers' own stock. */
+export interface InstallerStock {
+  readonly items: readonly string[];
+  readonly balances: readonly {
+    readonly partnerId: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly onHand: number;
+    readonly inTransit: number;
+  }[];
+  readonly recent: readonly {
+    readonly id: string;
+    readonly partner: string;
+    readonly itemCode: string;
+    readonly kind: string;
+    readonly quantity: number;
+    readonly projectId: string | null;
+    readonly reason: string | null;
+    readonly recordedAt: string;
+  }[];
+}
+export async function loadInstallerStock(): Promise<InstallerStock | 'forbidden'> {
+  const res = await fetch('/api/installer-stock', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET installer-stock → ${String(res.status)}`);
+  return (await res.json()) as InstallerStock;
+}
+
+/** I6: a role one of us holds in a client's system. */
+export interface SystemAccess {
+  readonly id: string;
+  readonly clientCode: string;
+  readonly system: string;
+  readonly role: string;
+  readonly holder: string | null;
+  readonly expiresOn: string | null;
+  readonly state: 'holder_left' | 'expired' | 'expiring' | 'held' | 'revoked';
+}
+export async function loadSystemAccess(): Promise<SystemAccess[] | 'forbidden'> {
+  const res = await fetch('/api/system-access', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET system-access → ${String(res.status)}`);
+  return (await res.json()) as SystemAccess[];
+}
+export const recordSystemAccess = (input: Record<string, unknown>) =>
+  send('POST', '/api/system-access', input);
+export const changeSystemAccess = (id: string, what: 'extend' | 'revoke', input: Record<string, unknown>) =>
+  send('POST', `/api/system-access/${encodeURIComponent(id)}/${what}`, input);
+
+type AccuracyMetric = 'people_in' | 'people_out' | 'gender' | 'age' | 'queue' | 'engagement';
+/** I8: a store's accuracy tests and what its client accepts. */
+export interface SiteAccuracy {
+  readonly clientId: string;
+  readonly thresholds: readonly {
+    readonly metric: AccuracyMetric;
+    readonly minPercent: number;
+    readonly sourceRef: string | null;
+  }[];
+  readonly tests: readonly {
+    readonly id: string;
+    readonly sn: string;
+    readonly metric: AccuracyMetric;
+    readonly windowFrom: string;
+    readonly windowTo: string;
+    readonly systemCount: number;
+    readonly manualCount: number;
+    readonly percent: number;
+    readonly verdict: 'passed' | 'failed' | null;
+  }[];
+}
+export async function loadAccuracy(siteId: string): Promise<SiteAccuracy | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/accuracy`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET accuracy → ${String(res.status)}`);
+  return (await res.json()) as SiteAccuracy;
+}
+export const recordAccuracyTest = (siteId: string, input: Record<string, unknown>) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy`, input);
+export const archiveAccuracyTest = (id: string, reason: string) =>
+  send('POST', `/api/accuracy-tests/${encodeURIComponent(id)}/archive`, { reason });
+export const setAccuracyThreshold = (input: Record<string, unknown>) =>
+  send('POST', '/api/accuracy-thresholds', input);
+
+/** R3, R10, R11: a store's calibrations. */
+interface CalibrationRow {
+  readonly id: string;
+  readonly requestedOn: string;
+  readonly requestRef: string;
+  readonly accessFrom: string | null;
+  readonly accessUntil: string | null;
+  readonly doneOn: string | null;
+  readonly result: string | null;
+}
+export interface SiteCalibration {
+  readonly dpiaApproved: boolean;
+  readonly running: CalibrationRow | null;
+  readonly done: readonly CalibrationRow[];
+}
+export async function loadCalibration(siteId: string): Promise<SiteCalibration | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/calibration`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET calibration → ${String(res.status)}`);
+  return (await res.json()) as SiteCalibration;
+}
+export const writeCalibration = (
+  siteId: string,
+  step: 'request' | 'access' | 'complete' | 'withdraw',
+  input: Record<string, unknown>,
+) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/calibration/${step}`, input);
+
+/** R22: a change to live devices at one store; stores changed together share groupId. */
+export interface LiveChange {
+  readonly id: string;
+  readonly groupId: string;
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly kind: 'firmware' | 'configuration' | 'remote_command' | 'physical';
+  readonly description: string;
+  readonly plannedOn: string;
+  readonly owner: string | null;
+  readonly signOffRef: string;
+  readonly rollbackPlan: string;
+  readonly noticeKind: 'notice' | 'approval' | 'contract' | null;
+  readonly noticeOn: string | null;
+  readonly noticeRef: string | null;
+  readonly executedOn: string | null;
+  readonly outcome: 'succeeded' | 'failed' | 'rolled_back' | null;
+  readonly outcomeRef: string | null;
+  readonly next: 'notice' | 'make' | 'confirm' | 'none';
+}
+export async function loadLiveChanges(): Promise<LiveChange[] | 'forbidden'> {
+  const res = await fetch('/api/live-changes', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET live-changes → ${String(res.status)}`);
+  return (await res.json()) as LiveChange[];
+}
+
+/** D-34 C9: the answer in force to "can we?", with the ones it replaced. */
+export interface Capability {
+  readonly id: string;
+  readonly feature: string;
+  readonly model: string;
+  readonly firmware: string | null;
+  readonly algorithmVersion: string | null;
+  readonly countryCode: string | null;
+  readonly status: 'available' | 'beta' | 'roadmap' | 'not_possible';
+  readonly note: string | null;
+  readonly evidence: string;
+  readonly ownerId: string;
+  readonly owner: string | null;
+  readonly answeredOn: string;
+  readonly changeReason: string | null;
+  readonly earlier: readonly { readonly status: Capability['status']; readonly answeredOn: string }[];
+}
+export async function loadCapabilities(): Promise<Capability[] | 'forbidden'> {
+  const res = await fetch('/api/capabilities', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET capabilities → ${String(res.status)}`);
+  return (await res.json()) as Capability[];
+}
+
+/** I1: the terms agreed with an installer and what is open against them. */
+export interface InstallerTerms {
+  readonly partnerId: string;
+  readonly partner: string;
+  readonly terms: {
+    readonly currency: string;
+    readonly creditLimit: string | null;
+    readonly paymentDays: number | null;
+    readonly advancePercent: string | null;
+    readonly cancellationRule: string | null;
+    readonly standbyRule: string | null;
+    readonly validFrom: string;
+    readonly sourceRef: string | null;
+  } | null;
+  readonly open: {
+    readonly amount: string;
+    readonly overLimit: boolean;
+    readonly otherCurrency: readonly string[];
+    readonly overdue: readonly string[];
+  } | null;
+}
+export async function loadInstallerTerms(): Promise<InstallerTerms[] | 'forbidden'> {
+  const res = await fetch('/api/installer-terms', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET installer-terms → ${String(res.status)}`);
+  return (await res.json()) as InstallerTerms[];
+}
+
+/** I2: work an installer bills outside its approved quote, and who pays. */
+export interface InstallerChange {
+  readonly id: string;
+  readonly installer: string;
+  readonly kind: 'extra_day' | 'extra_visit' | 'cancellation' | 'scope' | 'other';
+  readonly description: string;
+  readonly amount: string;
+  readonly currency: string;
+  readonly eur: string;
+  readonly reason: string;
+  readonly byAi: boolean;
+  readonly status: 'open' | 'approved' | 'refused';
+  readonly payer: 'vionvision' | 'client' | 'installer' | null;
+  readonly decisionRef: string | null;
+}
+export interface InstallerChanges {
+  readonly changes: readonly InstallerChange[];
+  readonly approvedEur: Readonly<Record<'vionvision' | 'client' | 'installer', string>>;
+}
+export const loadInstallerChanges = (siteId: string) =>
+  getJson<InstallerChanges>(`/api/sites/${encodeURIComponent(siteId)}/installer-changes`);
+
+/** I3: the letter of commitment a store goes on with until its client PO is due. */
+export interface PoLetter {
+  readonly letterRef: string;
+  readonly poDue: string;
+  readonly approvedAt: string | null;
+}
+export async function loadPoLetter(siteId: string): Promise<PoLetter | 'none' | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/po-letter`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET po-letter → ${String(res.status)}`);
+  return ((await res.json()) as PoLetter | null) ?? 'none';
+}
+export const changePoLetter = (
+  siteId: string,
+  what: 'request' | 'approve' | 'withdraw',
+  input: Record<string, string>,
+) => installerWrite(`sites/${encodeURIComponent(siteId)}/po-letter/${what}`, input);
+
 /** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
 export interface RestrictedNote {
   readonly id: string;
@@ -1758,6 +2035,8 @@ export interface Partner {
   readonly id: string;
   readonly realName: string;
   readonly countryCode: string;
+  /** D-58 I5: ISO 639-1; null = not asked yet. */
+  readonly languages: readonly string[] | null;
   readonly labels: readonly { readonly clientId: string; readonly label: string }[];
 }
 export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');

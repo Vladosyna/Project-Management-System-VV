@@ -85,5 +85,43 @@ export const installersPermissions = {
       "D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42.",
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  recordStock: permission('installers.stock.record', {
+    description:
+      "D-59: record a movement of an installer's own stock: on its way, received, used for a store, or a count corrected with its reason. Append-only.",
+    roles: ['director', 'pm'],
+  }),
+  stock: permission('installers.stock.read', {
+    description: 'D-59: what each installer holds and has on its way, per item, and the latest entries.',
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
+  recordChange: permission('installers.change.record', {
+    description:
+      'I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  decideChange: permission('installers.change.decide', {
+    description:
+      'I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent).',
+    roles: ['director', 'sponsor'],
+  }),
+  archiveChange: permission('installers.change.archive', {
+    description: 'I2: take back a change nobody has decided yet, with the reason.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  changes: permission('installers.changes.read', {
+    description:
+      "I2: a store's changes outside the installers' quotes, the decisions and the cost per payer.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
+  recordTerms: permission('installers.terms.record', {
+    description:
+      'I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived.',
+    roles: ['director', 'finance'],
+  }),
+  terms: permission('installers.terms.read', {
+    description:
+      "I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

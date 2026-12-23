@@ -17,5 +17,6 @@ export { revokeAgentToken } from './commands/revoke-agent-token.ts';
 export { myAgentTokens } from './queries/my-agent-tokens.ts';
 export { isAgentToken } from './agent-token.ts';
 export { resetAccess } from './commands/reset-access.ts';
+export { endAccess, restoreAccess } from './commands/end-access.ts';
 export { assignRoles } from './commands/assign-roles.ts';
 export { userList } from './queries/user-list.ts';

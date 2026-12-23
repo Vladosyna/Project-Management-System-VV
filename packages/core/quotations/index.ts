@@ -7,7 +7,7 @@ export { draftQuotation } from './commands/draft-quotation.ts';
 export { archiveQuotation } from './commands/archive-quotation.ts';
 export { markSent } from './commands/mark-sent.ts';
 /** R12 (installers): the sensors of each store's active proposal. */
-export { designSensors, plannedItems } from './queries/design-sensors.ts';
+export { designSensors, plannedLines } from './queries/design-sensors.ts';
 export { quotationSettings } from './queries/quotation-settings.ts';
 export { ProposalPointsExceeded, saveProposal } from './commands/save-proposal.ts';
 export { recordedPlan } from './recorded-plan.ts';
@@ -16,6 +16,9 @@ export { quotationList } from './queries/quotation-list.ts';
 export { quotationDocument } from './queries/quotation-document.ts';
 export { storeAmounts } from './queries/store-amounts.ts';
 export { saveSitePricing } from './commands/save-site-pricing.ts';
+/** D-60: the codes an installation plan and an installer's stock (D-59) are counted in. */
+export { CATALOGUE_CODES, catalogueItem } from './rules/catalogue.config.ts';
+export { plannedItems } from './planned-items.ts';
 /** R41 (D-62): a client PO exceeded by its stores' calculated or quoted amounts. */
 export { poOverrun } from './rules/po-overrun.ts';
 export { poOverrunRule } from './rules/po-overrun.config.ts';

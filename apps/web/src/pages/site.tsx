@@ -32,6 +32,8 @@ import { CommentToAction } from './comment-to-action.tsx';
 import { AssignPm } from './assign-pm.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
+import { SiteAccuracy } from './site-accuracy.tsx';
+import { SiteCalibration } from './site-calibration.tsx';
 import { SiteDevices } from './site-devices.tsx';
 import { RestrictedNotes } from './restricted-notes.tsx';
 import { SiteIntake } from './site-intake.tsx';
@@ -49,6 +51,7 @@ import { SiteForms } from './site-forms.tsx';
 import { MarketLinkCard } from './market-link.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteTickets } from './site-tickets.tsx';
+import { SitePoLetter } from './site-po-letter.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
@@ -283,12 +286,32 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.devices')} titleId="site-devices">
-            <SiteDevices key={decided} siteId={props.siteId} />
+            <SiteDevices
+              key={decided}
+              siteId={props.siteId}
+              canArchive={props.roles.some((r) => r === 'director' || r === 'rnd')}
+            />
           </Card>
         ) : null}
         {tab === 'technical' ? (
           <Card title={t('site.tab.network')} titleId="site-network">
             <SiteNetwork key={decided} siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'technical' ? (
+          <Card title={t('calibration.title')} titleId="site-calibration">
+            <SiteCalibration
+              siteId={props.siteId}
+              canWrite={props.roles.some((r) => r === 'director' || r === 'pm' || r === 'rnd')}
+            />
+          </Card>
+        ) : null}
+        {tab === 'technical' ? (
+          <Card title={t('accuracy.title')} titleId="site-accuracy">
+            <SiteAccuracy
+              siteId={props.siteId}
+              canSet={props.roles.some((r) => r === 'director' || r === 'pm')}
+            />
           </Card>
         ) : null}
         {tab === 'open' ? (
@@ -313,6 +336,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'commercial' ? (
           <Card title={t('site.tab.commercial')} titleId="site-commercial">
             <SiteCommercial siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'commercial' ? (
+          <Card title={t('poLetter.title')} titleId="site-po-letter">
+            <SitePoLetter siteId={props.siteId} roles={props.roles} />
           </Card>
         ) : null}
         {tab === 'technical' ? (

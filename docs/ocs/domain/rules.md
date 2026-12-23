@@ -8,15 +8,15 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 |---|---|---|---|---|
 | R1 | Shipment without SN / MAC | Block at save | P0 | V1.1 |
 | R2 | Not received 3 days after ETA | In transit and today > ETA + 3, no arrival confirmation (D-34 N3 moves shipments to V1) | P1 | V1 |
-| R3 | Installed, not calibrated after 7 days | Installed, no calibration record | P1 | V1.1 |
+| R3 | Installed, not calibrated after 7 days | Installed on or after 1 Jan 2027, no calibration done; withdrawn once it is (`calibration.config.ts`) | P1 | V1.1 |
 | R4 | Site late against plan | From the working day after the planned installation, while the installation is not recorded; not while R9 asks about the same store | P2 | V1 |
 | R5 | Invoice-ready, no invoice | No invoice 5 working days after acceptance gate | P1 | V1 |
 | R6 | Duplicate SN | Block at save: same SN (any case) in two active records. Not the MAC: it can change on restart (D-29) | P0 | V1 |
 | R7 | Site Information Card missing | Incomplete 10 calendar days after request — step `card_requested`, cleared by `card_complete` (SOP-DEL-04; Vlad 29 Nov) | P1 | V1 |
 | R8 | Installation date not agreed | 20 days before the planned installation, no date agreed with the market (template-configurable; D-44) | P1 | V1 |
 | R9 | Readiness / go-no-go not passed | ≤ configured working days to installation (PMI template: D−2), readiness not confirmed | P0 | V1 |
-| R10 | Calibration without written DPIA | Calibration requested, DPIA evidence missing | P0 | V1.1 |
-| R11 | Calibration access about to expire | < 6 h of 48-hour access left, not done | P1 | V1.1 |
+| R10 | Calibration without written DPIA | Calibration requested, DPIA not approved for the store or its country; OCS then records neither access nor completion (D-34 C2) | P0 | V1.1 |
+| R11 | Calibration access about to expire | < 6 h of the recorded access left (48 h by default), or already ended, not done | P1 | V1.1 |
 | R12 | Quote ≠ design | Quoted sensor count differs from current design | P0 | V1 |
 | R13 | Site in two POs | Same site in more than one open PO for the same part of the work (all, hardware, installation; D-45) | P0 | V1 |
 | R14 | Installed without PO | Installation recorded, no PO linked | P0 | V1 |
@@ -26,8 +26,8 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R18 | Work item without ETA | No ETA 2 working days after acceptance or assignment | P1 | V1 |
 | R19 | ETA passed | Today > ETA, not done; delivery owner notified on second slip | P1 | V1 |
 | R20 | Client update overdue | Client-visible case without update: P0 daily, P1 twice a week, P2 weekly | P1 | V1 |
-| R21 | Conflicting answers | Two different answers to the same question (AI check) | P1 | Jan |
-| R22 | Change to live devices without client notice | Firmware / configuration push with no client-notice record — block (Change-management SOP) | P0 | V1.1 |
+| R21 | Conflicting answers | Another answer to a question of the capability matrix (Knowledge) is refused until it says why it changes; the earlier one stays as history (D-34 C9) | P1 | Jan |
+| R22 | Change to live devices without client notice | A change recorded as made without the client's notice, approval or contract, or before it — block (`devices.liveChange.execute`, Change-management SOP Part 1) | P0 | V1.1 |
 | R23 | Message not linked | Inbox message untouched for 1 working day | P2 | V1 |
 | R24 | Installed without DPIA | Installation recorded, DPIA not approved for the store or, where the client agrees it per country, for its country (D-34 N2, D-45) | P0 | V1 |
 | R25 | Installer invoice without client PO | Supplier invoice recorded for a site with no client PO (D-34 N2) | P0 | V1 |
@@ -49,6 +49,10 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R41 | PO exceeded | The stores a confirmed client PO covers add up to more than the PO amount — by their calculated amounts (price list × plan or own pricing) or by the sent quotations (each counted once); same currency only. An alert for the PM, never a block (D-62, Vlad 9 Dec) | P1 | V1 |
 | R42 | Installer invoice above quote | A store's share of a confirmed installer invoice exceeds its share of the confirmed installer quote it settles (D-66) | P1 | V1 |
 | R43 | Form changed after it was accepted | An answer behind the installation date, readiness, the visit or the network changed after Vionvision accepted the store's form. From D−2 (2 working days) a readiness item that changed after the go/no-go and is no longer settled reopens the go/no-go (D-37 decision 5) | P1; P0 from D−2 | V1 |
+| R44 | Devices short before installation | From 10 working days before the installer job's date (else the planned installation): the plan's items minus what was sent to or used at the store, minus the installer's free stock, earlier installations first; in transit counts (D-59). One internal action, its title follows what is short | P1 | V1 |
+| R45 | Role in a client system ends | From 7 days before the end of a role one of us holds in a client's system, and after it, to its holder; a role of somebody who left, to who recorded it (I6, D-58) | P1 | V1 |
+| R46 | PO promised by a letter is late | The sponsor accepted a letter of commitment instead of the client PO (SOP-DEL-01 §8 C2) and the PO is not recorded by its due date; until then R14 rests for that store (I3, D-58) | P0 | V1 |
+| R47 | Device from a bad batch | A store has a device whose SN starts like a batch with a known problem (degraded or critical); to its PM, one action per store (I9, D-58) | P1 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

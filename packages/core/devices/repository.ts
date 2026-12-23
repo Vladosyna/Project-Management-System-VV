@@ -1,6 +1,13 @@
 // devices repository — the only place in this module that touches tables.
 import {
+  ACCURACY_METRICS,
+  accuracyTest,
+  accuracyThreshold,
   and,
+  authUser,
+  capability,
+  client,
+  desc,
   device,
   deviceChannel,
   eq,
@@ -8,14 +15,21 @@ import {
   inArray,
   isNotNull,
   isNull,
+  liveChange,
   site,
   sql,
+  supportCase,
   zone,
   type Tx,
 } from '@ocs/db';
 
 /** The device life cycle, re-exported so commands validate against the schema's own list. */
 export { DEVICE_STATUSES } from '@ocs/db';
+export { ACCURACY_METRICS };
+export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, NOTICE_KINDS } from '@ocs/db';
+export { CAPABILITY_STATUSES } from '@ocs/db';
+export type { Tx };
+export type LiveChange = typeof liveChange.$inferSelect;
 
 /** The project a device is registered on: active, visible to the actor (RLS). Read only — sites belong to org. */
 export async function findActiveSite(tx: Tx, id: string) {
@@ -303,6 +317,7 @@ export async function activeFirmwareIssues(tx: Tx) {
       id: firmwareIssue.id,
       model: firmwareIssue.model,
       firmware: firmwareIssue.firmware,
+      snPrefix: firmwareIssue.snPrefix,
       summary: firmwareIssue.summary,
       severity: firmwareIssue.severity,
       source: firmwareIssue.source,
@@ -324,6 +339,234 @@ export async function searchDevices(tx: Tx, text: string) {
     siteId: r.siteId,
     label: [r.sn, r.mac].filter(Boolean).join(' · '),
   }));
+}
+
+/** I8: the client, and a case of this store — read only, they belong to org and cases. */
+export async function activeClient(tx: Tx, id: string) {
+  const active = and(eq(client.id, id), isNull(client.archivedAt));
+  return (await tx.select({ id: client.id }).from(client).where(active))[0];
+}
+export async function caseOfSite(tx: Tx, id: string, siteId: string) {
+  const ofSite = and(eq(supportCase.id, id), eq(supportCase.siteId, siteId));
+  return (await tx.select({ id: supportCase.id }).from(supportCase).where(ofSite))[0];
+}
+export async function insertAccuracyTest(tx: Tx, row: typeof accuracyTest.$inferInsert) {
+  await tx.insert(accuracyTest).values(row);
+}
+export async function lockAccuracyTest(tx: Tx, id: string) {
+  const active = and(eq(accuracyTest.id, id), isNull(accuracyTest.archivedAt));
+  return (await tx.select().from(accuracyTest).where(active).for('update'))[0];
+}
+export async function archiveAccuracyTest(tx: Tx, id: string, at: Date) {
+  await tx.update(accuracyTest).set({ archivedAt: at }).where(eq(accuracyTest.id, id));
+}
+export async function testsOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({
+      id: accuracyTest.id,
+      sn: accuracyTest.sn,
+      metric: accuracyTest.metric,
+      windowFrom: accuracyTest.windowFrom,
+      windowTo: accuracyTest.windowTo,
+      systemCount: accuracyTest.systemCount,
+      manualCount: accuracyTest.manualCount,
+      note: accuracyTest.note,
+      caseNumber: supportCase.number,
+      testedBy: authUser.name,
+    })
+    .from(accuracyTest)
+    .leftJoin(supportCase, eq(supportCase.id, accuracyTest.caseId))
+    .leftJoin(authUser, eq(authUser.id, accuracyTest.testedBy))
+    .where(and(eq(accuracyTest.siteId, siteId), isNull(accuracyTest.archivedAt)))
+    .orderBy(desc(accuracyTest.windowFrom), accuracyTest.sn);
+}
+export async function thresholdsOf(tx: Tx, clientId: string) {
+  return tx
+    .select()
+    .from(accuracyThreshold)
+    .where(and(eq(accuracyThreshold.clientId, clientId), isNull(accuracyThreshold.archivedAt)))
+    .orderBy(accuracyThreshold.metric);
+}
+/** The threshold in force until now, archived; undefined when there was none. */
+export async function archiveThreshold(
+  tx: Tx,
+  clientId: string,
+  metric: (typeof ACCURACY_METRICS)[number],
+  at: Date,
+) {
+  return (
+    await tx
+      .update(accuracyThreshold)
+      .set({ archivedAt: at })
+      .where(
+        and(
+          eq(accuracyThreshold.clientId, clientId),
+          eq(accuracyThreshold.metric, metric),
+          isNull(accuracyThreshold.archivedAt),
+        ),
+      )
+      .returning({ id: accuracyThreshold.id, minPercent: accuracyThreshold.minPercent })
+  )[0];
+}
+export async function insertThreshold(tx: Tx, row: typeof accuracyThreshold.$inferInsert) {
+  await tx.insert(accuracyThreshold).values(row);
+}
+
+/** I9: archives an active issue; undefined when there is none. */
+export async function archiveIssueRow(tx: Tx, id: string, at: Date) {
+  const active = and(eq(firmwareIssue.id, id), isNull(firmwareIssue.archivedAt));
+  return (await tx.update(firmwareIssue).set({ archivedAt: at }).where(active).returning())[0];
+}
+/** I9: every active device that is not lost, with its active store. */
+export async function devicesOfActiveStores(tx: Tx) {
+  return tx
+    .select({
+      sn: device.sn,
+      model: device.model,
+      firmware: device.firmware,
+      siteId: site.id,
+      projectId: site.projectId,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(and(isNull(device.archivedAt), isNull(site.archivedAt), sql`${device.status} <> 'lost'`));
+}
+
+// R22: changes to live devices.
+export async function findActiveSites(tx: Tx, ids: readonly string[]) {
+  return tx
+    .select({ id: site.id, clientId: site.clientId })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
+}
+export async function isActiveStaff(tx: Tx, userId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ kind: authUser.kind })
+    .from(authUser)
+    .where(and(eq(authUser.id, userId), isNull(authUser.archivedAt)));
+  return rows[0]?.kind === 'staff';
+}
+export async function insertLiveChanges(tx: Tx, rows: (typeof liveChange.$inferInsert)[]): Promise<void> {
+  await tx.insert(liveChange).values(rows);
+}
+export async function lockLiveChanges(tx: Tx, ids: readonly string[]): Promise<LiveChange[]> {
+  return tx
+    .select()
+    .from(liveChange)
+    .where(and(inArray(liveChange.id, [...ids]), isNull(liveChange.archivedAt)))
+    .orderBy(liveChange.id)
+    .for('update');
+}
+export async function updateLiveChanges(
+  tx: Tx,
+  ids: readonly string[],
+  set: Partial<typeof liveChange.$inferInsert>,
+): Promise<void> {
+  await tx
+    .update(liveChange)
+    .set(set)
+    .where(inArray(liveChange.id, [...ids]));
+}
+/** Latest planned day first. */
+export async function liveChangesOf(tx: Tx, siteId?: string) {
+  return tx
+    .select({
+      id: liveChange.id,
+      groupId: liveChange.groupId,
+      siteId: liveChange.siteId,
+      projectId: site.projectId,
+      siteName: site.name,
+      kind: liveChange.kind,
+      description: liveChange.description,
+      plannedOn: liveChange.plannedOn,
+      owner: authUser.name,
+      signOffRef: liveChange.signOffRef,
+      rollbackPlan: liveChange.rollbackPlan,
+      noticeKind: liveChange.noticeKind,
+      noticeOn: liveChange.noticeOn,
+      noticeRef: liveChange.noticeRef,
+      executedOn: liveChange.executedOn,
+      outcome: liveChange.outcome,
+      outcomeRef: liveChange.outcomeRef,
+    })
+    .from(liveChange)
+    .innerJoin(site, eq(site.id, liveChange.siteId))
+    .leftJoin(authUser, eq(authUser.id, liveChange.ownerId))
+    .where(and(isNull(liveChange.archivedAt), siteId ? eq(liveChange.siteId, siteId) : undefined))
+    .orderBy(desc(liveChange.plannedOn), site.projectId);
+}
+
+// Capability matrix (D-34 C9).
+/** The answer in force to the same question; the database compares it the same way (index capability_question). */
+export async function lockCapabilityOf(
+  tx: Tx,
+  q: {
+    feature: string;
+    model: string;
+    firmware?: string | undefined;
+    algorithmVersion?: string | undefined;
+    countryCode?: string | undefined;
+  },
+) {
+  return (
+    await tx
+      .select()
+      .from(capability)
+      .where(
+        and(
+          sql`lower(${capability.feature}) = lower(${q.feature})`,
+          sql`lower(${capability.model}) = lower(${q.model})`,
+          sql`lower(coalesce(${capability.firmware}, '')) = lower(${q.firmware ?? ''})`,
+          sql`lower(coalesce(${capability.algorithmVersion}, '')) = lower(${q.algorithmVersion ?? ''})`,
+          sql`coalesce(${capability.countryCode}, '') = ${q.countryCode ?? ''}`,
+          isNull(capability.archivedAt),
+        ),
+      )
+      .for('update')
+  )[0];
+}
+export async function lockCapability(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(capability)
+      .where(and(eq(capability.id, id), isNull(capability.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function insertCapability(tx: Tx, row: typeof capability.$inferInsert): Promise<boolean> {
+  const added = await tx
+    .insert(capability)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: capability.id });
+  return added.length > 0;
+}
+export async function archiveCapability(tx: Tx, id: string, archivedAt: Date): Promise<void> {
+  await tx.update(capability).set({ archivedAt }).where(eq(capability.id, id));
+}
+/** Answers in force and the ones they replaced, newest answer first within a feature. */
+export async function everyCapability(tx: Tx) {
+  return tx
+    .select({
+      id: capability.id,
+      feature: capability.feature,
+      model: capability.model,
+      firmware: capability.firmware,
+      algorithmVersion: capability.algorithmVersion,
+      countryCode: capability.countryCode,
+      status: capability.status,
+      note: capability.note,
+      evidence: capability.evidence,
+      ownerId: capability.ownerId,
+      owner: authUser.name,
+      answeredOn: capability.answeredOn,
+      changeReason: capability.changeReason,
+      archivedAt: capability.archivedAt,
+    })
+    .from(capability)
+    .leftJoin(authUser, eq(authUser.id, capability.ownerId))
+    .orderBy(capability.feature, capability.model, desc(capability.createdAt));
 }
 
 /** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
