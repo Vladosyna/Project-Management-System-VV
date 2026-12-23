@@ -103,9 +103,9 @@ it('one active per AWB; delivered needs a date; one active item per SN; same cli
   );
 });
 
-it('a printed label code maps to one SN, and each SN to one label code (case-insensitive)', async () => {
-  const code = (labelCode: string, sn: string) => ({
-    labelCode,
+it('a device ID maps to one SN, and each SN to one device ID (case-insensitive)', async () => {
+  const code = (deviceId: string, sn: string) => ({
+    deviceId,
     sn,
     source: 'manual' as const,
     createdBy: staff.id,

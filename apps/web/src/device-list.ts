@@ -2,24 +2,12 @@
 // into the rows the import takes. The first line names the columns; a column OCS does not know is named, never guessed.
 export type DeviceListRow = Partial<Record<DeviceField, string>> & { sn: string };
 type DeviceField =
-  'sn' | 'labelCode' | 'model' | 'mac' | 'firmware' | 'switchName' | 'switchPort' | 'ip' | 'status';
+  'sn' | 'deviceId' | 'model' | 'mac' | 'firmware' | 'switchName' | 'switchPort' | 'ip' | 'status';
 
 const COLUMNS: Record<DeviceField, readonly string[]> = {
-  sn: ['sn', 'serial', 'serial number', 'serial no', 's/n', '序列号'],
-  /** The CPU number in the QR code, in a factory list (D-77). */
-  labelCode: [
-    'cpu',
-    'cpu id',
-    'cpu no',
-    'cpu number',
-    'cpu sn',
-    'qr',
-    'qr code',
-    'cpu号',
-    'cpu编号',
-    'cpu序列号',
-    '二维码',
-  ],
+  sn: ['sn', 'serial', 'serial number', 'serial no', 's/n', 'serialnum', '序列号'],
+  /** The device ID of the platform, in a factory list (D-77). */
+  deviceId: ['device id', 'deviceid', 'device_id', '设备id', '设备 id', '设备编号'],
   model: ['model', 'device model', '型号', '设备型号'],
   mac: ['mac', 'mac address', 'mac地址', 'mac 地址'],
   firmware: ['firmware', 'firmware version', '固件', '固件版本'],

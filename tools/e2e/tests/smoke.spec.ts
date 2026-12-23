@@ -1468,7 +1468,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
 
   // D-77: the factory list, then a shipment for an installation: no confirmation without device codes.
   const factory = pm.getByRole('region', { name: 'Factory list' });
-  const table = 'CPU No\tSN\tModel\tMAC\nBOX-E2E-1\tSN-E2E-BOX-1\tG6\tAABBCC0000E1';
+  const table = 'Device ID\tSN\tModel\tMAC\nAAAA-0000-0000-00E1\tSN-E2E-BOX-1\tG6\tAABBCC0000E1';
   await factory.getByLabel('Rows from Excel, with the header row').fill(table);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 added')).toBeVisible();
@@ -1484,26 +1484,26 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
   await pm
     .getByLabel('Or read photos of the QR codes')
-    .setInputFiles([photo('label.png', await QRCode.toBuffer('CPU:BOX-E2E-1', { scale: 3, margin: 350 }))]);
+    .setInputFiles([photo('label.png', await QRCode.toBuffer('SN:SN-E2E-BOX-1', { scale: 3, margin: 350 }))]);
   // A small code on a large photo, as on the label of a camera.
-  await expect(pm.getByText('Added: CPU:BOX-E2E-1')).toBeVisible();
-  await expect(pm.getByLabel(/^Codes for/)).toHaveValue('CPU:BOX-E2E-1');
-  await pm.getByLabel(/^Codes for/).fill('CPU:BOX-E2E-1\nBOX-E2E-2');
+  await expect(pm.getByText('Added: SN:SN-E2E-BOX-1')).toBeVisible();
+  await expect(pm.getByLabel(/^Codes for/)).toHaveValue('SN:SN-E2E-BOX-1');
+  await pm.getByLabel(/^Codes for/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
   await pm.getByRole('button', { name: 'Check the codes' }).click();
   await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
-  await expect(pm.getByRole('row', { name: /^BOX-E2E-2/ })).toContainText('Not linked yet');
+  await expect(pm.getByRole('row', { name: /^SN-E2E-BOX-2/ })).toContainText('Not linked yet');
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Save the devices' }).click();
-  await expect(boxes).toContainText('Serial number not linked: 1');
+  await expect(boxes).toContainText('Device ID not linked: 1');
   await boxes.getByRole('button', { name: 'Confirm' }).click();
   await expect(boxes.getByRole('button', { name: 'Arrived today' })).toBeVisible();
   // The updated list links what was shipped.
-  const updated = 'CPU No\tSN\tModel\nBOX-E2E-2\tSN-E2E-BOX-2\tG6';
+  const updated = 'Device ID\tSN\tModel\nAAAA-0000-0000-00E2\tSN-E2E-BOX-2\tG6';
   await factory.getByLabel('Rows from Excel, with the header row').fill(updated);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
   await pm.reload();
-  await expect(boxes).not.toContainText('Serial number not linked');
+  await expect(boxes).not.toContainText('Device ID not linked');
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });

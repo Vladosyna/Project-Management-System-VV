@@ -1,6 +1,6 @@
 // shipments.shipment.setDevices — D-77: what one store gets in a shipment that is not confirmed yet, from the QR codes
-// scanned or typed in. The code is the CPU number; the factory list gives the serial number and model. A code nobody knows yet
-// is saved all the same and gets its serial number with the next list. The list replaces the store's earlier one (archived).
+// scanned or typed in. The code is the serial number; the factory list gives the device ID and model. A code nobody knows yet
+// is saved all the same and gets its device ID with the next list. The list replaces the store's earlier one (archived).
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { readCodes } from '../packing.ts';
@@ -27,14 +27,14 @@ export const setShipmentDevices = defineCommand({
     const taken = (
       await shippedDevices(
         ctx.tx,
-        read.flatMap((r) => [r.sn, r.cpuCode].flatMap((c) => (c ? [c.toUpperCase()] : []))),
+        read.flatMap((r) => [r.sn, r.deviceId].flatMap((c) => (c ? [c.toUpperCase()] : []))),
       )
     ).filter((x) => x.shipmentId !== current.id || x.siteId !== i.siteId);
     if (taken.length > 0)
       throw new ValidationFailed([
         {
           path: 'codes',
-          message: `already in a shipment: ${taken.map((x) => `${x.sn ?? x.cpuCode ?? ''} (${x.awb}, ${x.projectId})`).join(', ')}`,
+          message: `already in a shipment: ${taken.map((x) => `${x.sn ?? x.deviceId ?? ''} (${x.awb}, ${x.projectId})`).join(', ')}`,
         },
       ]);
     const rows = read.map((r) => ({
@@ -43,7 +43,7 @@ export const setShipmentDevices = defineCommand({
       shipmentId: current.id,
       siteId: i.siteId,
       sn: r.sn,
-      cpuCode: r.cpuCode,
+      deviceId: r.deviceId,
       model: r.model,
       createdAt: ctx.now,
     }));
@@ -55,13 +55,13 @@ export const setShipmentDevices = defineCommand({
       current.clientId,
     );
     return {
-      result: { devices: rows.length, notLinked: read.filter((r) => !r.sn).length },
+      result: { devices: rows.length, notLinked: read.filter((r) => !r.deviceId || !r.sn).length },
       audit: {
         objectType: 'shipment',
         objectId: current.id,
         clientId: current.clientId,
         before: { siteId: i.siteId, devices: before },
-        after: { siteId: i.siteId, devices: rows.map((r) => ({ cpuCode: r.cpuCode, sn: r.sn })) },
+        after: { siteId: i.siteId, devices: rows.map((r) => ({ deviceId: r.deviceId, sn: r.sn })) },
       },
     };
   },

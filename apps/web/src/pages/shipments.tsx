@@ -148,7 +148,7 @@ export function ShipmentsPage() {
                     {lacksCode(r) ? <StatusChip tone="breach">{t('packing.noCode')}</StatusChip> : null}
                     {r.notLinked > 0 ? (
                       <StatusChip tone="risk">
-                        {t('packing.snMissing', { n: String(r.notLinked) })}
+                        {t('packing.idMissing', { n: String(r.notLinked) })}
                       </StatusChip>
                     ) : null}
                     {r.withoutMac > 0 ? (

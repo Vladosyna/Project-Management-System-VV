@@ -2083,13 +2083,13 @@ export const en = {
   'clientSystems.outcome.invalid':
     'Not saved: check the client, system, role, holder and dates; no passwords or tokens; a role somebody already holds is extended, not recorded again.',
   'clientSystems.outcome.failed': 'Something went wrong. Try again.',
-  'packing.cpu': 'CPU number (QR code)',
+  'packing.deviceId': 'Device ID',
   'packing.notLinked': 'Not linked yet',
   'packing.later':
-    '{n} not in the factory list yet: they are saved by CPU number and get their serial number when an updated list is loaded.',
+    '{n} not in the factory list yet: they are saved, and get their device ID when an updated list is loaded.',
   'packing.noCode': 'Device codes missing',
-  'packing.snMissing': 'Serial number not linked: {n}',
-  'factoryList.noCpu': '{n} rows without a CPU number are left out.',
+  'packing.idMissing': 'Device ID not linked: {n}',
+  'factoryList.noDeviceId': '{n} rows without a device ID are left out.',
   'scanner.start': 'Scan with the camera',
   'scanner.stop': 'Stop the camera',
   'scanner.view': 'Camera view: hold the QR code in front of it',
@@ -2104,7 +2104,7 @@ export const en = {
   'packing.check': 'Check the codes',
   'packing.save': 'Save the devices',
   'packing.read': '{n} devices',
-  'packing.sn': 'Serial number of the camera',
+  'packing.sn': 'Serial number (QR code)',
   'packing.model': 'Model',
   'packing.noMac': 'No MAC',
   'packing.macMissing': 'No MAC: {n}',
@@ -2114,7 +2114,7 @@ export const en = {
   'packing.outcome.failed': 'Something went wrong. Try again.',
   'factoryList.title': 'Factory list',
   'factoryList.intro':
-    'Load the list of the factory with each delivery: CPU number (the QR code), serial number of the camera, model and MAC. Devices already shipped by CPU number get their serial number from it.',
+    'Load the list of the factory with each delivery: serial number, device ID, model and MAC. Devices already shipped get their device ID from it.',
   'factoryList.text': 'Rows from Excel, with the header row',
   'factoryList.save': 'Load {n} devices',
   'factoryList.done':
