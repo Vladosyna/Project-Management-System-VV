@@ -635,3 +635,24 @@ export async function changesOfSite(tx: Tx, siteId: string) {
     .where(and(eq(installerChange.siteId, siteId), isNull(installerChange.archivedAt)))
     .orderBy(desc(installerChange.createdAt));
 }
+
+// PC AC1: read as an installer; the function of the database picks the rows and the fields (0080).
+export async function ownJobs(tx: Tx) {
+  const { rows } = await tx.execute<{
+    id: string;
+    projectId: string;
+    store: string;
+    city: string;
+    countryCode: string;
+    scope: 'partial' | 'full';
+    sensorCount: number;
+    sowVersion: string | null;
+    sowSentOn: string | null;
+    scheduledOn: string | null;
+    status: (typeof installerJob.$inferSelect)['status'];
+  }>(sql`SELECT id, project_id AS "projectId", site_name AS store, city_name AS city, country_code AS "countryCode", scope,
+           sensor_count AS "sensorCount", sow_version AS "sowVersion", sow_sent_on::text AS "sowSentOn",
+           scheduled_on::text AS "scheduledOn", status
+         FROM app.partner_jobs() ORDER BY scheduled_on NULLS LAST, project_id`);
+  return rows;
+}

@@ -123,5 +123,10 @@ export const installersPermissions = {
       "I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days.",
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  partnerJobs: permission('installers.partnerJobs.read', {
+    description:
+      'An installer sees its own jobs: store, statement of work sent, date and status; no client, price or note, never the job of another company (PC AC1).',
+    roles: ['partner'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

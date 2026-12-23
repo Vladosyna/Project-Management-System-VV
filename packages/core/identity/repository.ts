@@ -8,6 +8,8 @@ import {
   inActorTransaction,
   invitation,
   isNull,
+  partner,
+  partnerUser,
   sql,
   userRole,
   type createAuthPool,
@@ -72,6 +74,18 @@ export async function findOpenInvitationForEmail(tx: Tx, email: string): Promise
 
 export async function markInvitationAccepted(tx: Tx, id: string, userId: string, at: Date): Promise<void> {
   await tx.update(invitation).set({ acceptedAt: at, acceptedUserId: userId }).where(eq(invitation.id, id));
+}
+
+export async function isActivePartner(tx: Tx, id: string): Promise<boolean> {
+  const found = await tx
+    .select({ id: partner.id })
+    .from(partner)
+    .where(and(eq(partner.id, id), isNull(partner.archivedAt)));
+  return found.length > 0;
+}
+
+export async function insertPartnerUser(tx: Tx, row: typeof partnerUser.$inferInsert): Promise<void> {
+  await tx.insert(partnerUser).values(row);
 }
 
 export async function findUserByEmail(tx: Tx, email: string): Promise<UserRow | undefined> {

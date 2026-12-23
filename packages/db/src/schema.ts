@@ -72,6 +72,8 @@ export const invitation = authSchema.table('invitation', {
   email: text('email').notNull(),
   kind: text('kind', { enum: ['staff', 'client', 'partner'] }).notNull(),
   roles: text('roles').array().notNull(),
+  /** 0080: the installer company the person joins. */
+  partnerId: uuid('partner_id'),
   tokenHash: text('token_hash').notNull(),
   invitedBy: uuid('invited_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -205,6 +207,13 @@ export const partner = pgTable('partner', {
   languages: text('languages').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** Migration 0080 (D-83). A person of an installer company; its access is ended on the account, the row stays. */
+export const partnerUser = pgTable('partner_user', {
+  userId: uuid('user_id').primaryKey(),
+  partnerId: uuid('partner_id').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Migration 0006. A partner working for a client; the client sees only `Partner <letter>`. */

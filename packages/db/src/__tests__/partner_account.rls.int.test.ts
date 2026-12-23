@@ -1,0 +1,93 @@
+// partner_user and app.partner_jobs() (0080, D-83): an installer sees the jobs of its own company only, and no table.
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
+import {
+  client,
+  createDatabase,
+  inActorTransaction,
+  installerJob,
+  migrateUp,
+  partner,
+  partnerUser,
+  site,
+  sql,
+  type Database,
+  type DbActor,
+} from '../index.ts';
+
+const [clientId, siteId, mine, other] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+const staff: DbActor = { id: randomUUID(), kind: 'staff', clientIds: [] };
+const installer: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [] };
+const stranger: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [] };
+let testDb: TestDatabase;
+let database: Database;
+const as = <T>(actor: DbActor, read: Parameters<typeof inActorTransaction<T>>[2]) =>
+  inActorTransaction(database.db, actor, read);
+const jobs = (actor: DbActor) =>
+  as(actor, async (tx) =>
+    (
+      await tx.execute<{ sow_version: string }>(sql`SELECT * FROM app.partner_jobs() ORDER BY sow_version`)
+    ).rows.map((j) => j.sow_version),
+  );
+
+beforeAll(async () => {
+  testDb = await createTestDatabase(inject('postgresUrl'));
+  database = createDatabase(testDb.url);
+  await migrateUp(database.pool);
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO auth."user" (id, name, email, kind) VALUES ($1, 'Person 01', 'person01@example.test', 'partner')`,
+    [installer.id],
+  );
+  const job = (sowVersion: string, over: object) => ({
+    ...{ id: randomUUID(), clientId, siteId, partnerId: mine, scope: 'full' as const, sensorCount: 2 },
+    ...{ createdBy: staff.id, sowVersion, ...over },
+  });
+  await as(staff, async (tx) => {
+    await tx.insert(client).values({ id: clientId, shortCode: 'CLIENTA', name: 'Client A' });
+    await tx.insert(partner).values([
+      { id: mine, realName: 'Installer Company 01', countryCode: 'ES' },
+      { id: other, realName: 'Installer Company 02', countryCode: 'ES' },
+    ]);
+    await tx.insert(partnerUser).values({ userId: installer.id, partnerId: mine });
+    await tx.insert(site).values({
+      ...{ id: siteId, clientId, projectId: 'CLIENTA-ES-MAD-001', name: 'Site 001', countryCode: 'ES' },
+      ...{ cityCode: 'MAD', cityName: 'Madrid', runningNo: 1, standard: 'S' as const },
+    });
+    await tx
+      .insert(installerJob)
+      .values([
+        job('own-approved', { status: 'approved' }),
+        job('own-sent', { status: 'quoting', sowSentOn: '2027-01-10' }),
+        job('own-not-told', { status: 'planned' }),
+        job('own-archived', { status: 'approved', archivedAt: new Date() }),
+        job('of-another', { status: 'approved', partnerId: other }),
+      ]);
+  });
+});
+
+afterAll(async () => {
+  await database.close();
+  await testDb.drop();
+});
+
+it('an installer sees the jobs of its company it was told about; an unknown account and staff get none here', async () => {
+  expect(await jobs(installer)).toEqual(['own-approved', 'own-sent']);
+  expect(await jobs(stranger)).toEqual([]);
+  expect(await jobs({ ...installer, kind: 'client' })).toEqual([]);
+  expect(await jobs(staff)).toEqual([]);
+});
+
+it('every table behind it stays closed to the installer, for reading and writing', async () => {
+  for (const table of [partnerUser, partner, installerJob, site, client])
+    expect(await as(installer, (tx) => tx.select().from(table))).toEqual([]);
+  await expect(
+    as(installer, (tx) => tx.insert(partnerUser).values({ userId: randomUUID(), partnerId: other })),
+  ).rejects.toThrow();
+});
+
+it('an ended account loses its jobs at once', async () => {
+  await runAsOwner(testDb.url, `UPDATE auth."user" SET "archivedAt" = now() WHERE id = $1`, [installer.id]);
+  expect(await jobs(installer)).toEqual([]);
+});

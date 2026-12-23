@@ -6,6 +6,11 @@ export const identityPermissions = {
     description: 'Invite a new staff user by link',
     roles: ['admin', 'director'],
   }),
+  invitePartnerUser: permission('identity.partnerUser.invite', {
+    description:
+      'Invite a person of an installer company to its own account by link (PC AC1, D-83); no link is issued while external access is closed. A person only.',
+    roles: ['admin', 'director'],
+  }),
   readUsers: permission('identity.user.read', {
     description: 'See the user list with roles and MFA status',
     roles: ['admin', 'director'],
