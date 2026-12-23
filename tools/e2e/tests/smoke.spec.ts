@@ -417,6 +417,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await sales.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await sales.getByRole('link', { name: 'Intake', exact: true }).click();
   await expect(sales.getByText(/^No Handover Card yet/)).toBeVisible();
+  await sales.getByRole('button', { name: 'Fill in the card' }).click();
   await sales.getByLabel('Project name').fill('Mall A counting');
   await sales.getByLabel('Project type').selectOption('new');
   await sales.getByLabel('Sales owner').selectOption({ label: 'Person 04' });
@@ -529,6 +530,7 @@ test('Sales disputes a returned card and the sponsor upholds the return (SOP-DEL
   };
   const sales = await join(browser, page, 'sales2.e2e@example.com', 'Person 07', ['sales']);
   await open(sales);
+  await sales.getByRole('button', { name: 'Fill in the card' }).click();
   await sales.getByLabel('Project name').fill('Mall A second site');
   await sales.getByLabel('Project type').selectOption('new');
   for (const select of await sales.getByLabel(/^State [A-G][1-9]$/).all())
