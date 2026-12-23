@@ -1,8 +1,13 @@
 # Platform storage-out list → OCS shipments and factory list — facts (v0.1)
 
 Status: **facts only, nothing built**. Checked by **read-only** calls on 23 Dec 2026 (Vlad asked whether the device serial numbers
-on the platform's Storage → 出库管理 page can be read). Serves D-77 and E14: the factory list that pairs the CPU number in the
-QR code with the serial number of the camera and its MAC address. No values are copied here (rule 3); shapes only, invented.
+on the platform's Storage → 出库管理 page can be read).
+
+**Confirmed by Vlad, 23 Dec 2026:** the code printed on the device label is the **serial number** (`serialNum`); OCS must show
+the **device ID** (`deviceId`, `1A2B-3C4D-5E6F-7A8B`), because the platform shows the device under that ID. A label number
+looked up with the `serialNum` filter found exactly one shipped row, and nothing under `deviceId` or `mac`. This page is
+where one turns into the other. Serves D-77 and E14: the list that pairs the serial number on the label with the
+device ID, MAC address and model. No values are copied here (rule 3); shapes only, invented.
 
 ## 1. What the page is
 
@@ -25,8 +30,8 @@ appkey cancels the old one at once (seen 23 Dec 2026).
 | `id` | number | Row id on the platform | Idempotency key of the row |
 | `contractNo` | `SC2026120001` (2 letters, 10 digits), never empty | Sales contract | Link to the project, see §5 |
 | `contractName` | free text, often holds the client and the store | Contract title | Shown to staff only, not used for matching |
-| `serialNum` | 19 characters, letters and digits | Serial number of the camera | `device_code.sn` |
-| `deviceId` | `1A2B-3C4D-5E6F-7A8B` (4 × 4 hex) | Device ID | **Probably** the CPU number in the QR code (`device_code.label_code`, `shipment_item.cpu_code`): **unconfirmed**, see §6 |
+| `serialNum` | 19 characters, letters and digits | Serial number of the camera, **the code on the label** | What a scan gives |
+| `deviceId` | `1A2B-3C4D-5E6F-7A8B` (4 × 4 hex) | Device ID, the name of the device on the platform | **What OCS shows** for the device |
 | `mac` | `aa-bb-cc-dd-ee-ff` or `AA:BB:…`, both spellings | MAC address | `device_code.mac` after `normaliseMac` (all 2,000 sampled rows pass) |
 | `materialNum` | `04.X.00000` | Material code (product model) | `device_code.model` |
 | `prodSector` | Chinese text | Producing department | Not used |
@@ -49,13 +54,13 @@ Without `status` the server answers HTTP 500.
 
 ## 4. What it gives D-77
 
-D-77: a shipment is confirmed when every device has a CPU number or a serial number; the factory list pairs the two and adds
-the MAC address. Today that list is a CSV file or typed by hand (`shipments.deviceCode.import`, sources `factory_list` and
-`manual`). This page is the same list, kept by the platform team, plus the contract and the shipping date. Read daily, it
-would:
+D-77 (text of 23 Dec) assumes the label holds a CPU number and the factory list pairs it with the serial number. Vlad's
+check shows the reverse: **the label holds the serial number, and the number OCS needs is the device ID.** D-77 and the
+open shipment PRs (#518–#520) need that correction (a decision entry, Vlad). This page is the pairing list, kept by the
+platform team, plus the contract and the shipping date. Read daily, it would:
 
-1. fill the factory list (CPU number ↔ serial number ↔ MAC ↔ model) without a file, so a scanned CPU number gets its serial
-   number on the same day, in shipments already sent too (D-77);
+1. pair serial number ↔ device ID ↔ MAC ↔ model without a file, so a scanned label shows its device ID on the same day, in
+   shipments already sent too; a single scan can also be looked up at once with the `serialNum` filter;
 2. remove the "MAC missing" warning for every device the platform has a MAC for;
 3. tell, per contract, how many devices left the factory and when: a check against what OCS expects for the project.
 
@@ -69,8 +74,7 @@ stores; one project can have several contracts.
 
 ## 6. Open before building
 
-1. **Is `deviceId` the CPU number in the QR code?** Check: scan one device and search its code with the `deviceId` filter.
-   If not, this page gives serial number and MAC only, and the pairing with the QR code still needs the factory's list.
+1. ~~Which number is on the label?~~ Answered 23 Dec: the serial number; OCS shows the device ID. D-77 to be corrected.
 2. **Who imports.** `shipments.deviceCode.import` accepts a person only. A daily read runs as the system: either the job
    only prepares the list and a person loads it with one click, or Vlad allows the system actor for source `platform`
    (a decision entry).
