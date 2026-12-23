@@ -145,6 +145,8 @@ import {
   siteJobs,
   recordStock,
   stock,
+  recordTerms,
+  terms as installerTerms,
 } from '@ocs/core/installers';
 import {
   clientList,
@@ -1272,6 +1274,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Vlad (22 Dec): one PM for all the stores shown on the Projects page.
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
+  );
+  // I1 (D-58): the terms agreed with each installer and what is open against them.
+  api.get('/installer-terms', async (c) => c.json(await rt.kernel.read(installerTerms, c.get('actor'), {})));
+  api.post('/installer-terms', async (c) =>
+    c.json(await rt.kernel.execute(recordTerms, c.get('actor'), await c.req.json(), 'web'), 201),
   );
   // I6 (D-58): our roles in the clients' systems.
   api.get('/system-access', async (c) => c.json(await rt.kernel.read(systemAccessList, c.get('actor'), {})));

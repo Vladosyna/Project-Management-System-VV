@@ -9,6 +9,7 @@ import {
   installerDocumentLine,
   installerDocumentSite,
   installerJob,
+  isNotNull,
   isNull,
   partner,
   partnerStockEntry,
@@ -18,6 +19,7 @@ import {
   sql,
   STOCK_ENTRY_KINDS,
   supplierInvoice,
+  supplierTerms,
   type Tx,
 } from '@ocs/db';
 
@@ -526,4 +528,48 @@ export async function stockTotals(tx: Tx) {
     .where(eq(kind, 'used'))
     .groupBy(siteId, itemCode);
   return { free, used };
+}
+
+/** I1: the terms in force until now, archived; undefined when there were none. */
+export async function archiveTerms(tx: Tx, partnerId: string, at: Date) {
+  const inForce = and(eq(supplierTerms.partnerId, partnerId), isNull(supplierTerms.archivedAt));
+  return (await tx.update(supplierTerms).set({ archivedAt: at }).where(inForce).returning())[0];
+}
+export async function insertTerms(tx: Tx, row: typeof supplierTerms.$inferInsert) {
+  await tx.insert(supplierTerms).values(row);
+}
+export async function termsInForce(tx: Tx) {
+  return tx.select().from(supplierTerms).where(isNull(supplierTerms.archivedAt));
+}
+/** I1: confirmed invoices without a payment request, per store (E12 AC7) and per market (D-66). */
+export async function openInvoices(tx: Tx) {
+  const [s, d] = [supplierInvoice, installerDocument];
+  const perStore = await tx
+    .select({
+      partnerId: s.partnerId,
+      reference: s.reference,
+      invoiceDate: s.invoiceDate,
+      amount: s.amount,
+      currency: s.currency,
+    })
+    .from(s)
+    .where(and(isNull(s.archivedAt), isNotNull(s.confirmedAt), sql`${s.status} <> 'payment_requested'`));
+  const perMarket = await tx
+    .select({
+      partnerId: d.partnerId,
+      reference: d.reference,
+      invoiceDate: d.documentDate,
+      amount: d.amount,
+      currency: d.currency,
+    })
+    .from(d)
+    .where(
+      and(
+        eq(d.kind, 'invoice'),
+        isNull(d.archivedAt),
+        isNotNull(d.confirmedAt),
+        sql`${d.status} <> 'payment_requested'`,
+      ),
+    );
+  return [...perStore, ...perMarket];
 }

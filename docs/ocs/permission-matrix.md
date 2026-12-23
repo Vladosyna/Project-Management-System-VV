@@ -119,6 +119,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.supplierInvoice.confirm` | Confirm an installer invoice an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.record` | Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.terms.read` | I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.terms.record` | I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived. | ✓ |  |  |  | ✓ |  |  |  |  |  |  |  |
 | `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
