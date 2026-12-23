@@ -102,7 +102,7 @@ it('an installer adds a reading at a point of its own job only, and cannot settl
       siteId,
       clientId,
       version: 1,
-      items: [],
+      items: [{ code: 'G6S-W', count: 1 }],
       proposalRef: 'P-1',
       createdBy: staff.id,
     };
