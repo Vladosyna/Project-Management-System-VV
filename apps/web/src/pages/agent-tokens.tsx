@@ -1,7 +1,7 @@
 // D-61 tier C: personal tokens for agents that cannot sign in with OAuth. Created by the person for themselves,
 // shown once (with a ready config), at most 90 days, revoked in one click. Never stored in the browser.
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, FormMessage, useI18n } from '@ocs/ui';
 import { createAgentToken, loadAgentTokens, revokeAgentToken, type AgentTokenInfo } from '../api.ts';
 import { Day } from '../day.tsx';
 import { bridgeJson, CopyBlock, mcpUrl } from './connect-agent.tsx';
@@ -82,44 +82,33 @@ export function AgentTokens() {
       ) : null}
       {tokens === 'failed' ? <FormMessage tone="error">{t('agents.failed')}</FormMessage> : null}
       {Array.isArray(tokens) && tokens.length > 0 ? (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('tokens.name')}</th>
-              <th scope="col">{t('tokens.hint')}</th>
-              <th scope="col">{t('tokens.expires')}</th>
-              <th scope="col">{t('tokens.lastUsed')}</th>
-              <th scope="col">{t('agents.col.do')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tokens.map((k) => (
-              <tr key={k.id}>
-                <td>{k.name}</td>
-                <td>…{k.hint}</td>
-                <td>
-                  <Day on={k.expiresAt} />
-                </td>
-                <td>
-                  <Day on={k.lastUsedAt} />
-                </td>
-                <td>
-                  {k.active ? (
-                    <Button
-                      type="button"
-                      aria-label={`${t('tokens.revoke')}: ${k.name}`}
-                      onClick={() => void revoke(k.id)}
-                    >
-                      {t('tokens.revoke')}
-                    </Button>
-                  ) : (
-                    t('tokens.inactive')
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={t('tokens.title')}
+          rows={tokens}
+          rowId={(k) => k.id}
+          columns={[
+            { key: 'name', label: t('tokens.name'), phone: 'title', render: (k) => k.name },
+            { key: 'hint', label: t('tokens.hint'), render: (k) => <>…{k.hint}</> },
+            { key: 'expires', label: t('tokens.expires'), render: (k) => <Day on={k.expiresAt} /> },
+            { key: 'used', label: t('tokens.lastUsed'), render: (k) => <Day on={k.lastUsedAt} /> },
+            {
+              key: 'do',
+              label: t('agents.col.do'),
+              render: (k) =>
+                k.active ? (
+                  <Button
+                    type="button"
+                    aria-label={`${t('tokens.revoke')}: ${k.name}`}
+                    onClick={() => void revoke(k.id)}
+                  >
+                    {t('tokens.revoke')}
+                  </Button>
+                ) : (
+                  t('tokens.inactive')
+                ),
+            },
+          ]}
+        />
       ) : null}
     </Card>
   );

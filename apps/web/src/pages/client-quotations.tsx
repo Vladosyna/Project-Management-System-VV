@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CheckboxGroup,
+  DataTable,
   Form,
   FormMessage,
   PageHeader,
@@ -14,6 +15,7 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { FormButton } from '../form-button.tsx';
 import { loadPortfolio, loadStaff, type ClientSummary, type SiteSummary } from '../api.ts';
 import { Day } from '../day.tsx';
 import { draftQuotation, loadQuotations, type QuotationRow } from '../quotations-api.ts';
@@ -58,48 +60,70 @@ export function ClientQuotationsPage() {
           <Card title={t('clientQuotes.list')} titleId="client-quotes-list">
             {rows.length === 0 ? <p>{t('clientQuotes.none')}</p> : null}
             {rows.length > 0 ? (
-              <table className="ocs-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('commercial.col.reference')}</th>
-                    <th scope="col">{t('clientQuotes.name')}</th>
-                    <th scope="col">{t('commercial.col.date')}</th>
-                    <th scope="col">{t('clientQuotes.stores')}</th>
-                    <th scope="col">{t('commercial.col.amount')}</th>
-                    <th scope="col">{t('commercial.col.status')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td>
+              <DataTable
+                caption={t('clientQuotes.title')}
+                rows={rows}
+                rowId={(r) => r.id}
+                columns={[
+                  {
+                    key: 'number',
+                    label: t('commercial.col.reference'),
+                    phone: 'title',
+                    sortValue: (r) => r.number,
+                    render: (r) => (
+                      <>
                         <Link to="/client-quotations/$quotationId" params={{ quotationId: r.id }}>
                           {r.number}
                         </Link>
-                      </td>
-                      <td>{r.title}</td>
-                      <td>
-                        <Day on={r.issueDate} />
-                      </td>
-                      <td title={r.stores.join(', ')}>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'name',
+                    label: t('clientQuotes.name'),
+                    sortValue: (r) => r.title,
+                    render: (r) => r.title,
+                  },
+                  {
+                    key: 'date',
+                    label: t('commercial.col.date'),
+                    sortValue: (r) => r.issueDate,
+                    render: (r) => <Day on={r.issueDate} />,
+                  },
+                  {
+                    key: 'stores',
+                    label: t('clientQuotes.stores'),
+                    sortValue: (r) => r.stores.length,
+                    render: (r) => (
+                      <span title={r.stores.join(', ')}>
                         {r.stores.length === 1 ? r.stores[0] : String(r.stores.length)}
-                      </td>
-                      <td>{`${r.total} ${r.currency}`}</td>
-                      <td>
-                        {r.status === 'draft'
-                          ? t('clientQuotes.draft')
-                          : t('clientQuotes.sent', {
-                              date: dayLabel(r.sentOn ?? '', language),
-                              person: names.get(r.sentBy ?? '') ?? '—',
-                            })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'amount',
+                    label: t('commercial.col.amount'),
+                    render: (r) => `${r.total} ${r.currency}`,
+                  },
+                  {
+                    key: 'status',
+                    label: t('commercial.col.status'),
+                    sortValue: (r) => r.status,
+                    render: (r) =>
+                      r.status === 'draft'
+                        ? t('clientQuotes.draft')
+                        : t('clientQuotes.sent', {
+                            date: dayLabel(r.sentOn ?? '', language),
+                            person: names.get(r.sentBy ?? '') ?? '—',
+                          }),
+                  },
+                ]}
+              />
             ) : null}
           </Card>
-          <DraftForm clients={clients} sites={sites} />
+          <FormButton label={t('clientQuotes.new')}>
+            {() => <DraftForm clients={clients} sites={sites} />}
+          </FormButton>
         </>
       ) : null}
     </>
@@ -158,7 +182,7 @@ function DraftForm(props: { clients: readonly ClientSummary[]; sites: readonly S
     }
   };
   return (
-    <Card title={t('clientQuotes.new')} titleId="client-quotes-new">
+    <>
       <p>{t('clientQuotes.intro')}</p>
       <Form onSubmit={submit}>
         <SelectField
@@ -208,6 +232,6 @@ function DraftForm(props: { clients: readonly ClientSummary[]; sites: readonly S
           <FormMessage tone="error">{`${t('clientQuotes.refused')} ${refused}`}</FormMessage>
         )}
       </Form>
-    </Card>
+    </>
   );
 }
