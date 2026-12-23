@@ -467,8 +467,9 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
-/* The log of a device (D-76): entries one under another. */
-.ocs-device-log {
+/* The log of a device (D-76): entries one under another, photos as small pictures that open full size. */
+.ocs-device-log,
+.ocs-device-log__files {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -480,6 +481,19 @@ a:hover {
 .ocs-device-log__note {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.ocs-device-log__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ocs-space-2);
+  margin: var(--ocs-space-2) 0;
+}
+.ocs-device-log__files img {
+  display: block;
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  border: 1px solid var(--ocs-rule);
 }
 
 /* Board: columns of small cards (Actions mockup) */

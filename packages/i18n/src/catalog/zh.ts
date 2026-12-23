@@ -1403,6 +1403,7 @@ export const zh = {
   'deviceLog.at': '时间（您的当地时间）',
   'deviceLog.note': '做了什么及结果',
   'deviceLog.add': '添加记录',
+  'deviceLog.attach': '添加照片或文件',
   'deviceLog.none': '该设备还没有记录。',
   'deviceLog.noTests': '该设备没有准确率测试记录。',
   'deviceLog.outcome.ok': '已保存。',
