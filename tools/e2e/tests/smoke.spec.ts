@@ -1019,9 +1019,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
   await expect(pm.getByRole('region', { name: 'Open cases' })).toBeVisible();
-  await expect(
-    pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
-  ).toBeVisible();
+  await expect(pm.getByText(/^CLIENTA — Client A · week Mon \d+ \w{3} – Sun \d+ \w{3}$/)).toBeVisible();
   await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-en.png', fullPage: true });
   // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
