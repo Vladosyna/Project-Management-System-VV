@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { FormMessage, StatusChip, useI18n } from '@ocs/ui';
 import { loadSiteDevices, type SiteDevice } from '../api.ts';
+import { DeviceLink } from './device-log.tsx';
 import { DeviceImport } from './device-import.tsx';
 import { FirmwareIssueForm, RegisterDeviceForm, SolvedIssue, VersionsForm } from './device-versions.tsx';
 
@@ -53,7 +54,9 @@ export function SiteDevices(props: { siteId: string; now?: Date; canArchive?: bo
               const overDay = d.offlineSince !== null && now - Date.parse(d.offlineSince) > DAY;
               return (
                 <tr key={d.id}>
-                  <td>{d.sn}</td>
+                  <td>
+                    <DeviceLink siteId={props.siteId} sn={d.sn} />
+                  </td>
                   <td>{d.model}</td>
                   <td>
                     {t(`devices.platform.${d.platformStatus ?? 'unknown'}`)}

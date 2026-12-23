@@ -20,6 +20,7 @@ import {
   setAccuracyThreshold,
   type SiteAccuracy as Accuracy,
 } from '../api.ts';
+import { DeviceLink } from './device-log.tsx';
 import { loadPart } from '../load-part.ts';
 
 const METRICS = ['people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
@@ -122,7 +123,12 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
           rows={data.tests}
           rowId={(x) => x.id}
           columns={[
-            { key: 'sn', label: t('accuracy.sn'), phone: 'title', render: (x) => x.sn },
+            {
+              key: 'sn',
+              label: t('accuracy.sn'),
+              phone: 'title',
+              render: (x) => <DeviceLink siteId={siteId} sn={x.sn} />,
+            },
             { key: 'metric', label: t('accuracy.metric'), render: (x) => t(`accuracy.metric.${x.metric}`) },
             { key: 'from', label: t('accuracy.from'), render: (x) => time(x.windowFrom) },
             { key: 'to', label: t('accuracy.to'), render: (x) => time(x.windowTo) },

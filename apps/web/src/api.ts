@@ -1836,6 +1836,38 @@ export async function loadAccuracy(siteId: string): Promise<SiteAccuracy | 'forb
   if (!res.ok) throw new Error(`GET accuracy → ${String(res.status)}`);
   return (await res.json()) as SiteAccuracy;
 }
+/** D-76: the log of one device: entries with their photos and files, and its accuracy tests. */
+export interface DeviceLog {
+  readonly projectId: string;
+  readonly sn: string;
+  readonly records: readonly {
+    readonly id: string;
+    readonly projectId: string;
+    readonly kind: 'calibration' | 'accuracy' | 'observation';
+    readonly happenedAt: string;
+    readonly note: string;
+    readonly recordedBy: string | null;
+    readonly files: readonly { readonly id: string; readonly name: string; readonly mimeType: string }[];
+  }[];
+  readonly tests: SiteAccuracy['tests'];
+}
+const deviceLogPath = (siteId: string) => `/api/sites/${encodeURIComponent(siteId)}/device-log`;
+export async function loadDeviceLog(
+  siteId: string,
+  sn: string,
+): Promise<DeviceLog | 'forbidden' | 'missing'> {
+  const res = await fetch(`${deviceLogPath(siteId)}?sn=${encodeURIComponent(sn)}`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 404) return 'missing';
+  if (!res.ok) throw new Error(`GET device log → ${String(res.status)}`);
+  return (await res.json()) as DeviceLog;
+}
+export const addDeviceRecord = (siteId: string, input: Record<string, unknown>) =>
+  send('POST', deviceLogPath(siteId), input);
+export const takeBackDeviceRecord = (id: string, reason: string) =>
+  send('POST', `/api/device-records/${encodeURIComponent(id)}/archive`, { reason });
 export const recordAccuracyTest = (siteId: string, input: Record<string, unknown>) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy`, input);
 export const archiveAccuracyTest = (id: string, reason: string) =>
