@@ -51,8 +51,10 @@ export function useShipmentColumns(onOpen: () => void): Column<ShipmentRow>[] {
       sortValue: (r) => r.devices,
       render: (r) => (
         <>
-          {t('shipments.inside', { devices: String(r.devices), stores: String(r.siteIds.length) })}{' '}
-          <CodeNotes row={r} />
+          {t('shipments.inside', { devices: String(r.devices), stores: String(r.siteIds.length) })}
+          <div>
+            <CodeNotes row={r} />
+          </div>
         </>
       ),
     },
