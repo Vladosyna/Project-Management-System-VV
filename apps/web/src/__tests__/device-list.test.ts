@@ -20,6 +20,11 @@ it('CSV with semicolons or commas, quotes and a BOM; Chinese column names', () =
     { sn: 'SN-1', model: 'Model "A"' },
   ]);
 });
+it('a factory list: the device ID of the platform next to the serial number', () => {
+  expect(readDeviceList('Device ID\tSN\tMAC\nAAAA-0000-0000-0001\tSN-1\tAABBCC000001').rows).toEqual([
+    { deviceId: 'AAAA-0000-0000-0001', sn: 'SN-1', mac: 'AABBCC000001' },
+  ]);
+});
 it('says what is missing instead of guessing', () => {
   expect(readDeviceList('')).toMatchObject({ problem: 'empty' });
   expect(readDeviceList('SN\tModel')).toMatchObject({ problem: 'empty' });

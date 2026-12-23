@@ -1466,7 +1466,38 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await row.getByRole('button', { name: 'Confirm' }).click();
   await row.getByRole('button', { name: 'Arrived today' }).click();
   await expect(row).toContainText('Delivered');
+
+  // D-77: the factory list, then a shipment for an installation: no confirmation without device codes.
+  const factory = pm.getByRole('region', { name: 'Factory list' });
+  const table = 'Device ID\tSN\tModel\tMAC\nAAAA-0000-0000-00E1\tSN-E2E-BOX-1\tG6\tAABBCC0000E1';
+  await factory.getByLabel('Rows from Excel, with the header row').fill(table);
+  await factory.getByRole('button', { name: 'Load 1 devices' }).click();
+  await expect(factory.getByText('1 added')).toBeVisible();
+  await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
+  await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-2');
+  await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
+  await form.getByLabel('Declared value (actual sales price)').fill('900.00');
+  await form.getByRole('button', { name: 'Save shipment' }).click();
+  const boxes = pm.getByRole('row', { name: /DHL AWB-E2E-2/ });
+  await expect(boxes).toContainText('Device codes missing');
+  await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await boxes.getByRole('button', { name: 'Devices' }).click();
+  await pm.getByLabel(/^Codes for/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
+  await pm.getByRole('button', { name: 'Check the codes' }).click();
+  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
+  await expect(pm.getByRole('row', { name: /^SN-E2E-BOX-2/ })).toContainText('Not linked yet');
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Save the devices' }).click();
+  await expect(boxes).toContainText('Device ID not linked: 1');
+  await boxes.getByRole('button', { name: 'Confirm' }).click();
+  await expect(boxes.getByRole('button', { name: 'Arrived today' })).toBeVisible();
+  // The updated list links what was shipped.
+  const updated = 'Device ID\tSN\tModel\nAAAA-0000-0000-00E2\tSN-E2E-BOX-2\tG6';
+  await factory.getByLabel('Rows from Excel, with the header row').fill(updated);
+  await factory.getByRole('button', { name: 'Load 1 devices' }).click();
+  await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
+  await pm.reload();
+  await expect(boxes).not.toContainText('Device ID not linked');
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
