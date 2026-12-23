@@ -66,7 +66,7 @@ describe('device codes and movements — E14', () => {
         { labelCode: 'VV-0001', sn: 'SN-AAA-1', model: 'G6' },
         { labelCode: 'VV-0002', sn: 'SN-AAA-2', model: 'G6' },
       ]),
-    ).toEqual({ added: 2, unchanged: 0, conflicts: [] });
+    ).toEqual({ added: 2, unchanged: 0, macsAdded: 0, conflicts: [] });
     expect(
       await importCodes(
         [
@@ -80,6 +80,7 @@ describe('device codes and movements — E14', () => {
     ).toEqual({
       added: 1,
       unchanged: 1,
+      macsAdded: 0,
       conflicts: [
         { labelCode: 'VV-0002', sn: 'SN-OTHER', reason: 'label linked to SN-AAA-2' },
         { labelCode: 'VV-0009', sn: 'sn-aaa-1', reason: 'SN linked to label VV-0001' },
@@ -99,6 +100,7 @@ describe('device codes and movements — E14', () => {
     ).toEqual({
       added: 1,
       unchanged: 0,
+      macsAdded: 0,
       conflicts: [
         { labelCode: 'SN-AAA-2', sn: 'SN-NEW-1', reason: 'label is the SN of label VV-0002' },
         { labelCode: 'VV-0100', sn: 'VV-0001', reason: 'SN is the label of SN-AAA-1' },
