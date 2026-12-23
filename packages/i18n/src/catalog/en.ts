@@ -2115,6 +2115,16 @@ export const en = {
   'factoryList.title': 'Factory list',
   'factoryList.intro':
     'Load the list of the factory with each delivery: serial number, device ID, model and MAC. Devices already shipped get their device ID from it.',
+  'factoryList.platform': 'Take it from the platform',
+  'factoryList.from': 'Shipped from',
+  'factoryList.to': 'Shipped until',
+  'factoryList.take': 'Take the devices',
+  'factoryList.taking': 'Reading the platform…',
+  'factoryList.platform.none': 'The platform shipped nothing on these days.',
+  'factoryList.platform.forbidden': 'Your role may not do this.',
+  'factoryList.platform.days': 'Choose at most 31 days, the first day first.',
+  'factoryList.platform.off': 'The platform is not connected. Paste the list instead.',
+  'factoryList.platform.failed': 'The platform did not answer. Try again, or paste the list.',
   'factoryList.text': 'Rows from Excel, with the header row',
   'factoryList.save': 'Load {n} devices',
   'factoryList.done':

@@ -1406,6 +1406,22 @@ export const checkCodes = (codes: readonly string[]) =>
   sendCodes<ReadCode[]>('/api/device-codes/check', codes);
 export const importFactoryList = (codes: readonly object[]) =>
   sendCodes<FactoryListResult>('/api/device-codes', codes, { source: 'factory_list' });
+/** D-77: the devices the platform shipped between two days; nothing is saved by this. */
+export async function loadPlatformDevices(from: string, to: string) {
+  const query = new URLSearchParams({ from, to }).toString();
+  const res = await fetch(`/api/device-codes/platform?${query}`, { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden' as const;
+  if (res.status === 400) return 'days' as const;
+  if (res.status === 503) return 'off' as const;
+  if (!res.ok) return 'failed' as const;
+  return ((await res.json()) as { devices: PlatformDevice[] }).devices;
+}
+export interface PlatformDevice {
+  readonly sn: string;
+  readonly deviceId: string;
+  readonly model: string | null;
+  readonly mac: string | null;
+}
 export const setShipmentDevices = (id: string, input: Record<string, unknown>) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/devices`, input);
 export async function loadShipments(): Promise<ShipmentRow[] | undefined> {
