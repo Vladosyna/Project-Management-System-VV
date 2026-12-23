@@ -196,22 +196,22 @@ The full list is generated from the code: `docs/ocs/permission-matrix.md`.
 
 ## 9. Coming — planned features
 
-Each section below is a placeholder for a feature on the roadmap (`docs/ocs/05-roadmap.md`). **Planned — not available yet** means exactly that: it is not in OCS today. When a feature ships, its placeholder is replaced by real instructions (screen, buttons, who may use it) in the same PR, and it moves up into the sections above. Targets are the roadmap's, not promises.
+Each section below is a placeholder for a feature on the roadmap (`docs/ocs/05-roadmap.md`). **Planned — not available yet** means exactly that: it is not in OCS today. Some sections name the part that already works. When a feature ships, its placeholder is replaced by real instructions (screen, buttons, who may use it) in the same PR, and it moves up into the sections above. Targets are the roadmap's, not promises.
 
 ### 9.6 Mail intake — Planned — not available yet
 The case mailbox is read automatically; emails attach to their case or wait in an inbox for a person to confirm (attach / new case / action / not a case). Client replies are prepared as **drafts in your own mailbox** — OCS never sends. *Target: January.*
 
-### 9.7 More alerts — Planned — not available yet
-More automatic checks (domain rules R5–R23) arriving as actions with owner, level and due date, run hourly. *Target: pilot → January.*
+### 9.7 More alerts — the last ones
+The automatic checks work today: they arrive as actions with an owner, a level and a due date (see **Today**). Not there yet, because they need the case mailbox (9.6): a message nobody handled for one working day (R23) and a client waiting for our reply for more than 2 working days (R30). Also missing: go/no-go is not yet held back by readiness items still open 2 working days before the installation (R36); today they raise an alert (R31).
 
-### 9.8 DingTalk notices and cards — Planned — not available yet
-Work notices to the person assigned (new work item, ETA due, alert) with a link to OCS; later interactive cards (accept / ask / reassign / set ETA) for R&D. Staff only, never clients. *Target: pilot (notices), January (cards).*
+### 9.8 DingTalk notices and cards — not switched on yet
+Notices to the person assigned (new work item, ETA due, alert) are built and stay off until the company's DingTalk app is approved. Cards to accept, ask, reassign or set an ETA inside DingTalk are planned. Staff only, never clients.
 
-### 9.9 Imports of existing trackers — Planned — not available yet
-Existing project trackers, the quote register and device lists brought in as actions/cases with their source, after a preview and the PM's confirmation; credentials found in sources are dropped. *Target: pilot.*
+### 9.9 Imports of existing trackers — through an AI assistant
+A device list is imported on the store's **Technical** tab, and the factory list on **Shipments**. For other trackers and registers there is no import screen: connect your AI assistant (section 7) and let it propose the records with their source; a person confirms them in **Decisions**. Never put passwords from an old tracker into OCS.
 
-### 9.10 Reports — Planned — not available yet
-The Monday pack per project exported from OCS data; the Intake Register monthly report. (The Friday weekly report per client is available: menu **Weekly report**.) *Target: pilot.*
+### 9.10 Monday pack — Planned — not available yet
+One pack per project for the Monday meeting. Available today instead: **Weekly report** and **Client overview** per client, **Projects** (programme tracker, with export), **Today → Blockers**, and **Intake Register** by month with **Export CSV**.
 
 ### 9.11 AI assistant inside OCS — Planned — not available yet
 A central AI agent that reads the case mailbox and DingTalk messages and **proposes** (matches, summaries, ETAs found in text) for a person to accept, edit or reject. *Target: January.*
@@ -219,8 +219,8 @@ A central AI agent that reads the case mailbox and DingTalk messages and **propo
 ### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
 Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.
 
-### 9.14 Quotes and margin (menu **Commercial**) — Planned — not available yet
-Quote generator from the point design; later margin per project and the accounting (Kingdee) link. *Target: V1.1 → V2.*
+### 9.14 Margin and accounting link — Planned — not available yet
+Client quotations work today (**Commercial** → **Client quotations**). Still planned: the margin per project and the link to the accounting system (Kingdee). *Target: V2.*
 
 ### 9.15 Client portal (menu **Client portal**) — Planned — not available yet
 Clients see their own projects and cases (client-visible items only, partners anonymous), with their own accounts and MFA, after an independent security review; site information forms (CIP-S/CIP-L) by link. *Target: V1.1.*
