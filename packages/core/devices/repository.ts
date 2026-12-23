@@ -1,6 +1,12 @@
 // devices repository — the only place in this module that touches tables.
 import {
+  ACCURACY_METRICS,
+  accuracyTest,
+  accuracyThreshold,
   and,
+  authUser,
+  client,
+  desc,
   device,
   deviceChannel,
   eq,
@@ -10,12 +16,14 @@ import {
   isNull,
   site,
   sql,
+  supportCase,
   zone,
   type Tx,
 } from '@ocs/db';
 
 /** The device life cycle, re-exported so commands validate against the schema's own list. */
 export { DEVICE_STATUSES } from '@ocs/db';
+export { ACCURACY_METRICS };
 
 /** The project a device is registered on: active, visible to the actor (RLS). Read only — sites belong to org. */
 export async function findActiveSite(tx: Tx, id: string) {
@@ -324,6 +332,77 @@ export async function searchDevices(tx: Tx, text: string) {
     siteId: r.siteId,
     label: [r.sn, r.mac].filter(Boolean).join(' · '),
   }));
+}
+
+/** I8: the client, and a case of this store — read only, they belong to org and cases. */
+export async function activeClient(tx: Tx, id: string) {
+  const active = and(eq(client.id, id), isNull(client.archivedAt));
+  return (await tx.select({ id: client.id }).from(client).where(active))[0];
+}
+export async function caseOfSite(tx: Tx, id: string, siteId: string) {
+  const ofSite = and(eq(supportCase.id, id), eq(supportCase.siteId, siteId));
+  return (await tx.select({ id: supportCase.id }).from(supportCase).where(ofSite))[0];
+}
+export async function insertAccuracyTest(tx: Tx, row: typeof accuracyTest.$inferInsert) {
+  await tx.insert(accuracyTest).values(row);
+}
+export async function lockAccuracyTest(tx: Tx, id: string) {
+  const active = and(eq(accuracyTest.id, id), isNull(accuracyTest.archivedAt));
+  return (await tx.select().from(accuracyTest).where(active).for('update'))[0];
+}
+export async function archiveAccuracyTest(tx: Tx, id: string, at: Date) {
+  await tx.update(accuracyTest).set({ archivedAt: at }).where(eq(accuracyTest.id, id));
+}
+export async function testsOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({
+      id: accuracyTest.id,
+      sn: accuracyTest.sn,
+      metric: accuracyTest.metric,
+      windowFrom: accuracyTest.windowFrom,
+      windowTo: accuracyTest.windowTo,
+      systemCount: accuracyTest.systemCount,
+      manualCount: accuracyTest.manualCount,
+      note: accuracyTest.note,
+      caseNumber: supportCase.number,
+      testedBy: authUser.name,
+    })
+    .from(accuracyTest)
+    .leftJoin(supportCase, eq(supportCase.id, accuracyTest.caseId))
+    .leftJoin(authUser, eq(authUser.id, accuracyTest.testedBy))
+    .where(and(eq(accuracyTest.siteId, siteId), isNull(accuracyTest.archivedAt)))
+    .orderBy(desc(accuracyTest.windowFrom), accuracyTest.sn);
+}
+export async function thresholdsOf(tx: Tx, clientId: string) {
+  return tx
+    .select()
+    .from(accuracyThreshold)
+    .where(and(eq(accuracyThreshold.clientId, clientId), isNull(accuracyThreshold.archivedAt)))
+    .orderBy(accuracyThreshold.metric);
+}
+/** The threshold in force until now, archived; undefined when there was none. */
+export async function archiveThreshold(
+  tx: Tx,
+  clientId: string,
+  metric: (typeof ACCURACY_METRICS)[number],
+  at: Date,
+) {
+  return (
+    await tx
+      .update(accuracyThreshold)
+      .set({ archivedAt: at })
+      .where(
+        and(
+          eq(accuracyThreshold.clientId, clientId),
+          eq(accuracyThreshold.metric, metric),
+          isNull(accuracyThreshold.archivedAt),
+        ),
+      )
+      .returning({ id: accuracyThreshold.id, minPercent: accuracyThreshold.minPercent })
+  )[0];
+}
+export async function insertThreshold(tx: Tx, row: typeof accuracyThreshold.$inferInsert) {
+  await tx.insert(accuracyThreshold).values(row);
 }
 
 /** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
