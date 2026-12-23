@@ -5,6 +5,7 @@ export type { Auth, AuthConfig } from './auth.ts';
 export { createIdentityService } from './service.ts';
 export type { IdentityService } from './service.ts';
 export { inviteUser } from './commands/invite-user.ts';
+export { invitePartnerUser } from './commands/invite-partner-user.ts';
 export { bootstrapAdmin } from './commands/bootstrap-admin.ts';
 export { acceptInvitation } from './commands/accept-invitation.ts';
 export { invitationByToken } from './queries/invitation-by-token.ts';

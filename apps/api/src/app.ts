@@ -14,6 +14,7 @@ import {
   revokeAgentToken,
   setupAgentResource,
   userList,
+  invitePartnerUser,
 } from '@ocs/core/identity';
 import { dingtalkLinks, linkDingtalk } from '@ocs/core/notifications';
 import {
@@ -189,6 +190,7 @@ import {
   recordChange,
   siteChanges,
   terms as installerTerms,
+  partnerJobs,
 } from '@ocs/core/installers';
 import {
   clientList,
@@ -410,6 +412,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
 
   api.get('/me', async (c) => c.json(await rt.kernel.read(me, c.get('actor'), {})));
+
+  // PC (D-83): the account of an installer's person; no link is issued while external access is closed.
+  api.post('/partners/:partnerId/users', async (c) => {
+    if (!rt.externalAccess) return c.json({ error: 'closed' }, 409);
+    const input = { ...(await c.req.json<{ email: string }>()), partnerId: c.req.param('partnerId') };
+    const { token, ...sent } = await rt.kernel.execute(invitePartnerUser, c.get('actor'), input, 'web');
+    const link = `${publicUrl}/accept-invitation#${token}`;
+    const emailed = await mailLink('invitation', input.email, link, sent.expiresAt);
+    return c.json({ ...sent, link, emailed }, 201);
+  });
+  api.get('/partner/jobs', async (c) => c.json(await rt.kernel.read(partnerJobs, c.get('actor'), {})));
 
   api.post('/users/invitations', async (c) => {
     const input = await c.req.json<{ email: string }>();

@@ -33,6 +33,8 @@ export interface RuntimeConfig {
   readonly clock?: () => Date;
   /** Tests only: opens the market link before its security review (03-engineering-rules §7). */
   readonly marketAccess?: boolean;
+  /** Tests only: opens the accounts of installers and clients before their security review. */
+  readonly externalAccess?: boolean;
 }
 
 /** A health check answers quickly even when the database hangs. */
@@ -45,6 +47,8 @@ export interface Runtime {
   readonly baseURL: string;
   /** The market link (D-37) is open; off until its security review. */
   readonly marketAccess: boolean;
+  /** Accounts of installers and clients (D-10) work; off until their security review. */
+  readonly externalAccess: boolean;
   /** True when the database answers a query on the sign-in pool within 3 seconds (GET /api/health). */
   databaseReady(): Promise<boolean>;
   /** Integrations consume command events: runs the handlers once per pending event, as the system actor. */
@@ -60,9 +64,10 @@ export function createRuntime(config: RuntimeConfig): Runtime {
   const database = createDatabase(config.databaseUrl);
   const authPool = createAuthPool(config.databaseUrl);
   const marketAccess = config.marketAccess ?? MARKET_ACCESS_ENABLED;
+  const externalAccess = config.externalAccess ?? EXTERNAL_ACCESS_ENABLED;
   const kernel = createKernel({
     db: database.db,
-    permissions: createRoleChecker({ externalAccess: EXTERNAL_ACCESS_ENABLED, marketAccess }),
+    permissions: createRoleChecker({ externalAccess, marketAccess }),
     ...(config.clock ? { clock: config.clock } : {}),
   });
   const auth = createAuth({
@@ -77,6 +82,7 @@ export function createRuntime(config: RuntimeConfig): Runtime {
     identity: createIdentityService({ kernel, auth, db: database.db, authPool }),
     baseURL: config.auth.baseURL,
     marketAccess,
+    externalAccess,
     databaseReady: async () => {
       let timer: NodeJS.Timeout | undefined;
       const late = new Promise<false>((resolve) => {

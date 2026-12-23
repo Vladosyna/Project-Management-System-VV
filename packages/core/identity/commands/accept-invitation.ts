@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { RoleSchema } from '@ocs/contracts';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { identityPermissions } from '../permissions.ts';
-import { findInvitation, findUser, grantRoles, markInvitationAccepted } from '../repository.ts';
+import {
+  findInvitation,
+  findUser,
+  grantRoles,
+  insertPartnerUser,
+  markInvitationAccepted,
+} from '../repository.ts';
 
 /** Runs as the system actor right after the invited person's account was created: grants the invited roles. */
 export const acceptInvitation = defineCommand({
@@ -31,6 +37,8 @@ export const acceptInvitation = defineCommand({
         grantedAt: ctx.now,
       })),
     );
+    const { partnerId } = inv;
+    if (partnerId) await insertPartnerUser(ctx.tx, { userId: user.id, partnerId, createdAt: ctx.now });
     // An invitation without roles is an access reset for an existing account (identity.user.resetAccess).
     if (roles.length > 0) ctx.emit('identity.user.joined', { userId: user.id });
     else ctx.emit('identity.access.reset', { userId: user.id });
@@ -41,7 +49,7 @@ export const acceptInvitation = defineCommand({
         objectId: user.id,
         clientId: null,
         before: null,
-        after: { invitationId: inv.id, kind: user.kind, roles },
+        after: { invitationId: inv.id, kind: user.kind, roles, ...(partnerId ? { partnerId } : {}) },
       },
     };
   },
