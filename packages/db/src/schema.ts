@@ -1206,7 +1206,7 @@ export const deviceMovement = pgTable('device_movement', {
 
 /** E6 (0037): a case CS-nnnn — the client's problem, one thread to the fix (domain/case-rules.md, D-03, D-52). */
 // prettier-ignore
-export const CASE_TYPES = ['bug', 'data', 'feature', 'configuration', 'hardware', 'network', 'infrastructure', 'question', 'security'] as const;
+export const CASE_TYPES = ['bug', 'data', 'feature', 'configuration', 'hardware', 'network', 'infrastructure', 'question', 'security', 'complaint'] as const;
 // prettier-ignore
 export const CASE_STATUSES = ['new', 'triaged', 'in_progress', 'waiting', 'fix_ready', 'verifying', 'resolved', 'closed'] as const;
 export const supportCase = pgTable('support_case', {
@@ -1562,6 +1562,36 @@ export const supplierTerms = pgTable('supplier_terms', {
   sourceRef: text('source_ref'),
   recordedBy: uuid('recorded_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** I2 (0068, D-58): work an installer bills outside its approved quote, who pays and the approval. Internal only. */
+export const CHANGE_KINDS = ['extra_day', 'extra_visit', 'cancellation', 'scope', 'other'] as const;
+export const CHANGE_PAYERS = ['vionvision', 'client', 'installer'] as const;
+export const installerChange = pgTable('installer_change', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  partnerId: uuid('partner_id').notNull(),
+  kind: text('kind', { enum: CHANGE_KINDS }).notNull(),
+  description: text('description').notNull(),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  currency: text('currency').notNull(),
+  fxRate: numeric('fx_rate', { precision: 14, scale: 6 }).notNull(),
+  fxDate: date('fx_date', { mode: 'string' }).notNull(),
+  eurAmount: numeric('eur_amount', { precision: 14, scale: 2 }).notNull(),
+  reason: text('reason').notNull(),
+  sourceRef: text('source_ref'),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedVia: text('recorded_via', { enum: ['web', 'ai'] }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  status: text('status', { enum: ['open', 'approved', 'refused'] })
+    .notNull()
+    .default('open'),
+  payer: text('payer', { enum: CHANGE_PAYERS }),
+  decisionRef: text('decision_ref'),
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 

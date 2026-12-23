@@ -1,4 +1,4 @@
-// 0065 (D-58: I1, I3, I6, I8, I12) and 0066 (D-59 installer stock) — row-level security: staff only, for every table; and the checks that keep a register
+// 0065 (D-58: I1, I3, I6, I8, I12) 0066 (D-59 installer stock) and 0068 (I2) — row-level security: staff only, for every table; and the checks that keep a register
 // honest. Anonymised data, invented figures.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
@@ -18,6 +18,18 @@ const at = new Date('2026-12-01T10:00:00Z');
 const access = { clientId: clientA, system: 'Client portal', role: 'Viewer', holderId: by, recordedBy: by };
 const question = { question: 'Go on without the PO?', options: ['Yes', 'No'], deciderId: by, askedBy: by };
 const test = { ...store, sn: 'SN0001', metric: 'people_in' as const, systemCount: 97, testedBy: by };
+const change = {
+  ...{
+    ...store,
+    partnerId: partnerA,
+    kind: 'extra_day' as const,
+    description: 'One more day',
+    currency: 'EUR',
+  },
+  ...{ fxRate: '1', fxDate: '2026-12-01', reason: 'The store opened late' },
+};
+/** Decided without saying who pays. */
+const decided = (status: string) => ({ status, decidedBy: by, decidedAt: at });
 /** Table, a valid row, and changes that make a row the database itself must refuse. */
 const cases = [
   [db.systemAccess, { ...access, grantedOn: '2026-01-10' }, [{}, { role: 'Admin', expiresOn: '2026-01-01' }]],
@@ -34,6 +46,11 @@ const cases = [
     db.partnerStockEntry,
     { partnerId: partnerA, itemCode: 'G6-W', kind: 'received', quantity: 4, recordedBy: by },
     [{ quantity: 0 }, { quantity: -1 }, { kind: 'used', quantity: -1 }, { kind: 'adjusted' }],
+  ],
+  [
+    db.installerChange,
+    { ...change, amount: '100', eurAmount: '100', recordedVia: 'web', recordedBy: by },
+    [{ amount: '0' }, { reason: ' ' }, { status: 'refused' }, decided('approved')],
   ],
 ] as const;
 
