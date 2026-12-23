@@ -84,6 +84,14 @@ test('an installer signs in and sees the own jobs only, on every address', async
   await expect
     .poll(async () => (await rt.kernel.read(installerReadings, director, { siteId: store })).readings.length)
     .toBe(2);
+  // PC AC4: a photo of the visit; one that is no photo is refused.
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+  await page.getByLabel('Choose photos or files').setInputFiles([
+    { name: 'camera-1.jpg', mimeType: 'image/jpeg', buffer: jpg },
+    { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no photo') },
+  ]);
+  await expect(page.getByText('notes.jpg: this file type is not accepted.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take back: camera-1.jpg' })).toBeVisible();
   await page.screenshot({ path: 'test-results/partner-cabinet.png', fullPage: true });
   await page.goto('/projects');
   await expect(page.getByRole('heading', { name: 'Your installation jobs' })).toBeVisible();
@@ -107,4 +115,7 @@ test('the PM confirms the whole visit with one button', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm all (2)' }).click();
   await expect(page.getByText('Confirmed: 2.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'CABINET-E2E-2', exact: false })).toBeVisible();
+  await page.goto(`/sites/${store}/files`);
+  await page.getByRole('button', { name: 'Confirm: camera-1.jpg' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm: camera-1.jpg' })).toHaveCount(0);
 });

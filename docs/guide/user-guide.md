@@ -106,6 +106,8 @@ The installer presses a store and scans the cameras one after another: each code
 
 The installer also names **Who comes to the store**: first and last name, mobile phone, vehicle. You see it under **Installation** as **Crew named by the installer** → **Confirm the crew**, or refuse it with a reason. A changed list waits for you again. AI assistants do not see these people.
 
+Under **Photos and papers of the visit** the installer sends photos and the signed form. They appear in the store's **Files**, folder 06 Installation, and wait for **Confirm**; until then the installer can take one back.
+
 ### Which camera is at which point
 Under **Installation** press **Link device** at the point, then **Scan with the camera** or type the serial number under **Code on the device** → **Save**. A camera from a shipment for several stores joins this store's device list at that moment; nobody has to register it first. OCS refuses a camera that is already installed elsewhere or is a different model than planned.
 
