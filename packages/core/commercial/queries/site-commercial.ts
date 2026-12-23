@@ -52,11 +52,16 @@ export const siteCommercial = defineQuery({
       ctx.tx,
       fromOthers.map((r) => r.record.id),
     );
-    /** This store's part of a record over several stores, in EUR; null for a record of one store or without money. */
+    /**
+     * This store's part of a record over several stores, in EUR (null without its
+     * sensors and work, D-78); null for a record of one store or without money.
+     */
     const shareHere = async (r: CommercialRow) => {
       const stores = [...links, ...otherLinks].filter((l) => l.recordId === r.id).map((l) => l.siteId);
       const out = stores.length > 0 ? await sharesOf(ctx, r, [...new Set([r.siteId, ...stores])]) : null;
-      return out ? { eur: eurOf(out.shares.get(i.siteId) ?? 0n), equal: out.equal } : null;
+      if (!out) return null;
+      const c = out.shares.get(i.siteId);
+      return { eur: c === undefined ? null : eurOf(c) };
     };
     const shares = new Map<string, Awaited<ReturnType<typeof shareHere>>>();
     for (const r of [...own, ...fromOthers.map((x) => x.record)]) shares.set(r.id, await shareHere(r));

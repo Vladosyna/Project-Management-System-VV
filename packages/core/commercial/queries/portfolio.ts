@@ -13,17 +13,17 @@ export const portfolio = defineQuery({
   input: z.object({}),
   handle: async (ctx) => {
     const { sites, records, countries, links } = await sitesWithRecords(ctx.tx);
-    // D-44 (3), Vlad 16 and 22 Dec: a confirmed quotation, PO or invoice counts on each of its stores by its share. A
-    // PO's store without our quotation is reported; so is a PO whose quotations add up to another amount, on the store
-    // it was entered on. A record with an archived store stays on the store it was entered on.
+    // D-44 (3), D-78: a confirmed quotation, PO or invoice counts on each of its stores by its sensors and work; a
+    // store without them has no share and is reported. A PO below our amounts for its stores is reported on the store
+    // it was entered on; a larger PO is not. A record with an archived store stays on the store it was entered on.
     const visible = new Set(sites.map((s) => s.id));
     const amounts = new Map<string, bigint>();
     const add = (siteId: string, r: { kind: string; status: string }, c: bigint) => {
       for (const key of [`${siteId}:${r.kind}`, `${siteId}:${r.kind}:${r.status}`])
         amounts.set(key, (amounts.get(key) ?? 0n) + c);
     };
-    const noQuote = new Set<string>();
-    const mismatch = new Map<string, { po: string; quoted: string; currency: string }[]>();
+    const noFacts = new Set<string>();
+    const exceeded = new Map<string, { po: string; quoted: string; currency: string }[]>();
     for (const r of records) {
       if (r.confirmedAt === null) continue;
       const siteIds = [
@@ -31,11 +31,11 @@ export const portfolio = defineQuery({
       ];
       const out = siteIds.every((id) => visible.has(id)) ? await sharesOf(ctx, r, siteIds) : null;
       for (const [id, c] of out?.shares ?? [[r.siteId, eurCents(r.eurAmount)] as const]) add(id, r, c);
-      for (const id of out?.noQuote ?? []) noQuote.add(id);
-      if (out && out.quoted !== null)
-        mismatch.set(r.siteId, [
-          ...(mismatch.get(r.siteId) ?? []),
-          { po: r.amount ?? '', quoted: out.quoted, currency: r.currency ?? '' },
+      for (const id of out?.noFacts ?? []) noFacts.add(id);
+      if (out && out.over !== null)
+        exceeded.set(r.siteId, [
+          ...(exceeded.get(r.siteId) ?? []),
+          { po: r.amount ?? '', quoted: out.over, currency: r.currency ?? '' },
         ]);
     }
     const countryStatus = (s: (typeof sites)[number], kind: 'dpia' | 'lpa') =>
@@ -69,10 +69,10 @@ export const portfolio = defineQuery({
         quoteEur: sum('client_quote'),
         poCount: confirmed.filter((r) => r.kind === 'client_po').length + covered('client_po'),
         poEur: sum('client_po'),
-        /** A PO covers this store, but we have no quotation for it: it gets no share of the PO. */
-        poNoQuote: noQuote.has(s.id),
-        /** POs entered here whose amount differs from our quotations for their stores. */
-        poMismatch: mismatch.get(s.id) ?? [],
+        /** A document covers this store, but OCS has no sensors and work for it: it has no share. */
+        noFacts: noFacts.has(s.id),
+        /** POs entered here that are below our amounts for their stores (R41). */
+        poExceeded: exceeded.get(s.id) ?? [],
         invoicedEur: sum('client_invoice'),
         paidEur: sum('client_invoice:paid'),
         // D-62: a store without its own DPIA shows its country's DPIA status.

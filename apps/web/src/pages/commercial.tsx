@@ -61,11 +61,11 @@ export function CommercialPage() {
                   </td>
                   <td>
                     {t('commercial.overview.poLine', { count: String(r.poCount), eur: r.poEur })}
-                    {r.poNoQuote ? <small> · {t('commercial.overview.poNoQuote')}</small> : null}
-                    {r.poMismatch.map((m) => (
+                    {r.noFacts ? <small> · {t('commercial.overview.noFacts')}</small> : null}
+                    {r.poExceeded.map((m) => (
                       <small key={`${m.po}-${m.quoted}`}>
                         {' · '}
-                        {t('commercial.overview.poMismatch', m)}
+                        {t('commercial.overview.poExceeded', m)}
                       </small>
                     ))}
                   </td>
