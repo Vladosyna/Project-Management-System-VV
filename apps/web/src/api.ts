@@ -1328,6 +1328,7 @@ export interface ShipmentRow {
   readonly countryCode: string;
   readonly carrier: string;
   readonly awb: string;
+  readonly purpose: 'installation' | 'spares' | 'replacement';
   readonly status: 'planned' | 'in_transit' | 'customs_hold' | 'delivered' | 'returned' | 'lost';
   readonly eta: string | null;
   readonly deliveredOn: string | null;

@@ -43,7 +43,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | client invoice, pro forma | `commercial_record_propose` (client invoice) | money |
 | price list | `commercial_record_propose` (price list) | money |
 | installer / supplier quote | `installers_quote_propose` | money |
-| shipment (carrier, AWB, devices) | `shipments_shipment_propose` | |
+| shipment (carrier, AWB, devices) | `shipments_shipment_propose` | `purpose` = `spares` or `replacement` when the message says so; spares never in the installation's shipment |
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
 | an update to the client on a case | `cases_clientDraft_read` | only what is published to the client; give the text to the person, who sends it from the own mailbox; never say it was sent |
 | what R&D needs to know about a case | `cases_caseFacts_save`, then `cases_workItem_add` | the case detail lists `missingFacts`; never fill them with a guess; ask the person |

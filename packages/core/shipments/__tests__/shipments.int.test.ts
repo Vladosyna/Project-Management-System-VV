@@ -102,6 +102,15 @@ describe('shipments', () => {
     ).rejects.toBeInstanceOf(Conflict);
   });
 
+  it('I11: a shipment says what it is for; without it, the installation', async () => {
+    await propose({ awb: 'AWB0007', purpose: 'spares' });
+    await propose({ awb: 'AWB0008' });
+    await expect(propose({ awb: 'AWB0009', purpose: 'gift' })).rejects.toBeInstanceOf(ValidationFailed);
+    const list = await t.kernel.read(shipmentList, pm, {});
+    const of = (awb: string) => list.find((r) => r.awb === awb)?.purpose;
+    expect([of('AWB0007'), of('AWB0008')]).toEqual(['spares', 'installation']);
+  });
+
   it('E14: the list shows each shipment with its stores and devices, open ones first', async () => {
     await propose({
       awb: 'AWB-LIST-1',
