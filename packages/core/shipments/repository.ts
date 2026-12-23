@@ -117,10 +117,11 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
-/** D-77: where devices already are in an active shipment, by serial number in upper case. */
+/** D-77: where devices already are in an active shipment, by serial number or device ID in upper case. */
 export async function shippedDevices(tx: Tx, sns: readonly string[]) {
   return tx
     .select({
+      id: shipmentItem.id,
       sn: shipmentItem.sn,
       shipmentId: shipmentItem.shipmentId,
       siteId: shipmentItem.siteId,
@@ -130,14 +131,22 @@ export async function shippedDevices(tx: Tx, sns: readonly string[]) {
     .from(shipmentItem)
     .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
-    .where(and(inArray(sql`upper(${shipmentItem.sn})`, [...sns]), isNull(shipmentItem.archivedAt)));
+    .where(
+      and(
+        or(
+          inArray(sql`upper(${shipmentItem.sn})`, [...sns]),
+          inArray(sql`upper(${shipmentItem.deviceId})`, [...sns]),
+        ),
+        isNull(shipmentItem.archivedAt),
+      ),
+    );
 }
 
-/** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
+/** E14: known pairs whose device ID or SN (upper case) is any of the given codes, so an ID equal to another SN is seen. */
 export async function codesMatching(tx: Tx, codes: readonly string[]) {
   return tx
     .select({
-      labelCode: deviceCode.labelCode,
+      deviceId: deviceCode.deviceId,
       sn: deviceCode.sn,
       model: deviceCode.model,
       mac: deviceCode.mac,
@@ -147,7 +156,7 @@ export async function codesMatching(tx: Tx, codes: readonly string[]) {
       and(
         isNull(deviceCode.archivedAt),
         or(
-          inArray(sql`upper(${deviceCode.labelCode})`, [...codes]),
+          inArray(sql`upper(${deviceCode.deviceId})`, [...codes]),
           inArray(sql`upper(${deviceCode.sn})`, [...codes]),
         ),
       ),
@@ -171,19 +180,24 @@ export async function registeredDevices(tx: Tx, sns: readonly string[]) {
     .from(device)
     .where(and(inArray(sql`upper(${device.sn})`, [...sns]), isNull(device.archivedAt)));
 }
-/** D-77: shipped devices known only by the CPU number of their QR code. */
+/** D-77: devices of a shipment with only one of the two numbers: the serial number or the device ID. */
 export async function waitingItems(tx: Tx) {
-  const rows = await tx
-    .select({ id: shipmentItem.id, cpuCode: shipmentItem.cpuCode, awb: shipment.awb })
+  const known = sql<string>`coalesce(${shipmentItem.sn}, ${shipmentItem.deviceId})`;
+  return tx
+    .select({ id: shipmentItem.id, known, awb: shipment.awb })
     .from(shipmentItem)
     .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
-    .where(and(isNull(shipmentItem.sn), isNotNull(shipmentItem.cpuCode), isNull(shipmentItem.archivedAt)));
-  return rows.flatMap((r) => (r.cpuCode ? [{ ...r, cpuCode: r.cpuCode }] : []));
+    .where(
+      and(
+        sql`num_nonnulls(${shipmentItem.sn}, ${shipmentItem.deviceId}) = 1`,
+        isNull(shipmentItem.archivedAt),
+      ),
+    );
 }
-export async function linkItem(tx: Tx, id: string, sn: string, model: string | null): Promise<void> {
-  await tx.update(shipmentItem).set({ sn, model }).where(eq(shipmentItem.id, id));
+export async function linkItem(tx: Tx, id: string, set: { sn: string; deviceId: string; model?: string }) {
+  await tx.update(shipmentItem).set(set).where(eq(shipmentItem.id, id));
 }
-/** E14: the device behind a scanned label or a typed SN (upper case), if its code is known; a label match comes first. */
+/** E14: the device behind a device ID or SN (upper case), if its pair is known; a match of the ID comes first. */
 export async function deviceByCode(tx: Tx, code: string) {
   return (
     await tx
@@ -192,10 +206,10 @@ export async function deviceByCode(tx: Tx, code: string) {
       .where(
         and(
           isNull(deviceCode.archivedAt),
-          or(sql`upper(${deviceCode.labelCode}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
+          or(sql`upper(${deviceCode.deviceId}) = ${code}`, sql`upper(${deviceCode.sn}) = ${code}`),
         ),
       )
-      .orderBy(sql`upper(${deviceCode.labelCode}) = ${code} desc`)
+      .orderBy(sql`upper(${deviceCode.deviceId}) = ${code} desc`)
       .limit(1)
   )[0];
 }
