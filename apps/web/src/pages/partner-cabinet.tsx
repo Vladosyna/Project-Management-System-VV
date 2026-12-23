@@ -2,8 +2,9 @@
 // statement of work and the date. Outside the shell of staff: no menu, no search, no other page.
 import type { MessageKey } from '@ocs/i18n';
 import { useEffect, useState } from 'react';
-import { AuthLayout, Card, DataTable, FormMessage, PublicPage, useI18n } from '@ocs/ui';
+import { AuthLayout, Button, Card, DataTable, FormMessage, PublicPage, useI18n } from '@ocs/ui';
 import { loadPartnerJobs, type PartnerJob } from '../api.ts';
+import { CabinetPoints } from './cabinet-points.tsx';
 import { UserMenu } from '../user-menu.tsx';
 
 /** The account exists, but external access is switched off (core/permissions). */
@@ -19,6 +20,7 @@ export function AccessClosedPage() {
 
 export function PartnerCabinet({ name }: { name: string }) {
   const { t, language } = useI18n();
+  const [openJob, setOpenJob] = useState<PartnerJob | null>(null);
   const [jobs, setJobs] = useState<readonly PartnerJob[] | 'closed' | 'failed' | null>(null);
   useEffect(() => {
     loadPartnerJobs().then(
@@ -48,7 +50,17 @@ export function PartnerCabinet({ name }: { name: string }) {
                 key: 'store',
                 label: t('cabinet.store'),
                 phone: 'title',
-                render: (j) => `${j.store} · ${j.projectId}`,
+                render: (j) => (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => {
+                      setOpenJob(j);
+                    }}
+                  >
+                    {`${j.store} · ${j.projectId}`}
+                  </Button>
+                ),
               },
               {
                 key: 'place',
@@ -72,6 +84,15 @@ export function PartnerCabinet({ name }: { name: string }) {
           />
         ) : null}
       </Card>
+      {openJob ? (
+        <CabinetPoints
+          key={openJob.id}
+          job={openJob}
+          onClose={() => {
+            setOpenJob(null);
+          }}
+        />
+      ) : null}
       <p data-testid="signed-in-user">{t('cabinet.signedInAs', { name })}</p>
       <div className="ocs-schedule-fields">
         <UserMenu external />
