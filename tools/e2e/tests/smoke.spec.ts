@@ -1103,6 +1103,7 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await expect(director.getByText('No settings yet.')).toBeVisible();
   // Settings for Spain: names only (no account numbers in tests).
+  await director.getByRole('button', { name: 'Set up a country' }).click();
   await director.getByLabel('Country', { exact: true }).fill('ES');
   await director.getByLabel('Currency', { exact: true }).fill('EUR');
   await director.getByLabel('Hourly rate (net)', { exact: true }).fill('120.00');
@@ -1126,12 +1127,16 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   // A model price, then a corrected one: the new price replaces it.
   const prices = director.getByRole('region', { name: 'Model prices' });
   await expect(prices.getByText('No prices yet.')).toBeVisible();
+  await prices.getByRole('button', { name: 'Add a price' }).click();
   await prices.getByLabel('Model').fill('G6');
   await prices.getByLabel('Unit price (net)').fill('310.00');
   await prices.getByLabel('Price currency').fill('EUR');
   await prices.getByRole('button', { name: 'Save price' }).click();
   await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeVisible();
+  await prices.getByRole('button', { name: 'Add a price' }).click();
+  await prices.getByLabel('Model').fill('G6');
   await prices.getByLabel('Unit price (net)').fill('305.00');
+  await prices.getByLabel('Price currency').fill('EUR');
   await prices.getByRole('button', { name: 'Save price' }).click();
   await expect(prices.getByRole('row', { name: /^G6 305\.00 EUR/ })).toBeVisible();
   await expect(prices.getByRole('row', { name: /^G6 310\.00 EUR/ })).toBeHidden();
@@ -1150,6 +1155,7 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await director.goto('/admin');
   await director.getByRole('tab', { name: 'Quotation settings' }).click();
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await prices.getByRole('button', { name: 'Add a price' }).click();
   await prices.getByLabel('Model').fill('CBox');
   await prices.getByLabel('Unit price (net)').fill('90.00');
   await prices.getByLabel('Price currency').fill('EUR');
