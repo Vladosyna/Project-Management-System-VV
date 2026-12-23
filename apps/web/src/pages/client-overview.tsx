@@ -1,10 +1,9 @@
 // /client-overview — D-54 (E11 AC1): the Friday report is the client's project overview, for one country or the whole
-// client. Upcoming installations, the gate each store is at, stores at risk or missing a date, and the open tickets
-// shown to the client. Staff prepare it here and send it themselves; OCS sends nothing (CLAUDE.md §3 rule 4). Only
-// client-facing content: Project IDs, store names, dates, gate names, client titles — never internal titles, owners,
-// internal ETAs or partner names. Print / PDF friendly. Every string is an i18n key.
+// client. The sheet holds only what the client may read: store names, dates, gate names, client titles; never an internal
+// title, owner, internal ETA or partner name. What staff should mend first stands beside it and is never printed. A
+// person sends it; OCS sends nothing (CLAUDE.md §3 rule 4). Every string is an i18n key.
 import { useEffect, useState } from 'react';
-import { Button, Card, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, Card, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
 import {
   loadCases,
   loadPortfolio,
@@ -13,156 +12,115 @@ import {
   type ClientSummary,
   type ProgrammeTrackerRow,
 } from '../api.ts';
+import { countryName } from '../dates.ts';
+import { ClientReportSheet } from './client-report-sheet.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
-const HORIZON_DAYS = 60;
-const today = () => new Date().toISOString().slice(0, 10);
-const plus = (iso: string, days: number) =>
-  new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
-const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
-const currentGate = (r: ProgrammeTrackerRow) => r.gates.find((g) => g.status === 'current')?.name ?? null;
+interface Data {
+  readonly rows: readonly ProgrammeTrackerRow[] | undefined;
+  /** Undefined when the role may not see cases. */
+  readonly cases: readonly CaseRow[] | undefined;
+}
 
 export function ClientOverviewPage() {
   const { t } = useI18n();
-  const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [clients, setClients] = useState<readonly ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
   const [country, setCountry] = useState('');
-  const [rows, setRows] = useState<ProgrammeTrackerRow[] | 'forbidden' | null>(null);
-  const [cases, setCases] = useState<CaseRow[]>([]);
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    void loadPortfolio().then((p) => {
-      setClients(p.clients);
+    let active = true;
+    setFailed(false);
+    setData(null);
+    const load = async () => {
+      if (!clientId) {
+        const { clients: all } = await loadPortfolio();
+        if (active) setClients(all);
+        return;
+      }
+      const [rows, cases] = await Promise.all([loadProgrammeTracker({ clientId }), loadCases()]);
+      if (active) setData({ rows, cases });
+    };
+    load().catch(() => {
+      if (active) setFailed(true);
     });
-  }, []);
-  useEffect(() => {
-    if (!clientId) return;
-    const filter = { clientId, ...(/^[A-Z]{2}$/.test(country) ? { countryCode: country } : {}) };
-    void loadProgrammeTracker(filter).then((r) => {
-      setRows(r ?? 'forbidden');
-    });
-    void loadCases().then((c) => {
-      setCases(c ?? []);
-    });
-  }, [clientId, country]);
-
+    return () => {
+      active = false;
+    };
+  }, [clientId, attempt]);
   const client = clients.find((c) => c.id === clientId);
-  const list = Array.isArray(rows) ? rows : [];
-  const sites = new Set(list.map((r) => r.siteId));
-  const end = plus(today(), HORIZON_DAYS);
-  const upcoming = list
-    .filter((r) => !installed(r) && r.plannedInstallationDate !== null && r.plannedInstallationDate <= end)
-    .sort((a, b) => (a.plannedInstallationDate ?? '').localeCompare(b.plannedInstallationDate ?? ''));
-  const attention = list.filter(
-    (r) => !installed(r) && (r.readinessAtRisk || r.plannedInstallationDate === null),
-  );
-  const tickets = cases.filter(
-    (c) =>
-      c.clientCode === client?.shortCode &&
-      c.visibility === 'client' &&
-      c.status !== 'closed' &&
-      (c.siteId === null ? country === '' : sites.has(c.siteId)),
-  );
-  const store = (r: ProgrammeTrackerRow) => `${r.projectId} · ${r.name}`;
-
+  const { language } = useI18n();
+  const codes = [
+    ...new Set((data?.rows ?? []).filter((r) => r.status !== 'closed').map((r) => r.countryCode)),
+  ];
   return (
     <>
-      <PageHeader eyebrow={`/ ${t('clientOverview.title')}`} title={t('clientOverview.title')} />
-      <SectionTabs tabs={REPORT_TABS} section="reports" />
-      <Card>
-        <p>{t('clientOverview.intro')}</p>
-        <SelectField
-          id="co-client"
-          label={t('clientOverview.client')}
-          value={clientId}
-          options={[
-            { value: '', label: t('clientOverview.pickClient') },
-            ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-          ]}
-          onChange={(e) => {
-            setClientId(e.currentTarget.value);
-          }}
+      <div className="ocs-no-print">
+        <PageHeader
+          eyebrow=""
+          title={t('clientOverview.title')}
+          actions={
+            client && data?.rows ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  window.print();
+                }}
+              >
+                {t('clientOverview.print')}
+              </Button>
+            ) : null
+          }
         />
-        <TextField
-          id="co-country"
-          label={t('clientOverview.country')}
-          maxLength={2}
-          value={country}
-          onChange={(e) => {
-            setCountry(e.currentTarget.value.trim().toUpperCase());
-          }}
-        />
-        {rows === 'forbidden' ? <p>{t('clientOverview.noAccess')}</p> : null}
-        {client ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              window.print();
+        <SectionTabs tabs={REPORT_TABS} section="reports" />
+        <Card>
+          <p>{t('clientOverview.intro')}</p>
+          <SelectField
+            id="co-client"
+            label={t('clientOverview.client')}
+            value={clientId}
+            options={[
+              { value: '', label: t('clientOverview.pickClient') },
+              ...clients.map((c) => ({
+                value: c.id,
+                label: `${c.shortCode} — ${c.name}`,
+              })),
+            ]}
+            onChange={(e) => {
+              setCountry('');
+              setClientId(e.currentTarget.value);
             }}
-          >
-            {t('clientOverview.print')}
-          </Button>
-        ) : null}
-      </Card>
-      {client && Array.isArray(rows) ? (
-        <>
-          <Card title={t('clientOverview.upcoming', { days: String(HORIZON_DAYS) })} titleId="co-upcoming">
-            {upcoming.length === 0 ? <p>{t('clientOverview.none')}</p> : null}
-            <ul>
-              {upcoming.map((r) => (
-                <li key={r.siteId}>
-                  {t('clientOverview.upcomingLine', {
-                    store: store(r),
-                    city: r.cityName,
-                    date: r.plannedInstallationDate ?? '',
-                  })}
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card title={t('clientOverview.gates')} titleId="co-gates">
-            <ul>
-              {list
-                .filter((r) => !installed(r))
-                .map((r) => (
-                  <li key={r.siteId}>
-                    {t('clientOverview.gateLine', {
-                      store: store(r),
-                      gate: currentGate(r) ?? t('clientOverview.noGate'),
-                    })}
-                  </li>
-                ))}
-            </ul>
-          </Card>
-          <Card title={t('clientOverview.attention')} titleId="co-attention">
-            {attention.length === 0 ? <p>{t('clientOverview.none')}</p> : null}
-            <ul>
-              {attention.map((r) => (
-                <li key={r.siteId}>
-                  {store(r)} —{' '}
-                  {r.plannedInstallationDate === null
-                    ? t('clientOverview.noDate')
-                    : t('clientOverview.atRisk')}
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card title={t('clientOverview.tickets')} titleId="co-tickets">
-            {tickets.length === 0 ? <p>{t('clientOverview.none')}</p> : null}
-            <ul>
-              {tickets.map((c) => (
-                <li key={c.id}>
-                  {c.committedClientDate
-                    ? t('clientOverview.ticketLine', {
-                        number: c.number,
-                        title: c.clientTitle ?? '',
-                        date: c.committedClientDate,
-                      })
-                    : t('clientOverview.ticketLineNoDate', { number: c.number, title: c.clientTitle ?? '' })}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </>
+          />
+          <SelectField
+            id="co-country"
+            label={t('clientOverview.country')}
+            value={country}
+            options={[
+              { value: '', label: t('clientOverview.allCountries') },
+              ...codes.map((c) => ({
+                value: c,
+                label: countryName(c, language),
+              })),
+            ]}
+            onChange={(e) => {
+              setCountry(e.currentTarget.value);
+            }}
+          />
+          {failed ? (
+            <LoadFailed
+              onRetry={() => {
+                setAttempt((n) => n + 1);
+              }}
+            />
+          ) : null}
+          {clientId && !data && !failed ? <p role="status">{t('common.loading')}</p> : null}
+          {data && !data.rows ? <p>{t('clientOverview.noAccess')}</p> : null}
+        </Card>
+      </div>
+      {client && data?.rows ? (
+        <ClientReportSheet client={client} rows={data.rows} cases={data.cases} country={country} />
       ) : null}
     </>
   );
