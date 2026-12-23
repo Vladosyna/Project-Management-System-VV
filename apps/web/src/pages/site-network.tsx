@@ -2,10 +2,9 @@
 // first, with the port, IP and how long each has been down. Switch and port come from registration or import;
 // devices without a switch are listed together.
 import { useEffect, useState } from 'react';
-import { FormMessage, StatusChip, useI18n } from '@ocs/ui';
+import { DataTable, FormMessage, useI18n } from '@ocs/ui';
 import { loadSiteDevices, type SiteDevice } from '../api.ts';
-
-const DAY = 86_400_000;
+import { PlatformState } from './platform-state.tsx';
 
 export function SiteNetwork(props: { siteId: string; now?: Date }) {
   const { t } = useI18n();
@@ -49,40 +48,23 @@ export function SiteNetwork(props: { siteId: string; now?: Date }) {
             {name || t('network.noSwitch')} ·{' '}
             {t('network.summary', { total: String(list.length), offline: String(offlineOf(list)) })}
           </h3>
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('network.col.port')}</th>
-                <th scope="col">{t('devices.col.sn')}</th>
-                <th scope="col">{t('network.col.ip')}</th>
-                <th scope="col">{t('devices.col.platform')}</th>
-                <th scope="col">{t('devices.col.offlineSince')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...list]
-                .sort((a, b) =>
-                  (a.switchPort ?? '').localeCompare(b.switchPort ?? '', undefined, { numeric: true }),
-                )
-                .map((d) => (
-                  <tr key={d.id}>
-                    <td>{d.switchPort ?? ''}</td>
-                    <td>{d.sn}</td>
-                    <td>{d.ip ?? ''}</td>
-                    <td>
-                      {t(`devices.platform.${d.platformStatus ?? 'unknown'}`)}
-                      {d.offlineSince !== null && now - Date.parse(d.offlineSince) > DAY ? (
-                        <>
-                          {' '}
-                          <StatusChip tone="escalated" />
-                        </>
-                      ) : null}
-                    </td>
-                    <td>{d.offlineSince ? d.offlineSince.slice(0, 16).replace('T', ' ') : ''}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <DataTable
+            caption={name || t('network.noSwitch')}
+            rows={[...list].sort((a, b) =>
+              (a.switchPort ?? '').localeCompare(b.switchPort ?? '', undefined, { numeric: true }),
+            )}
+            rowId={(d) => d.id}
+            columns={[
+              { key: 'port', label: t('network.col.port'), render: (d) => d.switchPort ?? '—' },
+              { key: 'sn', label: t('devices.col.sn'), phone: 'title', render: (d) => d.sn },
+              { key: 'ip', label: t('network.col.ip'), render: (d) => d.ip ?? '—' },
+              {
+                key: 'platform',
+                label: t('devices.col.platform'),
+                render: (d) => <PlatformState device={d} now={now} />,
+              },
+            ]}
+          />
         </section>
       ))}
     </div>
