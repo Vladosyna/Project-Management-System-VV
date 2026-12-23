@@ -180,6 +180,8 @@ export const siteInstallationPoint = pgTable('site_installation_point', {
   pointNo: integer('point_no').notNull(),
   model: text('model').notNull(),
   location: text('location'),
+  /** 0079 (D-82): the store, area or gate of the mall it is in. */
+  zoneId: uuid('zone_id'),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -447,7 +449,8 @@ export const zone = pgTable('zone', {
   clientId: uuid('client_id').notNull(),
   siteId: uuid('site_id').notNull(),
   kind: text('kind', { enum: ['area', 'gate'] }).notNull(),
-  platformRef: text('platform_ref').notNull(),
+  /** 0079 (D-82): empty for a zone planned by hand, until the platform lists it. */
+  platformRef: text('platform_ref'),
   name: text('name').notNull(),
   entrance: boolean('entrance').notNull().default(false),
   visibility: text('visibility', { enum: ['internal', 'client'] })

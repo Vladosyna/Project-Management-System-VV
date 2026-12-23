@@ -8,6 +8,8 @@ export const InstallationPointInput = pointKey
     pointNo: z.number().int().min(1).max(10000),
     model: z.string().trim().min(1).max(100),
     location: z.string().trim().min(1).max(200).nullable(),
+    /** D-82: the store, area or gate of the mall it is in. */
+    zoneId: z.uuid().nullable().default(null),
   })
   .refine(({ id, revision }) => (id === null) === (revision === null));
 export const InstallationPointRevision = pointKey.extend({ id: z.uuid(), revision: z.uuid() });
@@ -27,6 +29,13 @@ export interface InstallationPointDevice {
   switchName: string | null;
   switchPort: string | null;
 }
+/** D-82: a store or area (`area`) or a gate of the mall; planned by hand until the platform lists it. */
+export interface InstallationZone {
+  id: string;
+  kind: 'area' | 'gate';
+  name: string;
+  planned: boolean;
+}
 export interface InstallationPoint extends Omit<InstallationPointInput, 'id' | 'revision'> {
   id: string;
   revision: string;
@@ -38,6 +47,7 @@ export interface InstallationPoint extends Omit<InstallationPointInput, 'id' | '
 export interface InstallationWorkbench {
   proposal: { id: string; version: number; models: string[] } | null;
   points: InstallationPoint[];
+  zones: InstallationZone[];
   devices: Pick<InstallationPointDevice, 'id' | 'sn' | 'model'>[];
   canEdit: boolean;
   job: { status: string; partnerLabel: string | null } | null;

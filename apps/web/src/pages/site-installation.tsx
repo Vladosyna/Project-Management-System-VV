@@ -13,6 +13,7 @@ import {
 } from '../api.ts';
 import { SiteFiles } from './site-files.tsx';
 import { SiteForms } from './site-forms.tsx';
+import { InstallationZones } from './installation-zones.tsx';
 import { SiteLifecycle } from './site-lifecycle.tsx';
 
 export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSetUp: boolean }) {
@@ -68,7 +69,9 @@ function InstallationPoints({ siteId }: { siteId: string }) {
   if (view === null) return <p>{t('common.loading')}</p>;
   if (typeof view === 'string') return <FormMessage tone="error">{t(`workbench.${view}`)}</FormMessage>;
   const { workbench, schedule } = view;
-  const { proposal, points, devices, job, canEdit } = workbench;
+  const { proposal, points, zones, devices, job, canEdit } = workbench;
+  /** An archived zone keeps its id on the point; its name is no longer listed. */
+  const zoneOf = (point: InstallationPoint) => zones.find((zone) => zone.id === point.zoneId)?.name;
   const close = () => {
     setDraft(null);
     setLink(null);
@@ -102,6 +105,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
         proposalId: proposal.id,
         pointNo: Math.max(0, ...points.map(({ pointNo }) => pointNo)) + 1,
         location: null,
+        zoneId: null,
         model: proposal.models[0] ?? '',
       },
     );
@@ -169,6 +173,20 @@ function InstallationPoints({ siteId }: { siteId: string }) {
                 update({ model: event.currentTarget.value });
               }}
             />
+            {zones.length > 0 ? (
+              <SelectField
+                id="point-zone"
+                label={t('zones.zone')}
+                value={draft.zoneId ?? ''}
+                options={[
+                  { value: '', label: '—' },
+                  ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
+                ]}
+                onChange={(event) => {
+                  update({ zoneId: event.currentTarget.value || null });
+                }}
+              />
+            ) : null}
             <TextField
               id="point-location"
               label={t('workbench.location')}
@@ -256,7 +274,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
                 <tr key={point.id}>
                   <th scope="row">{point.pointNo}</th>
                   <td>{point.model}</td>
-                  <td>{point.location ?? '—'}</td>
+                  <td>{[zoneOf(point), point.location].filter(Boolean).join(' · ') || '—'}</td>
                   <td>
                     {point.device ? (
                       <>
@@ -319,6 +337,14 @@ function InstallationPoints({ siteId }: { siteId: string }) {
       ) : (
         <p>{t('workbench.empty')}</p>
       )}
+      <InstallationZones
+        siteId={siteId}
+        zones={zones}
+        canEdit={canEdit}
+        onChange={() => {
+          setVersion((value) => value + 1);
+        }}
+      />
     </Card>
   );
 }

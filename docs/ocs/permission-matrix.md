@@ -67,6 +67,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platformSites.read` | Projects linked to a mall on the device platform, with their alerts switch (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.siteDevices.read` | See a project's devices: platform status, offline since, the gate each channel counts (E4) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.zone.plan` | Write down a store, area or gate of a mall before the platform lists it (D-82) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `devices.zone.withdraw` | Take out a zone planned by hand that no installation point uses (D-82) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `files.audited.link` | After a PM reviewed the audit of the existing DingTalk folders (D-46): link the matched files to their projects, by their DingTalk link (no EU copy, D-09). A person only; a file already known is skipped. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `files.file.confirm` | Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent): only a confirmed file may go to DingTalk (D-46). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `files.file.store` | Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person. R&D: only the files of a device log (D-76). | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |

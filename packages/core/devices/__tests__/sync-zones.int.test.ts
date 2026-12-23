@@ -14,8 +14,10 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { planZone, withdrawZone } from '../commands/plan-zone.ts';
 import { syncZones } from '../commands/sync-zones.ts';
 
+const setup = aStaffActor({ roles: ['director'] });
 const sync = systemActor('device-platform');
 let testDb: TestDatabase;
 let t: TestKernel;
@@ -32,8 +34,8 @@ const storeGate = { ref: 'gate-2', kind: 'gate', name: 'Store A1 door' };
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
-  const setup = aStaffActor({ roles: ['director'] });
   t.grant(setup, createClient.permission, createSite.permission);
+  t.grant(setup, planZone.permission, withdrawZone.permission);
   t.grant(sync, syncZones.permission);
   const a = await t.kernel.execute(createClient, setup, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Mall A', standard: 'L' };
@@ -102,4 +104,21 @@ describe('devices.platform.syncZones', () => {
     expect(r.added).toEqual(['area-2']);
     expect(await zones(`platform_ref = 'area-2'`)).toBe(2);
   });
+});
+
+it('D-82: a zone planned by hand becomes the platform one of the same name; another stays until taken out', async () => {
+  const plan = (name: string) =>
+    t.kernel.execute(planZone, setup, { siteId: siteA, kind: 'area', name }, 'test');
+  const { id } = await plan('Shop  12');
+  const { id: spare } = await plan('Shop 13');
+  await expect(plan('shop 12')).rejects.toBeInstanceOf(Conflict);
+  const shop = { ref: 'area-12', kind: 'area', name: 'SHOP 12' };
+  const r = await run({ zones: [shop] });
+  expect(r.added).toEqual([]);
+  expect(r.changed).toEqual([{ ref: 'area-12', from: 'Shop  12 (planned)', to: 'SHOP 12 (area)' }]);
+  expect(await zones(`id = '${id}' AND platform_ref = 'area-12' AND archived_at IS NULL`)).toBe(1);
+  const out = (zoneId: string) => t.kernel.execute(withdrawZone, setup, { siteId: siteA, zoneId }, 'test');
+  await expect(out(id)).rejects.toBeInstanceOf(Conflict);
+  await out(spare);
+  expect(await zones(`id = '${spare}' AND archived_at IS NOT NULL`)).toBe(1);
 });

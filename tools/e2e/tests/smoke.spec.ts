@@ -1865,6 +1865,11 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
   const points = pm.getByRole('region', { name: 'Installation points' });
   await expect(points.getByText('2027-01-21', { exact: false })).toBeVisible();
+  // D-82: a store inside a mall is a zone; the points name it.
+  await points.getByText('Zones inside the site: 0').click();
+  await points.getByLabel('Name of the zone').fill('Shop 12');
+  await points.getByRole('button', { name: 'Add the zone' }).click();
+  await expect(points.getByText('Not on the platform yet')).toBeVisible();
   for (const [number, location] of [
     [1, 'Entrance'],
     [2, 'Checkout'],
@@ -1873,10 +1878,12 @@ test('a PM adds and edits an installation schedule for an existing store', async
     await points.getByRole('button', { name: 'Add device point' }).click();
     await points.getByLabel('Point no.').fill(String(number));
     await points.getByLabel('Location').fill(location);
+    if (number === 1) await points.getByLabel('Zone', { exact: true }).selectOption({ label: 'Shop 12' });
     await points.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(points.getByRole('row').filter({ hasText: location })).toBeVisible();
   }
   const entrance = points.getByRole('row').filter({ hasText: 'Entrance' });
+  await expect(entrance).toContainText('Shop 12 · Entrance');
   await entrance.getByRole('button', { name: 'Link device' }).click();
   await points.getByLabel('Registered device / SN').selectOption({ label: 'POINT-E2E-SN-001 · G6S' });
   await points.getByRole('button', { name: 'Save', exact: true }).click();

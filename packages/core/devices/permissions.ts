@@ -25,6 +25,14 @@ export const devicesPermissions = {
     description: "Sync a project's zones (stores, areas, gates) from the device platform (system only, E4)",
     roles: ['system'],
   }),
+  planZone: permission('devices.zone.plan', {
+    description: 'Write down a store, area or gate of a mall before the platform lists it (D-82)',
+    roles: ['director', 'pm'],
+  }),
+  withdrawZone: permission('devices.zone.withdraw', {
+    description: 'Take out a zone planned by hand that no installation point uses (D-82)',
+    roles: ['director', 'pm'],
+  }),
   offlineDue: permission('devices.offline.due', {
     description: 'Devices offline longer than R15 allows on projects with alerts on (system only)',
     roles: ['system'],

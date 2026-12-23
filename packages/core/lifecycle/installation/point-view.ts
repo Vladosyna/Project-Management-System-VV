@@ -58,6 +58,7 @@ export function installationPointView(input: Inputs): InstallationPoint[] {
       pointNo: point.pointNo,
       model: point.model,
       location: point.location,
+      zoneId: point.zoneId,
       shipped,
       flags,
       device: linked

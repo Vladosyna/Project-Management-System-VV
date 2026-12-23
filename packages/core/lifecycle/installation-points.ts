@@ -15,6 +15,7 @@ import {
   RuleViolation,
   type CommandContext,
 } from '../kernel/index.ts';
+import { activeZonesOf } from '../devices/index.ts';
 import { proposedSensorModels } from '../quotations/index.ts';
 import { recordPointInstallation } from '../shipments/index.ts';
 import { lifecyclePermissions } from './permissions.ts';
@@ -46,7 +47,10 @@ export const installationPoints = defineQuery({
     const job = await installationJob(ctx.tx, siteId);
     const editRoles = grantOf(lifecyclePermissions.saveInstallationPoint)?.roles ?? [];
     const canEdit = ctx.actor.via === undefined && ctx.actor.roles.some((role) => editRoles.includes(role));
-    if (!proposal) return { proposal: null, points: [], devices: [], canEdit, job };
+    const zones = (await activeZonesOf(ctx.tx, siteId))
+      .map(({ id, kind, name, platformRef }) => ({ id, kind, name, planned: platformRef === null }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!proposal) return { proposal: null, points: [], zones, devices: [], canEdit, job };
     const rows = await activePoints(ctx.tx, proposal.id);
     const movements = await pointMovements(
       ctx.tx,
@@ -75,6 +79,7 @@ export const installationPoints = defineQuery({
         models: [...proposedSensorModels(proposal.items).keys()],
       },
       points,
+      zones,
       canEdit,
       job,
       devices: canEdit ? devices.map(({ id, sn, model }) => ({ id, sn, model })) : [],
@@ -116,6 +121,9 @@ export const saveInstallationPoint = defineCommand({
       (models.get(details.model) ?? 0) <= otherPoints.filter((point) => point.model === details.model).length
     )
       throw new RuleViolation('D-67', 'The selected sensor model or quantity is not in the active proposal');
+    if (details.zoneId && details.zoneId !== before?.zoneId)
+      if (!(await activeZonesOf(ctx.tx, siteId)).some((zone) => zone.id === details.zoneId))
+        throw new NotFound('zone of this project', details.zoneId);
     const next = {
       ...details,
       id: id ?? ctx.newId(),
