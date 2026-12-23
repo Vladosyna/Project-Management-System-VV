@@ -104,6 +104,7 @@ import {
   importDeviceCodes,
   proposeShipment,
   setShipmentDevices,
+  deviceCheck,
   shipmentList,
 } from '@ocs/core/shipments';
 import {
@@ -692,6 +693,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     ),
   );
   // E14 (D-34 N3): shipments — list, propose, confirm (a person), confirm arrival (a person).
+  // E4 AC3: where the device list, the platform and the arrived shipments do not agree.
+  api.get('/device-check', async (c) => c.json(await rt.kernel.read(deviceCheck, c.get('actor'), {})));
   api.get('/shipments', async (c) => c.json(await rt.kernel.read(shipmentList, c.get('actor'), {})));
   api.post('/shipments', async (c) =>
     c.json(

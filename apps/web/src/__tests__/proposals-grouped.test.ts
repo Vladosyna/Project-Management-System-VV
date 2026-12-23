@@ -1,6 +1,6 @@
 // Issue 295 follow-up (Vlad, 21 Dec): many suggested form answers of one store show as one line with their number.
 import { describe, expect, it } from 'vitest';
-import { grouped, groupedDecided } from '../pages/proposals.tsx';
+import { grouped, groupedDecided } from '../confirmation-lines.ts';
 
 const row = (kind: string, id: string, siteId: string | null) => ({
   kind,

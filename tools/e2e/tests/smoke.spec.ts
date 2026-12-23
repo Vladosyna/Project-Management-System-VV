@@ -1317,6 +1317,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/team-figures', heading: 'Team figures' },
   { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
+  { path: '/device-check', heading: 'Device check' },
   { path: '/installer-stock', heading: 'Installer stock' },
   { path: '/installer-terms', heading: 'Installer terms' },
   { path: '/blockers', heading: 'Blockers' },
@@ -1569,6 +1570,15 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
   await pm.reload();
   await expect(boxes).not.toContainText('Device ID not linked');
+  // E4 AC3: they arrived, and no store has them in its device list.
+  await boxes.getByRole('button', { name: 'Arrived today' }).click();
+  await expect(boxes).toContainText('Delivered');
+  await pm.getByRole('link', { name: 'Device check' }).click();
+  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText(
+    'Arrived with AWB-E2E-2, in no device list',
+  );
+  await pm.screenshot({ path: 'test-results/device-check-en.png', fullPage: true });
+  await pm.goBack();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
@@ -1869,6 +1879,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
+    'Device check',
     'Installer stock',
     'Installer terms',
   ]);
@@ -2541,25 +2552,31 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     data: { name: 'E2E inbox agent', days: 1 },
   });
   const { token } = (await made.json()) as { token: string };
-  const call = await director.request.post('/mcp', {
-    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
-    data: {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'commercial_record_propose',
-        arguments: {
-          siteId,
-          kind: 'client_po',
-          reference: 'PO-E2E-INBOX',
-          recordDate: '2026-12-01',
-          sourceRef: 'Message 0041',
+  for (const reference of ['PO-E2E-INBOX', 'PO-E2E-BATCH-1', 'PO-E2E-BATCH-2']) {
+    const call = await director.request.post('/mcp', {
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        cookie: '',
+      },
+      data: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'commercial_record_propose',
+          arguments: {
+            siteId,
+            kind: 'client_po',
+            reference,
+            recordDate: '2026-12-01',
+            sourceRef: 'Message 0041',
+          },
         },
       },
-    },
-  });
-  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+    });
+    expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  }
 
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'Decisions' })).toBeVisible();
@@ -2576,6 +2593,19 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.goBack();
   await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
   await expect(row).toBeHidden();
+  // Vlad, 23 Dec: several at once; the title and the menu count them.
+  const waiting = async () =>
+    Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
+  const before = await waiting();
+  expect(before).toBeGreaterThanOrEqual(2);
+  await director.getByRole('checkbox', { name: /PO-E2E-BATCH-1/ }).check();
+  await director.getByRole('checkbox', { name: /PO-E2E-BATCH-2/ }).check();
+  await director.screenshot({ path: 'test-results/records-batch-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Confirm selected' }).click();
+  await expect(list.getByRole('listitem').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0);
+  await expect.poll(waiting).toBe(before - 2);
+  const inMenu = director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Decisions/ });
+  await expect(inMenu).toHaveText(before > 2 ? new RegExp(`${String(before - 2)}$`) : /^Decisions$/);
   await director
     .getByRole('navigation', { name: 'Decision sections' })
     .getByRole('link', { name: /^Decided/ })
