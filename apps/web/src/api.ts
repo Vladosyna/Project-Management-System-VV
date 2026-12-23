@@ -831,7 +831,7 @@ export interface StepChecklist {
 }
 
 export interface SiteLifecycle {
-  readonly checklists: Record<'readiness_confirmed' | 'accepted', StepChecklist | null>;
+  readonly checklists: Record<'readiness_confirmed' | 'go_no_go' | 'accepted', StepChecklist | null>;
   readonly stage: string | null;
   readonly steps: readonly {
     readonly id: string;

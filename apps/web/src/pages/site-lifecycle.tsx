@@ -34,13 +34,14 @@ const CONFIRMED = ['readiness_confirmed', 'accepted'];
 type Outcome = 'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid' | 'failed';
 
 export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<Lifecycle | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
   const [step, setStep] = useState('');
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
   const [withEarlier, setWithEarlier] = useState(false);
+  const [openReason, setOpenReason] = useState('');
   const [kind, setKind] = useState<EvidenceKind | ''>('');
   const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
@@ -68,8 +69,10 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   };
   const proof = (key: string) => {
     const s = done.get(key);
-    if (!s?.evidence) return '';
-    return s.evidenceKind ? `${t(`lifecycle.evidenceKind.${s.evidenceKind}`)}: ${s.evidence}` : s.evidence;
+    const evidence = s?.evidenceKind
+      ? `${t(`lifecycle.evidenceKind.${s.evidenceKind}`)}: ${s.evidence ?? ''}`
+      : s?.evidence;
+    return [evidence, s?.note].filter(Boolean).join(' · ');
   };
   // SOP-DEL-04 §1, E3 AC1: say what is missing before the person presses, not after a refusal.
   const missing = data.baseSteps
@@ -77,6 +80,8 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
     .filter((k) => !data.optionalSteps.includes(k) && !done.has(k));
   const cardMissing = !data.optionalSteps.includes('card_complete') && !done.has('card_complete');
   const noProof = evidence.trim() === '' || kind === '';
+  // R36: the readiness items that hold the go/no-go back.
+  const open = step === 'go_no_go' ? (data.checklists.go_no_go?.open ?? []) : [];
   const send = async (run: () => ReturnType<typeof writeLifecycle>) => {
     setOutcome(null);
     try {
@@ -179,6 +184,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               ...(missing.length > 0 ? { withEarlier } : {}),
               ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
               ...(kind ? { evidenceKind: kind } : {}),
+              ...(open.length > 0 ? { openItemsReason: openReason.trim() } : {}),
             }),
           )
         }
@@ -192,6 +198,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           onChange={(e) => {
             setStep(e.currentTarget.value);
             setWithEarlier(false);
+            setOpenReason('');
           }}
         />
         {missing.length > 0 ? (
@@ -213,6 +220,25 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               setEvidence(proof);
             }}
           />
+        ) : null}
+        {open.length > 0 ? (
+          <>
+            <FormMessage tone="error">
+              {t('lifecycle.goNoGo.open', {
+                items: open.map((o) => (language === 'zh' ? o.labelZh : o.labelEn)).join(', '),
+              })}{' '}
+              <a href={`/sites/${props.siteId}/forms`}>{t('lifecycle.checklist.open')}</a>
+            </FormMessage>
+            <TextField
+              id="lifecycle-open-reason"
+              label={t('lifecycle.goNoGo.reason')}
+              hint={t('lifecycle.goNoGo.reasonHint')}
+              value={openReason}
+              onChange={(e) => {
+                setOpenReason(e.currentTarget.value);
+              }}
+            />
+          </>
         ) : null}
         <TextField
           id="lifecycle-date"
@@ -251,6 +277,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               step === '' ||
               doneOn === '' ||
               (missing.length > 0 && !withEarlier) ||
+              (open.length > 0 && openReason.trim() === '') ||
               (CONFIRMED.includes(step) && noProof) ||
               (kind !== '' && evidence.trim() === '')
             }

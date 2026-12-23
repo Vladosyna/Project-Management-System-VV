@@ -192,7 +192,11 @@ describe('lifecycle (E3)', () => {
   });
 
   it("D-70: a step shows the store's own checklist, and none before one is open", async () => {
-    expect((await read(siteS)).checklists).toEqual({ readiness_confirmed: null, accepted: null });
+    expect((await read(siteS)).checklists).toEqual({
+      readiness_confirmed: null,
+      go_no_go: null,
+      accepted: null,
+    });
     t.grant(setup, createTemplate.permission);
     t.grant(pm, openRequest.permission, saveAnswers.permission);
     const { id: templateId } = await t.kernel.execute(createTemplate, setup, acceptanceFormS, 'test');
@@ -203,5 +207,48 @@ describe('lifecycle (E3)', () => {
     await t.kernel.execute(saveAnswers, pm, { requestId: id, answers }, 'test');
     const { accepted } = (await read(siteS)).checklists;
     expect([accepted?.settled, accepted?.total, accepted?.open.map((o) => o.key)]).toEqual([4, 5, [first]]);
+  });
+
+  it('R36, D-79: open D−2 items refuse the go/no-go; a PM goes on only with a reason, kept with the step', async () => {
+    const place = { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
+    const make = async (name: string) =>
+      (await t.kernel.execute(createSite, setup, { ...place, name }, 'test')).id;
+    const [id, past] = [await make('Held'), await make('Past')];
+    const field = {
+      ...{ key: 'c_ladder', section: 'C', labelEn: 'Ladder', labelZh: '梯子', requirement: 'required' },
+      ...{ answeredBy: 'market', type: 'checklist_item', dueOffset: 'd_minus_2' },
+    };
+    const template = { name: 'Market Input', version: 1, fields: [field] };
+    const { id: templateId } = await t.kernel.execute(createTemplate, setup, template, 'test');
+    const { id: requestId } = await t.kernel.execute(openRequest, pm, { siteId: id, templateId }, 'test');
+    await t.kernel.execute(openRequest, pm, { siteId: past, templateId }, 'test');
+    for (const s of [id, past]) await step(s, 'readiness_confirmed', { ...mail, withEarlier: true });
+
+    expect((await read(id)).checklists.go_no_go?.open.map((o) => o.key)).toEqual(['c_ladder']);
+    await expect(step(id, 'go_no_go')).rejects.toThrow('Ladder');
+    const sales = aStaffActor({ roles: ['sales'] });
+    t.grant(sales, recordStep.permission);
+    const input = { siteId: id, step: 'go_no_go', doneOn: '2026-11-16', openItemsReason: 'We bring one' };
+    await expect(t.kernel.execute(recordStep, sales, input, 'test')).rejects.toThrow('Only a PM');
+    const done = await step(id, 'go_no_go', { openItemsReason: 'We bring one' });
+    const note = 'Recorded with open readiness items: Ladder. Reason: We bring one';
+    expect((await read(id)).steps.find((s) => s.step === 'go_no_go')?.note).toBe(note);
+    expect(
+      await countRows(testDb.url, `audit_event WHERE object_id = $1 AND after::text LIKE '%We bring one%'`, [
+        done.id,
+      ]),
+    ).toBe(1);
+
+    // Once the item is settled nothing is open.
+    const answers = [{ field: 'c_ladder', value: { done: true, evidence: 'Photo' } }];
+    await t.kernel.execute(saveAnswers, pm, { requestId, answers }, 'test');
+    expect((await read(id)).checklists.go_no_go?.open).toEqual([]);
+
+    // The installation day is over: the go/no-go is a record of the past.
+    await runAsOwner(testDb.url, `UPDATE site SET planned_installation_date = '2026-11-13' WHERE id = $1`, [
+      past,
+    ]);
+    expect((await read(past)).checklists.go_no_go).toBeNull();
+    await step(past, 'go_no_go');
   });
 });

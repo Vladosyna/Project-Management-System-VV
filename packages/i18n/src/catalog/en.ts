@@ -412,10 +412,14 @@ export const en = {
   'lifecycle.step.go_no_go': 'Go / no-go',
   'lifecycle.step.installed': 'Installed',
   'lifecycle.step.accepted': 'Accepted',
+  'lifecycle.goNoGo.open': 'No go yet. Readiness items still open: {items}.',
+  'lifecycle.goNoGo.reason': 'Why go all the same',
+  'lifecycle.goNoGo.reasonHint':
+    'A PM or director may go on with a reason. It stays in the history of the store.',
   'lifecycle.outcome.ok': 'Saved.',
   'lifecycle.outcome.forbidden': 'Your role cannot change this.',
   'lifecycle.outcome.rule':
-    "Not allowed yet: steps go in order, readiness and acceptance need the client's confirmation, and the installation date needs a complete card (SOP-DEL-04).",
+    "Not allowed yet: steps go in order, readiness and acceptance need the client's confirmation, a go/no-go with open readiness items needs a PM or director and a reason, and the installation date needs a complete card (SOP-DEL-04).",
   'lifecycle.outcome.conflict': 'This step is already recorded.',
   'lifecycle.outcome.invalid': 'Check the entries.',
   'lifecycle.outcome.failed': 'Could not save. Try again.',
