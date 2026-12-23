@@ -6,6 +6,7 @@ import {
   commercialRecord,
   commercialRecordSite,
   desc,
+  deviceRecord,
   dingtalkUpload,
   eq,
   FILE_OWNER_TYPES,
@@ -86,6 +87,16 @@ export async function hasCommercialRecord(tx: Tx, id: string, clientId: string):
       ),
     );
   return rows.length > 0;
+}
+
+/** D-76: the active entry of a device log a photo or file is attached to, on this store. */
+export async function hasDeviceRecord(tx: Tx, id: string, siteId: string): Promise<boolean> {
+  const active = and(
+    eq(deviceRecord.id, id),
+    eq(deviceRecord.siteId, siteId),
+    isNull(deviceRecord.archivedAt),
+  );
+  return (await tx.select({ id: deviceRecord.id }).from(deviceRecord).where(active)).length > 0;
 }
 
 /** D-46: the active files of a project with their upload, newest first; with the files of a batch PO or invoice that

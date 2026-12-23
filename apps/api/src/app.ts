@@ -44,7 +44,10 @@ import {
   liveChanges,
   planLiveChange,
   withdrawLiveChange,
+  addDeviceRecord,
+  deviceLog,
   recordAccuracyTest,
+  takeBackDeviceRecord,
   recordFirmwareIssue,
   registerDevice,
   setAccuracyThreshold,
@@ -970,6 +973,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/accuracy', async (c) => {
     const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(recordAccuracyTest, c.get('actor'), input, 'web'), 201);
+  });
+  // D-76: the log of one device, by its serial number; photos and files go through /sites/:siteId/files.
+  api.get('/sites/:siteId/device-log', async (c) =>
+    c.json(
+      await rt.kernel.read(deviceLog, c.get('actor'), {
+        siteId: c.req.param('siteId'),
+        sn: c.req.query('sn') ?? '',
+      }),
+    ),
+  );
+  api.post('/sites/:siteId/device-log', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(addDeviceRecord, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/device-records/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), recordId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(takeBackDeviceRecord, c.get('actor'), input, 'web'));
   });
   api.post('/accuracy-tests/:id/archive', async (c) => {
     const input = { ...(await c.req.json<object>()), testId: c.req.param('id') };

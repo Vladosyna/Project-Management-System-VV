@@ -3,18 +3,27 @@
 // same owner's file archives the previous one (never deleted). From a person: confirmed at once. From an AI agent,
 // the market link or a mail: waits for a person's confirmation before it may go to DingTalk.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
+import {
+  Conflict,
+  defineCommand,
+  Forbidden,
+  NotFound,
+  RuleViolation,
+  ValidationFailed,
+} from '../../kernel/index.ts';
 import { filesPermissions } from '../permissions.ts';
 import {
   FILE_OWNER_TYPES,
   fileWithObjectKey,
   findActiveSite,
   hasCommercialRecord,
+  hasDeviceRecord,
   insertFile,
   lockActiveFile,
   updateFile,
 } from '../repository.ts';
 import { filePolicy } from '../rules/file-policy.config.ts';
+import { technicalFilesOnly } from '../rules/who-may-see.ts';
 
 export const storeFile = defineCommand({
   name: 'files.file.store',
@@ -43,6 +52,8 @@ export const storeFile = defineCommand({
       throw new ValidationFailed([
         { path: 'sourceRef', message: 'required when an AI agent proposes (D-58)' },
       ]);
+    if (technicalFilesOnly(ctx.actor.roles) && i.ownerType !== 'device_record')
+      throw new Forbidden('files.file.store (R&D: only the files of a device log, D-76)');
     if (!(filePolicy.mimeTypes as readonly string[]).includes(i.mimeType))
       throw new RuleViolation(filePolicy.cite, `file type ${i.mimeType} is not accepted`);
     if (i.sizeBytes > filePolicy.maxBytes)
@@ -55,6 +66,15 @@ export const storeFile = defineCommand({
       !(await hasCommercialRecord(ctx.tx, i.ownerId, place.clientId))
     )
       throw new NotFound('commercial_record', i.ownerId);
+    if (i.ownerType === 'device_record') {
+      if (i.sopFolder !== '07')
+        throw new RuleViolation(
+          'SOP-DEL-02 §4',
+          'files of a device log belong to 07_Commissioning & Testing',
+        );
+      if (!i.ownerId || !(await hasDeviceRecord(ctx.tx, i.ownerId, place.id)))
+        throw new NotFound('device_record', i.ownerId ?? 'none');
+    }
     let version = 1;
     if (i.supersedesId) {
       const previous = await lockActiveFile(ctx.tx, i.supersedesId);

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { filesPermissions } from '../permissions.ts';
 import { activeFile } from '../repository.ts';
+import { technicalFilesOnly } from '../rules/who-may-see.ts';
 
 export const storedCopy = defineQuery({
   name: 'files.storedCopy.read',
@@ -12,6 +13,9 @@ export const storedCopy = defineQuery({
   handle: async (ctx, i) => {
     const file = await activeFile(ctx.tx, i.fileId);
     if (!file?.objectKey) throw new NotFound('stored_file', i.fileId);
+    // The same answer as for a file that is not there: R&D sees only the files of a device log (D-76).
+    if (technicalFilesOnly(ctx.actor.roles) && file.ownerType !== 'device_record')
+      throw new NotFound('stored_file', i.fileId);
     return { objectKey: file.objectKey, name: file.originalName, mimeType: file.mimeType };
   },
 });
