@@ -11,7 +11,8 @@ export interface Column<R> {
   readonly render: (row: R) => ReactNode;
   readonly sortValue?: (row: R) => string | number;
   readonly align?: 'end';
-  readonly phone?: 'title' | 'hide';
+  /** On a phone: the head of the card, left out, or shown without its label beside the others of its kind (`bare`). */
+  readonly phone?: 'title' | 'hide' | 'bare';
   /** Long text ends in dots instead of widening the table; the whole of it shows on hover. */
   readonly clip?: true;
   /** Left out when the window is narrow: 3 below 1600px, 2 below 1440px. A phone shows every column. */

@@ -151,6 +151,23 @@ a:hover {
   height: var(--ocs-control-md);
 }
 
+.ocs-bell {
+  position: relative;
+  color: inherit;
+}
+.ocs-bell__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--ocs-radius-sm);
+  background: var(--ocs-ink);
+  color: var(--ocs-surface);
+  text-align: center;
+}
+
 .ocs-content {
   padding: var(--ocs-space-6);
   display: flex;

@@ -1574,6 +1574,14 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
     expect(wide, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
   }
   await page.screenshot({ path: 'test-results/phone-commercial-en.png' });
+  // A store takes a few short lines, so a long list stays readable (visual audit, step 4).
+  await page.goto('/projects');
+  const store = page.getByRole('row', { name: /CLIENTA-ES-MAD-001/ });
+  await expect(store).toBeVisible();
+  expect((await store.boundingBox())?.height ?? 999).toBeLessThan(125);
+  // The bell opens what is late for the person.
+  await page.getByRole('link', { name: /^(Late for you: \d+|Nothing is late for you)$/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   const menu = page.getByRole('navigation', { name: 'Main' });
   await expect(menu).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();

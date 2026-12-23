@@ -465,6 +465,27 @@ a.ocs-source {
   .ocs-table-wrap .ocs-table td[data-phone='title']::before {
     content: none;
   }
+  .ocs-table-wrap tr:has(> td[data-phone='bare']) {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--ocs-space-3);
+  }
+  .ocs-table-wrap .ocs-table tr:has(> td[data-phone='bare']) > td {
+    padding: 1px 0;
+  }
+  .ocs-table-wrap tr:has(> td[data-phone='bare']) > td[data-phone='title'] {
+    flex: 0 0 100%;
+  }
+  .ocs-table-wrap .ocs-table td[data-phone='bare'] {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ocs-table-wrap .ocs-table td[data-phone='bare']::before {
+    content: none;
+  }
   .ocs-table-wrap .ocs-table td[data-phone='hide'],
   .ocs-table-wrap .ocs-table td.ocs-table__check {
     display: none;
