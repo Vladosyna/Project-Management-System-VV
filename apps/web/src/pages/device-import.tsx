@@ -34,82 +34,76 @@ export function DeviceImport(props: { siteId: string; onDone: () => void }) {
   };
   const useful = plan?.some((p) => p.outcome === 'new' || p.outcome === 'changed') ?? false;
   return (
-    <details>
-      <summary>{t('deviceImport.title')}</summary>
-      <Form onSubmit={plan ? save : check}>
-        <p>{t('deviceImport.intro')}</p>
-        <label className="ocs-field">
-          <span className="ocs-field__label">{t('deviceImport.file')}</span>
-          <input
-            type="file"
-            accept=".csv,.txt,text/csv"
-            onChange={(e) => {
-              void e.currentTarget.files?.[0]?.text().then(edit);
-            }}
-          />
-        </label>
-        <TextArea
-          id="device-list"
-          label={t('deviceImport.text')}
-          value={text}
+    <Form onSubmit={plan ? save : check}>
+      <p>{t('deviceImport.intro')}</p>
+      <label className="ocs-field">
+        <span className="ocs-field__label">{t('deviceImport.file')}</span>
+        <input
+          type="file"
+          accept=".csv,.txt,text/csv"
           onChange={(e) => {
-            edit(e.currentTarget.value);
+            void e.currentTarget.files?.[0]?.text().then(edit);
           }}
         />
-        {text.trim() !== '' && list.problem ? (
-          <FormMessage tone="error">{t(`deviceImport.${list.problem}`)}</FormMessage>
-        ) : null}
-        {list.unknown.length > 0 ? (
-          <p>{t('deviceImport.unknown', { columns: list.unknown.join(', ') })}</p>
-        ) : null}
-        {list.withoutSn > 0 ? <p>{t('deviceImport.withoutSn', { count: String(list.withoutSn) })}</p> : null}
-        {plan ? (
-          <>
-            <DataTable
-              caption={t('deviceImport.preview')}
-              rows={plan}
-              rowId={(r) => `${r.sn}:${r.outcome}`}
-              columns={[
-                { key: 'sn', label: t('devices.col.sn'), phone: 'title', render: (r) => r.sn },
-                {
-                  key: 'outcome',
-                  label: t('deviceImport.does'),
-                  render: (r) => (
-                    <StatusChip tone={TONE[r.outcome]}>{t(`deviceImport.${r.outcome}`)}</StatusChip>
-                  ),
-                },
-                {
-                  key: 'details',
-                  label: t('deviceImport.details'),
-                  render: (r) =>
-                    r.reason ?? r.changes.map((c) => `${c.field}: ${c.from ?? '—'} → ${c.to}`).join('; '),
-                },
-              ]}
-            />
-            <TextField
-              id="device-list-source"
-              label={t('deviceImport.source')}
-              value={source}
-              onChange={(e) => {
-                setSource(e.currentTarget.value);
-              }}
-            />
-          </>
-        ) : null}
-        {outcome ? (
-          <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-            {t(`deviceImport.outcome.${outcome}`)}
-          </FormMessage>
-        ) : null}
-        <div>
-          <Button
-            type="submit"
-            disabled={plan ? !useful || source.trim().length < 3 : list.rows.length === 0}
-          >
-            {t(plan ? 'deviceImport.save' : 'deviceImport.check')}
-          </Button>
-        </div>
-      </Form>
-    </details>
+      </label>
+      <TextArea
+        id="device-list"
+        label={t('deviceImport.text')}
+        value={text}
+        onChange={(e) => {
+          edit(e.currentTarget.value);
+        }}
+      />
+      {text.trim() !== '' && list.problem ? (
+        <FormMessage tone="error">{t(`deviceImport.${list.problem}`)}</FormMessage>
+      ) : null}
+      {list.unknown.length > 0 ? (
+        <p>{t('deviceImport.unknown', { columns: list.unknown.join(', ') })}</p>
+      ) : null}
+      {list.withoutSn > 0 ? <p>{t('deviceImport.withoutSn', { count: String(list.withoutSn) })}</p> : null}
+      {plan ? (
+        <>
+          <DataTable
+            caption={t('deviceImport.preview')}
+            rows={plan}
+            rowId={(r) => `${r.sn}:${r.outcome}`}
+            columns={[
+              { key: 'sn', label: t('devices.col.sn'), phone: 'title', render: (r) => r.sn },
+              {
+                key: 'outcome',
+                label: t('deviceImport.does'),
+                render: (r) => (
+                  <StatusChip tone={TONE[r.outcome]}>{t(`deviceImport.${r.outcome}`)}</StatusChip>
+                ),
+              },
+              {
+                key: 'details',
+                label: t('deviceImport.details'),
+                render: (r) =>
+                  r.reason ?? r.changes.map((c) => `${c.field}: ${c.from ?? '—'} → ${c.to}`).join('; '),
+              },
+            ]}
+          />
+          <TextField
+            id="device-list-source"
+            label={t('deviceImport.source')}
+            value={source}
+            onChange={(e) => {
+              setSource(e.currentTarget.value);
+            }}
+          />
+        </>
+      ) : null}
+      {outcome ? (
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+          {t(`deviceImport.outcome.${outcome}`)}
+        </FormMessage>
+      ) : null}
+      <div>
+        <Button type="submit" disabled={plan ? !useful || source.trim().length < 3 : list.rows.length === 0}>
+          {t(plan ? 'deviceImport.save' : 'deviceImport.check')}
+        </Button>
+      </div>
+    </Form>
   );
 }

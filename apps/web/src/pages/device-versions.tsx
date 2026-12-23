@@ -45,7 +45,6 @@ export function VersionsForm(props: { siteId: string; devices: readonly SiteDevi
   };
   return (
     <Form onSubmit={submit}>
-      <h3>{t('versions.title')}</h3>
       <CheckboxGroup
         legend={t('versions.devices')}
         options={props.devices.map((d) => ({ id: d.id, label: d.sn }))}
@@ -112,7 +111,6 @@ export function FirmwareIssueForm() {
   };
   return (
     <Form onSubmit={submit}>
-      <h3>{t('issue.title')}</h3>
       <TextField
         id="issue-model"
         label={t('issue.model')}
@@ -198,7 +196,6 @@ export function RegisterDeviceForm(props: { siteId: string; onDone: () => void }
   };
   return (
     <Form onSubmit={submit}>
-      <h3>{t('register.title')}</h3>
       <TextField
         id="register-sn"
         label={t('devices.col.sn')}
