@@ -10,9 +10,11 @@ import {
   loadHandoverNeeded,
   type HandoverCardView,
   type HandoverNeeded,
+  type StaffMember,
 } from '../api.ts';
-import { cardContent, CODES, TYPES, type Code } from '../card-content.ts';
+import { cardContent, CODES, listContent, listsOf, TYPES, type Code, type Lists } from '../card-content.ts';
 import { CardItems } from './card-items.tsx';
+import { CardLists } from './card-lists.tsx';
 import { ConditionalStart } from './conditional-start.tsx';
 import { HandoverSwitch } from './handover-switch.tsx';
 import { IntakeDecision } from './intake-decision.tsx';
@@ -39,13 +41,23 @@ const rowsOf = (card: HandoverCardView | null): Record<string, Row> =>
     }),
   );
 
-export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: readonly string[] }) {
+export function SiteIntake(props: {
+  siteId: string;
+  canSwitch: boolean;
+  roles: readonly string[];
+  staff: readonly StaffMember[];
+  onSaved: () => void;
+}) {
   const { t } = useI18n();
   const [card, setCard] = useState<HandoverCardView | null | 'forbidden' | 'failed' | 'loading'>('loading');
   const [version, setVersion] = useState(0);
   const [market, setMarket] = useState<HandoverNeeded>();
   const [name, setName] = useState('');
   const [type, setType] = useState('');
+  const [owner, setOwner] = useState('');
+  const [legal, setLegal] = useState('');
+  const [addresses, setAddresses] = useState('');
+  const [lists, setLists] = useState<Lists>(listsOf(undefined));
   const [flags, setFlags] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, Row>>(rowsOf(null));
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -58,6 +70,10 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: r
         if (c) {
           setName(c.content.identification?.projectName ?? '');
           setType(c.content.identification?.projectType ?? '');
+          setOwner(c.content.identification?.salesOwnerId ?? '');
+          setLegal(c.content.identification?.clientLegalEntity ?? '');
+          setAddresses(c.content.identification?.siteAddresses ?? '');
+          setLists(listsOf(c.content));
           setRows(rowsOf(c));
         }
       },
@@ -88,14 +104,26 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: r
     try {
       const r = await intakeWrite(props.siteId, path, body);
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r === 'ok') {
+        setVersion((v) => v + 1);
+        props.onSaved();
+      }
     } catch {
       setOutcome('failed');
     }
   };
   const save = () =>
     run('handover-card', {
-      content: cardContent(card?.content, { projectName: name, projectType: type }),
+      content: {
+        ...cardContent(card?.content, {
+          projectName: name,
+          projectType: type,
+          clientLegalEntity: legal,
+          siteAddresses: addresses,
+          salesOwnerId: owner,
+        }),
+        ...listContent(lists),
+      },
       items: CODES.flatMap((code: Code): ItemInput[] => {
         const r = rows[code];
         if (!r || r.state === 'none') return [];
@@ -150,6 +178,31 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: r
             ]}
             onChange={(e) => {
               setType(e.currentTarget.value);
+            }}
+          />
+          <SelectField
+            id="intake-owner"
+            label={t('intake.salesOwner')}
+            value={owner}
+            options={[{ value: '', label: '—' }, ...props.staff.map((s) => ({ value: s.id, label: s.name }))]}
+            onChange={(e) => {
+              setOwner(e.currentTarget.value);
+            }}
+          />
+          <TextField
+            id="intake-legal"
+            label={t('cardLists.legalEntity')}
+            value={legal}
+            onChange={(e) => {
+              setLegal(e.currentTarget.value);
+            }}
+          />
+          <TextField
+            id="intake-addresses"
+            label={t('cardLists.addresses')}
+            value={addresses}
+            onChange={(e) => {
+              setAddresses(e.currentTarget.value);
             }}
           />
           <CheckboxGroup
@@ -214,6 +267,7 @@ export function SiteIntake(props: { siteId: string; canSwitch: boolean; roles: r
               })}
             </tbody>
           </table>
+          <CardLists lists={lists} onChange={setLists} />
           <div>
             <Button type="submit">{t('intake.save')}</Button>{' '}
             {card?.status === 'draft' ? (
