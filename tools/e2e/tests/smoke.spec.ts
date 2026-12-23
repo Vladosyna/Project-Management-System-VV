@@ -1603,7 +1603,9 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
     .getByRole('link', { name: 'Shipments' })
     .click();
   await expect(pm.getByRole('heading', { level: 1, name: 'Shipments' })).toBeVisible();
-  const form = pm.getByRole('region', { name: 'New shipment' });
+  const form = pm.getByRole('complementary', { name: 'New shipment' });
+  const add = pm.getByRole('button', { name: 'New shipment' });
+  await add.click();
   await form.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
   await form.getByLabel('Market', { exact: true }).selectOption('ES');
   await expect(form.getByRole('button', { name: 'Save shipment' })).toBeDisabled();
@@ -1621,7 +1623,9 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(row).toContainText('Delivered');
 
   // D-77: the factory list, then a shipment for an installation. D-80: missing codes are said and do not hold the confirmation.
-  const factory = pm.getByRole('region', { name: 'Factory list' });
+  const factory = pm.getByRole('complementary', { name: 'Factory list' });
+  const list = pm.getByRole('button', { name: 'Factory list' });
+  await list.click();
   // Not connected here: it says so. Connected, the devices land in the field for a person to load.
   await factory.getByRole('button', { name: 'Take the devices' }).click();
   await expect(factory.getByText('The platform is not connected.')).toBeVisible();
@@ -1635,6 +1639,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await factory.getByLabel('Rows from Excel, with the header row').fill(table);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 added')).toBeVisible();
+  await add.click();
   await form.getByLabel('CLIENTA-ES-MAD-001 · Site 001').check();
   await form.getByLabel('CLIENTA-ES-MAD-002').check();
   await expect(form.getByText('Stores in this shipment: 2')).toBeVisible();
@@ -1671,12 +1676,14 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(boxes.getByRole('button', { name: 'Arrived today' })).toBeVisible();
   // The updated list links what was shipped.
   const updated = 'Device ID\tSN\tModel\nAAAA-0000-0000-00E2\tSN-E2E-BOX-2\tG6';
+  await list.click();
   await factory.getByLabel('Rows from Excel, with the header row').fill(updated);
   await factory.getByRole('button', { name: 'Load 1 devices' }).click();
   await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
   await pm.reload();
   await expect(boxes).not.toContainText('Device ID not linked');
   // D-80: no codes and no declared value yet; the value is typed with the confirmation, the codes follow after it.
+  await add.click();
   await form.getByLabel('CLIENTA-ES-MAD-002').check();
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-3');
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
