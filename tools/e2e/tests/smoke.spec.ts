@@ -1489,11 +1489,10 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(pm.getByText('Added: SN:SN-E2E-BOX-1')).toBeVisible();
   await expect(pm.getByLabel(/^Codes for/)).toHaveValue('SN:SN-E2E-BOX-1');
   await pm.getByLabel(/^Codes for/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
-  await pm.getByRole('button', { name: 'Check the codes' }).click();
   await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
   await expect(pm.getByRole('row', { name: /^SN-E2E-BOX-2/ })).toContainText('Not linked yet');
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
-  await pm.getByRole('button', { name: 'Save the devices' }).click();
+  await pm.getByRole('button', { name: 'Save 2 devices' }).click();
   await expect(boxes).toContainText('Device ID not linked: 1');
   await boxes.getByRole('button', { name: 'Confirm' }).click();
   await expect(boxes.getByRole('button', { name: 'Arrived today' })).toBeVisible();
