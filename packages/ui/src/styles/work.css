@@ -589,6 +589,7 @@ a.ocs-source {
   grid-template-columns: 92px minmax(0, 1fr) auto auto;
   gap: var(--ocs-space-1) var(--ocs-space-3);
   align-items: center;
+  box-sizing: border-box;
   min-height: 56px;
   padding: var(--ocs-space-2) var(--ocs-space-4);
   border-bottom: 1px solid var(--ocs-rule);
