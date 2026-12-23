@@ -25,6 +25,11 @@ describe('R41 PO exceeded', () => {
     });
     expect(r).toEqual({ calculated: null, quoted: '900.00', over: false });
   });
+  it('does not compare the total of a quotation that also covers stores outside the PO (D-78)', () => {
+    const quotations = [{ number: 'Q-1', total: '900', currency: 'EUR', wider: true }];
+    const r = poOverrun({ poAmount: '500', currency: 'EUR', stores: [{ calculated: null, quotations }] });
+    expect(r).toEqual({ calculated: null, quoted: null, over: false });
+  });
   it('does not compare amounts in another currency', () => {
     const r = poOverrun({ poAmount: '10', currency: 'EUR', stores: [store(null, [['Q-1', '900', 'GBP']])] });
     expect(r.over).toBe(false);

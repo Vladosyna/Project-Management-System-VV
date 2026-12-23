@@ -17,7 +17,13 @@ const store = (
   calculated: StoreAmount['calculated'],
   quotations: StoreAmount['quotations'] = [],
 ): StoreAmount => ({ siteId, calculated, missing: calculated ? null : 'plan', quotations });
-const q = (number: string, total: string, currency = 'EUR') => ({ number, part: 'all', currency, total });
+const q = (number: string, total: string, currency = 'EUR') => ({
+  number,
+  part: 'all',
+  currency,
+  total,
+  wider: false,
+});
 
 describe('PO check sums', () => {
   it('adds the calculated amounts of the stores, in cents', () => {
@@ -39,6 +45,7 @@ describe('PO check sums', () => {
   it('gives no quoted sum without quotations or with one in another currency', () => {
     expect(quotedSum([store('a', null)], 'EUR')).toBeNull();
     expect(quotedSum([store('a', null, [q('Q-1', '1', 'GBP')])], 'EUR')).toBeNull();
+    expect(quotedSum([store('a', null, [{ ...q('Q-1', '1'), wider: true }])], 'EUR')).toBeNull();
   });
 });
 

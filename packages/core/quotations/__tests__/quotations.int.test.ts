@@ -306,8 +306,13 @@ describe('client quotations (D-40)', () => {
     const rows = await t.kernel.read(storeAmounts, pm, { siteIds: [first, second] });
     for (const r of rows) {
       const outside = r.quotations.filter((q) => q.number.startsWith('Q-OUT'));
-      expect(outside).toEqual([{ number: 'Q-OUT-1', part: 'all', currency: 'EUR', total: '700.00' }]);
+      expect(outside).toEqual([
+        { number: 'Q-OUT-1', part: 'all', currency: 'EUR', total: '700.00', wider: false },
+      ]);
     }
+    // D-78: asked for one of its two stores, the quotation says it also covers another.
+    const [alone] = await t.kernel.read(storeAmounts, pm, { siteIds: [second] });
+    expect(alone?.quotations.find((q) => q.number === 'Q-OUT-1')?.wider).toBe(true);
   });
 
   it("a store's own pricing as installed replaces the standard hours and rate (D-63)", async () => {

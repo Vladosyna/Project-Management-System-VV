@@ -12,6 +12,8 @@ export function poOverrun(input: {
       readonly number: string;
       readonly total: string;
       readonly currency: string;
+      /** It also covers stores outside the PO: its total says nothing about this PO. */
+      readonly wider?: boolean;
     }[];
   }[];
 }): { calculated: string | null; quoted: string | null; over: boolean } {
@@ -22,7 +24,7 @@ export function poOverrun(input: {
   // A quotation covering several stores is counted once.
   const quotes = new Map(input.stores.flatMap((s) => s.quotations.map((q) => [q.number, q] as const)));
   const quoted =
-    quotes.size > 0 && [...quotes.values()].every((q) => q.currency === input.currency)
+    quotes.size > 0 && [...quotes.values()].every((q) => q.currency === input.currency && !q.wider)
       ? [...quotes.values()].reduce((a, q) => a + cents(q.total), 0)
       : null;
   const fmt = (c: number | null) => (c === null ? null : (c / 100).toFixed(2));

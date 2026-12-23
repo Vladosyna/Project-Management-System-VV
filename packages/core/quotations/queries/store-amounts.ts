@@ -10,12 +10,20 @@ import {
   activePricingOf,
   pricesOf,
   proposalsOfSites,
+  quotationsBeyond,
   recordedQuotesOfSites,
   sentQuotationsOfSites,
   sitesOf,
 } from '../repository.ts';
 import { quotedDevices, type PlanLine } from '../rules/plan.ts';
-import { sensorsOf, standardOf, storeAmount } from '../rules/quotation.ts';
+import {
+  sensorsOf,
+  standardHours,
+  standardOf,
+  storeAmount,
+  type Devices,
+  type TimeStandard,
+} from '../rules/quotation.ts';
 
 export const storeAmounts = defineQuery({
   name: 'quotations.storeAmounts.read',
@@ -36,6 +44,20 @@ export const storeAmounts = defineQuery({
     const quotes = [...sent, ...recorded].filter(
       (q) => i.part === 'all' || q.part === 'all' || q.part === i.part,
     );
+    const beyond = await quotationsBeyond(
+      ctx.tx,
+      quotes.map((q) => q.quotationId),
+      i.siteIds,
+    );
+    /** D-78: units of work, to divide a document when there is no price: sensors for hardware, else hours. */
+    const workOf = (devices: readonly Devices[], std?: TimeStandard, hours?: string | null) =>
+      i.part === 'hardware'
+        ? sensorsOf(devices, std)
+        : hours
+          ? Number(hours)
+          : sensorsOf(devices, std) > 0
+            ? standardHours([{ scope: 'full', devices }], std)
+            : null;
     const out = [];
     for (const s of sites) {
       const mine = quotes
@@ -46,21 +68,24 @@ export const storeAmounts = defineQuery({
         part: q.part,
         currency: q.currency,
         total: q.total,
+        /** It also covers stores outside this list. */
+        wider: beyond.has(q.quotationId),
       }));
       const config = await activeConfig(ctx.tx, s.clientId, s.countryCode);
       const items = plans.find((p) => p.siteId === s.id)?.items as PlanLine[] | undefined;
       // D-63: the store's own pricing first (rate, hours, devices), then the client's settings and the plan.
       const pricing = own.find((p) => p.siteId === s.id);
-      if (!config || (!items && !pricing?.devices)) {
+      const devices = pricing?.devices ?? (items ? quotedDevices(items) : null);
+      if (!config || !devices) {
         out.push({
           siteId: s.id,
           calculated: null,
+          work: devices ? workOf(devices, config ? standardOf(config) : undefined, pricing?.hours) : null,
           missing: !config ? ('settings' as const) : ('plan' as const),
           quotations,
         });
         continue;
       }
-      const devices = pricing?.devices ?? quotedDevices(items ?? []);
       const prices = await pricesOf(
         ctx.tx,
         s.clientId,
@@ -90,6 +115,7 @@ export const storeAmounts = defineQuery({
           pricingReason: pricing?.reason ?? null,
           missingPrices,
         },
+        work: workOf(devices, std, pricing?.hours),
         missing: null,
         quotations,
       });

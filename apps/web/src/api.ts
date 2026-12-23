@@ -1675,7 +1675,14 @@ export interface StoreAmount {
     readonly missingPrices: readonly string[];
   } | null;
   readonly missing: 'settings' | 'plan' | null;
-  readonly quotations: readonly { number: string; part: string; currency: string; total: string }[];
+  readonly quotations: readonly {
+    number: string;
+    part: string;
+    currency: string;
+    total: string;
+    /** It also covers stores outside this list. */
+    wider: boolean;
+  }[];
 }
 /** Undefined when the role may not see them (403). */
 export async function loadStoreAmounts(

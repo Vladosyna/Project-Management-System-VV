@@ -23,11 +23,12 @@ export function calculatedSum(rows: readonly StoreAmount[], currency: string): s
 
 /**
  * Sum of the sent quotations in the PO's currency (Vlad, 8 Dec: a quotation is always sent before the PO). A quotation
- * covering several stores is counted once. Null when there is none, or one in another currency.
+ * covering several stores is counted once. Null when there is none, one in another currency, or one that also covers
+ * stores outside the PO (D-78).
  */
 export function quotedSum(rows: readonly StoreAmount[], currency: string): string | null {
   const quotes = new Map(rows.flatMap((r) => r.quotations.map((q) => [q.number, q] as const)));
-  if (quotes.size === 0 || [...quotes.values()].some((q) => q.currency !== currency)) return null;
+  if (quotes.size === 0 || [...quotes.values()].some((q) => q.currency !== currency || q.wider)) return null;
   return money([...quotes.values()].reduce((a, q) => a + cents(q.total), 0));
 }
 

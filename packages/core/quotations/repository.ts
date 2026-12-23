@@ -10,6 +10,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   sensorPrice,
   site,
   siteProposal,
@@ -298,6 +299,7 @@ export async function sentQuotationsOfSites(tx: Tx, siteIds: readonly string[]) 
 export async function recordedQuotesOfSites(tx: Tx, siteIds: readonly string[]) {
   if (siteIds.length === 0) return [];
   const columns = {
+    quotationId: commercialRecord.id,
     number: commercialRecord.reference,
     part: commercialRecord.part,
     currency: commercialRecord.currency,
@@ -331,6 +333,37 @@ export async function recordedQuotesOfSites(tx: Tx, siteIds: readonly string[]) 
     total: r.total ?? '0',
     scope: null,
   }));
+}
+
+/** Which of these quotations (drafted here or recorded, D-68) also cover a store outside `siteIds`. */
+export async function quotationsBeyond(tx: Tx, ids: readonly string[], siteIds: readonly string[]) {
+  if (ids.length === 0) return new Set<string>();
+  const outside = [
+    ...(await tx
+      .select({ id: clientQuotationSite.quotationId })
+      .from(clientQuotationSite)
+      .where(
+        and(
+          inArray(clientQuotationSite.quotationId, [...ids]),
+          notInArray(clientQuotationSite.siteId, [...siteIds]),
+        ),
+      )),
+    ...(await tx
+      .select({ id: commercialRecord.id })
+      .from(commercialRecord)
+      .where(and(inArray(commercialRecord.id, [...ids]), notInArray(commercialRecord.siteId, [...siteIds])))),
+    ...(await tx
+      .select({ id: commercialRecordSite.recordId })
+      .from(commercialRecordSite)
+      .where(
+        and(
+          inArray(commercialRecordSite.recordId, [...ids]),
+          isNull(commercialRecordSite.archivedAt),
+          notInArray(commercialRecordSite.siteId, [...siteIds]),
+        ),
+      )),
+  ];
+  return new Set(outside.map((r) => r.id));
 }
 
 /** D-63: the active own pricing of these stores. */
