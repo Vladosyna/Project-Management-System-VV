@@ -88,6 +88,28 @@ describe('client cases — D-53, E6 AC4', () => {
     expect(JSON.stringify(view)).not.toMatch(/Not for the client|Internal|authorId|ownerId|eta/);
   });
 
+  it('an e-mail draft holds only what the client may see, from its last message on (E7 AC4)', async () => {
+    const c = await shared(clientA, 'Counts drop at night');
+    const say = async (body: string, publish: boolean) => {
+      const m = await as(pm, cases.addCaseComment, { caseId: c, team: 'platform', body });
+      if (publish) await as(pm, cases.publishCaseComment, { commentId: m.id });
+    };
+    await say('We are looking.', true);
+    const market = aClientActor(clientA, { roles: ['client'] });
+    t.grant(market, cases.clientCaseComment.permission);
+    await as(market, cases.clientCaseComment, { caseId: c, body: 'When is it fixed?' });
+    const draft = () => t.kernel.read(cases.clientDraft, pm, { caseId: c });
+    expect((await draft()).text).toContain('We are looking.');
+    await say('Internal only: the build failed.', false);
+    await say('The fix is in test.', true);
+    const { number, subject, text } = await draft();
+    expect(subject).toBe(`[${number}] Counts drop at night`);
+    expect(text).toContain('Status: Received\n\nThe fix is in test.\n');
+    expect(text).not.toMatch(/Internal|We are looking|When is it fixed/);
+    await as(pm, cases.setCaseVisibility, { caseId: c, visibility: 'internal' });
+    await expect(draft()).rejects.toBeInstanceOf(RuleViolation);
+  });
+
   it("refuses another client's case, an internal case and a closed one", async () => {
     const other = await shared(clientB, 'Theirs');
     const market = aClientActor(clientA, { roles: ['client'] });
