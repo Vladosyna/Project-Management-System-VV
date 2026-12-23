@@ -29,3 +29,4 @@ export { importDevices } from './commands/import-devices.ts';
 export { checkDeviceImport } from './queries/import-check.ts';
 export { addDeviceRecord, takeBackDeviceRecord } from './commands/device-record.ts';
 export { deviceLog } from './queries/device-log.ts';
+export { normaliseMac } from './mac.ts';

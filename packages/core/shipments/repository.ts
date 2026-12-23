@@ -5,6 +5,7 @@ import {
   deviceCode,
   deviceMovement,
   client,
+  device,
   desc,
   eq,
   or,
@@ -49,7 +50,25 @@ export async function insertShipment(
   items: (typeof shipmentItem.$inferInsert)[],
 ) {
   await tx.insert(shipment).values(row);
+  await insertItems(tx, items);
+}
+export async function insertItems(tx: Tx, items: (typeof shipmentItem.$inferInsert)[]) {
   await tx.insert(shipmentItem).values(items);
+}
+/** D-77: a new list of devices replaces the store's earlier one; the serial numbers it held. */
+export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: string, at: Date) {
+  const rows = await tx
+    .update(shipmentItem)
+    .set({ archivedAt: at })
+    .where(
+      and(
+        eq(shipmentItem.shipmentId, shipmentId),
+        eq(shipmentItem.siteId, siteId),
+        isNull(shipmentItem.archivedAt),
+      ),
+    )
+    .returning({ sn: shipmentItem.sn });
+  return rows.map((r) => r.sn);
 }
 
 /** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
@@ -97,10 +116,31 @@ export async function confirmedShipments(tx: Tx) {
     );
 }
 
+/** D-77: where devices already are in an active shipment, by serial number in upper case. */
+export async function shippedDevices(tx: Tx, sns: readonly string[]) {
+  return tx
+    .select({
+      sn: shipmentItem.sn,
+      shipmentId: shipmentItem.shipmentId,
+      siteId: shipmentItem.siteId,
+      awb: shipment.awb,
+      projectId: site.projectId,
+    })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .innerJoin(site, eq(site.id, shipmentItem.siteId))
+    .where(and(inArray(sql`upper(${shipmentItem.sn})`, [...sns]), isNull(shipmentItem.archivedAt)));
+}
+
 /** E14: known codes whose label or SN (upper case) is any of the given codes, so a label equal to another SN is seen. */
 export async function codesMatching(tx: Tx, codes: readonly string[]) {
   return tx
-    .select({ labelCode: deviceCode.labelCode, sn: deviceCode.sn })
+    .select({
+      labelCode: deviceCode.labelCode,
+      sn: deviceCode.sn,
+      model: deviceCode.model,
+      mac: deviceCode.mac,
+    })
     .from(deviceCode)
     .where(
       and(
@@ -114,6 +154,24 @@ export async function codesMatching(tx: Tx, codes: readonly string[]) {
 }
 export async function insertDeviceCodes(tx: Tx, rows: (typeof deviceCode.$inferInsert)[]): Promise<void> {
   if (rows.length > 0) await tx.insert(deviceCode).values(rows);
+}
+/** D-77: a MAC address the first factory list did not give. */
+export async function setCodeMac(tx: Tx, sn: string, mac: string): Promise<void> {
+  await tx
+    .update(deviceCode)
+    .set({ mac })
+    .where(and(eq(deviceCode.sn, sn), isNull(deviceCode.archivedAt)));
+}
+/** D-77: the MAC of devices registered in OCS, by serial number in upper case. */
+export async function macsOfDevices(tx: Tx, sns: readonly string[]): Promise<Map<string, string>> {
+  if (sns.length === 0) return new Map();
+  const rows = await tx
+    .select({ sn: device.sn, mac: device.mac })
+    .from(device)
+    .where(
+      and(inArray(sql`upper(${device.sn})`, [...sns]), isNotNull(device.mac), isNull(device.archivedAt)),
+    );
+  return new Map(rows.flatMap((r) => (r.mac ? [[r.sn.toUpperCase(), r.mac] as const] : [])));
 }
 /** E14: the device behind a scanned label or a typed SN (upper case), if its code is known; a label match comes first. */
 export async function deviceByCode(tx: Tx, code: string) {
@@ -146,7 +204,12 @@ export async function allShipments(tx: Tx) {
 export async function itemsOf(tx: Tx, ids: readonly string[]) {
   if (ids.length === 0) return [];
   return tx
-    .select({ shipmentId: shipmentItem.shipmentId, projectId: site.projectId, sn: shipmentItem.sn })
+    .select({
+      shipmentId: shipmentItem.shipmentId,
+      siteId: shipmentItem.siteId,
+      projectId: site.projectId,
+      sn: shipmentItem.sn,
+    })
     .from(shipmentItem)
     .innerJoin(site, eq(site.id, shipmentItem.siteId))
     .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));

@@ -30,7 +30,12 @@ const propose = (input: Record<string, unknown>, actor = pm) =>
   t.kernel.execute(
     proposeShipment,
     actor,
-    { ...base, items: [{ siteId: siteA }], sourceRef: 'Message 0001', ...input },
+    {
+      ...base,
+      items: [{ siteId: siteA, sn: `SN-${String(input.awb)}` }],
+      sourceRef: 'Message 0001',
+      ...input,
+    },
     'test',
   );
 const has = (id: string, where: string) => countRows(testDb.url, `shipment WHERE id = $1 AND ${where}`, [id]);

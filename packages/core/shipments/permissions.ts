@@ -8,9 +8,18 @@ export const shipmentsPermissions = {
       'Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2).',
     roles: ['director', 'pm'],
   }),
+  setShipmentDevices: permission('shipments.shipment.setDevices', {
+    description:
+      'Set the devices one store gets in a shipment not confirmed yet, from scanned box codes or serial numbers matched with the factory list (D-77).',
+    roles: ['director', 'pm'],
+  }),
+  checkCodes: permission('shipments.codes.check', {
+    description: 'See what scanned or typed box codes are by the factory list, before saving them (D-77).',
+    roles: ['director', 'pm'],
+  }),
   confirmShipment: permission('shipments.shipment.confirm', {
     description:
-      'Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set (E14 AC1, AC2).',
+      'Confirm a proposed shipment (a person only, never an AI agent); the declared value and, except for spares, every serial number must be set (E14 AC1, AC2, D-77).',
     roles: ['director', 'pm'],
   }),
   recordTracking: permission('shipments.shipment.recordTracking', {
