@@ -3,6 +3,7 @@
 // API refuses everyone but admins and directors; then the card is not shown. Every string is an i18n key.
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, TextField, useI18n } from '@ocs/ui';
+import { Day } from '../day.tsx';
 
 interface Link {
   readonly userId: string;
@@ -81,7 +82,9 @@ export function DingtalkLinks() {
                   }}
                 />
               </td>
-              <td>{l.linkedOn ?? '—'}</td>
+              <td>
+                <Day on={l.linkedOn} />
+              </td>
               <td>
                 <Button
                   type="button"

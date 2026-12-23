@@ -11,11 +11,12 @@ import {
   type Leaver,
   type StaffMember,
 } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 const EMPTY = { userId: '', leftOn: '', successorId: '', handoverNote: '' };
 
 export function LeavingCard() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [people, setPeople] = useState<readonly Leaver[] | null>(null);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState(EMPTY);
@@ -60,7 +61,7 @@ export function LeavingCard() {
           return (
             <li key={p.userId}>
               <strong>{p.name}</strong>{' '}
-              {t('leaving.line', { date: p.leftOn, successor: name(p.successorId) })}
+              {t('leaving.line', { date: dayLabel(p.leftOn, language), successor: name(p.successorId) })}
               <div>
                 {left === 0
                   ? t('leaving.nothingLeft')

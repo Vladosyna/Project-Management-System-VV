@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, LoadFailed, StatusChip, TextField, useI18n } from '@ocs/ui';
 import { loadCalibration, writeCalibration, type SiteCalibration as Calibration } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 type Outcome = Awaited<ReturnType<typeof writeCalibration>> | 'failed';
 const EMPTY = { date: '', ref: '', from: '', hours: '48', done: '', result: '', reason: '' };
@@ -56,7 +57,10 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
       </p>
       {running ? (
         <p>
-          {t('calibration.requested', { date: running.requestedOn, ref: running.requestRef })}{' '}
+          {t('calibration.requested', {
+            date: dayLabel(running.requestedOn, language),
+            ref: running.requestRef,
+          })}{' '}
           {running.accessFrom && running.accessUntil
             ? t('calibration.window', { from: at(running.accessFrom), until: at(running.accessUntil) })
             : t('calibration.noWindow')}
@@ -65,7 +69,9 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
       {data.done.length > 0 ? (
         <ul>
           {data.done.map((d) => (
-            <li key={d.id}>{t('calibration.doneOn', { date: d.doneOn ?? '', result: d.result ?? '' })}</li>
+            <li key={d.id}>
+              {t('calibration.doneOn', { date: dayLabel(d.doneOn ?? '', language), result: d.result ?? '' })}
+            </li>
           ))}
         </ul>
       ) : running ? null : (

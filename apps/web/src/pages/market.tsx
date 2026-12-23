@@ -19,6 +19,7 @@ import {
   type MarketStore,
 } from '../market-page.ts';
 import { useAddress } from '../use-address.ts';
+import { dayLabel } from '../dates.ts';
 import { AddStore } from './market-add-store.tsx';
 import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
@@ -194,7 +195,7 @@ function StoreForm(props: {
   reload: () => void;
   onSignedOut: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { form } = props;
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
@@ -214,7 +215,7 @@ function StoreForm(props: {
             tbc: String(form.progress.tbc),
           })}
         </strong>
-        {form.dueOn ? ` · ${t('mi.due', { date: form.dueOn })}` : ''}
+        {form.dueOn ? ` · ${t('mi.due', { date: dayLabel(form.dueOn, language) })}` : ''}
       </p>
       {STATE[form.status] ? <p>{t(STATE[form.status] ?? 'market.title')}</p> : null}
       {form.submitted ? (

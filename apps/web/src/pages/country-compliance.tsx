@@ -13,6 +13,7 @@ import {
   type ClientSummary,
   type CountryCompliance,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
@@ -190,7 +191,9 @@ export function CountryCompliancePage() {
                     <td>{t(`countryCompliance.kind.${r.kind}`)}</td>
                     <td>{t(`countryCompliance.status.${r.status}`)}</td>
                     <td>{r.reference ?? ''}</td>
-                    <td>{r.recordDate}</td>
+                    <td>
+                      <Day on={r.recordDate} />
+                    </td>
                     <td>
                       {r.confirmed ? (
                         t('countryCompliance.yes')

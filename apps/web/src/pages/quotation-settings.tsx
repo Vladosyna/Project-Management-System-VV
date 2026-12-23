@@ -21,6 +21,7 @@ import {
   type ModelPrice,
   type QuotationConfig,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 interface Settings {
@@ -258,7 +259,9 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
                           store: String(Number(c.hoursPerStore)),
                         })}
                       </td>
-                      <td>{c.savedOn}</td>
+                      <td>
+                        <Day on={c.savedOn} />
+                      </td>
                       <td>
                         <Button
                           variant="secondary"
@@ -334,7 +337,9 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
                       <td>{p.model}</td>
                       <td>{p.unitPrice}</td>
                       <td>{p.currency}</td>
-                      <td>{p.savedOn}</td>
+                      <td>
+                        <Day on={p.savedOn} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

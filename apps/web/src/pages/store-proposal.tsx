@@ -5,6 +5,7 @@ import { Button, CheckboxGroup, Form, FormMessage, SelectField, TextField, useI1
 import type { MessageKey } from '@ocs/i18n';
 import { countryName } from '../dates.ts';
 import { decideStoreProposal, loadStoreProposals, type StoreProposal } from '../store-proposals.ts';
+import { dayLabel } from '../dates.ts';
 
 export function StoreProposalReview(props: { proposalId: string; label: string; onDone: () => void }) {
   const { t, language } = useI18n();
@@ -55,7 +56,11 @@ export function StoreProposalReview(props: { proposalId: string; label: string; 
         {message}
       </>
     );
-  const facts = [p.address, p.openingOn && t('storeProposal.opening', { date: p.openingOn }), p.note];
+  const facts = [
+    p.address,
+    p.openingOn && t('storeProposal.opening', { date: dayLabel(p.openingOn, language) }),
+    p.note,
+  ];
   const ready =
     mode === 'reject'
       ? entry.reason.trim() !== ''

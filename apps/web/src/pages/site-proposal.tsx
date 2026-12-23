@@ -5,12 +5,13 @@ import type { MessageKey } from '@ocs/i18n';
 import { Fragment, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { loadProposal, loadStaff, saveProposal, type PlanLine, type SiteProposal } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 type Outcome = Awaited<ReturnType<typeof saveProposal>> | 'failed';
 const KINDS = ['sensor', 'edge', 'accessory'] as const;
 
 export function SiteProposalBlock(props: { siteId: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<SiteProposal | 'forbidden' | null>(null);
   const [staff, setStaff] = useState<readonly { id: string; name: string }[]>([]);
   const [version, setVersion] = useState(0);
@@ -78,7 +79,7 @@ export function SiteProposalBlock(props: { siteId: string }) {
           {t('proposal.active', {
             version: String(active.version),
             ref: active.proposalRef,
-            on: active.savedOn,
+            on: dayLabel(active.savedOn, language),
             by: nameOf(active.savedBy),
             sensors: String(active.sensors),
           })}
@@ -165,7 +166,7 @@ export function SiteProposalBlock(props: { siteId: string }) {
                 {t('proposal.earlierLine', {
                   version: String(p.version),
                   ref: p.proposalRef,
-                  on: p.savedOn,
+                  on: dayLabel(p.savedOn, language),
                   by: nameOf(p.savedBy),
                 })}
                 {' — '}

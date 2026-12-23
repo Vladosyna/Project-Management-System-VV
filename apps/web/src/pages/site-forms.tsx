@@ -21,6 +21,7 @@ import { MarketFieldInput, type Outcome } from './market-field.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { shownFields } from '../market-input.ts';
+import { dayLabel } from '../dates.ts';
 
 export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
   const { t, language } = useI18n();
@@ -75,7 +76,7 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
               {t('mi.request', { name: r.templateName, version: String(r.version) })}
             </Button>{' '}
             {t(`mi.status.${r.status}` as MessageKey)}
-            {r.dueOn ? ` · ${t('mi.due', { date: r.dueOn })}` : ''}
+            {r.dueOn ? ` · ${t('mi.due', { date: dayLabel(r.dueOn, language) })}` : ''}
           </li>
         ))}
       </ul>

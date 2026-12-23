@@ -14,6 +14,8 @@ import {
 } from '@ocs/ui';
 import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
+import { Day } from '../day.tsx';
+import { dayLabel } from '../dates.ts';
 
 export const STEP_LABELS: Record<
   string,
@@ -102,7 +104,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   return (
     <div className="ocs-stack">
       <p>
-        {t('lifecycle.planned')}: {data.plannedInstallationDate ?? '—'}
+        {t('lifecycle.planned')}: <Day on={data.plannedInstallationDate} />
         {data.workingDaysToInstallation !== null
           ? ` · ${t('lifecycle.daysTo', { days: String(data.workingDaysToInstallation) })}`
           : ''}
@@ -114,7 +116,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
         ) : null}
         {/* R8 (D-44 (4)): the planned date must be agreed with the market by D−20; a new date clears it. */}
         {data.plannedInstallationDate && data.installationAgreedOn
-          ? ` · ${t('lifecycle.agreedOn', { on: data.installationAgreedOn })}`
+          ? ` · ${t('lifecycle.agreedOn', { on: dayLabel(data.installationAgreedOn, language) })}`
           : null}
         {data.plannedInstallationDate && !data.installationAgreedOn ? (
           <>
@@ -156,7 +158,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           {data.baseSteps.map((key) => (
             <tr key={key}>
               <td>{label(key)}</td>
-              <td>{done.get(key)?.doneOn ?? '—'}</td>
+              <td>
+                <Day on={done.get(key)?.doneOn} />
+              </td>
               <td>{proof(key)}</td>
             </tr>
           ))}
@@ -171,7 +175,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 <div className="ocs-board__title">{g.name}</div>
                 <div className="ocs-board__meta">
                   {t(`lifecycle.gate.${g.status}`)}
-                  {g.doneOn ? ` · ${g.doneOn}` : ''}
+                  {g.doneOn ? ` · ${dayLabel(g.doneOn, language)}` : ''}
                 </div>
               </li>
             ))}

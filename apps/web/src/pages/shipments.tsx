@@ -29,6 +29,7 @@ import {
 import { FactoryList } from './factory-list.tsx';
 import { ShipmentPacking } from './shipment-packing.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
+import { dayLabel } from '../dates.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const PURPOSES = ['installation', 'spares', 'replacement'] as const;
@@ -46,7 +47,7 @@ const lacksCode = (r: ShipmentRow) => r.purpose !== 'spares' && r.devices === 0;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ShipmentsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [rows, setRows] = useState<ShipmentRow[] | 'forbidden' | null>(null);
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [clients, setClients] = useState<ClientSummary[]>([]);
@@ -188,7 +189,11 @@ export function ShipmentsPage() {
                     ) : null}
                   </td>
                   <td>
-                    {r.deliveredOn ? t('shipments.deliveredOn', { date: r.deliveredOn }) : (r.eta ?? '—')}
+                    {r.deliveredOn
+                      ? t('shipments.deliveredOn', { date: dayLabel(r.deliveredOn, language) })
+                      : r.eta
+                        ? dayLabel(r.eta, language)
+                        : '—'}
                   </td>
                   <td>
                     {r.stores.join(', ')}

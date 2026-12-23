@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, CheckboxGroup, SelectField, TextField, useI18n } from '@ocs/ui';
 import { loadStaff, type StaffMember } from '../api.ts';
+import { Day } from '../day.tsx';
 import {
   NEW_STAKEHOLDER,
   ROLES,
@@ -164,7 +165,7 @@ export function CardListsView(props: { lists: Lists }) {
       <ul>
         {openItems.map((o, n) => (
           <li key={n}>
-            {o.question} · {staff.find((p) => p.id === o.ownerId)?.name ?? '—'} · {o.due}
+            {o.question} · {staff.find((p) => p.id === o.ownerId)?.name ?? '—'} · <Day on={o.due} />
           </li>
         ))}
       </ul>

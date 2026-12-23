@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
 import { withBase } from '../base-path.ts';
 import { attachFile, confirmFile, loadFiles, putInFolder, type SiteFile } from '../api.ts';
+import { Day } from '../day.tsx';
 
 /** SOP-DEL-02 §4–§5 folders / slots most files of a project go to. */
 const FOLDERS = ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'] as const;
@@ -87,7 +88,9 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
                 </td>
                 <td>{f.sopFolder}</td>
                 <td>{t('files.versionNo', { version: String(f.version) })}</td>
-                <td>{f.createdOn}</td>
+                <td>
+                  <Day on={f.createdOn} />
+                </td>
                 <td>
                   {f.dingtalkUrl ? (
                     <a href={f.dingtalkUrl} target="_blank" rel="noopener noreferrer">

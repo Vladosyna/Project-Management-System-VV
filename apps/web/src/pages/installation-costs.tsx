@@ -13,6 +13,7 @@ import {
   type MarketCosts,
   type SiteSummary,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 import { InstallerDocumentForm } from './installer-document-form.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -138,7 +139,7 @@ export function InstallationCostsPage() {
                     <tr key={d.id}>
                       <td>{t(`installationCosts.kind.${d.kind}`)}</td>
                       <td>
-                        {d.reference} · {d.documentDate}
+                        {d.reference} · <Day on={d.documentDate} />
                       </td>
                       <td>{partners.get(d.partnerId) ?? '—'}</td>
                       <td>
@@ -205,7 +206,7 @@ export function InstallationCostsPage() {
                       </td>
                       <td>{s.outcome ? t(`installationCosts.outcome.${s.outcome}`) : '—'}</td>
                       <td>
-                        {s.plannedInstallationDate ?? '—'}
+                        <Day on={s.plannedInstallationDate} />
                         {s.planGap ? <strong> · {t(`installationCosts.gap.${s.planGap}`)}</strong> : null}
                       </td>
                     </tr>

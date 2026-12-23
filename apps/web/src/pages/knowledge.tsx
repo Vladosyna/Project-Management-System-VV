@@ -15,7 +15,9 @@ import {
   useI18n,
 } from '@ocs/ui';
 import { installerWrite, loadCapabilities, loadStaff, type Capability, type StaffMember } from '../api.ts';
+import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
+import { dayLabel } from '../dates.ts';
 
 const STATUSES = ['available', 'beta', 'roadmap', 'not_possible'] as const;
 const TONE = { available: 'ok', beta: 'risk', roadmap: 'wait', not_possible: 'breach' } as const;
@@ -37,7 +39,7 @@ type Key = keyof typeof EMPTY;
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
 
 export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [rows, setRows] = useState<Capability[] | 'failed' | 'forbidden' | null>(null);
   const [staff, setStaff] = useState<readonly StaffMember[]>([]);
   const [filter, setFilter] = useState('');
@@ -149,12 +151,12 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
                   label: t('knowledge.evidence'),
                   render: (r) => (
                     <>
-                      {r.answeredOn}, {r.owner ?? '—'}: {r.evidence}
+                      <Day on={r.answeredOn} />, {r.owner ?? '—'}: {r.evidence}
                       {r.earlier.map((e, n) => (
                         <div key={n} className="ocs-muted">
                           {t('knowledge.earlier', {
                             status: t(`knowledge.status.${e.status}`),
-                            date: e.answeredOn,
+                            date: dayLabel(e.answeredOn, language),
                           })}
                         </div>
                       ))}

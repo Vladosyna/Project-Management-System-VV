@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, CheckboxGroup, Form, FormMessage, TextArea, useI18n } from '@ocs/ui';
 import { archiveNote, loadNotes, saveNote, type ProjectNote } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed';
 const SHOWN = 'client';
@@ -57,7 +58,7 @@ function NoteEditor(props: {
 }
 
 export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [notes, setNotes] = useState<ProjectNote[] | 'forbidden' | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -115,7 +116,7 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
               <>
                 <div className="ocs-board__title">{n.body}</div>
                 <div className="ocs-board__meta">
-                  {t('notes.updated', { date: n.updatedAt.slice(0, 10) })}{' '}
+                  {t('notes.updated', { date: dayLabel(n.updatedAt.slice(0, 10), language) })}{' '}
                   {n.visibility === 'client' ? <span className="ocs-chip">{t('notes.shown')}</span> : null}
                 </div>
                 <div>

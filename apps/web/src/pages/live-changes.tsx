@@ -25,8 +25,10 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
+import { dayLabel } from '../dates.ts';
 
 const KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
 const NOTICES = ['notice', 'approval', 'contract'] as const;
@@ -112,7 +114,7 @@ function NextStep(props: { id: string; next: 'notice' | 'make' | 'confirm'; ids:
 }
 
 export function LiveChangesPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [rows, setRows] = useState<LiveChange[] | 'failed' | 'forbidden' | null>(null);
   const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [staff, setStaff] = useState<readonly StaffMember[]>([]);
@@ -187,7 +189,7 @@ export function LiveChangesPage() {
       {parts.map(({ key, stores }) => {
         const c = stores[0];
         if (!c) return null;
-        const title = `${c.plannedOn} · ${t(`liveChanges.kind.${c.kind}`)}: ${c.description}`;
+        const title = `${dayLabel(c.plannedOn, language)} · ${t(`liveChanges.kind.${c.kind}`)}: ${c.description}`;
         return (
           <Card key={key} title={title} titleId={`lc-${key}`}>
             <p>
@@ -212,12 +214,12 @@ export function LiveChangesPage() {
             </p>
             {c.noticeKind ? (
               <p>
-                {t(`liveChanges.notice.${c.noticeKind}`)}: {c.noticeOn}, {c.noticeRef}
+                {t(`liveChanges.notice.${c.noticeKind}`)}: <Day on={c.noticeOn} />, {c.noticeRef}
               </p>
             ) : null}
             {c.executedOn ? (
               <p>
-                {t('liveChanges.madeOn', { date: c.executedOn })} {c.outcomeRef}
+                {t('liveChanges.madeOn', { date: dayLabel(c.executedOn, language) })} {c.outcomeRef}
               </p>
             ) : null}
             {c.next === 'none' ? null : (

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, FormMessage, TextArea, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import type { FieldComment } from '../api.ts';
+import { Day } from '../day.tsx';
 
 export function FieldComments(props: {
   field: { readonly key: string; readonly labelEn: string; readonly comments: readonly FieldComment[] };
@@ -27,7 +28,9 @@ export function FieldComments(props: {
                 </strong>{' '}
                 {c.body}
               </span>
-              <span className="ocs-board__meta">{c.at.slice(0, 10)}</span>
+              <span className="ocs-board__meta">
+                <Day on={c.at} />
+              </span>
             </li>
           ))}
         </ul>
