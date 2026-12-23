@@ -1175,6 +1175,8 @@ export const deviceCode = pgTable('device_code', {
   labelCode: text('label_code').notNull(),
   sn: text('sn').notNull(),
   model: text('model'),
+  /** 0075 (D-77): from the factory list, as AA:BB:CC:DD:EE:FF. */
+  mac: text('mac'),
   source: text('source', { enum: ['factory_list', 'manual', 'scan'] }).notNull(),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
