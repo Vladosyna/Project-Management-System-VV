@@ -388,6 +388,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   await director.getByRole('tab', { name: 'Gate templates' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.
+  await director.getByRole('button', { name: 'Set the gates of a scope' }).click();
   await director.getByLabel('Template name').fill('Standard');
   await director.getByLabel('Gate 1', { exact: true }).fill('Training done');
   await director.getByRole('button', { name: 'Add gate' }).click();
@@ -399,6 +400,7 @@ test('a director sets the gates of a client and a country; an admin may not see 
   const base = director.getByRole('row', { name: /^All projects \(base\) Standard/ });
   await expect(base.getByText('Site survey → Training done')).toBeVisible();
   // The same client in Spain gets its own gates.
+  await director.getByRole('button', { name: 'Set the gates of a scope' }).click();
   await director.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await director.getByLabel('Country').fill('es');
   await director.getByLabel('Template name').fill('Client A Spain');

@@ -10,7 +10,18 @@ import { PartnersCard } from './partners.tsx';
 
 import { LeavingCard } from './leaving.tsx';
 import { UserRoles } from './user-roles.tsx';
-import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  Form,
+  FormMessage,
+  PageHeader,
+  SelectField,
+  SidePanel,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
 import {
   archiveGateTemplateOf,
   loadGateTemplates,
@@ -64,6 +75,7 @@ export function AdminPage() {
   const [name, setName] = useState('');
   const [gates, setGates] = useState<GateRow[]>([emptyGate()]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     loadGateTemplates().then(
@@ -103,6 +115,7 @@ export function AdminPage() {
       })),
     );
     setOutcome(null);
+    setEditing(true);
   };
   const setGate = (n: number, patch: Partial<GateRow>) => {
     setGates((gs) => gs.map((g, i) => (i === n ? { ...g, ...patch } : g)));
@@ -119,7 +132,9 @@ export function AdminPage() {
     try {
       const result = await write();
       setOutcome(result);
-      if (result === 'ok') setVersion((v) => v + 1);
+      if (result !== 'ok') return;
+      setVersion((v) => v + 1);
+      setEditing(false);
     } catch {
       setOutcome('failed');
     }
@@ -170,24 +185,31 @@ export function AdminPage() {
               {templates.length === 0 ? (
                 <p>{t('admin.gates.none')}</p>
               ) : (
-                <table className="ocs-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('admin.gates.col.scope')}</th>
-                      <th scope="col">{t('admin.gates.col.name')}</th>
-                      <th scope="col">{t('admin.gates.col.gates')}</th>
-                      <th scope="col">{t('admin.gates.col.do')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {templates.map((tpl) => (
-                      <tr key={tpl.id}>
-                        <td>{scopeOf(tpl)}</td>
-                        <td>{tpl.name}</td>
-                        <td>{tpl.gates.map((g) => g.name).join(' → ')}</td>
-                        <td>
+                <DataTable
+                  caption={t('admin.gates.title')}
+                  rows={templates}
+                  rowId={(tpl) => tpl.id}
+                  columns={[
+                    {
+                      key: 'scope',
+                      label: t('admin.gates.col.scope'),
+                      render: scopeOf,
+                      sortValue: scopeOf,
+                      phone: 'title',
+                    },
+                    { key: 'name', label: t('admin.gates.col.name'), render: (tpl) => tpl.name },
+                    {
+                      key: 'gates',
+                      label: t('admin.gates.col.gates'),
+                      render: (tpl) => tpl.gates.map((g) => g.name).join(' → '),
+                    },
+                    {
+                      key: 'do',
+                      label: t('admin.gates.col.do'),
+                      render: (tpl) => (
+                        <>
                           <Button
-                            type="button"
+                            size="sm"
                             aria-label={`${t('admin.gates.edit')}: ${tpl.name}`}
                             onClick={() => {
                               edit(tpl);
@@ -196,136 +218,158 @@ export function AdminPage() {
                             {t('admin.gates.edit')}
                           </Button>{' '}
                           <Button
-                            type="button"
+                            size="sm"
                             aria-label={`${t('admin.gates.archive')}: ${tpl.name}`}
                             onClick={() => void run(() => archiveGateTemplateOf(tpl.id))}
                           >
                             {t('admin.gates.archive')}
                           </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <h3>{t('admin.gates.editor')}</h3>
-              <Form onSubmit={save}>
-                <SelectField
-                  id="gate-scope-client"
-                  label={t('admin.gates.client')}
-                  value={clientId}
-                  options={[
-                    { value: BASE, label: t('admin.gates.base') },
-                    ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+                        </>
+                      ),
+                    },
                   ]}
-                  onChange={(e) => {
-                    setClientId(e.currentTarget.value);
-                  }}
                 />
-                <TextField
-                  id="gate-scope-country"
-                  label={t('admin.gates.country')}
-                  hint={t('admin.gates.countryHint')}
-                  maxLength={2}
-                  value={country}
-                  onChange={(e) => {
-                    setCountry(e.currentTarget.value);
+              )}
+              <div>
+                <Button
+                  size="sm"
+                  aria-expanded={editing}
+                  onClick={() => {
+                    setOutcome(null);
+                    setEditing(!editing);
                   }}
-                />
-                <TextField
-                  id="gate-template-name"
-                  label={t('admin.gates.name')}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.currentTarget.value);
+                >
+                  {t('admin.gates.editor')}
+                </Button>
+              </div>
+              {editing ? (
+                <SidePanel
+                  title={t('admin.gates.editor')}
+                  onClose={() => {
+                    setEditing(false);
                   }}
-                />
-                <ol className="ocs-stack">
-                  {gates.map((g, n) => (
-                    // Rows have no stable id while being typed; the index is the row's identity here.
-                    <li key={n}>
-                      <TextField
-                        id={`gate-${String(n)}-name`}
-                        label={`${t('admin.gates.gateName')} ${String(n + 1)}`}
-                        value={g.name}
-                        onChange={(e) => {
-                          const value = e.currentTarget.value;
-                          setGate(
-                            n,
-                            g.key === keyOf(g.name) ? { name: value, key: keyOf(value) } : { name: value },
-                          );
-                        }}
-                      />
-                      <TextField
-                        id={`gate-${String(n)}-key`}
-                        label={`${t('admin.gates.gateKey')} ${String(n + 1)}`}
-                        hint={t('admin.gates.keyHint')}
-                        value={g.key}
-                        onChange={(e) => {
-                          setGate(n, { key: e.currentTarget.value });
-                        }}
-                      />
-                      <TextField
-                        id={`gate-${String(n)}-days`}
-                        label={`${t('admin.gates.readinessDays')} ${String(n + 1)}`}
-                        type="number"
-                        min={0}
-                        max={60}
-                        value={g.readinessDays}
-                        onChange={(e) => {
-                          setGate(n, { readinessDays: e.currentTarget.value });
-                        }}
-                      />
+                >
+                  <Form onSubmit={save}>
+                    <SelectField
+                      id="gate-scope-client"
+                      label={t('admin.gates.client')}
+                      value={clientId}
+                      options={[
+                        { value: BASE, label: t('admin.gates.base') },
+                        ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+                      ]}
+                      onChange={(e) => {
+                        setClientId(e.currentTarget.value);
+                      }}
+                    />
+                    <TextField
+                      id="gate-scope-country"
+                      label={t('admin.gates.country')}
+                      hint={t('admin.gates.countryHint')}
+                      maxLength={2}
+                      value={country}
+                      onChange={(e) => {
+                        setCountry(e.currentTarget.value);
+                      }}
+                    />
+                    <TextField
+                      id="gate-template-name"
+                      label={t('admin.gates.name')}
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.currentTarget.value);
+                      }}
+                    />
+                    <ol className="ocs-stack">
+                      {gates.map((g, n) => (
+                        // Rows have no stable id while being typed; the index is the row's identity here.
+                        <li key={n}>
+                          <TextField
+                            id={`gate-${String(n)}-name`}
+                            label={`${t('admin.gates.gateName')} ${String(n + 1)}`}
+                            value={g.name}
+                            onChange={(e) => {
+                              const value = e.currentTarget.value;
+                              setGate(
+                                n,
+                                g.key === keyOf(g.name)
+                                  ? { name: value, key: keyOf(value) }
+                                  : { name: value },
+                              );
+                            }}
+                          />
+                          <TextField
+                            id={`gate-${String(n)}-key`}
+                            label={`${t('admin.gates.gateKey')} ${String(n + 1)}`}
+                            hint={t('admin.gates.keyHint')}
+                            value={g.key}
+                            onChange={(e) => {
+                              setGate(n, { key: e.currentTarget.value });
+                            }}
+                          />
+                          <TextField
+                            id={`gate-${String(n)}-days`}
+                            label={`${t('admin.gates.readinessDays')} ${String(n + 1)}`}
+                            type="number"
+                            min={0}
+                            max={60}
+                            value={g.readinessDays}
+                            onChange={(e) => {
+                              setGate(n, { readinessDays: e.currentTarget.value });
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            aria-label={`${t('admin.gates.up')} ${String(n + 1)}`}
+                            disabled={n === 0}
+                            onClick={() => {
+                              move(n, -1);
+                            }}
+                          >
+                            ↑
+                          </Button>{' '}
+                          <Button
+                            type="button"
+                            aria-label={`${t('admin.gates.down')} ${String(n + 1)}`}
+                            disabled={n === gates.length - 1}
+                            onClick={() => {
+                              move(n, 1);
+                            }}
+                          >
+                            ↓
+                          </Button>{' '}
+                          <Button
+                            type="button"
+                            aria-label={`${t('admin.gates.remove')} ${String(n + 1)}`}
+                            disabled={gates.length === 1}
+                            onClick={() => {
+                              setGates((gs) => gs.filter((_, i) => i !== n));
+                            }}
+                          >
+                            {t('admin.gates.remove')}
+                          </Button>
+                        </li>
+                      ))}
+                    </ol>
+                    <div>
                       <Button
                         type="button"
-                        aria-label={`${t('admin.gates.up')} ${String(n + 1)}`}
-                        disabled={n === 0}
                         onClick={() => {
-                          move(n, -1);
+                          setGates((gs) => [...gs, emptyGate()]);
                         }}
                       >
-                        ↑
+                        {t('admin.gates.add')}
                       </Button>{' '}
-                      <Button
-                        type="button"
-                        aria-label={`${t('admin.gates.down')} ${String(n + 1)}`}
-                        disabled={n === gates.length - 1}
-                        onClick={() => {
-                          move(n, 1);
-                        }}
-                      >
-                        ↓
-                      </Button>{' '}
-                      <Button
-                        type="button"
-                        aria-label={`${t('admin.gates.remove')} ${String(n + 1)}`}
-                        disabled={gates.length === 1}
-                        onClick={() => {
-                          setGates((gs) => gs.filter((_, i) => i !== n));
-                        }}
-                      >
-                        {t('admin.gates.remove')}
-                      </Button>
-                    </li>
-                  ))}
-                </ol>
-                <div>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setGates((gs) => [...gs, emptyGate()]);
-                    }}
-                  >
-                    {t('admin.gates.add')}
-                  </Button>{' '}
-                  <Button type="submit">{t('admin.gates.save')}</Button>
-                </div>
-                {outcome ? (
-                  <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-                    {t(`admin.gates.outcome.${outcome}`)}
-                  </FormMessage>
-                ) : null}
-              </Form>
+                      <Button type="submit">{t('admin.gates.save')}</Button>
+                    </div>
+                  </Form>
+                </SidePanel>
+              ) : null}
+              {outcome ? (
+                <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+                  {t(`admin.gates.outcome.${outcome}`)}
+                </FormMessage>
+              ) : null}
             </>
           ) : null}
         </Card>
