@@ -35,3 +35,5 @@ export { partnerPoints } from './queries/partner-points.ts';
 export { readPoint } from './commands/read-point.ts';
 /** D-83 (3): the PM settles them (lifecycle). */
 export { lockReading, openReadingsOfSite, settleReading } from './repository.ts';
+export { nameCrew, settleCrewList } from './commands/crew.ts';
+export { partnerCrew, siteCrews } from './queries/crews.ts';

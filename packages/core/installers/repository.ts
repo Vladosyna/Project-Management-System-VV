@@ -10,6 +10,7 @@ import {
   installerDocumentLine,
   installerDocumentSite,
   installerJob,
+  installerCrew,
   installerReading,
   isNotNull,
   isNull,
@@ -706,4 +707,36 @@ export async function settleReading(
   settled: { outcome: 'confirmed' | 'refused'; settledBy: string; settledAt: Date; settledReason?: string },
 ): Promise<void> {
   await tx.update(installerReading).set(settled).where(eq(installerReading.id, id));
+}
+
+export type CrewRow = typeof installerCrew.$inferSelect;
+
+/** The client of an own job whose visit is ahead (app.partner_job_client, 0082); null for any other job. */
+export async function ownJobClient(tx: Tx, jobId: string): Promise<string | null> {
+  const { rows } = await tx.execute<{ id: string | null }>(
+    sql`SELECT app.partner_job_client(${jobId}) AS id`,
+  );
+  return rows[0]?.id ?? null;
+}
+
+export async function insertCrew(tx: Tx, row: typeof installerCrew.$inferInsert): Promise<void> {
+  await tx.insert(installerCrew).values(row);
+}
+
+export async function latestCrewOfJob(tx: Tx, jobId: string): Promise<CrewRow | undefined> {
+  const rows = await tx
+    .select()
+    .from(installerCrew)
+    .where(eq(installerCrew.jobId, jobId))
+    .orderBy(desc(installerCrew.createdAt), desc(installerCrew.id))
+    .limit(1);
+  return rows[0];
+}
+
+export async function settleCrew(
+  tx: Tx,
+  id: string,
+  settled: Pick<CrewRow, 'outcome' | 'settledBy' | 'settledAt' | 'settledReason'>,
+): Promise<void> {
+  await tx.update(installerCrew).set(settled).where(eq(installerCrew.id, id));
 }

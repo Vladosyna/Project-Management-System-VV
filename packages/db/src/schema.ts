@@ -233,6 +233,22 @@ export const installerReading = pgTable('installer_reading', {
   settledReason: text('settled_reason'),
 });
 
+/** Migration 0082 (PC AC2, D-50). The people an installer sends to a job; the newest list of a job counts. */
+export const installerCrew = pgTable('installer_crew', {
+  id: uuid('id').primaryKey(),
+  jobId: uuid('job_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  members: jsonb('members')
+    .$type<{ firstName: string; lastName: string; phone: string; vehicle: string | null }[]>()
+    .notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  outcome: text('outcome').$type<'confirmed' | 'refused'>(),
+  settledBy: uuid('settled_by'),
+  settledAt: timestamp('settled_at', { withTimezone: true }),
+  settledReason: text('settled_reason'),
+});
+
 /** Migration 0006. A partner working for a client; the client sees only `Partner <letter>`. */
 export const partnerAssignment = pgTable('partner_assignment', {
   id: uuid('id').primaryKey(),
