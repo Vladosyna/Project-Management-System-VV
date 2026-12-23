@@ -1,7 +1,7 @@
 // Admin → Partners (E1 AC4, rule 5): installer companies by their real name, for staff only, and the letter each client
 // knows them by. A client never sees a real name; a letter, once given, does not change.
 import { useEffect, useState } from 'react';
-import { Button, Card, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { FormButton } from '../form-button.tsx';
 import { PartnerInvite } from './partner-invite.tsx';
 import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type Partner } from '../api.ts';
@@ -54,26 +54,36 @@ export function PartnersCard() {
       {partners === 'forbidden' ? <p>{t('partners.forbidden')}</p> : null}
       {partners === 'failed' ? <FormMessage tone="error">{t('partners.failed')}</FormMessage> : null}
       {list.length > 0 ? (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('partners.realName')}</th>
-              <th scope="col">{t('partners.countryCode')}</th>
-              <th scope="col">{t('partners.languages')}</th>
-              <th scope="col">{t('partners.labels')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((p) => (
-              <tr key={p.id}>
-                <th scope="row">{p.realName}</th>
-                <td>{p.countryCode}</td>
-                <td>{p.languages?.map(nameOf).join(', ') ?? t('partners.languagesUnknown')}</td>
-                <td>{p.labels.map((l) => `${codeOf(l.clientId)}: ${l.label}`).join(', ') || '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={t('partners.title')}
+          rows={list}
+          rowId={(p) => p.id}
+          columns={[
+            {
+              key: 'name',
+              label: t('partners.realName'),
+              render: (p) => p.realName,
+              sortValue: (p) => p.realName,
+              phone: 'title',
+            },
+            {
+              key: 'country',
+              label: t('partners.countryCode'),
+              render: (p) => p.countryCode,
+              sortValue: (p) => p.countryCode,
+            },
+            {
+              key: 'languages',
+              label: t('partners.languages'),
+              render: (p) => p.languages?.map(nameOf).join(', ') ?? t('partners.languagesUnknown'),
+            },
+            {
+              key: 'labels',
+              label: t('partners.labels'),
+              render: (p) => p.labels.map((l) => `${codeOf(l.clientId)}: ${l.label}`).join(', ') || '—',
+            },
+          ]}
+        />
       ) : null}
       <FormButton label={t('partners.assign')}>
         {(close) => (

@@ -3,7 +3,17 @@
 // A director sets which; staff record the country DPIA / LPA, and an AI agent's entry waits for a person to confirm.
 // The agent's technical name is never shown, only "AI proposal" (review of #197). Every string is an i18n key.
 import { useEffect, useState } from 'react';
-import { Button, Card, Form, FormMessage, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  Form,
+  FormMessage,
+  PageHeader,
+  SelectField,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
 import {
   confirmCountryRecord,
   loadCountryCompliance,
@@ -178,44 +188,59 @@ export function CountryCompliancePage() {
         <Card title={t('countryCompliance.records')} titleId="cc-records">
           {info.records.length === 0 ? <p>{t('countryCompliance.none')}</p> : null}
           {info.records.length > 0 ? (
-            <table className="ocs-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('countryCompliance.country')}</th>
-                  <th scope="col">{t('countryCompliance.kind')}</th>
-                  <th scope="col">{t('countryCompliance.status')}</th>
-                  <th scope="col">{t('countryCompliance.reference')}</th>
-                  <th scope="col">{t('countryCompliance.date')}</th>
-                  <th scope="col">{t('countryCompliance.confirmed')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {info.records.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.countryCode}</td>
-                    <td>{t(`countryCompliance.kind.${r.kind}`)}</td>
-                    <td>{t(`countryCompliance.status.${r.status}`)}</td>
-                    <td>{r.reference ?? ''}</td>
-                    <td>
-                      <Day on={r.recordDate} />
-                    </td>
-                    <td>
-                      {r.confirmed ? (
-                        t('countryCompliance.yes')
-                      ) : (
-                        <Button
-                          variant="secondary"
-                          aria-label={`${t('countryCompliance.confirm')}: ${r.countryCode} ${t(`countryCompliance.kind.${r.kind}`)}`}
-                          onClick={() => void run(() => confirmCountryRecord(r.id))}
-                        >
-                          {t('countryCompliance.aiProposal')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              caption={t('countryCompliance.records')}
+              rows={info.records}
+              rowId={(r) => r.id}
+              columns={[
+                {
+                  key: 'country',
+                  label: t('countryCompliance.country'),
+                  render: (r) => r.countryCode,
+                  sortValue: (r) => r.countryCode,
+                  phone: 'title',
+                },
+                {
+                  key: 'kind',
+                  label: t('countryCompliance.kind'),
+                  render: (r) => t(`countryCompliance.kind.${r.kind}`),
+                  sortValue: (r) => r.kind,
+                },
+                {
+                  key: 'status',
+                  label: t('countryCompliance.status'),
+                  render: (r) => t(`countryCompliance.status.${r.status}`),
+                  sortValue: (r) => r.status,
+                },
+                {
+                  key: 'reference',
+                  label: t('countryCompliance.reference'),
+                  render: (r) => r.reference ?? '',
+                },
+                {
+                  key: 'date',
+                  label: t('countryCompliance.date'),
+                  render: (r) => <Day on={r.recordDate} />,
+                  sortValue: (r) => r.recordDate,
+                },
+                {
+                  key: 'confirmed',
+                  label: t('countryCompliance.confirmed'),
+                  render: (r) =>
+                    r.confirmed ? (
+                      t('countryCompliance.yes')
+                    ) : (
+                      <Button
+                        size="sm"
+                        aria-label={`${t('countryCompliance.confirm')}: ${r.countryCode} ${t(`countryCompliance.kind.${r.kind}`)}`}
+                        onClick={() => void run(() => confirmCountryRecord(r.id))}
+                      >
+                        {t('countryCompliance.aiProposal')}
+                      </Button>
+                    ),
+                },
+              ]}
+            />
           ) : null}
           <FormButton label={t('countryCompliance.add')}>
             {(close) => (
