@@ -1917,6 +1917,8 @@ export const en = {
   'weeklyReport.noAccess': 'Your role may not see this report.',
   'weeklyReport.projects': 'Projects',
   'weeklyReport.noProjects': 'No project changed this week.',
+  'weeklyReport.col.stores': 'Stores',
+  'weeklyReport.stores': '{count} stores',
   'weeklyReport.col.changes': 'Changes',
   'weeklyReport.step': 'Step: {step} (done {done}, recorded {on})',
   'weeklyReport.dateSet': 'Installation date set: {to} ({on})',

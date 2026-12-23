@@ -22,6 +22,7 @@ import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
 import { stepText } from '../feed-text.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
+import { groupWeek } from '../weekly-groups.ts';
 import { dayLabel } from '../dates.ts';
 
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
@@ -171,20 +172,13 @@ export function WeeklyReportPage() {
               <table className="ocs-table">
                 <thead>
                   <tr>
-                    <th scope="col">{t('portfolio.col.projectId')}</th>
-                    <th scope="col">{t('portfolio.col.site')}</th>
                     <th scope="col">{t('weeklyReport.col.changes')}</th>
+                    <th scope="col">{t('weeklyReport.col.stores')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {week.projects.map((p) => (
-                    <tr key={p.siteId}>
-                      <td>
-                        <Link to="/sites/$siteId/$tab" params={{ siteId: p.siteId, tab: 'lifecycle' }}>
-                          {p.projectId}
-                        </Link>
-                      </td>
-                      <td>{p.name}</td>
+                  {groupWeek(week.projects).map((p) => (
+                    <tr key={p.key}>
                       <td>
                         <ul className="ocs-board__list">
                           {p.steps.map((s) => (
@@ -208,6 +202,21 @@ export function WeeklyReportPage() {
                                     to: d.to ? dayLabel(d.to, language) : '—',
                                     on: dayLabel(d.changedOn, language),
                                   })}
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                      <td>
+                        {p.stores.length > 1 ? (
+                          <strong>{t('weeklyReport.stores', { count: String(p.stores.length) })}</strong>
+                        ) : null}
+                        <ul className="ocs-inline-list">
+                          {p.stores.map((s) => (
+                            <li key={s.siteId}>
+                              {s.name}{' '}
+                              <Link to="/sites/$siteId/$tab" params={{ siteId: s.siteId, tab: 'lifecycle' }}>
+                                {s.projectId}
+                              </Link>
                             </li>
                           ))}
                         </ul>

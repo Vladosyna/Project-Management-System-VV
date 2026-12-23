@@ -1353,3 +1353,13 @@ a.ocs-source {
   margin-inline-end: 4px;
   width: 12px;
 }
+
+/* Stores named one after another in a cell: many of them take lines, not a screen. */
+.ocs-inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ocs-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
