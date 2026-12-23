@@ -1984,7 +1984,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.getByRole('link', { name: 'Installation', exact: true }).click();
   await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
   const points = pm.getByRole('region', { name: 'Installation points' });
-  await expect(points.getByText('2027-01-21', { exact: false })).toBeVisible();
+  await expect(points.getByText(/Thu 21 Jan/)).toBeVisible();
   // D-82: a store inside a mall is a zone; the points name it.
   await points.getByText('Zones inside the site: 0').click();
   await points.getByLabel('Name of the zone').fill('Shop 12');
