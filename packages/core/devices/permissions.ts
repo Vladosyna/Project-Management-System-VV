@@ -61,5 +61,13 @@ export const devicesPermissions = {
     description: "I8: a store's accuracy tests with their percent and the verdict by the client's threshold.",
     roles: ['director', 'pm', 'rnd', 'sales', 'management', 'sponsor'],
   }),
+  archiveFirmwareIssue: permission('devices.firmwareIssue.archive', {
+    description: 'I9: archive a known problem that is solved or was wrong, with the reason.',
+    roles: ['director', 'rnd'],
+  }),
+  batchIssues: permission('devices.batchIssues.read', {
+    description: 'R47: stores with devices from a batch with a known problem (system only)',
+    roles: ['system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

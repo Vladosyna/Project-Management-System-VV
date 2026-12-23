@@ -18,6 +18,7 @@ import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
 import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
 import { runAccessAlertsJob } from './jobs/access-alerts.ts';
+import { runBatchIssueAlertsJob } from './jobs/batch-issue-alerts.ts';
 import { runStockCheckJob } from './jobs/stock-check.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
@@ -263,6 +264,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runAccessAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'access-alerts', ...run }));
+    },
+  },
+  {
+    // R47 (I9): devices from a batch with a known problem; hourly, like the other alert rules.
+    name: 'batch-issue-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runBatchIssueAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'batch-issue-alerts', ...run }));
     },
   },
   ...noticeJobs,

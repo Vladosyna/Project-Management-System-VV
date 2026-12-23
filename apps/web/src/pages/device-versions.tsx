@@ -2,7 +2,13 @@
 // problem of a firmware (R&D). The API refuses roles that may not; the forms say so.
 import { useState } from 'react';
 import { Button, CheckboxGroup, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
-import { registerSiteDevice, saveFirmwareIssue, saveVersions, type SiteDevice } from '../api.ts';
+import {
+  archiveFirmwareIssue,
+  registerSiteDevice,
+  saveFirmwareIssue,
+  saveVersions,
+  type SiteDevice,
+} from '../api.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'duplicate' | 'failed';
 
@@ -79,6 +85,7 @@ export function FirmwareIssueForm() {
   const { t } = useI18n();
   const [model, setModel] = useState('');
   const [firmware, setFirmware] = useState('');
+  const [snPrefix, setSnPrefix] = useState('');
   const [summary, setSummary] = useState('');
   const [severity, setSeverity] = useState<'info' | 'degraded' | 'critical'>('degraded');
   const [source, setSource] = useState('');
@@ -88,7 +95,8 @@ export function FirmwareIssueForm() {
     try {
       const result = await saveFirmwareIssue({
         model: model.trim(),
-        firmware: firmware.trim(),
+        ...(firmware.trim() ? { firmware: firmware.trim() } : {}),
+        ...(snPrefix.trim() ? { snPrefix: snPrefix.trim() } : {}),
         summary: summary.trim(),
         severity,
         ...(source.trim() ? { source: source.trim() } : {}),
@@ -117,10 +125,18 @@ export function FirmwareIssueForm() {
       <TextField
         id="issue-firmware"
         label={t('versions.firmware')}
+        hint={t('issue.firmwareHint')}
         value={firmware}
-        required
         onChange={(e) => {
           setFirmware(e.currentTarget.value);
+        }}
+      />
+      <TextField
+        id="issue-sn"
+        label={t('issue.snPrefix')}
+        value={snPrefix}
+        onChange={(e) => {
+          setSnPrefix(e.currentTarget.value);
         }}
       />
       <TextField
@@ -206,5 +222,37 @@ export function RegisterDeviceForm(props: { siteId: string; onDone: () => void }
         <Button type="submit">{t('register.save')}</Button>
       </div>
     </Form>
+  );
+}
+
+/** I9: a solved or wrong problem is archived with its reason (R&D, director). */
+export function SolvedIssue(props: { issueId: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const [reason, setReason] = useState('');
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const submit = async () => {
+    const r = await archiveFirmwareIssue(props.issueId, reason).catch(() => 'failed' as const);
+    setOutcome(r);
+    if (r === 'ok') props.onDone();
+  };
+  return (
+    <details>
+      <summary>{t('issue.solved')}</summary>
+      <Form onSubmit={submit}>
+        <TextField
+          id={`issue-solved-${props.issueId}`}
+          label={t('issue.reason')}
+          value={reason}
+          required
+          onChange={(e) => {
+            setReason(e.currentTarget.value);
+          }}
+        />
+        <Message outcome={outcome} />
+        <Button type="submit" size="sm">
+          {t('issue.archive')}
+        </Button>
+      </Form>
+    </details>
   );
 }

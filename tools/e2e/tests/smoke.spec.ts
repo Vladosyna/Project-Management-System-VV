@@ -2004,6 +2004,22 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
     'Below the threshold',
   );
   await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
+
+  // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
+  const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
+  await director.goto(new URL(pm.url()).pathname);
+  await director.getByLabel('Model', { exact: true }).last().fill('G6');
+  await director.getByLabel('Batch: how its SNs start').fill('SN-E2E-AI');
+  await director.getByLabel('What goes wrong').fill('Image turned by 180°');
+  await director.getByRole('button', { name: 'Record problem' }).click();
+  await expect(director.getByText('Saved.', { exact: true }).first()).toBeVisible();
+  await director.reload();
+  const device = director.getByRole('row', { name: /^SN-E2E-AI-2/ }).first();
+  await expect(device).toContainText('Image turned by 180°');
+  await device.getByText('Solved?').click();
+  await device.getByLabel('Why it is closed').fill('Fixed on site');
+  await device.getByRole('button', { name: 'Archive the problem' }).click();
+  await expect(device).not.toContainText('Image turned by 180°');
 });
 
 test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', async ({ page, browser }) => {

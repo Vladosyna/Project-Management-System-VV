@@ -311,6 +311,7 @@ export async function activeFirmwareIssues(tx: Tx) {
       id: firmwareIssue.id,
       model: firmwareIssue.model,
       firmware: firmwareIssue.firmware,
+      snPrefix: firmwareIssue.snPrefix,
       summary: firmwareIssue.summary,
       severity: firmwareIssue.severity,
       source: firmwareIssue.source,
@@ -403,6 +404,26 @@ export async function archiveThreshold(
 }
 export async function insertThreshold(tx: Tx, row: typeof accuracyThreshold.$inferInsert) {
   await tx.insert(accuracyThreshold).values(row);
+}
+
+/** I9: archives an active issue; undefined when there is none. */
+export async function archiveIssueRow(tx: Tx, id: string, at: Date) {
+  const active = and(eq(firmwareIssue.id, id), isNull(firmwareIssue.archivedAt));
+  return (await tx.update(firmwareIssue).set({ archivedAt: at }).where(active).returning())[0];
+}
+/** I9: every active device that is not lost, with its active store. */
+export async function devicesOfActiveStores(tx: Tx) {
+  return tx
+    .select({
+      sn: device.sn,
+      model: device.model,
+      firmware: device.firmware,
+      siteId: site.id,
+      projectId: site.projectId,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(and(isNull(device.archivedAt), isNull(site.archivedAt), sql`${device.status} <> 'lost'`));
 }
 
 /** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
