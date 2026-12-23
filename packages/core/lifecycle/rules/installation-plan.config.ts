@@ -30,4 +30,9 @@ export const installationPlanRule = {
   evidenceKinds: ['email', 'file', 'record'] as const,
   /** E3 AC4: the acceptance document — S: Installation Acceptance Form, L: Acceptance Certificate. */
   acceptanceEvidence: { S: 'Installation Acceptance Form', L: 'Acceptance Certificate' } as const,
+  /**
+   * Gate key → the base step that says the same. A template may show the client's written confirmation of SOP-DEL-04 §3
+   * step 6 as a gate; it is recorded once, so a store cannot be installed with its readiness still open (Vlad, 23 Dec).
+   */
+  gatePassedByStep: { site_readiness: 'readiness_confirmed' } as Readonly<Record<string, string>>,
 } as const;

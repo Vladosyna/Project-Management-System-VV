@@ -27,9 +27,12 @@ export function lifecycleView(input: {
   readonly covered?: Readonly<Record<string, string | null>>;
 }) {
   const covered = Object.entries(input.covered ?? {}).filter(([, d]) => d !== null) as [string, string][];
+  const ofSteps = Object.entries(installationPlanRule.gatePassedByStep).flatMap(([gate, step]) =>
+    input.steps.filter((s) => s.step === step).map((s) => [gate, s.doneOn] as [string, string]),
+  );
   const steps = [
     ...input.steps,
-    ...covered
+    ...[...covered, ...ofSteps]
       .filter(([k]) => !input.steps.some((s) => s.step === k))
       .map(([step, doneOn]) => ({ step, doneOn })),
   ];
