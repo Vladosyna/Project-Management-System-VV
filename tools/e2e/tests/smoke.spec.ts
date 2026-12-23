@@ -2365,6 +2365,10 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   const question = director.getByRole('region', { name: 'Go on without the PO?' });
   await expect(question).toContainText('You decide');
   await director.screenshot({ path: 'test-results/questions-en.png', fullPage: true });
+  await director.goto('/');
+  await director
+    .getByRole('link', { name: /^Questions that wait for your decision: 1, past their day: 0/ })
+    .click();
   await question.getByLabel('No', { exact: true }).check();
   await question.getByLabel('Reason').fill('Wait for the order');
   await question.getByRole('button', { name: 'Decide' }).click();
