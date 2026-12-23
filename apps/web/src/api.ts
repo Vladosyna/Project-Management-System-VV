@@ -1868,6 +1868,28 @@ export async function loadInstallerTerms(): Promise<InstallerTerms[] | 'forbidde
   return (await res.json()) as InstallerTerms[];
 }
 
+/** I2: work an installer bills outside its approved quote, and who pays. */
+export interface InstallerChange {
+  readonly id: string;
+  readonly installer: string;
+  readonly kind: 'extra_day' | 'extra_visit' | 'cancellation' | 'scope' | 'other';
+  readonly description: string;
+  readonly amount: string;
+  readonly currency: string;
+  readonly eur: string;
+  readonly reason: string;
+  readonly byAi: boolean;
+  readonly status: 'open' | 'approved' | 'refused';
+  readonly payer: 'vionvision' | 'client' | 'installer' | null;
+  readonly decisionRef: string | null;
+}
+export interface InstallerChanges {
+  readonly changes: readonly InstallerChange[];
+  readonly approvedEur: Readonly<Record<'vionvision' | 'client' | 'installer', string>>;
+}
+export const loadInstallerChanges = (siteId: string) =>
+  getJson<InstallerChanges>(`/api/sites/${encodeURIComponent(siteId)}/installer-changes`);
+
 /** I3: the letter of commitment a store goes on with until its client PO is due. */
 export interface PoLetter {
   readonly letterRef: string;

@@ -695,6 +695,20 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await pm.getByLabel('Dispute note').fill('Above the approved quote');
   await pm.getByRole('button', { name: 'Dispute' }).click();
   await expect(pm.getByText(/^Disputed · Above the approved quote/)).toBeVisible();
+  // I2: an extra day billed outside the quote waits for a director; a PM may not decide it.
+  const changes = pm.getByRole('region', { name: 'Changes outside the quote' });
+  await changes.getByText('Record a change').click();
+  await changes.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
+  await changes.getByLabel('What is billed').fill('One more day on site');
+  await changes.getByLabel('What caused it').fill('The store opened late');
+  await changes.getByLabel('Amount').fill('150.00');
+  await changes.getByLabel('Date').fill('2026-12-02');
+  await changes.getByRole('button', { name: 'Save change' }).click();
+  await expect(changes.getByRole('listitem')).toContainText('Waits for a decision');
+  await changes.getByLabel('Who pays').selectOption({ label: 'The client' });
+  await changes.getByLabel('Decision note').fill('Message 0002');
+  await changes.getByRole('button', { name: 'Approve' }).click();
+  await expect(changes.getByText(/^Your role may not do this/)).toBeVisible();
   await pm.screenshot({ path: 'test-results/installers-en.png', fullPage: true });
   await pm
     .getByRole('navigation', { name: 'Project sections' })
