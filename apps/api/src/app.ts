@@ -728,7 +728,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       await rt.kernel.execute(
         confirmShipment,
         c.get('actor'),
-        { shipmentId: c.req.param('shipmentId') },
+        { ...(await c.req.json<Record<string, unknown>>()), shipmentId: c.req.param('shipmentId') },
         'web',
       ),
     ),

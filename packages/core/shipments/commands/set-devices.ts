@@ -1,7 +1,8 @@
-// shipments.shipment.setDevices — D-77: what one store gets in a shipment that is not confirmed yet, from the QR codes
+// shipments.shipment.setDevices — D-77: what one store gets in a shipment, from the QR codes
 // scanned or typed in. The code is the serial number; the factory list gives the device ID and model. A code nobody knows yet
 // is saved all the same and gets its device ID with the next list. The list replaces the store's earlier one (archived).
 // A store that is not in the shipment yet joins it with its codes; an empty list takes the store out, never the last one.
+// D-80: codes may follow after the confirmation, for the stores in the shipment; the stores themselves then stay as they are.
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { readCodes } from '../packing.ts';
@@ -27,11 +28,12 @@ export const setShipmentDevices = defineCommand({
   handle: async (ctx, i) => {
     const current = await lockShipment(ctx.tx, { id: i.shipmentId });
     if (!current) throw new NotFound('shipment', i.shipmentId);
-    if (current.confirmedAt) throw new Conflict('this shipment is already confirmed');
     const store = (await activeSites(ctx.tx, [i.siteId]))[0];
     if (store?.clientId !== current.clientId) throw new NotFound('site of this client', i.siteId);
+    const stores = new Set((await itemsOf(ctx.tx, [current.id])).map((x) => x.siteId));
+    if (current.confirmedAt && (i.codes.length === 0 || !stores.has(i.siteId)))
+      throw new Conflict('this shipment is confirmed: its stores stay, only their codes can be added');
     if (i.codes.length === 0) {
-      const stores = new Set((await itemsOf(ctx.tx, [current.id])).map((x) => x.siteId));
       if (!stores.has(i.siteId)) throw new NotFound('store of this shipment', i.siteId);
       if (stores.size === 1)
         throw new RuleViolation('E14 AC1', 'a shipment serves at least one store; name another one first');
