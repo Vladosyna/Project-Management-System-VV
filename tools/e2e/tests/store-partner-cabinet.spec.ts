@@ -3,7 +3,7 @@
 // on the same database (apps/api market-server.ts). Runs after smoke.spec (one worker, by name).
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { invitePartnerUser } from '@ocs/core/identity';
+import { invitePartnerUser, inviteUser } from '@ocs/core/identity';
 import { createJob } from '@ocs/core/installers';
 import { installerReadings, saveInstallationPoint } from '@ocs/core/lifecycle';
 import { createClient, createPartner, createSite } from '@ocs/core/org';
@@ -85,4 +85,17 @@ test('an installer signs in and sees the own jobs only, on every address', async
   open = false;
   await page.goto('/');
   await expect(page.getByText('This access is not open yet.', { exact: false })).toBeVisible();
+});
+
+test('the PM confirms the whole visit with one button', async ({ page }) => {
+  const person = { email: 'pm-cabinet@example.test', roles: ['pm'] };
+  const { token: invite } = await rt.kernel.execute(inviteUser, director, person, 'test');
+  await page.goto(`/accept-invitation#${invite}`);
+  await acceptInvite(page, 'Person Manager', randomBytes(12).toString('hex'));
+  await page.goto(`/sites/${store}/installation`);
+  await expect(page.getByRole('heading', { name: 'Scanned by the installer: 2' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/pm-readings.png', fullPage: true });
+  await page.getByRole('button', { name: 'Confirm all (2)' }).click();
+  await expect(page.getByText('Confirmed: 2.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'CABINET-E2E-2', exact: false })).toBeVisible();
 });

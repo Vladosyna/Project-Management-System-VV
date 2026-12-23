@@ -11,6 +11,7 @@ import {
   saveInstallationPoint,
   type SiteSummary,
 } from '../api.ts';
+import { InstallerReadings } from './installer-readings.tsx';
 import { QrScanner } from './qr-scanner.tsx';
 import { SiteFiles } from './site-files.tsx';
 import { SiteForms } from './site-forms.tsx';
@@ -137,6 +138,13 @@ function InstallationPoints({ siteId }: { siteId: string }) {
       ) : (
         <p>{t('workbench.noProposal')}</p>
       )}
+      <InstallerReadings
+        siteId={siteId}
+        canEdit={canEdit}
+        onChange={() => {
+          setVersion((value) => value + 1);
+        }}
+      />
       {canEdit && proposal?.models.length ? (
         <Button
           type="button"

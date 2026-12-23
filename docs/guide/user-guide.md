@@ -102,7 +102,7 @@ Under **Installation**, below the points, open **Zones inside the site**: choose
 ### Installers' own accounts (not open yet)
 **Admin → Partners → Invite a person of an installer**: choose the company, type the e-mail → **Create the invitation**; you pass the link on. The person sets a password and a second factor and then sees one page: the jobs of that company with the store, the statement of work, the date and the status. No other company, client, price or internal note. A job appears once the company was chosen or was sent the statement of work. Until the security review opens this access, OCS creates no invitation.
 
-The installer presses a store and scans the cameras one after another: each code goes to the open point, then the next point opens.
+The installer presses a store and scans the cameras one after another: each code goes to the open point, then the next point opens. For you they appear under **Installation** as **Scanned by the installer** → **Confirm all**; only then do the cameras count as installed. One that cannot be installed (unknown device ID, other model, already used) stays in the list with the reason. **Refuse** needs a reason: the installer sees it and scans again.
 
 ### Which camera is at which point
 Under **Installation** press **Link device** at the point, then **Scan with the camera** or type the serial number under **Code on the device** → **Save**. A camera from a shipment for several stores joins this store's device list at that moment; nobody has to register it first. OCS refuses a camera that is already installed elsewhere or is a different model than planned.
