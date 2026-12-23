@@ -2291,8 +2291,6 @@ export const zh = {
   'shipments.col.to': '目的地',
   'shipments.col.inside': '内容',
   'shipments.inside': '设备：{devices}，门店：{stores}',
-  'shipments.list': '发货',
-  'shipments.col.next': '下一步',
   'shipments.title': '发货',
   'shipments.noAccess': '你的角色无权查看发货。',
   'shipments.none': '暂无发货。',

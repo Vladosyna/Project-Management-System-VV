@@ -1,51 +1,54 @@
 // /shipments — E14 (D-34 N3), on the design system (D-69): every shipment in one table, the chosen one in a panel beside
 // it with its facts, devices and next step. A new shipment and the factory list open in the same panel. Carrier tracking
 // updates status and ETA on its own (E14 AC2). Internal only. Every string is an i18n key.
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
   Button,
-  Card,
+  DataTable,
+  FilterBar,
   FormMessage,
   LoadFailed,
   PageHeader,
   SidePanel,
-  StatusChip,
-  TextField,
   useI18n,
 } from '@ocs/ui';
 import {
-  confirmShipment,
-  confirmShipmentArrival,
   loadPortfolio,
   loadShipments,
   type ClientSummary,
   type ShipmentRow,
   type SiteSummary,
 } from '../api.ts';
-import { FactoryList } from './factory-list.tsx';
-import { NewShipment } from './shipment-new.tsx';
-import { ShipmentPacking } from './shipment-packing.tsx';
+import { countryName } from '../dates.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
-import { dayLabel } from '../dates.ts';
-
-type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
-/** D-80: said, never a blocker: the codes may follow. Spares may be parts without one. */
-const lacksCode = (r: ShipmentRow) => r.purpose !== 'spares' && r.devices === 0;
-const today = () => new Date().toISOString().slice(0, 10);
+import { inShipmentView, SHIPMENT_VIEWS, shipmentViewOf } from '../shipment-views.ts';
+import { useAddress } from '../use-address.ts';
+import { FactoryList } from './factory-list.tsx';
+import { useShipmentColumns } from './shipment-columns.tsx';
+import { NewShipment } from './shipment-new.tsx';
+import { ShipmentPanel, type RunShipment, type ShipmentOutcome } from './shipment-panel.tsx';
 
 export function ShipmentsPage() {
   const { t, language } = useI18n();
   const [rows, setRows] = useState<ShipmentRow[] | 'forbidden' | null>(null);
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [clients, setClients] = useState<ClientSummary[]>([]);
-  const [side, setSide] = useState<'new' | 'factory' | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, setOutcome] = useState<ShipmentOutcome | null>(null);
   const [reload, setReload] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [packing, setPacking] = useState('');
-  /** The declared value of a proposal that came without it, given with the confirmation. */
-  const [declared, setDeclared] = useState<Record<string, { amount: string; currency: string }>>({});
-  const declaredOf = (id: string) => declared[id] ?? { amount: '', currency: 'EUR' };
+  const [side, setSide] = useState<'new' | 'factory' | null>(null);
+  const address = useAddress();
+  const chosen = address.get('shipment');
+  const view = shipmentViewOf(address.get('view'));
+  const [client, country] = [address.get('client'), address.get('country')];
+  const close = () => {
+    setSide(null);
+  };
+  const columns = useShipmentColumns(close);
+  const again = () => {
+    setReload((n) => n + 1);
+  };
   useEffect(() => {
     Promise.all([loadShipments(), loadPortfolio()]).then(
       ([r, p]) => {
@@ -59,213 +62,141 @@ export function ShipmentsPage() {
       },
     );
   }, [reload]);
-  const run = async (write: () => Promise<Outcome>) => {
+  const run: RunShipment = async (write) => {
     setOutcome(null);
-    try {
-      const r = await write();
-      setOutcome(r);
-      if (r === 'ok') setReload((n) => n + 1);
-      return r;
-    } catch {
-      setOutcome('failed');
-      return 'failed';
-    }
+    const r = await write().catch(() => 'failed' as const);
+    setOutcome(r);
+    if (r === 'ok') again();
+    return r;
   };
-  const close = () => {
-    setSide(null);
+  const open = (next: 'new' | 'factory') => () => {
+    setOutcome(null);
+    setSide(next);
   };
-  const opened = Array.isArray(rows) ? rows.find((r) => r.id === packing) : undefined;
+
+  const all = Array.isArray(rows) ? rows : [];
+  const filtered = all.filter(
+    (r) => (!client || r.clientCode === client) && (!country || r.countryCode === country),
+  );
+  const shown = filtered.filter((r) => inShipmentView(r, view));
+  const current = side ? undefined : all.find((r) => r.id === chosen);
+  const options = (of: (r: ShipmentRow) => string, label: (value: string) => string) =>
+    [...new Set(all.map(of))].sort().map((value) => ({ value, label: label(value) }));
+  const panel = side !== null || current !== undefined;
   return (
     <>
       <PageHeader
         eyebrow={`/ ${t('shipments.title')}`}
         title={t('shipments.title')}
+        {...(Array.isArray(rows) ? { count: filtered.filter((r) => inShipmentView(r, 'open')).length } : {})}
         actions={
-          <>
-            <Button
-              onClick={() => {
-                setSide('factory');
-              }}
-            >
-              {t('factoryList.title')}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setSide('new');
-              }}
-            >
-              {t('shipments.new')}
-            </Button>
-          </>
+          rows === 'forbidden' ? null : (
+            <>
+              <Button onClick={open('factory')}>{t('factoryList.title')}</Button>
+              <Button variant="primary" onClick={open('new')}>
+                {t('shipments.new')}
+              </Button>
+            </>
+          )
         }
       />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
-      <Card title={t('shipments.list')} titleId="sh-list">
-        {failed ? (
-          <LoadFailed
-            onRetry={() => {
-              setReload((n) => n + 1);
-            }}
+      {failed ? <LoadFailed onRetry={again} /> : null}
+      {rows === null && !failed ? <p>{t('common.loading')}</p> : null}
+      {rows === 'forbidden' ? <p>{t('shipments.noAccess')}</p> : null}
+      {outcome ? (
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+          {t(`shipments.outcome.${outcome}`)}
+        </FormMessage>
+      ) : null}
+      {Array.isArray(rows) ? (
+        <>
+          <nav className="ocs-tabs" aria-label={t('shipments.views')}>
+            {SHIPMENT_VIEWS.map((v) => (
+              <Link
+                key={v}
+                to="/shipments"
+                search={(prev: Record<string, unknown>) =>
+                  ({ ...prev, view: v === 'open' ? undefined : v }) as never
+                }
+                activeOptions={{ includeSearch: true, explicitUndefined: true }}
+                aria-current={v === view ? 'page' : undefined}
+              >
+                {t(`shipments.view.${v}`)}{' '}
+                <span className="ocs-tabs__count">{filtered.filter((r) => inShipmentView(r, v)).length}</span>
+              </Link>
+            ))}
+          </nav>
+          <FilterBar
+            value={{ client, country }}
+            onChange={address.set}
+            filters={[
+              {
+                key: 'client',
+                label: t('installationCosts.client'),
+                options: options(
+                  (r) => r.clientCode,
+                  (x) => x,
+                ),
+              },
+              {
+                key: 'country',
+                label: t('shipments.col.to'),
+                options: options(
+                  (r) => r.countryCode,
+                  (x) => countryName(x, language),
+                ),
+              },
+            ]}
           />
+        </>
+      ) : null}
+      <div className={panel ? 'ocs-split ocs-split--panel' : undefined}>
+        <div>
+          {Array.isArray(rows) && shown.length === 0 ? (
+            <p>{t(all.length === 0 ? 'shipments.none' : 'shipments.noneHere')}</p>
+          ) : null}
+          {shown.length > 0 ? (
+            <DataTable
+              caption={t('shipments.title')}
+              columns={panel ? columns.filter((c) => c.key !== 'client' && c.key !== 'consignee') : columns}
+              rows={shown}
+              rowId={(r) => r.id}
+              currentId={current?.id}
+              onOpen={(r) => {
+                setSide(null);
+                address.open({ shipment: r.id });
+              }}
+            />
+          ) : null}
+        </div>
+        {side === 'new' ? (
+          <NewShipment clients={clients} sites={sites} run={run} onSaved={close} onClose={close} />
         ) : null}
-        {rows === null && !failed ? <p>{t('common.loading')}</p> : null}
-        {rows === 'forbidden' ? <p>{t('shipments.noAccess')}</p> : null}
-        {Array.isArray(rows) && rows.length === 0 ? <p>{t('shipments.none')}</p> : null}
-        {Array.isArray(rows) && rows.length > 0 ? (
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                {(['awb', 'status', 'eta', 'stores', 'declared', 'consignee', 'next'] as const).map((c) => (
-                  <th key={c} scope="col">
-                    {t(`shipments.col.${c}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    {r.carrier} {r.awb}
-                    {r.purpose === 'installation' ? '' : ` · ${t(`shipments.purpose.${r.purpose}`)}`}
-                    {/* In the first column: on a phone the last one is off the screen, and devices are scanned with a phone. */}
-                    {!r.confirmed || lacksCode(r) || packing === r.id ? (
-                      <div>
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setPacking(packing === r.id ? '' : r.id);
-                          }}
-                        >
-                          {t('packing.open')}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </td>
-                  <td>
-                    {t(`shipments.status.${r.status}`)}
-                    {r.customsIssue ? ` — ${r.customsIssue}` : ''}
-                    {r.trackedAt ? (
-                      <div className="ui-caption ocs-muted">
-                        {t('shipments.tracked', { at: r.trackedAt.slice(0, 16).replace('T', ' ') })}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td>
-                    {r.deliveredOn
-                      ? t('shipments.deliveredOn', { date: dayLabel(r.deliveredOn, language) })
-                      : r.eta
-                        ? dayLabel(r.eta, language)
-                        : '—'}
-                  </td>
-                  <td>
-                    {r.stores.join(', ')}
-                    {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
-                    {lacksCode(r) ? <span className="ocs-muted"> · {t('packing.noCode')}</span> : null}
-                    {r.notLinked > 0 ? (
-                      <StatusChip tone="risk">
-                        {t('packing.idMissing', { n: String(r.notLinked) })}
-                      </StatusChip>
-                    ) : null}
-                    {r.withoutMac > 0 ? (
-                      <StatusChip tone="risk">
-                        {t('packing.macMissing', { n: String(r.withoutMac) })}
-                      </StatusChip>
-                    ) : null}
-                  </td>
-                  <td>
-                    {r.declared ? (
-                      `${r.declared.amount} ${r.declared.currency}`
-                    ) : r.confirmed ? (
-                      '—'
-                    ) : (
-                      <>
-                        <TextField
-                          id={`sh-declared-${r.id}`}
-                          label={t('shipments.amount')}
-                          value={declaredOf(r.id).amount}
-                          onChange={(e) => {
-                            const amount = e.currentTarget.value;
-                            setDeclared((d) => ({ ...d, [r.id]: { ...declaredOf(r.id), amount } }));
-                          }}
-                        />
-                        <TextField
-                          id={`sh-currency-${r.id}`}
-                          label={t('shipments.currency')}
-                          maxLength={3}
-                          value={declaredOf(r.id).currency}
-                          onChange={(e) => {
-                            const currency = e.currentTarget.value.toUpperCase();
-                            setDeclared((d) => ({ ...d, [r.id]: { ...declaredOf(r.id), currency } }));
-                          }}
-                        />
-                      </>
-                    )}
-                  </td>
-                  <td>{r.consignee}</td>
-                  <td>
-                    {!r.confirmed ? (
-                      <Button
-                        variant="secondary"
-                        disabled={!r.declared && !declaredOf(r.id).amount.trim()}
-                        onClick={() =>
-                          void run(() =>
-                            confirmShipment(
-                              r.id,
-                              r.declared
-                                ? undefined
-                                : { ...declaredOf(r.id), amount: declaredOf(r.id).amount.trim() },
-                            ),
-                          )
-                        }
-                      >
-                        {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
-                      </Button>
-                    ) : r.deliveredOn === null ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => void run(() => confirmShipmentArrival(r.id, today()))}
-                      >
-                        {t('shipments.arrivedToday')}
-                      </Button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {side === 'factory' ? (
+          <SidePanel title={t('factoryList.title')} onClose={close}>
+            <FactoryList />
+          </SidePanel>
         ) : null}
-        {opened ? (
-          <ShipmentPacking
-            key={opened.id}
-            shipment={opened}
+        {current ? (
+          <ShipmentPanel
+            key={current.id}
+            row={current}
+            run={run}
             stores={sites.filter(
               (s) =>
-                opened.siteIds.includes(s.id) ||
-                (s.countryCode === opened.countryCode &&
+                current.siteIds.includes(s.id) ||
+                (s.countryCode === current.countryCode &&
                   s.status !== 'closed' &&
-                  clients.find((c) => c.id === s.clientId)?.shortCode === opened.clientCode),
+                  clients.find((c) => c.id === s.clientId)?.shortCode === current.clientCode),
             )}
-            onDone={() => {
-              setReload((n) => n + 1);
+            onChanged={again}
+            onClose={() => {
+              address.set({ shipment: '' });
             }}
           />
         ) : null}
-        {outcome ? (
-          <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-            {t(`shipments.outcome.${outcome}`)}
-          </FormMessage>
-        ) : null}
-      </Card>
-      {side === 'new' ? (
-        <NewShipment clients={clients} sites={sites} run={run} onSaved={close} onClose={close} />
-      ) : null}
-      {side === 'factory' ? (
-        <SidePanel title={t('factoryList.title')} onClose={close}>
-          <FactoryList />
-        </SidePanel>
-      ) : null}
+      </div>
     </>
   );
 }

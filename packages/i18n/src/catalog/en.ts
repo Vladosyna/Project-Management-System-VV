@@ -2341,8 +2341,6 @@ export const en = {
   'shipments.col.to': 'To',
   'shipments.col.inside': 'Inside',
   'shipments.inside': 'Devices: {devices}, stores: {stores}',
-  'shipments.list': 'Shipments',
-  'shipments.col.next': 'Next step',
   'shipments.title': 'Shipments',
   'shipments.noAccess': 'Your role may not see shipments.',
   'shipments.none': 'No shipments yet.',
