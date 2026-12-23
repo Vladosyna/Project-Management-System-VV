@@ -2,7 +2,17 @@ import type { InstallationPoint, InstallationPointInput, InstallationWorkbench }
 import type { MessageKey } from '@ocs/i18n';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import {
+  Button,
+  Card,
+  DataTable,
+  Form,
+  FormMessage,
+  SelectField,
+  StatusChip,
+  TextField,
+  useI18n,
+} from '@ocs/ui';
 import {
   archiveInstallationPoint,
   installDeviceAtPoint,
@@ -11,6 +21,8 @@ import {
   saveInstallationPoint,
   type SiteSummary,
 } from '../api.ts';
+import { Day } from '../day.tsx';
+import { DeviceLink } from './device-log.tsx';
 import { InstallerCrews } from './installer-crews.tsx';
 import { InstallerReadings } from './installer-readings.tsx';
 import { QrScanner } from './qr-scanner.tsx';
@@ -36,6 +48,11 @@ export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSet
     </>
   );
 }
+
+/** How far a point has come; one state instead of a column for each (D-69). */
+const stateOf = (point: InstallationPoint) =>
+  point.online ? 'online' : point.device ? 'installed' : point.shipped ? 'shipped' : 'planned';
+const STATE_TONE = { online: 'ok', installed: 'progress', shipped: 'wait', planned: 'wait' } as const;
 
 type Status = Awaited<ReturnType<typeof saveInstallationPoint>>;
 type Schedule = Awaited<ReturnType<typeof loadInstallationSchedules>>['rows'][number];
@@ -125,11 +142,10 @@ function InstallationPoints({ siteId }: { siteId: string }) {
   const update = (patch: Partial<InstallationPointInput>) => {
     setDraft((current) => current && { ...current, ...patch });
   };
-  const yes = t('workbench.yes');
   return (
     <Card title={t('workbench.points')} titleId="installation-points">
       <p>
-        {schedule?.date ?? '—'} · {t(`schedule.status.${schedule?.status ?? 'unscheduled'}`)} ·{' '}
+        <Day on={schedule?.date ?? null} /> · {t(`schedule.status.${schedule?.status ?? 'unscheduled'}`)} ·{' '}
         {job?.partnerLabel ?? '—'}
         {job ? ' · ' + t(`installers.status.${job.status}` as MessageKey) : ''}
       </p>
@@ -283,68 +299,62 @@ function InstallationPoints({ siteId }: { siteId: string }) {
         </Form>
       ) : null}
       {points.length ? (
-        <div className="ocs-table-scroll">
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                {(
-                  [
-                    'number',
-                    'model',
-                    'location',
-                    'device',
-                    'planned',
-                    'shipped',
-                    'installed',
-                    'online',
-                    'flags',
-                    'edit',
-                  ] as const
-                ).map((key) => (
-                  <th scope="col" key={key}>
-                    {t(`workbench.${key}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((point) => (
-                <tr key={point.id}>
-                  <th scope="row">{point.pointNo}</th>
-                  <td>{point.model}</td>
-                  <td>{[zoneOf(point), point.location].filter(Boolean).join(' · ') || '—'}</td>
-                  <td>
-                    {point.device ? (
-                      <>
-                        {point.device.sn} · {point.device.model}
-                        <br />
-                        {[point.device.ip, point.device.switchName, point.device.switchPort]
-                          .filter(Boolean)
-                          .join(' · ') || '—'}
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td>{yes}</td>
-                  <td>{point.shipped ? yes : '—'}</td>
-                  <td>{point.device ? yes : '—'}</td>
-                  <td>{point.online ? yes : '—'}</td>
-                  <td>{point.flags.map((flag) => t(`workbench.flag.${flag}`)).join(' · ') || '—'}</td>
-                  <td>
-                    {canEdit ? (
-                      <>
+        <DataTable
+          caption={t('workbench.points')}
+          rows={points}
+          rowId={(point) => point.id}
+          columns={[
+            { key: 'number', label: t('workbench.number'), align: 'end', render: (point) => point.pointNo },
+            {
+              key: 'location',
+              label: t('workbench.location'),
+              phone: 'title',
+              render: (point) => [zoneOf(point), point.location].filter(Boolean).join(' · ') || '—',
+            },
+            {
+              key: 'state',
+              label: t('workbench.state'),
+              render: (point) => {
+                const state = stateOf(point);
+                return (
+                  <>
+                    <StatusChip tone={STATE_TONE[state]}>{t(`workbench.${state}`)}</StatusChip>
+                    {point.flags.map((flag) => (
+                      <div key={flag}>
+                        <StatusChip tone="risk">{t(`workbench.flag.${flag}`)}</StatusChip>
+                      </div>
+                    ))}
+                  </>
+                );
+              },
+            },
+            { key: 'model', label: t('workbench.model'), render: (point) => point.model },
+            {
+              key: 'device',
+              label: t('workbench.device'),
+              render: (point) =>
+                point.device ? (
+                  <>
+                    <DeviceLink siteId={siteId} sn={point.device.sn} /> · {point.device.model}
+                    <div className="ocs-muted">
+                      {[point.device.ip, point.device.switchName, point.device.switchPort]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </>
+                ) : (
+                  '—'
+                ),
+            },
+            ...(canEdit
+              ? [
+                  {
+                    key: 'edit',
+                    label: t('workbench.edit'),
+                    render: (point: InstallationPoint) => (
+                      <div className="ocs-row">
                         <Button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            edit(point);
-                          }}
-                        >
-                          {t('workbench.edit')}
-                        </Button>
-                        <Button
-                          type="button"
+                          size="sm"
                           disabled={busy}
                           onClick={() => {
                             attach(point);
@@ -353,7 +363,18 @@ function InstallationPoints({ siteId }: { siteId: string }) {
                           {t('workbench.link')}
                         </Button>
                         <Button
-                          type="button"
+                          size="sm"
+                          variant="quiet"
+                          disabled={busy}
+                          onClick={() => {
+                            edit(point);
+                          }}
+                        >
+                          {t('workbench.edit')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="quiet"
                           disabled={busy}
                           onClick={() => {
                             if (
@@ -364,14 +385,13 @@ function InstallationPoints({ siteId }: { siteId: string }) {
                         >
                           {t('workbench.archive')}
                         </Button>
-                      </>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       ) : (
         <p>{t('workbench.empty')}</p>
       )}
