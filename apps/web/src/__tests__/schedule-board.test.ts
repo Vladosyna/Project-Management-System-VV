@@ -42,13 +42,23 @@ it('puts the stores of the four weeks on one line per market, with their state',
   ]);
 });
 
+it('a job on a public holiday of its market says so; the same day elsewhere does not', () => {
+  const rows = [row('a', 'PT', '2026-12-25'), row('b', 'JP', '2026-12-25')];
+  const board = marketRows(rows, '2026-12-21', new Set(['a']), [{ date: '2026-12-25', countryCode: 'PT' }]);
+  expect(board.map((m) => [m.country, m.holidays, m.jobs[0]?.status, m.jobs[0]?.tone])).toEqual([
+    ['JP', [], 'confirmed', 'ok'],
+    ['PT', [4], 'holiday', 'breach'],
+  ]);
+});
+
 it('puts stores whose bars would cover each other on separate lines', () => {
   const job = (name: string, day: number) => ({ id: name, name, note: '', day, tone: 'ok' as const });
-  const lanes = boardLanes([job('b', 2), job('a', 0), job('c', 3), job('d', 9)]);
-  expect(lanes.map((l) => [l.job.name, l.lane])).toEqual([
-    ['a', 0],
-    ['b', 1],
-    ['c', 0],
-    ['d', 0],
+  const lanes = boardLanes([job('b', 2), job('a', 0), job('c', 4), job('d', 9)], 10);
+  // The name of the last one stands before its day: nothing runs off the board.
+  expect(lanes.map((l) => [l.job.name, l.lane, l.from, l.before])).toEqual([
+    ['a', 0, 0, false],
+    ['b', 1, 2, false],
+    ['c', 0, 4, false],
+    ['d', 1, 6, true],
   ]);
 });

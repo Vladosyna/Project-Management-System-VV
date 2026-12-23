@@ -61,6 +61,13 @@ const NOT_FOR_AGENTS = new Set([
   'identity.user.assignRoles',
   'identity.partnerUser.invite',
   'installers.point.read',
+  // PC AC2: names and phones of installers stay out of the reach of agents.
+  'installers.crew.name',
+  'installers.visitFile.send',
+  'installers.visitFile.takeBack',
+  'installers.crew.settle',
+  'installers.partnerCrew.read',
+  'installers.siteCrews.read',
   'lifecycle.installationSchedule.save',
   'lifecycle.installationPoints.read',
   'lifecycle.installationPoint.save',

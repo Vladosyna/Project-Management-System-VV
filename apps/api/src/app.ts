@@ -193,7 +193,14 @@ import {
   siteChanges,
   terms as installerTerms,
   partnerJobs,
+  nameCrew,
+  partnerCrew,
+  partnerFiles,
+  takeBackVisitFile,
+  visitFilePolicy,
   partnerPoints,
+  settleCrewList,
+  siteCrews,
   readPoint,
 } from '@ocs/core/installers';
 import {
@@ -254,6 +261,7 @@ import { platformDevices } from './platform-devices.ts';
 import type { PlatformStorage } from '../../worker/src/index.ts';
 import { confirmReadings } from './confirm-readings.ts';
 import { errorResponse } from './errors.ts';
+import { receiveVisitFile } from './market-files.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
@@ -430,6 +438,52 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/partner/jobs', async (c) => c.json(await rt.kernel.read(partnerJobs, c.get('actor'), {})));
   api.get('/partner/jobs/:jobId/points', async (c) =>
     c.json(await rt.kernel.read(partnerPoints, c.get('actor'), c.req.param())),
+  );
+  // PC AC2 (D-50): the people the installer sends; a director or PM confirms them.
+  api.get('/partner/jobs/:jobId/crew', async (c) =>
+    c.json(await rt.kernel.read(partnerCrew, c.get('actor'), c.req.param())),
+  );
+  api.post('/partner/jobs/:jobId/crew', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(nameCrew, c.get('actor'), input, 'web'), 201);
+  });
+  api.get('/sites/:siteId/installer-crews', async (c) =>
+    c.json(await rt.kernel.read(siteCrews, c.get('actor'), c.req.param())),
+  );
+  api.post('/installer-jobs/:jobId/crew/:crewId/settle', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(settleCrewList, c.get('actor'), input, 'web'));
+  });
+  // PC AC4: photos and papers of the visit, scanned for viruses first; without a store and a scanner none are taken.
+  const { fileStore: visitStore, fileScanner: visitScanner } = options;
+  const visitFiles = visitStore && visitScanner ? { store: visitStore, scanner: visitScanner } : undefined;
+  api.get('/partner/jobs/:jobId/files', async (c) =>
+    c.json({
+      ...(await rt.kernel.read(partnerFiles, c.get('actor'), c.req.param())),
+      open: visitFiles !== undefined,
+    }),
+  );
+  api.post(
+    '/partner/jobs/:jobId/files',
+    bodyLimit({
+      maxSize: visitFilePolicy.maxBytes + 64 * 1024,
+      onError: (c) => c.json({ error: 'too_big' }, 413),
+    }),
+    async (c) => {
+      if (!visitFiles) return c.json({ error: 'files_off' }, 503);
+      const [actor, form] = [c.get('actor'), await c.req.formData()];
+      const { status, body } = await receiveVisitFile(
+        rt.kernel,
+        visitFiles,
+        actor,
+        c.req.param('jobId'),
+        form,
+      );
+      return c.json(body, status);
+    },
+  );
+  api.post('/partner/jobs/:jobId/files/:fileId/take-back', async (c) =>
+    c.json(await rt.kernel.execute(takeBackVisitFile, c.get('actor'), c.req.param(), 'web')),
   );
   // D-81: the label read at a point; the PM confirms it.
   api.post('/partner/jobs/:jobId/points/:pointId/readings', async (c) => {

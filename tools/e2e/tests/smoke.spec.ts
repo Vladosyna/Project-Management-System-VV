@@ -925,7 +925,7 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   const group = (name: string) => pm.getByRole('button', { name: new RegExp(`^${name} \\d+ in all`) });
   await expect(group('Spain')).toBeVisible();
   await expect(group('Portugal')).toBeVisible();
-  for (const col of ['Project ID', 'Stage', 'Planned installation', 'Gates', 'Client PO', 'DPIA'])
+  for (const col of ['Project ID', 'Planned installation', 'Gates', 'Next step'])
     await expect(pm.getByRole('columnheader', { name: col }).first()).toBeVisible();
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeVisible();
   // Filters: one client, then one country.
@@ -1489,6 +1489,49 @@ test('a PM opens a case on the form, comments as a team, opens it to the client 
   await expect(pm.getByRole('heading', { level: 1, name: '案件' })).toBeVisible();
 });
 
+test('Projects is never wider than the window, with long names and many gates (visual audit, 23 Dec, item 3)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  // The widest rows there are: a director has the checkboxes, and every text is long.
+  await page.route('**/api/me', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...((await response.json()) as object), roles: ['admin', 'director'] },
+    });
+  });
+  const names = [
+    'Scope',
+    'Quotation',
+    'Purchase order',
+    'Data protection',
+    'Site readiness confirmed',
+    'Live',
+  ];
+  const gates = names.map((name, i) => ({
+    ...{ key: name, name, doneOn: null },
+    status: i < 4 ? 'passed' : i === 4 ? 'current' : 'not_started',
+  }));
+  await page.route('**/api/programme-tracker?*', async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as { projectId: string }[];
+    const wide = {
+      ...{ name: 'Invented Shopping Centre North, second floor', gates, stage: 'readiness_confirmed' },
+      ...{ plannedInstallationDate: '2027-11-24', workingDaysToInstallation: 200, readinessAtRisk: true },
+    };
+    await route.fulfill({ response, json: rows.map((r) => ({ ...r, ...wide })) });
+  });
+  await page.goto('/projects');
+  await expect(page.getByText('Site readiness confirmed').first()).toBeVisible();
+  for (const width of [1000, 1280, 1366, 1440, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBe(width);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'test-results/projects-wide.png' });
+});
+
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
   page,
 }) => {
@@ -1810,11 +1853,25 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Client overview' })).toBeVisible();
   await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
-  for (const name of ['Where each store stands', 'Needs attention', 'Open tickets'])
-    await expect(page.getByRole('region', { name })).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Where each store stands' }).getByText(/CLIENTA-ES-MAD-001/),
-  ).toBeVisible();
+  const sheet = page.getByRole('article', { name: 'Store installations' });
+  for (const name of ['By country', 'Where each store stands', 'Needs attention', 'Open tickets'])
+    await expect(sheet.getByRole('region', { name })).toBeVisible();
+  await expect(sheet.getByRole('region', { name: 'By country' }).getByText('Spain')).toBeVisible();
+  await expect(sheet.getByText(/CLIENTA-/)).toHaveCount(0);
+  // On paper there is no word of the app: the sheet is all that is left.
+  await page.emulateMedia({ media: 'print' });
+  await expect(sheet).toBeVisible();
+  for (const name of ['Client overview', 'Before you send it'])
+    await expect(page.getByRole('heading', { name })).toBeHidden();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByLabel('Client', { exact: true })).toBeHidden();
+  await page.pdf({
+    path: 'test-results/client-overview.pdf',
+    format: 'A4',
+    margin: { top: '15mm', bottom: '15mm', left: '15mm', right: '15mm' },
+  });
+  await page.emulateMedia({ media: null });
   await page.screenshot({ path: 'test-results/client-overview-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '客户概览' })).toBeVisible();
