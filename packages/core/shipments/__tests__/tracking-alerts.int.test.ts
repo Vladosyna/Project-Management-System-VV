@@ -19,7 +19,12 @@ let siteA: string;
 const base = { carrier: 'DHL', countryCode: 'GB', consignee: 'Store manager, Mall A' };
 const value = { amount: '1500.00', currency: 'EUR' };
 const propose = (input: Record<string, unknown>, actor = pm) =>
-  t.kernel.execute(proposeShipment, actor, { ...base, items: [{ siteId: siteA }], ...input }, 'test');
+  t.kernel.execute(
+    proposeShipment,
+    actor,
+    { ...base, items: [{ siteId: siteA, sn: `SN-${String(input.awb)}` }], ...input },
+    'test',
+  );
 const track = (awb: string, status: string, at: string, extra: Record<string, unknown> = {}) =>
   t.kernel.execute(
     recordTracking,

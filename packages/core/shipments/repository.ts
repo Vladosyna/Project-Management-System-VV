@@ -56,7 +56,7 @@ export async function insertShipment(
 export async function insertItems(tx: Tx, items: (typeof shipmentItem.$inferInsert)[]) {
   await tx.insert(shipmentItem).values(items);
 }
-/** D-77: a new list of devices replaces the store's earlier one; the serial numbers it held. */
+/** D-77: a new list of devices replaces the store's earlier one; what it held. */
 export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: string, at: Date) {
   const rows = await tx
     .update(shipmentItem)
@@ -68,8 +68,8 @@ export async function archiveItemsOfSite(tx: Tx, shipmentId: string, siteId: str
         isNull(shipmentItem.archivedAt),
       ),
     )
-    .returning({ sn: shipmentItem.sn });
-  return rows.map((r) => r.sn);
+    .returning({ deviceId: shipmentItem.deviceId, sn: shipmentItem.sn });
+  return rows;
 }
 
 /** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
@@ -123,6 +123,7 @@ export async function shippedDevices(tx: Tx, sns: readonly string[]) {
     .select({
       id: shipmentItem.id,
       sn: shipmentItem.sn,
+      deviceId: shipmentItem.deviceId,
       shipmentId: shipmentItem.shipmentId,
       siteId: shipmentItem.siteId,
       awb: shipment.awb,
@@ -233,6 +234,7 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
       siteId: shipmentItem.siteId,
       projectId: site.projectId,
       sn: shipmentItem.sn,
+      deviceId: shipmentItem.deviceId,
     })
     .from(shipmentItem)
     .innerJoin(site, eq(site.id, shipmentItem.siteId))

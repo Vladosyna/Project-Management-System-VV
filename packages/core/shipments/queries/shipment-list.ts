@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { shipmentsPermissions } from '../permissions.ts';
+import { readCodes } from '../packing.ts';
 import { allShipments, itemsOf } from '../repository.ts';
 
 const DONE = new Set(['delivered', 'returned', 'lost']);
@@ -17,6 +18,11 @@ export const shipmentList = defineQuery({
     const items = await itemsOf(
       ctx.tx,
       rows.map((r) => r.s.id),
+    );
+    const open = new Set(rows.filter((r) => !DONE.has(r.s.status)).map((r) => r.s.id));
+    const sns = items.flatMap((i) => (i.sn && open.has(i.shipmentId) ? [i.sn] : []));
+    const withMac = new Set(
+      (await readCodes(ctx.tx, sns)).flatMap((d) => (d.mac && d.sn ? [d.sn.toUpperCase()] : [])),
     );
     const list = rows.map(({ s, clientCode }) => {
       const mine = items.filter((i) => i.shipmentId === s.id);
@@ -36,7 +42,21 @@ export const shipmentList = defineQuery({
         confirmed: s.confirmedAt !== null,
         proposedVia: s.proposedVia,
         stores: [...new Set(mine.map((i) => i.projectId))].sort(),
-        devices: mine.filter((i) => i.sn !== null).length,
+        devices: mine.filter((i) => i.sn ?? i.deviceId).length,
+        /** D-77: what each store gets, by serial number or device ID; and what is still unknown. */
+        packing: [...new Map(mine.map((i) => [i.siteId, i.projectId]))].map(([siteId, projectId]) => ({
+          siteId,
+          projectId,
+          codes: mine.flatMap((i) => {
+            const code = i.sn ?? i.deviceId;
+            return i.siteId === siteId && code ? [code] : [];
+          }),
+        })),
+        withoutCode: mine.filter((i) => !i.sn && !i.deviceId).length,
+        notLinked: mine.filter((i) => !i.sn !== !i.deviceId).length,
+        withoutMac: open.has(s.id)
+          ? mine.filter((i) => i.sn !== null && !withMac.has(i.sn.toUpperCase())).length
+          : 0,
       };
     });
     return [...list.filter((r) => !DONE.has(r.status)), ...list.filter((r) => DONE.has(r.status))];

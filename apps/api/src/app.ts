@@ -102,6 +102,7 @@ import {
   confirmShipment,
   importDeviceCodes,
   proposeShipment,
+  setShipmentDevices,
   shipmentList,
 } from '@ocs/core/shipments';
 import {
@@ -695,13 +696,17 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       201,
     ),
   );
-  // D-77: the factory list, and what a scanned code is.
+  // D-77: the factory list, what a scanned code is, and the devices of a shipment not confirmed yet.
   api.post('/device-codes', async (c) =>
     c.json(await rt.kernel.execute(importDeviceCodes, c.get('actor'), await c.req.json(), 'web')),
   );
   api.post('/device-codes/check', async (c) =>
     c.json(await rt.kernel.read(checkCodes, c.get('actor'), await c.req.json())),
   );
+  api.post('/shipments/:shipmentId/devices', async (c) => {
+    const input = { ...(await c.req.json<object>()), shipmentId: c.req.param('shipmentId') };
+    return c.json(await rt.kernel.execute(setShipmentDevices, c.get('actor'), input, 'web'));
+  });
   api.post('/shipments/:shipmentId/confirm', async (c) =>
     c.json(
       await rt.kernel.execute(
