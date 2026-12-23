@@ -499,3 +499,31 @@ export async function recentStock(tx: Tx, limit: number) {
     .orderBy(desc(partnerStockEntry.recordedAt))
     .limit(limit);
 }
+
+/** D-59: who installs each store and when (its latest job that is not closed); the caller matches it with the stock. */
+export async function openInstallers(tx: Tx) {
+  return tx
+    .selectDistinctOn([installerJob.siteId], {
+      siteId: installerJob.siteId,
+      partnerId: installerJob.partnerId,
+      scheduledOn: installerJob.scheduledOn,
+    })
+    .from(installerJob)
+    .where(and(isNull(installerJob.archivedAt), sql`${installerJob.status} not in ('done', 'cancelled')`))
+    .orderBy(installerJob.siteId, desc(installerJob.createdAt));
+}
+/** D-59: on hand and on its way per installer and item; and what was already used for a store. */
+export async function stockTotals(tx: Tx) {
+  const quantity = sql<number>`sum(${partnerStockEntry.quantity})::int`;
+  const { partnerId, itemCode, siteId, kind } = partnerStockEntry;
+  const free = await tx
+    .select({ partnerId, itemCode, quantity })
+    .from(partnerStockEntry)
+    .groupBy(partnerId, itemCode);
+  const used = await tx
+    .select({ siteId, itemCode, quantity: sql<number>`-sum(${partnerStockEntry.quantity})::int` })
+    .from(partnerStockEntry)
+    .where(eq(kind, 'used'))
+    .groupBy(siteId, itemCode);
+  return { free, used };
+}

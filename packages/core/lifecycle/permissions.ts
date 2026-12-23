@@ -87,5 +87,10 @@ export const lifecyclePermissions = {
     description: 'Record a device installation movement at a proposal point.',
     roles: ['director', 'pm'],
   }),
+  stockCheck: permission('lifecycle.stockCheck.read', {
+    description:
+      'For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock.',
+    roles: ['system'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
