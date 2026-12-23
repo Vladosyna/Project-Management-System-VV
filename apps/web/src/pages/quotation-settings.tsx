@@ -6,6 +6,8 @@ import {
   Card,
   Form,
   FormMessage,
+  SidePanel,
+  DataTable,
   PageHeader,
   SelectField,
   TextArea,
@@ -21,6 +23,7 @@ import {
   type ModelPrice,
   type QuotationConfig,
 } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { Day } from '../day.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
@@ -87,6 +90,7 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
   });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
+  const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState({ model: '', unitPrice: '', currency: '' });
   useEffect(() => {
     loadPortfolio().then(
@@ -126,40 +130,46 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
       {...more}
     />
   );
-  const run = async (write: () => Promise<Outcome>) => {
+  const run = async (write: () => Promise<Outcome>, done: () => void) => {
     setOutcome(null);
     try {
       const r = await write();
       setOutcome(r);
-      if (r === 'ok') setReload((n) => n + 1);
+      if (r !== 'ok') return;
+      setReload((n) => n + 1);
+      done();
     } catch {
       setOutcome('failed');
     }
   };
   const saveSettings = () =>
-    run(() =>
-      saveQuotationConfig(clientId, {
-        countryCode: form.country.trim().toUpperCase(),
-        currency: form.currency.trim().toUpperCase(),
-        hourlyRate: form.rate.trim(),
-        taxMode: form.taxMode,
-        ...(form.taxMode === 'ddp_local_vat' ? { vatRate: form.vat.trim() } : {}),
-        seller: parties.seller,
-        buyer: parties.buyer,
-        bank: parties.bank,
-        terms: form.terms
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean),
-        numberPrefix: form.prefix.trim().toUpperCase(),
-        hoursPerSensorPartial: Number(form.partial),
-        hoursPerSensorFull: Number(form.full),
-        hoursPerStore: Number(form.perStore),
-        countedModels: form.counted
-          .split(',')
-          .map((m) => m.trim())
-          .filter(Boolean),
-      }),
+    run(
+      () =>
+        saveQuotationConfig(clientId, {
+          countryCode: form.country.trim().toUpperCase(),
+          currency: form.currency.trim().toUpperCase(),
+          hourlyRate: form.rate.trim(),
+          taxMode: form.taxMode,
+          ...(form.taxMode === 'ddp_local_vat' ? { vatRate: form.vat.trim() } : {}),
+          seller: parties.seller,
+          buyer: parties.buyer,
+          bank: parties.bank,
+          terms: form.terms
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean),
+          numberPrefix: form.prefix.trim().toUpperCase(),
+          hoursPerSensorPartial: Number(form.partial),
+          hoursPerSensorFull: Number(form.full),
+          hoursPerStore: Number(form.perStore),
+          countedModels: form.counted
+            .split(',')
+            .map((m) => m.trim())
+            .filter(Boolean),
+        }),
+      () => {
+        setEditing(false);
+      },
     );
   /** D-63: edit a country's settings — the form starts from the saved ones, so nothing is retyped. */
   const edit = (c: QuotationConfig) => {
@@ -177,14 +187,21 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
       counted: c.countedModels.join(', '),
     });
     setParties({ seller: c.seller, buyer: c.buyer, bank: c.bank });
+    setOutcome(null);
+    setEditing(true);
   };
-  const savePrice = () =>
-    run(() =>
-      saveModelPrice(clientId, {
-        model: price.model.trim(),
-        unitPrice: price.unitPrice.trim(),
-        currency: price.currency.trim().toUpperCase(),
-      }),
+  const savePrice = (close: () => void) =>
+    run(
+      () =>
+        saveModelPrice(clientId, {
+          model: price.model.trim(),
+          unitPrice: price.unitPrice.trim(),
+          currency: price.currency.trim().toUpperCase(),
+        }),
+      () => {
+        setPrice({ model: '', unitPrice: '', currency: '' });
+        close();
+      },
     );
   const priceField = (key: keyof typeof price, id: string, label: 'model' | 'price' | 'priceCurrency') => (
     <TextField
@@ -197,6 +214,11 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
     />
   );
 
+  const said = outcome ? (
+    <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
+      {t(`quoteSettings.outcome.${outcome}`)}
+    </FormMessage>
+  ) : null;
   return (
     <>
       {props.embedded ? null : (
@@ -218,139 +240,166 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
         />
         {data === 'forbidden' ? <p>{t('quoteSettings.noAccess')}</p> : null}
         {data === 'failed' ? <FormMessage tone="error">{t('quoteSettings.failed')}</FormMessage> : null}
-        {outcome ? (
-          <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-            {t(`quoteSettings.outcome.${outcome}`)}
-          </FormMessage>
-        ) : null}
+        {outcome === 'ok' ? said : null}
       </Card>
       {settings ? (
         <>
           <Card title={t('quoteSettings.configs')} titleId="qs-configs">
             {settings.configs.length === 0 ? <p>{t('quoteSettings.none')}</p> : null}
             {settings.configs.length > 0 ? (
-              <table className="ocs-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('quoteSettings.country')}</th>
-                    <th scope="col">{t('quoteSettings.currency')}</th>
-                    <th scope="col">{t('quoteSettings.rate')}</th>
-                    <th scope="col">{t('quoteSettings.taxMode')}</th>
-                    <th scope="col">{t('quoteSettings.prefix')}</th>
-                    <th scope="col">{t('quoteSettings.standard')}</th>
-                    <th scope="col">{t('quoteSettings.col.saved')}</th>
-                    <th scope="col">
-                      <span className="ocs-visually-hidden">{t('quoteSettings.edit')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {settings.configs.map((c) => (
-                    <tr key={c.countryCode}>
-                      <td>{c.countryCode}</td>
-                      <td>{c.currency}</td>
-                      <td>{c.hourlyRate}</td>
-                      <td>{t(`quoteSettings.tax.${c.taxMode}`, { vat: c.vatRate ?? '' })}</td>
-                      <td>{c.numberPrefix}</td>
-                      <td>
-                        {t('quoteSettings.standardLine', {
-                          partial: String(Number(c.hoursPerSensorPartial)),
-                          full: String(Number(c.hoursPerSensorFull)),
-                          store: String(Number(c.hoursPerStore)),
-                        })}
-                      </td>
-                      <td>
-                        <Day on={c.savedOn} />
-                      </td>
-                      <td>
-                        <Button
-                          variant="secondary"
-                          aria-label={`${t('quoteSettings.edit')}: ${c.countryCode}`}
-                          onClick={() => {
-                            edit(c);
-                          }}
-                        >
-                          {t('quoteSettings.edit')}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : null}
-            <h3>{t('quoteSettings.form')}</h3>
-            <Form onSubmit={saveSettings}>
-              {input('country', { maxLength: 2 })}
-              {input('currency', { maxLength: 3 })}
-              {input('rate', { inputMode: 'decimal' })}
-              <SelectField
-                id="qs-tax"
-                label={t('quoteSettings.taxMode')}
-                value={form.taxMode}
-                options={[
-                  { value: 'reverse_charge', label: t('quoteSettings.tax.reverse_charge') },
-                  { value: 'ddp_local_vat', label: t('quoteSettings.tax.ddp_local_vat', { vat: '' }) },
+              <DataTable
+                caption={t('quoteSettings.configs')}
+                rows={settings.configs}
+                rowId={(c) => c.countryCode}
+                columns={[
+                  {
+                    key: 'country',
+                    label: t('quoteSettings.country'),
+                    render: (c) => c.countryCode,
+                    phone: 'title',
+                  },
+                  { key: 'currency', label: t('quoteSettings.currency'), render: (c) => c.currency },
+                  { key: 'rate', label: t('quoteSettings.rate'), render: (c) => c.hourlyRate },
+                  {
+                    key: 'tax',
+                    label: t('quoteSettings.taxMode'),
+                    render: (c) => t(`quoteSettings.tax.${c.taxMode}`, { vat: c.vatRate ?? '' }),
+                  },
+                  { key: 'prefix', label: t('quoteSettings.prefix'), render: (c) => c.numberPrefix },
+                  {
+                    key: 'standard',
+                    label: t('quoteSettings.standard'),
+                    render: (c) =>
+                      t('quoteSettings.standardLine', {
+                        partial: String(Number(c.hoursPerSensorPartial)),
+                        full: String(Number(c.hoursPerSensorFull)),
+                        store: String(Number(c.hoursPerStore)),
+                      }),
+                  },
+                  {
+                    key: 'saved',
+                    label: t('quoteSettings.col.saved'),
+                    render: (c) => <Day on={c.savedOn} />,
+                  },
+                  {
+                    key: 'do',
+                    label: t('quoteSettings.edit'),
+                    render: (c) => (
+                      <Button
+                        size="sm"
+                        aria-label={`${t('quoteSettings.edit')}: ${c.countryCode}`}
+                        onClick={() => {
+                          edit(c);
+                        }}
+                      >
+                        {t('quoteSettings.edit')}
+                      </Button>
+                    ),
+                  },
                 ]}
-                onChange={field('taxMode')}
               />
-              {form.taxMode === 'ddp_local_vat' ? input('vat', { inputMode: 'decimal' }) : null}
-              {(['seller', 'buyer', 'bank'] as const).map((side) => (
-                <PartyFields
-                  key={side}
-                  side={side}
-                  values={parties[side]}
-                  onChange={(key, value) => {
-                    setParties({ ...parties, [side]: { ...parties[side], [key]: value } });
-                  }}
-                />
-              ))}
-              <TextArea
-                id="qs-terms"
-                label={t('quoteSettings.terms')}
-                value={form.terms}
-                onChange={field('terms')}
-              />
-              {input('prefix', { maxLength: 20 })}
-              <h4>{t('quoteSettings.standard')}</h4>
-              {input('partial', { inputMode: 'decimal' })}
-              {input('full', { inputMode: 'decimal' })}
-              {input('perStore', { inputMode: 'decimal' })}
-              {input('counted')}
-              <Button type="submit">{t('quoteSettings.save')}</Button>
-            </Form>
+            ) : null}
+            <div>
+              <Button
+                size="sm"
+                aria-expanded={editing}
+                onClick={() => {
+                  setForm(EMPTY);
+                  setParties({ seller: {}, buyer: {}, bank: {} });
+                  setOutcome(null);
+                  setEditing(!editing);
+                }}
+              >
+                {t('quoteSettings.form')}
+              </Button>
+            </div>
+            {editing ? (
+              <SidePanel
+                title={t('quoteSettings.form')}
+                onClose={() => {
+                  setEditing(false);
+                }}
+              >
+                {' '}
+                <Form onSubmit={saveSettings}>
+                  {input('country', { maxLength: 2 })}
+                  {input('currency', { maxLength: 3 })}
+                  {input('rate', { inputMode: 'decimal' })}
+                  <SelectField
+                    id="qs-tax"
+                    label={t('quoteSettings.taxMode')}
+                    value={form.taxMode}
+                    options={[
+                      { value: 'reverse_charge', label: t('quoteSettings.tax.reverse_charge') },
+                      { value: 'ddp_local_vat', label: t('quoteSettings.tax.ddp_local_vat', { vat: '' }) },
+                    ]}
+                    onChange={field('taxMode')}
+                  />
+                  {form.taxMode === 'ddp_local_vat' ? input('vat', { inputMode: 'decimal' }) : null}
+                  {(['seller', 'buyer', 'bank'] as const).map((side) => (
+                    <PartyFields
+                      key={side}
+                      side={side}
+                      values={parties[side]}
+                      onChange={(key, value) => {
+                        setParties({ ...parties, [side]: { ...parties[side], [key]: value } });
+                      }}
+                    />
+                  ))}
+                  <TextArea
+                    id="qs-terms"
+                    label={t('quoteSettings.terms')}
+                    value={form.terms}
+                    onChange={field('terms')}
+                  />
+                  {input('prefix', { maxLength: 20 })}
+                  <h4>{t('quoteSettings.standard')}</h4>
+                  {input('partial', { inputMode: 'decimal' })}
+                  {input('full', { inputMode: 'decimal' })}
+                  {input('perStore', { inputMode: 'decimal' })}
+                  {input('counted')}
+                  <Button type="submit">{t('quoteSettings.save')}</Button>
+                  {said}
+                </Form>
+              </SidePanel>
+            ) : null}
           </Card>
           <Card title={t('quoteSettings.prices')} titleId="qs-prices">
             {settings.prices.length === 0 ? <p>{t('quoteSettings.noPrices')}</p> : null}
             {settings.prices.length > 0 ? (
-              <table className="ocs-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('quoteSettings.model')}</th>
-                    <th scope="col">{t('quoteSettings.price')}</th>
-                    <th scope="col">{t('quoteSettings.currency')}</th>
-                    <th scope="col">{t('quoteSettings.col.saved')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {settings.prices.map((p) => (
-                    <tr key={`${p.model}-${p.currency}`}>
-                      <td>{p.model}</td>
-                      <td>{p.unitPrice}</td>
-                      <td>{p.currency}</td>
-                      <td>
-                        <Day on={p.savedOn} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                caption={t('quoteSettings.prices')}
+                rows={settings.prices}
+                rowId={(p) => `${p.model}-${p.currency}`}
+                columns={[
+                  {
+                    key: 'model',
+                    label: t('quoteSettings.model'),
+                    render: (p) => p.model,
+                    sortValue: (p) => p.model,
+                    phone: 'title',
+                  },
+                  { key: 'price', label: t('quoteSettings.price'), render: (p) => p.unitPrice },
+                  { key: 'currency', label: t('quoteSettings.currency'), render: (p) => p.currency },
+                  {
+                    key: 'saved',
+                    label: t('quoteSettings.col.saved'),
+                    render: (p) => <Day on={p.savedOn} />,
+                  },
+                ]}
+              />
             ) : null}
-            <Form onSubmit={savePrice}>
-              {priceField('model', 'model', 'model')}
-              {priceField('unitPrice', 'price', 'price')}
-              {priceField('currency', 'price-currency', 'priceCurrency')}
-              <Button type="submit">{t('quoteSettings.savePrice')}</Button>
-            </Form>
+            <FormButton label={t('quoteSettings.addPrice')}>
+              {(close) => (
+                <Form onSubmit={() => savePrice(close)}>
+                  {priceField('model', 'model', 'model')}
+                  {priceField('unitPrice', 'price', 'price')}
+                  {priceField('currency', 'price-currency', 'priceCurrency')}
+                  <Button type="submit">{t('quoteSettings.savePrice')}</Button>
+                  {outcome === 'ok' ? null : said}
+                </Form>
+              )}
+            </FormButton>
           </Card>
         </>
       ) : null}
