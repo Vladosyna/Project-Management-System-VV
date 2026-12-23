@@ -25,6 +25,9 @@ import {
   intakeRegister,
   saveHandoverCard,
   submitHandoverCard,
+  addRestrictedNote,
+  archiveRestrictedNote,
+  restrictedNotes,
 } from '@ocs/core/intake';
 import {
   checkDeviceImport,
@@ -60,6 +63,7 @@ import {
   caseList,
   addWorkItem,
   caseThread,
+  clientDraft,
   openCase,
   saveCaseFacts,
   setWorkItemEta,
@@ -188,6 +192,7 @@ import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { readWorkbook, WORKBOOK_BYTES } from './read-workbook.ts';
 import { submissionXlsx, workbookXlsx } from './form-file.ts';
+import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { FileScanner } from './file-scanner.ts';
 import type { ObjectStore } from './object-store.ts';
@@ -569,6 +574,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/cases/:caseId/thread', async (c) =>
     c.json(await rt.kernel.read(caseThread, c.get('actor'), { caseId: c.req.param('caseId') })),
   );
+  // E7 AC4: an update to the client as a file the person's own mail program opens; OCS sends nothing.
+  api.get('/cases/:caseId/draft.eml', async (c) => {
+    const draft = await rt.kernel.read(clientDraft, c.get('actor'), { caseId: c.req.param('caseId') });
+    return c.body(draftEml(draft), 200, {
+      'Content-Type': 'message/rfc822',
+      'Content-Disposition': `attachment; filename="${draft.number}.eml"`,
+    });
+  });
   api.post('/cases/:caseId/comments', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), caseId: c.req.param('caseId') };
     return c.json(await rt.kernel.execute(addCaseComment, c.get('actor'), input, 'web'), 201);
@@ -1057,6 +1070,24 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(handoverCardView, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
   // D-71: whether the store's market uses the handover at all.
+  // E2 AC7, D-28: restricted notes, for the project's four readers; PostgreSQL decides who.
+  api.get('/sites/:siteId/restricted-notes', async (c) =>
+    c.json(await rt.kernel.read(restrictedNotes, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/restricted-notes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(addRestrictedNote, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/restricted-notes/:noteId/archive', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        archiveRestrictedNote,
+        c.get('actor'),
+        { noteId: c.req.param('noteId') },
+        'web',
+      ),
+    ),
+  );
   api.get('/sites/:siteId/handover-needed', async (c) =>
     c.json(await rt.kernel.read(handoverNeeded, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
