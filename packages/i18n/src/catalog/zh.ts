@@ -815,6 +815,7 @@ export const zh = {
   'users.restoreHint': '此人可使用原账户和角色重新登录。',
   'users.accessReason': '原因',
   'users.accessFailed': '未保存。不能终止自己的访问或最后一位管理员的访问。',
+  'users.installers': '安装公司人员',
   'users.ended': '已终止访问',
   'users.reset': '重置访问',
   'users.resetLink': '一次性链接，7 天内有效。请亲自转交给对方；对方将设置新密码并重新设置双重验证。',

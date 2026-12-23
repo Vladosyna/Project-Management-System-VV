@@ -123,7 +123,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `identity.user.endAccess` | End the access of a person at once, with a reason: sign-in, open sessions, AI agents and tokens. The account and its roles stay on record; never oneself, never the last admin (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.invite` | Invite a new staff user by link | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
-| `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.resetAccess` | Issue a one-time link with which a staff user or a person of an installer (D-83) sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.restoreAccess` | Give a person whose access ended the same account and roles back, with a reason (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.change.archive` | I2: take back a change nobody has decided yet, with the reason. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |

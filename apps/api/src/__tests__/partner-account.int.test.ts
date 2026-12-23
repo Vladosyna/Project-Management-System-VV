@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { URI, type TOTP } from 'otpauth';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { confirmFile } from '@ocs/core/files';
-import { invitePartnerUser } from '@ocs/core/identity';
+import { invitePartnerUser, resetAccess, userList } from '@ocs/core/identity';
 import { createJob, partnerJobs, settleCrewList, siteCrews } from '@ocs/core/installers';
 import { Conflict, Forbidden, ValidationFailed } from '@ocs/core/kernel';
 import {
@@ -246,6 +246,32 @@ it('AC4: photos of the visit are checked, wait for a person, and can be taken ba
   await rt.kernel.execute(confirmFile, director, { fileId: first.id }, 'test');
   expect(await list()).toMatchObject([{ name: 'door.jpg', confirmed: true }]);
   expect((await back(first.id)).status).toBe(409);
+});
+
+it('an admin resets the access of an installer: new password, new second factor, the same company', async () => {
+  const admin = aStaffActor({ roles: ['admin'] });
+  const users = await rt.kernel.read(userList, admin, {});
+  expect(users).toMatchObject([{ kind: 'partner', company: 'Installer Company 01', roles: ['partner'] }]);
+  const person = { userId: users[0]?.id ?? '' };
+  const agent = { ...admin, via: 'mcp:test' };
+  await expect(rt.kernel.execute(resetAccess, agent, person, 'mcp')).rejects.toThrow(Forbidden);
+  const reset = await rt.kernel.execute(resetAccess, admin, person, 'test');
+  const old = new Map(cookies);
+  cookies.clear();
+  const renewed = { token: reset.token, name: 'Person 01', password: randomBytes(24).toString('hex') };
+  expect((await call('POST', '/api/invitations/accept', renewed)).status).toBe(201);
+  // Without the second factor nothing opens; with it, the jobs of the same company.
+  expect((await call('GET', '/api/partner/jobs')).status).toBe(403);
+  const enabled = await call('POST', '/api/auth/two-factor/enable', { password: renewed.password });
+  const totp = URI.parse((enabled.json as { totpURI: string }).totpURI) as TOTP;
+  await call('POST', '/api/auth/two-factor/verify-totp', { code: totp.generate() });
+  expect((await call('GET', '/api/partner/jobs')).json).toMatchObject({ jobs: [{ store: 'Store 1' }] });
+  const fresh = new Map(cookies);
+  cookies.clear();
+  old.forEach((v, k) => cookies.set(k, v));
+  expect((await call('GET', '/api/partner/jobs')).status).toBe(401); // the lost session is closed
+  cookies.clear();
+  fresh.forEach((v, k) => cookies.set(k, v));
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

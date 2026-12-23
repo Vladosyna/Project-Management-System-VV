@@ -837,6 +837,7 @@ export const en = {
   'users.restoreHint': 'The person can sign in again with the same account and roles.',
   'users.accessReason': 'Reason',
   'users.accessFailed': "Not saved. Your own access and the last admin's cannot be ended.",
+  'users.installers': 'People of installer companies',
   'users.ended': 'Access ended',
   'users.reset': 'Reset access',
   'users.resetLink':
