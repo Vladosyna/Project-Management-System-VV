@@ -12,4 +12,6 @@ export { raiseDispute } from './commands/raise-dispute.ts';
 export { decideDispute } from './commands/decide-dispute.ts';
 export { setHandoverNeeded } from './commands/set-handover-needed.ts';
 export { handoverNeeded } from './queries/handover-needed.ts';
+export { addRestrictedNote, archiveRestrictedNote } from './commands/add-restricted-note.ts';
+export { restrictedNotes } from './queries/restricted-notes.ts';
 export { isHandoverOff } from './repository.ts';
