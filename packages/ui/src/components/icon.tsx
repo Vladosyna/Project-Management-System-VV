@@ -1,6 +1,7 @@
 // Line icons of the OCS design system (D-69): 24px grid, square ends, drawn in the text colour. An icon goes with a
 // word; alone only for search, menu, bell and close, with a label.
 const PATHS = {
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-4 3.6-6 8-6s8 2 8 6',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   menu: 'M4 7h16M4 12h16M4 17h16',

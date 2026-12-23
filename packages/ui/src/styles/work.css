@@ -589,6 +589,7 @@ a.ocs-source {
   grid-template-columns: 92px minmax(0, 1fr) auto auto;
   gap: var(--ocs-space-1) var(--ocs-space-3);
   align-items: center;
+  box-sizing: border-box;
   min-height: 56px;
   padding: var(--ocs-space-2) var(--ocs-space-4);
   border-bottom: 1px solid var(--ocs-rule);
@@ -614,6 +615,22 @@ a.ocs-source {
   gap: 0 var(--ocs-space-3);
   color: var(--ocs-ink-muted);
 }
+/* On a screen the small line stays one line, so a row keeps its height; a phone shows all of it. */
+@media (min-width: 801px) {
+  .ocs-work__meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ocs-work__meta > span,
+  .ocs-work__meta .ocs-source {
+    vertical-align: top;
+  }
+  .ocs-work__meta > span + span {
+    margin-left: var(--ocs-space-3);
+  }
+}
 .ocs-work__due {
   text-align: right;
   white-space: nowrap;
@@ -622,7 +639,7 @@ a.ocs-source {
   display: flex;
   gap: var(--ocs-space-1);
   justify-content: flex-end;
-  min-width: 128px;
+  min-width: 72px;
 }
 @media (max-width: 800px) {
   .ocs-work__item {

@@ -3,15 +3,14 @@
 import type { ReactNode } from 'react';
 import type { StatusTone } from './basics.tsx';
 import { StatusChip } from './basics.tsx';
-import { Icon, type IconName } from './icon.tsx';
+import { Icon } from './icon.tsx';
 
 export type SourceIcon = 'mail' | 'chat' | 'meeting' | 'file' | 'person';
 
 export function SourceTag(props: { kind: SourceIcon; children: ReactNode }) {
-  const icon: IconName = props.kind === 'person' ? 'check' : props.kind;
   return (
     <span className="ocs-source ui-caption">
-      <Icon name={icon} size={14} />
+      <Icon name={props.kind} size={14} />
       {props.children}
     </span>
   );
