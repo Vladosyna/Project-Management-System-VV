@@ -135,6 +135,10 @@ The page comes first; **Menu** at the top opens the menu. A wide table scrolls i
 ### When something cannot be loaded
 A page that could not load everything says so in red and offers **Try again**. An empty list without that message really is empty.
 
+### Changes to live devices (R22) — from **Cases** → **Changes to live devices**
+
+For firmware, settings, remote commands and swaps on devices already working at a store (Change-management SOP). **Plan a change**: what changes and why, the stores (find them by name or project ID), the planned day, the owner, where it was tested, and how to undo it. Each change then asks for its next step: **Record notice** (client told, approved, or the contract leaves it to us, with where that is written; you tell the client yourself, OCS sends nothing), **Record as made**, **Record outcome** with the on-site check or platform log. Without the notice OCS refuses to record a change as made. Stores planned together go through the steps together. **Withdraw** takes back a plan that is not made yet; write the reason in the same form.
+
 ### Client quotations (E15, D-40) — from **Commercial** → **Client quotations**
 **New quotation**: **Client**, **Country**, **Title on the quotation**, **Issue date**, **Installation** (full or partial), tick the **Stores** → **Create draft**. Devices come from each store's installation plan, prices and hours from **Admin → Quotation settings**; a store's own **planned** pricing (rate, hours, devices) goes first, with one installation line per hourly rate, and its reason is shown to staff only; pricing *as installed* is not used here; hours other than the time standard need a reason. If OCS refuses, the message names the store or the price that is missing. The draft opens as a document: **Print or save as PDF** (in the print window choose *Save as PDF*). OCS never sends it. After you send it yourself: **Record as sent** → **Yes, I sent it**; from then on it counts in the PO comparison. **Archive the draft** takes a wrong draft out of the list (give a reason); a quotation recorded as sent stays. A quotation made outside OCS is recorded on the store's **Commercial** tab instead (D-68).
 
@@ -219,9 +223,6 @@ Clients see their own projects and cases (client-visible items only, partners an
 
 ### 9.16 Partner app (menu **Partner app**) — Planned — not available yet
 A phone app for installation partners (their assigned work only). *Target: V1.1.*
-
-### 9.17 Change calendar — Planned — not available yet
-Planned changes with a client-notice gate (rule R22) before anything client-affecting happens. *Target: V1.1.*
 
 ### 9.18 Service monitoring and client reports — Planned — not available yet
 Hypercare monitors (data gaps, spikes, time shifts), a monthly client service report, decommissioning with a data-deletion record. *Target: V2.*

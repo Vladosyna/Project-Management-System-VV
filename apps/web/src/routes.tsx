@@ -38,6 +38,7 @@ import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
+import { LiveChangesPage } from './pages/live-changes.tsx';
 import { InstallerTermsPage } from './pages/installer-terms.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
@@ -59,7 +60,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
   { label: 'nav.proposals', href: '/proposals' },
-  { label: 'nav.cases', href: '/cases', also: ['/tickets'] },
+  { label: 'nav.cases', href: '/cases', also: ['/tickets', '/live-changes'] },
   {
     label: 'nav.commercial',
     href: '/commercial',
@@ -108,6 +109,7 @@ const SCREENS: Record<string, RouteComponent> = {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;
   },
+  '/live-changes': LiveChangesPage,
   '/shipments': ShipmentsPage,
   '/installer-stock': InstallerStockPage,
   '/installer-terms': InstallerTermsPage,
