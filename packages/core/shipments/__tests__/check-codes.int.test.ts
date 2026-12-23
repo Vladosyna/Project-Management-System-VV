@@ -39,3 +39,10 @@ it('adds a MAC the list did not have, and reports another or a broken one', asyn
   expect((await load([{ ...pair, mac: 'AABBCC000003' }])).conflicts).toHaveLength(1);
   expect((await load([{ labelCode: 'BOX-9', sn: 'VV-0009', mac: 'none' }])).conflicts).toHaveLength(1);
 });
+
+it('takes a list where the QR code is the serial number itself, once', async () => {
+  const own = [{ labelCode: 'VV-0100', sn: 'VV-0100', model: 'G6' }];
+  expect(await load(own)).toMatchObject({ added: 1, conflicts: [] });
+  expect(await load(own)).toMatchObject({ added: 0, unchanged: 1, conflicts: [] });
+  expect(await t.kernel.read(checkCodes, pm, { codes: ['vv-0100'] })).toMatchObject([{ known: true }]);
+});
