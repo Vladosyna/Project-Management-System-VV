@@ -1169,6 +1169,35 @@ export const loadWeeklyProjects = (clientId: string, weekStart: string) =>
 export const loadWeeklyCommercial = (clientId: string, weekStart: string) =>
   weekly<{ changes: WeeklyCommercialChange[] }>('weekly-report/commercial', clientId, weekStart);
 
+export interface TeamFigures {
+  readonly teams: readonly {
+    readonly team: 'ALG' | 'PLT' | 'FW' | 'DEL' | 'TST';
+    readonly added: number;
+    readonly etaSet: number;
+    readonly daysToEta: number | null;
+    readonly etaLate: number;
+    readonly slips: number;
+    readonly done: number;
+    readonly donePromised: number;
+    readonly onTime: number;
+  }[];
+  readonly cases: {
+    readonly opened: number;
+    readonly complete: number;
+    readonly answered: number;
+    readonly daysToAnswer: number | null;
+    readonly resolved: number;
+    readonly reopened: number;
+  };
+}
+/** case-rules "Metrics": one week per team. Undefined when the role may not see it. */
+export async function loadTeamFigures(weekStart: string): Promise<TeamFigures | undefined> {
+  const res = await fetch(`/api/team-figures?weekStart=${weekStart}`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET team-figures → ${String(res.status)}`);
+  return (await res.json()) as TeamFigures;
+}
+
 /** E15 AC1 (D-40): a client's active quotation settings per country and model prices. */
 export interface QuotationConfig {
   readonly countryCode: string;
