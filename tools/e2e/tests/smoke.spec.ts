@@ -2367,6 +2367,16 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
     pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\d{4}-\d\d-\d\d)$/ }),
   ).toBeVisible();
   await pm.screenshot({ path: 'test-results/costs-plan-en.png', fullPage: true });
+  // E12 AC2: the site page that goes with the installer's scope of work.
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first().click();
+  await pm.getByRole('link', { name: 'Site page for the installer' }).click();
+  await expect(
+    pm.getByRole('heading', { name: 'Installation site page · CLIENTA-ES-MAD-002' }),
+  ).toBeVisible();
+  await expect(pm.getByRole('row', { name: /^City Madrid, ES/ })).toBeVisible();
+  await pm.emulateMedia({ media: 'print' });
+  await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeHidden();
+  await pm.screenshot({ path: 'test-results/installer-page-print.png', fullPage: true });
 });
 
 test('Proposals: an AI-proposed client PO waits under Records to confirm, links to its store and is confirmed there (issue 295)', async ({
