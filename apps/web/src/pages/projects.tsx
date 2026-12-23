@@ -205,6 +205,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     },
     {
       key: 'id',
+      phone: 'bare',
       label: t('portfolio.col.projectId'),
       sortValue: (r) => r.projectId,
       render: (r) => (
@@ -215,6 +216,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     },
     {
       key: 'gates',
+      phone: 'hide',
       label: t('projects.col.gates'),
       clip: true,
       sortValue: (r) => r.gates.filter((g) => g.status === 'passed').length,
@@ -222,6 +224,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     },
     {
       key: 'stage',
+      phone: 'hide',
       label: t('projects.col.stage'),
       sortValue: (r) => r.stage ?? '',
       clip: true,
@@ -234,12 +237,14 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     },
     {
       key: 'date',
+      phone: 'bare',
       label: t('lifecycle.planned'),
       sortValue: (r) => (isDone(r) ? r.stepDates?.installed : r.plannedInstallationDate) ?? '9999',
       render: (r) => <Installation row={r} today={facts.today} />,
     },
     {
       key: 'pm',
+      phone: 'hide',
       label: t('site.pm'),
       clip: true,
       priority: 2,
@@ -250,6 +255,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       ? [
           {
             key: 'step',
+            phone: 'bare' as const,
             label: t('store.nextStep'),
             clip: true as const,
             sortValue: (r: ProgrammeTrackerRow) => steps.get(r.projectId)?.due ?? '9999',

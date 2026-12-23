@@ -76,6 +76,8 @@ export function AppShell(props: {
   const roleKey = (role: string) => `role.${role}` as MessageKey;
   // On a narrow screen the menu opens by its button and closes once a page is chosen.
   const [menuOpen, setMenuOpen] = useState(false);
+  // The bell counts what is late for the person and opens Today, where it stands (on a phone the menu is closed).
+  const late = props.nav.find((n) => n.alert)?.count ?? 0;
   const page = props.nav.find((n) => n.active === true)?.href;
   useEffect(() => {
     setMenuOpen(false);
@@ -163,9 +165,25 @@ export function AppShell(props: {
           >
             {t('shell.language.toggle')}
           </button>
-          <span className="ocs-icon-box">
-            <Icon name="bell" size={20} label={t('shell.notifications')} />
-          </span>
+          {renderLink({
+            href: '/',
+            className: 'ocs-icon-box ocs-bell',
+            current: false,
+            children: (
+              <>
+                <Icon
+                  name="bell"
+                  size={20}
+                  label={late ? t('shell.late', { count: String(late) }) : t('shell.nothingLate')}
+                />
+                {late ? (
+                  <span className="ocs-bell__count ui-label" aria-hidden="true">
+                    {late > 99 ? '99+' : late}
+                  </span>
+                ) : null}
+              </>
+            ),
+          })}
         </header>
         <div className="ocs-content">{props.children}</div>
       </main>
