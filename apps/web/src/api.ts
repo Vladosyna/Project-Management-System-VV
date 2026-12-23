@@ -1487,8 +1487,8 @@ export async function loadShipments(): Promise<ShipmentRow[] | undefined> {
   return (await res.json()) as ShipmentRow[];
 }
 export const proposeShipment = (input: Record<string, unknown>) => send('POST', '/api/shipments', input);
-export const confirmShipment = (id: string) =>
-  send('POST', `/api/shipments/${encodeURIComponent(id)}/confirm`, {});
+export const confirmShipment = (id: string, declared?: { amount: string; currency: string }) =>
+  send('POST', `/api/shipments/${encodeURIComponent(id)}/confirm`, declared ? { declared } : {});
 export const confirmShipmentArrival = (id: string, deliveredOn: string) =>
   send('POST', `/api/shipments/${encodeURIComponent(id)}/arrival`, { deliveredOn });
 

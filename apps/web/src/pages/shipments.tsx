@@ -40,9 +40,8 @@ const EMPTY = {
   amount: '',
   currency: 'EUR',
 };
-/** D-77: spares may be parts without a code; everything else needs one per device to be confirmed. */
-const lacksCode = (r: ShipmentRow) =>
-  !r.confirmed && r.purpose !== 'spares' && (r.withoutCode > 0 || r.devices === 0);
+/** D-80: said, never a blocker: the codes may follow. Spares may be parts without one. */
+const lacksCode = (r: ShipmentRow) => r.purpose !== 'spares' && (r.withoutCode > 0 || r.devices === 0);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ShipmentsPage() {
@@ -56,6 +55,9 @@ export function ShipmentsPage() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
   const [packing, setPacking] = useState('');
+  /** The declared value of a proposal that came without it, given with the confirmation. */
+  const [declared, setDeclared] = useState<Record<string, { amount: string; currency: string }>>({});
+  const declaredOf = (id: string) => declared[id] ?? { amount: '', currency: 'EUR' };
   useEffect(() => {
     void loadShipments().then((r) => {
       setRows(r ?? 'forbidden');
@@ -125,7 +127,7 @@ export function ShipmentsPage() {
     setPlace({ clientId, country, ...next });
     setChosen([]);
   };
-  const opened = Array.isArray(rows) ? rows.find((r) => r.id === packing && !r.confirmed) : undefined;
+  const opened = Array.isArray(rows) ? rows.find((r) => r.id === packing) : undefined;
   return (
     <>
       <PageHeader eyebrow={`/ ${t('shipments.title')}`} title={t('shipments.title')} />
@@ -152,7 +154,7 @@ export function ShipmentsPage() {
                     {r.carrier} {r.awb}
                     {r.purpose === 'installation' ? '' : ` · ${t(`shipments.purpose.${r.purpose}`)}`}
                     {/* In the first column: on a phone the last one is off the screen, and devices are scanned with a phone. */}
-                    {!r.confirmed ? (
+                    {!r.confirmed || lacksCode(r) || packing === r.id ? (
                       <div>
                         <Button
                           variant="secondary"
@@ -175,7 +177,7 @@ export function ShipmentsPage() {
                   <td>
                     {r.stores.join(', ')}
                     {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
-                    {lacksCode(r) ? <StatusChip tone="breach">{t('packing.noCode')}</StatusChip> : null}
+                    {lacksCode(r) ? <StatusChip tone="risk">{t('packing.noCode')}</StatusChip> : null}
                     {r.notLinked > 0 ? (
                       <StatusChip tone="risk">
                         {t('packing.idMissing', { n: String(r.notLinked) })}
@@ -187,14 +189,51 @@ export function ShipmentsPage() {
                       </StatusChip>
                     ) : null}
                   </td>
-                  <td>{r.declared ? `${r.declared.amount} ${r.declared.currency}` : '—'}</td>
+                  <td>
+                    {r.declared ? (
+                      `${r.declared.amount} ${r.declared.currency}`
+                    ) : r.confirmed ? (
+                      '—'
+                    ) : (
+                      <>
+                        <TextField
+                          id={`sh-declared-${r.id}`}
+                          label={t('shipments.amount')}
+                          value={declaredOf(r.id).amount}
+                          onChange={(e) => {
+                            const amount = e.currentTarget.value;
+                            setDeclared((d) => ({ ...d, [r.id]: { ...declaredOf(r.id), amount } }));
+                          }}
+                        />
+                        <TextField
+                          id={`sh-currency-${r.id}`}
+                          label={t('shipments.currency')}
+                          maxLength={3}
+                          value={declaredOf(r.id).currency}
+                          onChange={(e) => {
+                            const currency = e.currentTarget.value.toUpperCase();
+                            setDeclared((d) => ({ ...d, [r.id]: { ...declaredOf(r.id), currency } }));
+                          }}
+                        />
+                      </>
+                    )}
+                  </td>
                   <td>{r.consignee}</td>
                   <td>
                     {!r.confirmed ? (
                       <Button
                         variant="secondary"
-                        disabled={lacksCode(r)}
-                        onClick={() => void run(() => confirmShipment(r.id))}
+                        disabled={!r.declared && !declaredOf(r.id).amount.trim()}
+                        onClick={() =>
+                          void run(() =>
+                            confirmShipment(
+                              r.id,
+                              r.declared
+                                ? undefined
+                                : { ...declaredOf(r.id), amount: declaredOf(r.id).amount.trim() },
+                            ),
+                          )
+                        }
                       >
                         {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
                       </Button>

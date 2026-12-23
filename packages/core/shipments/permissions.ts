@@ -10,7 +10,7 @@ export const shipmentsPermissions = {
   }),
   setShipmentDevices: permission('shipments.shipment.setDevices', {
     description:
-      'Set the devices one store gets in a shipment not confirmed yet, from scanned serial numbers matched with the factory list (D-77).',
+      'Set the devices one store gets in a shipment, before or after its confirmation, from scanned serial numbers matched with the factory list (D-77, D-80).',
     roles: ['director', 'pm'],
   }),
   checkCodes: permission('shipments.codes.check', {
@@ -19,7 +19,7 @@ export const shipmentsPermissions = {
   }),
   confirmShipment: permission('shipments.shipment.confirm', {
     description:
-      'Confirm a proposed shipment (a person only, never an AI agent); the declared value and, except for spares, the code or serial number of every device must be set (E14 AC1, AC2, D-77).',
+      'Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set, the codes of the devices may follow (E14 AC1, AC2, D-80).',
     roles: ['director', 'pm'],
   }),
   recordTracking: permission('shipments.shipment.recordTracking', {
