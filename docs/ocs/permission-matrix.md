@@ -54,6 +54,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.liveChange.giveNotice` | Record that the client was told of a change, approved it, or leaves it to Vionvision by contract (R22). OCS sends nothing. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `devices.liveChange.plan` | Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.liveChange.withdraw` | Withdraw a planned change that is not made yet, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChanges.read` | See the change calendar: planned and made changes to live devices (R22). | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |

@@ -56,6 +56,10 @@ export const devicesPermissions = {
     description: 'Withdraw a planned change that is not made yet, with the reason.',
     roles: ['director', 'pm', 'rnd'],
   }),
+  liveChanges: permission('devices.liveChanges.read', {
+    description: 'See the change calendar: planned and made changes to live devices (R22).',
+    roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
+  }),
   siteDevices: permission('devices.siteDevices.read', {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
     roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],

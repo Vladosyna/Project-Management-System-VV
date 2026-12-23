@@ -23,9 +23,9 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url, { clock: () => new Date('2027-03-10T10:00:00Z') });
   const { planLiveChange, giveChangeNotice, executeLiveChange } = devices;
-  const { confirmLiveChange, withdrawLiveChange } = devices;
+  const { confirmLiveChange, withdrawLiveChange, liveChanges } = devices;
   t.grant(pm, createClient.permission, createSite.permission, giveChangeNotice.permission);
-  t.grant(pm, withdrawLiveChange.permission);
+  t.grant(pm, withdrawLiveChange.permission, liveChanges.permission);
   t.grant(dev, planLiveChange.permission, executeLiveChange.permission, confirmLiveChange.permission);
   for (const u of [pm, dev])
     await runAsOwner(
@@ -83,7 +83,7 @@ const confirm = (changeIds: string[]) =>
   );
 
 it('several stores together; not made without the notice, nor before it (R22)', async () => {
-  const { changeIds } = await plan();
+  const { groupId, changeIds } = await plan();
   expect(changeIds).toHaveLength(2);
   await expect(execute(changeIds)).rejects.toBeInstanceOf(RuleViolation);
   await notice(changeIds.slice(0, 1));
@@ -94,8 +94,12 @@ it('several stores together; not made without the notice, nor before it (R22)', 
   await expect(confirm(changeIds)).rejects.toBeInstanceOf(RuleViolation);
   await execute(changeIds);
   await expect(notice(changeIds)).rejects.toBeInstanceOf(ValidationFailed);
+  expect(await t.kernel.read(devices.liveChanges, pm, { siteId: stores[0] })).toMatchObject([
+    { groupId, next: 'confirm', noticeKind: 'approval', owner: 'Person 01' },
+  ]);
   await confirm(changeIds);
   await expect(confirm(changeIds)).rejects.toBeInstanceOf(ValidationFailed);
+  expect((await t.kernel.read(devices.liveChanges, pm, {})).map((c) => c.next)).toEqual(['none', 'none']);
 });
 
 it('a plan can be withdrawn; unknown stores and owners, a future notice and R&D recording one are refused', async () => {

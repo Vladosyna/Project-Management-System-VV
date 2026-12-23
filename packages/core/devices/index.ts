@@ -22,5 +22,6 @@ export {
   planLiveChange,
   withdrawLiveChange,
 } from './commands/live-change.ts';
+export { liveChanges } from './queries/live-changes.ts';
 export { importDevices } from './commands/import-devices.ts';
 export { checkDeviceImport } from './queries/import-check.ts';

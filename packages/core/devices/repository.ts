@@ -465,6 +465,34 @@ export async function updateLiveChanges(
     .set(set)
     .where(inArray(liveChange.id, [...ids]));
 }
+/** Latest planned day first. */
+export async function liveChangesOf(tx: Tx, siteId?: string) {
+  return tx
+    .select({
+      id: liveChange.id,
+      groupId: liveChange.groupId,
+      siteId: liveChange.siteId,
+      projectId: site.projectId,
+      siteName: site.name,
+      kind: liveChange.kind,
+      description: liveChange.description,
+      plannedOn: liveChange.plannedOn,
+      owner: authUser.name,
+      signOffRef: liveChange.signOffRef,
+      rollbackPlan: liveChange.rollbackPlan,
+      noticeKind: liveChange.noticeKind,
+      noticeOn: liveChange.noticeOn,
+      noticeRef: liveChange.noticeRef,
+      executedOn: liveChange.executedOn,
+      outcome: liveChange.outcome,
+      outcomeRef: liveChange.outcomeRef,
+    })
+    .from(liveChange)
+    .innerJoin(site, eq(site.id, liveChange.siteId))
+    .leftJoin(authUser, eq(authUser.id, liveChange.ownerId))
+    .where(and(isNull(liveChange.archivedAt), siteId ? eq(liveChange.siteId, siteId) : undefined))
+    .orderBy(desc(liveChange.plannedOn), site.projectId);
+}
 
 /** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
 export async function importedDevices(tx: Tx, sns: readonly string[]) {

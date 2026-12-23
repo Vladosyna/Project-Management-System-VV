@@ -1869,6 +1869,33 @@ export const writeCalibration = (
   input: Record<string, unknown>,
 ) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/calibration/${step}`, input);
 
+/** R22: a change to live devices at one store; stores changed together share groupId. */
+export interface LiveChange {
+  readonly id: string;
+  readonly groupId: string;
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly kind: 'firmware' | 'configuration' | 'remote_command' | 'physical';
+  readonly description: string;
+  readonly plannedOn: string;
+  readonly owner: string | null;
+  readonly signOffRef: string;
+  readonly rollbackPlan: string;
+  readonly noticeKind: 'notice' | 'approval' | 'contract' | null;
+  readonly noticeOn: string | null;
+  readonly noticeRef: string | null;
+  readonly executedOn: string | null;
+  readonly outcome: 'succeeded' | 'failed' | 'rolled_back' | null;
+  readonly outcomeRef: string | null;
+  readonly next: 'notice' | 'make' | 'confirm' | 'none';
+}
+export async function loadLiveChanges(): Promise<LiveChange[] | 'forbidden'> {
+  const res = await fetch('/api/live-changes', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET live-changes → ${String(res.status)}`);
+  return (await res.json()) as LiveChange[];
+}
+
 /** I1: the terms agreed with an installer and what is open against them. */
 export interface InstallerTerms {
   readonly partnerId: string;
