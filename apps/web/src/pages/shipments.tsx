@@ -11,7 +11,6 @@ import {
   PageHeader,
   SelectField,
   StatusChip,
-  TextArea,
   TextField,
   useI18n,
 } from '@ocs/ui';
@@ -39,7 +38,6 @@ const EMPTY = {
   eta: '',
   amount: '',
   currency: 'EUR',
-  sns: '',
 };
 /** D-77: spares may be parts without a code; everything else needs one per device to be confirmed. */
 const lacksCode = (r: ShipmentRow) =>
@@ -93,10 +91,6 @@ export function ShipmentsPage() {
   );
   const save = async () => {
     const store = sites.find((s) => s.id === form.siteId);
-    const sns = form.sns
-      .split('\n')
-      .map((s) => s.trim())
-      .filter((s) => s !== '');
     const r = await run(() =>
       proposeShipment({
         carrier: form.carrier.trim(),
@@ -108,7 +102,7 @@ export function ShipmentsPage() {
         ...(form.amount
           ? { declared: { amount: form.amount.trim(), currency: form.currency.trim().toUpperCase() } }
           : {}),
-        items: sns.length > 0 ? sns.map((sn) => ({ siteId: form.siteId, sn })) : [{ siteId: form.siteId }],
+        items: [{ siteId: form.siteId }],
       }),
     );
     if (r === 'ok') setForm(EMPTY);
@@ -245,7 +239,7 @@ export function ShipmentsPage() {
           />
           {field('amount')}
           {field('currency', { maxLength: 3 })}
-          <TextArea id="sh-sns" label={t('shipments.sns')} value={form.sns} onChange={set('sns')} />
+          <p>{t('shipments.devicesNext')}</p>
           <Button type="submit">{t('shipments.save')}</Button>
         </Form>
       </Card>

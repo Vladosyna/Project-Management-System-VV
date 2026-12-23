@@ -1,11 +1,17 @@
 // D-77: what a shipment holds, store by store, until it is confirmed. Codes come from a scanner (one per line) or are typed;
 // the QR code holds the serial number, and the factory list gives the device ID, model and MAC. A code the list does not know
 // yet is saved all the same and gets its device ID when an updated list is loaded.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, DataTable, Form, FormMessage, StatusChip, TextArea, useI18n } from '@ocs/ui';
+import { QrScanner } from './qr-scanner.tsx';
 import { checkCodes, setShipmentDevices, type ReadCode, type ShipmentRow } from '../api.ts';
 
 type Store = ShipmentRow['packing'][number];
+const linesOf = (text: string) =>
+  text
+    .split('\n')
+    .map((c) => c.trim())
+    .filter((c) => c !== '');
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 
 export function ShipmentPacking(props: { shipment: ShipmentRow; onDone: () => void }) {
@@ -33,10 +39,9 @@ function StorePacking({
   const [text, setText] = useState(store.codes.join('\n'));
   const [read, setRead] = useState<readonly ReadCode[] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const codes = text
-    .split('\n')
-    .map((c) => c.trim())
-    .filter((c) => c !== '');
+  const codes = linesOf(text);
+  /** What is in the field, in upper case: the scanner asks between two renders. */
+  const scanned = useRef(new Set(store.codes.map((c) => c.toUpperCase())));
   const unknown = read?.filter((r) => !r.deviceId).length ?? 0;
   const submit = async () => {
     setOutcome(null);
@@ -53,15 +58,28 @@ function StorePacking({
   };
   return (
     <Form onSubmit={submit}>
+      <QrScanner
+        onCode={(code) => {
+          const isNew = !scanned.current.has(code.toUpperCase());
+          if (isNew) {
+            scanned.current.add(code.toUpperCase());
+            setText((before) => [before.trimEnd(), code].filter((x) => x !== '').join('\n'));
+            setRead(null);
+          }
+          return isNew;
+        }}
+      />
       <TextArea
         id={`pk-${store.siteId}`}
         label={t('packing.codes', { store: store.projectId })}
         value={text}
         onChange={(e) => {
           setText(e.currentTarget.value);
+          scanned.current = new Set(linesOf(e.currentTarget.value).map((c) => c.toUpperCase()));
           setRead(null);
         }}
       />
+      <p aria-live="polite">{t('packing.read', { n: String(codes.length) })}</p>
       {read ? (
         <DataTable
           caption={t('packing.read', { n: String(read.length) })}

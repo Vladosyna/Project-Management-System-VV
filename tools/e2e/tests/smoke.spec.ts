@@ -4,6 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
+import QRCode from 'qrcode';
 import { readXlsxParts } from '@ocs/testing';
 import { acceptInvite } from '../accept-invite.ts';
 import { MARKET_API_PORT } from '../playwright.config.ts';
@@ -1457,12 +1458,10 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await form.getByLabel('What it is for').selectOption({ label: 'Spares' });
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
   await form.getByLabel('Declared value (actual sales price)').fill('900.00');
-  await form.getByLabel('Device serial numbers (one per line)').fill('SN-E2E-SHIP-1');
   await form.getByRole('button', { name: 'Save shipment' }).click();
   const row = pm.getByRole('row', { name: /DHL AWB-E2E-1/ });
   await expect(row).toContainText('Spares');
   await expect(row).toContainText('Planned');
-  await expect(row).toContainText('1 devices');
   await row.getByRole('button', { name: 'Confirm' }).click();
   await row.getByRole('button', { name: 'Arrived today' }).click();
   await expect(row).toContainText('Delivered');
@@ -1482,6 +1481,13 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(boxes).toContainText('Device codes missing');
   await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   await boxes.getByRole('button', { name: 'Devices' }).click();
+  const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
+  await pm
+    .getByLabel('Or read photos of the QR codes')
+    .setInputFiles([photo('label.png', await QRCode.toBuffer('SN:SN-E2E-BOX-1', { scale: 3, margin: 350 }))]);
+  // A small code on a large photo, as on the label of a camera.
+  await expect(pm.getByText('Added: SN:SN-E2E-BOX-1')).toBeVisible();
+  await expect(pm.getByLabel(/^Codes for/)).toHaveValue('SN:SN-E2E-BOX-1');
   await pm.getByLabel(/^Codes for/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
   await pm.getByRole('button', { name: 'Check the codes' }).click();
   await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
