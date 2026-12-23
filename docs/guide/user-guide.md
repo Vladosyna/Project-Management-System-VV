@@ -145,6 +145,10 @@ For firmware, settings, remote commands and swaps on devices already working at 
 ### Installation costs (D-66) — from **Commercial** → **Installation costs**
 One market at a time: choose **Client** and **Market**. **Record a quote or invoice** takes the installer, the number and date on the document, the currency (and the rate to EUR if not EUR), the stores it covers and its lines. Each line is for one store, or **Common (split equally)** for travel or a wasted visit shared by the stores. A deduction is entered as a positive amount. An invoice names the quote it settles and, per store, the visit: **Done**, **Skipped** or **Partial**. **Per store (EUR)** shows quoted, invoiced and the difference; **above quote (R42)** marks a store invoiced above its quote. **Planned installation** compares the quotes with our plan: *quoted, not planned* (no date), *quoted, store on hold or closed*, *planned, not quoted* (once the market has a confirmed quote); a visited store is no longer compared. A quote or invoice an AI proposed shows **Confirm**. Director, PM and finance record; sponsor and management also see it. These are our costs, never shown to the client.
 
+### Knowledge: what our devices can do (D-34 C9)
+
+One list of answers to "can we?": feature, device model and, where it matters, firmware, algorithm version or country; **Available**, **Beta**, **Roadmap** or **Not possible**; the limits, where the answer comes from and who answers for it. Look here before you answer a client. A feature that is not listed has not been answered: ask R&D. R&D and directors **Record an answer**. If another answer is already in force, OCS asks why it changes (R21) and keeps the earlier one under the new one.
+
 ### Files (D-46)
 Files of the project (staff only). The file of a PO, quotation, invoice or DPIA is best attached on **Commercial**: **Attach file** on the record's own line; a batch PO's file shows on every store it covers. **Attach file**: pick **Belongs to** (PO / invoice / DPIA, proposal, quotation, drawing, other), the **Folder (SOP-DEL-02)** and the file → **Attach file** (PDF, Office, image, DWG or zip, up to 100 MB). A file you attach is confirmed at once; a file from an AI assistant, the market link or a mail shows **Confirm** first. Click the name of a file to open the copy kept in OCS: a photo opens in the browser, anything else is downloaded. **Put in folder** uploads a confirmed file into the project's DingTalk folder by SOP-DEL-02 (client → country → city for L → project; the slot prefix for S); missing folders are created, existing ones reused. Then **Open in DingTalk** opens it there (your DingTalk access applies). If the upload fails five times, the PM gets an action.
 
@@ -208,9 +212,6 @@ The Monday pack per project exported from OCS data; the Intake Register monthly 
 
 ### 9.11 AI assistant inside OCS — Planned — not available yet
 A central AI agent that reads the case mailbox and DingTalk messages and **proposes** (matches, summaries, ETAs found in text) for a person to accept, edit or reject. *Target: January.*
-
-### 9.12 Knowledge and capability matrix (menu **Knowledge**) — Planned — not available yet
-What each device/algorithm can do, maintained by hand; links to documents in DingTalk Drive. *Target: January.*
 
 ### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
 Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.

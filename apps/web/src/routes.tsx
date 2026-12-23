@@ -38,6 +38,7 @@ import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
+import { KnowledgePage } from './pages/knowledge.tsx';
 import { LiveChangesPage } from './pages/live-changes.tsx';
 import { InstallerTermsPage } from './pages/installer-terms.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
@@ -78,6 +79,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
     href: '/weekly-report',
     also: ['/client-overview', '/company-feed', '/intake-register'],
   },
+  { label: 'nav.knowledge', href: '/knowledge' },
   { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
 
@@ -108,6 +110,9 @@ const SCREENS: Record<string, RouteComponent> = {
   '/tickets': function TicketsScreen() {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;
+  },
+  '/knowledge': function KnowledgeScreen() {
+    return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
   },
   '/live-changes': LiveChangesPage,
   '/shipments': ShipmentsPage,

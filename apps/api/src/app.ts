@@ -33,6 +33,9 @@ import {
   accuracy,
   archiveFirmwareIssue,
   archiveTest,
+  capabilities,
+  recordCapability,
+  withdrawCapability,
   confirmLiveChange,
   executeLiveChange,
   giveChangeNotice,
@@ -985,6 +988,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/calibration/withdraw', async (c) =>
     c.json(await rt.kernel.execute(withdrawCalibration, c.get('actor'), await calibrationInput(c), 'web')),
   );
+
+  // Capability matrix (D-34 C9, R21).
+  api.get('/capabilities', async (c) => c.json(await rt.kernel.read(capabilities, c.get('actor'), {})));
+  api.post('/capabilities', async (c) =>
+    c.json(await rt.kernel.execute(recordCapability, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/capabilities/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), capabilityId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(withdrawCapability, c.get('actor'), input, 'web'));
+  });
 
   // R22 (Change-management SOP): the change calendar, one command per step.
   api.get('/live-changes', async (c) => c.json(await rt.kernel.read(liveChanges, c.get('actor'), {})));

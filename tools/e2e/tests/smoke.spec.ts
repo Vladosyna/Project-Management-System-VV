@@ -92,6 +92,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Cases',
     'Commercial',
     'Reports',
+    'Knowledge',
     'Admin',
     'AI agents',
   ]);
@@ -1267,6 +1268,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
   { path: '/live-changes', heading: 'Changes to live devices' },
+  { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/installer-stock', heading: 'Installer stock' },
   { path: '/installer-terms', heading: 'Installer terms' },
@@ -1475,6 +1477,28 @@ test('Installer terms: a director records them; a change starts from the terms i
 }) => {
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.terms.e2e@example.com', 'Person 61', ['director']);
+  // Capability matrix (R21): another answer to the same question is refused until it says why.
+  await director.goto('/knowledge');
+  await expect(director.getByText('No answers recorded yet.')).toBeVisible();
+  const answer = director.getByRole('region', { name: 'Record an answer' });
+  const record = async (status: string, evidence: string) => {
+    await answer.getByLabel('Answer', { exact: true }).selectOption({ label: status });
+    await answer.getByLabel('Where it comes from').fill(evidence);
+    await answer.getByLabel('Answered on').fill('2026-12-01');
+    await answer.getByRole('button', { name: 'Save answer' }).click();
+  };
+  await answer.getByLabel('Feature').fill('Age groups');
+  await answer.getByLabel('Device model').fill('Model A');
+  await answer.getByLabel('Who answers for it').selectOption({ index: 1 });
+  await record('Available', 'Test report 0001');
+  await expect(director.getByRole('cell', { name: 'Available' })).toBeVisible();
+  await director.getByRole('button', { name: 'Change' }).click();
+  await record('Not possible', 'Test report 0002');
+  await expect(director.getByText(/^Another answer is in force/)).toBeVisible();
+  await answer.getByLabel('Why the answer changes').fill('The first test used another firmware');
+  await answer.getByRole('button', { name: 'Save answer' }).click();
+  await expect(director.getByText('Before: Available (2026-12-01)')).toBeVisible();
+  await director.screenshot({ path: 'test-results/knowledge.png', fullPage: true });
   await director.goto('/installer-terms');
   const row = director.getByRole('row', { name: /^Installer Company 01/ });
   await row.getByRole('button', { name: 'Change' }).click();

@@ -1896,6 +1896,30 @@ export async function loadLiveChanges(): Promise<LiveChange[] | 'forbidden'> {
   return (await res.json()) as LiveChange[];
 }
 
+/** D-34 C9: the answer in force to "can we?", with the ones it replaced. */
+export interface Capability {
+  readonly id: string;
+  readonly feature: string;
+  readonly model: string;
+  readonly firmware: string | null;
+  readonly algorithmVersion: string | null;
+  readonly countryCode: string | null;
+  readonly status: 'available' | 'beta' | 'roadmap' | 'not_possible';
+  readonly note: string | null;
+  readonly evidence: string;
+  readonly ownerId: string;
+  readonly owner: string | null;
+  readonly answeredOn: string;
+  readonly changeReason: string | null;
+  readonly earlier: readonly { readonly status: Capability['status']; readonly answeredOn: string }[];
+}
+export async function loadCapabilities(): Promise<Capability[] | 'forbidden'> {
+  const res = await fetch('/api/capabilities', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET capabilities → ${String(res.status)}`);
+  return (await res.json()) as Capability[];
+}
+
 /** I1: the terms agreed with an installer and what is open against them. */
 export interface InstallerTerms {
   readonly partnerId: string;
