@@ -89,6 +89,25 @@ export const installersPermissions = {
     description: 'D-59: what each installer holds and has on its way, per item, and the latest entries.',
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  recordChange: permission('installers.change.record', {
+    description:
+      'I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  decideChange: permission('installers.change.decide', {
+    description:
+      'I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent).',
+    roles: ['director', 'sponsor'],
+  }),
+  archiveChange: permission('installers.change.archive', {
+    description: 'I2: take back a change nobody has decided yet, with the reason.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  changes: permission('installers.changes.read', {
+    description:
+      "I2: a store's changes outside the installers' quotes, the decisions and the cost per payer.",
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   recordTerms: permission('installers.terms.record', {
     description:
       'I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived.',

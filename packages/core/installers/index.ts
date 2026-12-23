@@ -20,6 +20,8 @@ export { recordStock } from './commands/record-stock.ts';
 /** D-59: read by the stock check (lifecycle). */
 export { openInstallers, stockTotals } from './repository.ts';
 export { stock } from './queries/stock.ts';
+export { archiveChange, decideChange, recordChange } from './commands/installer-change.ts';
+export { siteChanges } from './queries/site-changes.ts';
 export { recordTerms } from './commands/record-terms.ts';
 export { terms } from './queries/terms.ts';
 export { marketCosts } from './queries/market-costs.ts';

@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   inArray,
+  installerChange,
   installerDocument,
   installerDocumentLine,
   installerDocumentSite,
@@ -572,4 +573,34 @@ export async function openInvoices(tx: Tx) {
       ),
     );
   return [...perStore, ...perMarket];
+}
+
+// I2 (D-58): work billed outside the approved quote.
+export { CHANGE_KINDS, CHANGE_PAYERS } from '@ocs/db';
+export async function insertChange(tx: Tx, row: typeof installerChange.$inferInsert): Promise<void> {
+  await tx.insert(installerChange).values(row);
+}
+export async function lockActiveChange(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(installerChange)
+      .where(and(eq(installerChange.id, id), isNull(installerChange.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function updateChange(
+  tx: Tx,
+  id: string,
+  set: Partial<typeof installerChange.$inferInsert>,
+): Promise<void> {
+  await tx.update(installerChange).set(set).where(eq(installerChange.id, id));
+}
+export async function changesOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({ change: installerChange, installer: partner.realName })
+    .from(installerChange)
+    .innerJoin(partner, eq(partner.id, installerChange.partnerId))
+    .where(and(eq(installerChange.siteId, siteId), isNull(installerChange.archivedAt)))
+    .orderBy(desc(installerChange.createdAt));
 }

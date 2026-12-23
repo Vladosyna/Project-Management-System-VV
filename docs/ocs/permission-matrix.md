@@ -108,6 +108,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `installers.change.archive` | I2: take back a change nobody has decided yet, with the reason. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.change.decide` | I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `installers.change.record` | I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.changes.read` | I2: a store's changes outside the installers' quotes, the decisions and the cost per payer. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.document.propose` | D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
