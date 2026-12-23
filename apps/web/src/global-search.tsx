@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
+import { pageHref } from './base-path.ts';
 import { loadPart } from './load-part.ts';
 import { loadCases, loadPortfolio, loadShipments, loadStaff, searchServer } from './api.ts';
 
@@ -100,7 +101,7 @@ export function GlobalSearch() {
   const go = (h: Hit) => {
     setOpen(false);
     setQ('');
-    if (h.href.includes('?')) window.location.assign(h.href);
+    if (h.href.includes('?')) window.location.assign(pageHref(h.href));
     else void navigate({ to: h.href });
   };
   return (
@@ -164,7 +165,7 @@ export function GlobalSearch() {
           {hits.map((h) => (
             <li key={`${h.kind}:${h.href}:${h.text}`} role="option" aria-selected={false}>
               <a
-                href={h.href}
+                href={pageHref(h.href)}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   go(h);

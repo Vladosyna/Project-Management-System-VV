@@ -42,4 +42,15 @@ describe('commercial records pass Lifecycle gates', () => {
       ])[0],
     ).toEqual(['po', 'passed', '2026-10-15']);
   });
+
+  it('the recorded readiness passes the Site readiness gate: an installed store has no readiness to wait for', () => {
+    const steps = ['readiness_confirmed', 'go_no_go', 'installed'].map((step, n) => ({
+      step,
+      doneOn: `2026-12-0${String(n + 1)}`,
+    }));
+    expect(view(undefined, steps)[2]).toEqual(['site_readiness', 'passed', '2026-12-01']);
+    const typed = [...steps, { step: 'site_readiness', doneOn: '2026-11-30' }];
+    expect(view(undefined, typed)[2]).toEqual(['site_readiness', 'passed', '2026-11-30']);
+    expect(view(undefined, [{ step: 'card_complete', doneOn: '2026-12-01' }])[2]?.[1]).toBe('not_started');
+  });
 });

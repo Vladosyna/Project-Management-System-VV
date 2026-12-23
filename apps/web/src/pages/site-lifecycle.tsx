@@ -1,5 +1,6 @@
 // Lifecycle tab (E3, SOP-DEL-04): the base steps with their dates and evidence, the client's gates, the planned
 // installation date with R9 readiness, and forms to record the next step or set the date.
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
   Button,
@@ -61,7 +62,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   if (data === 'forbidden') return <p>{t('site.tile.noAccess')}</p>;
   if (data === 'failed') return <FormMessage tone="error">{t('lifecycle.failed')}</FormMessage>;
   const done = new Map(data.steps.map((s) => [s.step, s]));
-  const options = [...data.baseSteps, ...data.gates.map((g) => g.key)].filter((k) => !done.has(k));
+  // A gate passed by a record (PO, DPIA, readiness) is not typed a second time.
+  const openGates = data.gates.filter((g) => g.status !== 'passed').map((g) => g.key);
+  const options = [...data.baseSteps, ...openGates].filter((k) => !done.has(k));
   const label = (key: string) => {
     const gate = data.gates.find((g) => g.key === key)?.name;
     const base = STEP_LABELS[key];
@@ -227,7 +230,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               {t('lifecycle.goNoGo.open', {
                 items: open.map((o) => (language === 'zh' ? o.labelZh : o.labelEn)).join(', '),
               })}{' '}
-              <a href={`/sites/${props.siteId}/forms`}>{t('lifecycle.checklist.open')}</a>
+              <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'forms' }}>
+                {t('lifecycle.checklist.open')}
+              </Link>
             </FormMessage>
             <TextField
               id="lifecycle-open-reason"

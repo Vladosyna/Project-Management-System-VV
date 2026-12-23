@@ -38,6 +38,7 @@ import { gateMarks, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '..
 import { trackerCsv } from '../tracker-csv.ts';
 import { useAddress } from '../use-address.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
+import { withBase } from '../base-path.ts';
 
 interface Data {
   rows: ProgrammeTrackerRow[];
@@ -348,10 +349,12 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                     <a
                       key={ext}
                       className="ocs-button ocs-button--secondary ocs-button--sm"
-                      href={`/api/programme-tracker/export.${ext}?${new URLSearchParams({
-                        ...(clientId ? { clientId } : {}),
-                        ...(country ? { countryCode: country } : {}),
-                      }).toString()}`}
+                      href={withBase(
+                        `/api/programme-tracker/export.${ext}?${new URLSearchParams({
+                          ...(clientId ? { clientId } : {}),
+                          ...(country ? { countryCode: country } : {}),
+                        }).toString()}`,
+                      )}
                       download
                     >
                       {t(ext === 'csv' ? 'projects.exportFull' : 'projects.exportFullXlsx')}

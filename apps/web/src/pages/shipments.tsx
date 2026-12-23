@@ -1,11 +1,12 @@
 // /shipments — E14 (D-34 N3): every shipment, open ones first — carrier, AWB, status, ETA, stores, devices, declared
 // value, consignee. A person confirms a proposed shipment (an AI agent cannot) and records the day it arrived (R2 then
-// clears). New shipment: one store, its devices by SN (one per line), carrier, AWB, country, consignee, ETA, declared
+// clears). New shipment: one or many stores of one client and country, carrier, AWB, consignee, ETA, declared
 // value. Carrier tracking updates status and ETA on its own (E14 AC2). Internal only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
+  CheckboxGroup,
   Form,
   FormMessage,
   PageHeader,
@@ -20,6 +21,7 @@ import {
   loadPortfolio,
   loadShipments,
   proposeShipment,
+  type ClientSummary,
   type ShipmentRow,
   type SiteSummary,
 } from '../api.ts';
@@ -30,7 +32,6 @@ import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 const PURPOSES = ['installation', 'spares', 'replacement'] as const;
 const EMPTY = {
-  siteId: '',
   purpose: 'installation',
   carrier: 'DHL',
   awb: '',
@@ -48,6 +49,9 @@ export function ShipmentsPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState<ShipmentRow[] | 'forbidden' | null>(null);
   const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [place, setPlace] = useState({ clientId: '', country: '' });
+  const [chosen, setChosen] = useState<string[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
@@ -60,6 +64,7 @@ export function ShipmentsPage() {
   useEffect(() => {
     void loadPortfolio().then((p) => {
       setSites(p.sites);
+      setClients(p.clients);
     });
   }, []);
   const run = async (write: () => Promise<Outcome>) => {
@@ -90,24 +95,36 @@ export function ShipmentsPage() {
     />
   );
   const save = async () => {
-    const store = sites.find((s) => s.id === form.siteId);
     const r = await run(() =>
       proposeShipment({
         carrier: form.carrier.trim(),
         awb: form.awb.trim(),
         purpose: form.purpose,
-        countryCode: store?.countryCode ?? '',
+        countryCode: country,
         consignee: form.consignee.trim(),
         ...(form.eta ? { eta: form.eta } : {}),
         ...(form.amount
           ? { declared: { amount: form.amount.trim(), currency: form.currency.trim().toUpperCase() } }
           : {}),
-        items: [{ siteId: form.siteId }],
+        items: chosen.map((siteId) => ({ siteId })),
       }),
     );
-    if (r === 'ok') setForm(EMPTY);
+    if (r === 'ok') {
+      setForm(EMPTY);
+      setChosen([]);
+    }
   };
 
+  // One shipment goes to one country, for stores of one client.
+  const clientId = place.clientId || (clients[0]?.id ?? '');
+  const ofClient = sites.filter((s) => s.clientId === clientId && s.status !== 'closed');
+  const countries = [...new Set(ofClient.map((s) => s.countryCode))].sort();
+  const country = countries.includes(place.country) ? place.country : (countries[0] ?? '');
+  const stores = ofClient.filter((s) => s.countryCode === country);
+  const pick = (next: Partial<typeof place>) => {
+    setPlace({ clientId, country, ...next });
+    setChosen([]);
+  };
   const opened = Array.isArray(rows) ? rows.find((r) => r.id === packing && !r.confirmed) : undefined;
   return (
     <>
@@ -199,6 +216,13 @@ export function ShipmentsPage() {
           <ShipmentPacking
             key={opened.id}
             shipment={opened}
+            others={sites.filter(
+              (s) =>
+                s.countryCode === opened.countryCode &&
+                s.status !== 'closed' &&
+                clients.find((c) => c.id === s.clientId)?.shortCode === opened.clientCode &&
+                !opened.packing.some((p) => p.siteId === s.id),
+            )}
             onDone={() => {
               // With several stores the form stays open: the codes of the others may not be saved yet.
               if (opened.packing.length < 2) setPacking('');
@@ -215,15 +239,41 @@ export function ShipmentsPage() {
       <Card title={t('shipments.new')} titleId="sh-new">
         <Form onSubmit={save}>
           <SelectField
-            id="sh-site"
-            label={t('shipments.store')}
-            value={form.siteId}
-            options={[
-              { value: '', label: t('shipments.pickStore') },
-              ...sites.map((s) => ({ value: s.id, label: `${s.projectId} · ${s.name}` })),
-            ]}
-            onChange={set('siteId')}
+            id="sh-client"
+            label={t('installationCosts.client')}
+            value={clientId}
+            options={clients.map((c) => ({ value: c.id, label: c.name }))}
+            onChange={(e) => {
+              pick({ clientId: e.currentTarget.value });
+            }}
           />
+          <SelectField
+            id="sh-country"
+            label={t('installationCosts.country')}
+            value={country}
+            options={countries.map((c) => ({ value: c, label: c }))}
+            onChange={(e) => {
+              pick({ country: e.currentTarget.value });
+            }}
+          />
+          <CheckboxGroup
+            legend={t('shipments.stores', { n: String(chosen.length) })}
+            options={stores.map((s) => ({ id: s.id, label: `${s.projectId} · ${s.name}` }))}
+            value={chosen}
+            onChange={setChosen}
+          />
+          {stores.length > 1 ? (
+            <div>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setChosen(chosen.length === stores.length ? [] : stores.map((s) => s.id));
+                }}
+              >
+                {t(chosen.length === stores.length ? 'shipments.noStores' : 'shipments.allStores')}
+              </Button>
+            </div>
+          ) : null}
           <SelectField
             id="sh-purpose"
             label={t('shipments.purpose')}
@@ -244,7 +294,9 @@ export function ShipmentsPage() {
           {field('amount')}
           {field('currency', { maxLength: 3 })}
           <p>{t('shipments.devicesNext')}</p>
-          <Button type="submit">{t('shipments.save')}</Button>
+          <Button type="submit" disabled={chosen.length === 0}>
+            {t('shipments.save')}
+          </Button>
         </Form>
       </Card>
       <Card title={t('factoryList.title')} titleId="sh-factory">
