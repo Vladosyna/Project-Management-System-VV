@@ -145,6 +145,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.restrictedNote.archive` | Archive an obsolete restricted note; notes are never edited (D-28) | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `intake.restrictedNotes.read` | Read a project's restricted notes; only its Sales owner, its PM, a director or the sponsor (D-28). Never copy them into the card, a comment or anything a client may see. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.complete` | Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.withdraw` | Withdraw a calibration request that will not go on, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formReminders.read` | For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
@@ -161,6 +165,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.publicHolidays.read` | Public holidays on weekdays in the given countries, for planning installations (E3). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `lifecycle.siteCalibration.read` | See a store's calibrations and whether its DPIA allows one. | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.stockCheck.read` | For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock. |  |  |  |  |  |  |  |  |  |  |  | ✓ |

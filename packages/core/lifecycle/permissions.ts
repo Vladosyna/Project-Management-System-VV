@@ -15,6 +15,29 @@ export const lifecyclePermissions = {
     description: "See a project's steps, gates, installation plan and readiness (E3)",
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  requestCalibration: permission('lifecycle.calibration.request', {
+    description: 'Record that the calibration of a store was asked for, with the message (R10).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  openCalibrationAccess: permission('lifecycle.calibration.openAccess', {
+    description:
+      'Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  completeCalibration: permission('lifecycle.calibration.complete', {
+    description:
+      'Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  withdrawCalibration: permission('lifecycle.calibration.withdraw', {
+    description: 'Withdraw a calibration request that will not go on, with the reason.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  siteCalibration: permission('lifecycle.siteCalibration.read', {
+    description: "See a store's calibrations and whether its DPIA allows one.",
+    roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
+  }),
+
   publicHolidays: permission('lifecycle.publicHolidays.read', {
     description: 'Public holidays on weekdays in the given countries, for planning installations (E3).',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],

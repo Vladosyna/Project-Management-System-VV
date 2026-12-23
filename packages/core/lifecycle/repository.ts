@@ -3,6 +3,7 @@ import {
   and,
   asc,
   auditEvent,
+  calibration,
   desc,
   eq,
   formAnswer,
@@ -23,6 +24,8 @@ import {
   type Tx,
 } from '@ocs/db';
 import { overrideOf, requirementOf } from '../forms/index.ts';
+
+export type { Tx };
 
 export async function savedSchedule(tx: Tx, siteId: string) {
   return (await tx.select().from(installationSchedule).where(eq(installationSchedule.siteId, siteId)))[0];
@@ -449,4 +452,39 @@ export async function goNoGoSteps(tx: Tx, siteIds: readonly string[]) {
 }
 export async function archiveStep(tx: Tx, id: string, at: Date): Promise<void> {
   await tx.update(siteStep).set({ archivedAt: at }).where(eq(siteStep.id, id));
+}
+
+// R3, R10, R11: a store's calibration.
+/** False when this store already has a running one (index calibration_running). */
+export async function insertCalibration(tx: Tx, row: typeof calibration.$inferInsert): Promise<boolean> {
+  const added = await tx
+    .insert(calibration)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: calibration.id });
+  return added.length > 0;
+}
+export async function runningCalibration(tx: Tx, siteId: string) {
+  return (
+    await tx
+      .select()
+      .from(calibration)
+      .where(and(eq(calibration.siteId, siteId), isNull(calibration.doneOn), isNull(calibration.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function updateCalibration(
+  tx: Tx,
+  id: string,
+  set: Partial<typeof calibration.$inferInsert>,
+): Promise<void> {
+  await tx.update(calibration).set(set).where(eq(calibration.id, id));
+}
+/** One store's calibrations, or all of them; newest request first. */
+export async function calibrationsOf(tx: Tx, siteId?: string) {
+  return tx
+    .select()
+    .from(calibration)
+    .where(and(isNull(calibration.archivedAt), siteId ? eq(calibration.siteId, siteId) : undefined))
+    .orderBy(desc(calibration.requestedOn));
 }
