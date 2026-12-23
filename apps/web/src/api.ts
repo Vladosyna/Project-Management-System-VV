@@ -2035,6 +2035,8 @@ export interface Partner {
   readonly id: string;
   readonly realName: string;
   readonly countryCode: string;
+  /** D-58 I5: ISO 639-1; null = not asked yet. */
+  readonly languages: readonly string[] | null;
   readonly labels: readonly { readonly clientId: string; readonly label: string }[];
 }
 export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');
