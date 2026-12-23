@@ -846,6 +846,7 @@ export const en = {
     'One-time link, valid 7 days. Pass it to the person yourself; they set a new password and set up two-factor again.',
   'users.resetFailed':
     'Could not issue a link. The person may already have an open link, or it is your own account.',
+  'users.change': 'Change',
   'users.save': 'Save roles',
   'users.failed': 'Could not save the roles. OCS needs at least one admin and one role per person.',
   'agents.intro':

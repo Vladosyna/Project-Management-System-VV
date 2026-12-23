@@ -822,6 +822,7 @@ export const zh = {
   'users.reset': '重置访问',
   'users.resetLink': '一次性链接，7 天内有效。请亲自转交给对方；对方将设置新密码并重新设置双重验证。',
   'users.resetFailed': '无法生成链接。对方可能已有未使用的链接，或这是您自己的账户。',
+  'users.change': '修改',
   'users.save': '保存角色',
   'users.failed': '无法保存角色。OCS 至少需要一名管理员，每人至少一个角色。',
   'agents.intro':
