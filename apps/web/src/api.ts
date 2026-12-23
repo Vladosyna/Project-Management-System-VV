@@ -787,6 +787,39 @@ export const loadPartnerPoints = (jobId: string) =>
 export const sendReading = (jobId: string, pointId: string, code: string) =>
   send('POST', `${partnerPointsPath(jobId)}/${encodeURIComponent(pointId)}/readings`, { code });
 
+/** D-83 (3): what installers read at the points of a store, for the PM. */
+export interface InstallerReading {
+  readonly id: string;
+  readonly pointNo: number;
+  readonly model: string;
+  readonly location: string | null;
+  readonly code: string;
+  readonly note: string | null;
+  readonly readAt: string;
+}
+export interface ConfirmedReadings {
+  readonly confirmed: number;
+  readonly refused: readonly { readonly readingId: string; readonly message: string }[];
+}
+const readingsPath = (siteId: string) => `/api/sites/${encodeURIComponent(siteId)}/installer-readings`;
+export const loadInstallerReadings = (siteId: string) =>
+  getOrForbidden<{ readonly readings: readonly InstallerReading[] }>(readingsPath(siteId));
+export async function confirmReadings(siteId: string, readingIds: readonly string[]) {
+  const res = await fetch(`${readingsPath(siteId)}/confirm`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ readingIds }),
+  });
+  if (res.status === 403) return 'forbidden' as const;
+  return res.ok ? ((await res.json()) as ConfirmedReadings) : ('failed' as const);
+}
+export async function refuseReading(siteId: string, readingId: string, reason: string) {
+  const path = `${readingsPath(siteId)}/${encodeURIComponent(readingId)}/refuse`;
+  const outcome = await send('POST', path, { reason });
+  return outcome === 'ok' ? 'refused' : outcome === 'forbidden' ? 'forbidden' : 'failed';
+}
+
 /** PC AC1: 'closed' while external access waits for its security review. */
 export async function invitePartnerUser(
   partnerId: string,
