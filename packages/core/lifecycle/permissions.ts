@@ -15,6 +15,34 @@ export const lifecyclePermissions = {
     description: "See a project's steps, gates, installation plan and readiness (E3)",
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
   }),
+  requestCalibration: permission('lifecycle.calibration.request', {
+    description: 'Record that the calibration of a store was asked for, with the message (R10).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  openCalibrationAccess: permission('lifecycle.calibration.openAccess', {
+    description:
+      'Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  completeCalibration: permission('lifecycle.calibration.complete', {
+    description:
+      'Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  withdrawCalibration: permission('lifecycle.calibration.withdraw', {
+    description: 'Withdraw a calibration request that will not go on, with the reason.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  siteCalibration: permission('lifecycle.siteCalibration.read', {
+    description: "See a store's calibrations and whether its DPIA allows one.",
+    roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
+  }),
+  calibrationGaps: permission('lifecycle.calibrationGaps.read', {
+    description:
+      'For the hourly alert run: stores not calibrated 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11).',
+    roles: ['system'],
+  }),
+
   publicHolidays: permission('lifecycle.publicHolidays.read', {
     description: 'Public holidays on weekdays in the given countries, for planning installations (E3).',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
@@ -86,6 +114,11 @@ export const lifecyclePermissions = {
   installAtPoint: permission('lifecycle.installationPoint.install', {
     description: 'Record a device installation movement at a proposal point.',
     roles: ['director', 'pm'],
+  }),
+  stockCheck: permission('lifecycle.stockCheck.read', {
+    description:
+      'For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock.',
+    roles: ['system'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

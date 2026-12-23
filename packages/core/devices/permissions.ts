@@ -33,6 +33,46 @@ export const devicesPermissions = {
     description: 'Projects linked to a mall on the device platform, with their alerts switch (system only)',
     roles: ['system'],
   }),
+  planLiveChange: permission('devices.liveChange.plan', {
+    description:
+      'Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  giveChangeNotice: permission('devices.liveChange.giveNotice', {
+    description:
+      'Record that the client was told of a change, approved it, or leaves it to Vionvision by contract (R22). OCS sends nothing.',
+    roles: ['director', 'pm'],
+  }),
+  executeLiveChange: permission('devices.liveChange.execute', {
+    description: 'Record a change to live devices as made; refused without the client notice (R22).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  confirmLiveChange: permission('devices.liveChange.confirm', {
+    description:
+      'Record how a change went, with the on-site check or platform log that shows it (Change-management SOP, step 6).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  withdrawLiveChange: permission('devices.liveChange.withdraw', {
+    description: 'Withdraw a planned change that is not made yet, with the reason.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  liveChanges: permission('devices.liveChanges.read', {
+    description: 'See the change calendar: planned and made changes to live devices (R22).',
+    roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
+  }),
+  recordCapability: permission('devices.capability.record', {
+    description:
+      'Record what a device model can do, with its evidence; another answer to the same question needs a reason (D-34 C9, R21).',
+    roles: ['director', 'rnd'],
+  }),
+  withdrawCapability: permission('devices.capability.archive', {
+    description: 'Withdraw an answer of the capability matrix, with the reason (D-34 C9).',
+    roles: ['director', 'rnd'],
+  }),
+  capabilities: permission('devices.capabilities.read', {
+    description: 'See the capability matrix: feature, device model, firmware, algorithm, country (D-34 C9).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
+  }),
   siteDevices: permission('devices.siteDevices.read', {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
     roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
@@ -44,6 +84,30 @@ export const devicesPermissions = {
   recordFirmwareIssue: permission('devices.firmwareIssue.record', {
     description: 'Record a known problem of a firmware version of a model (D-31, R&D reference)',
     roles: ['director', 'rnd'],
+  }),
+  recordAccuracyTest: permission('devices.accuracyTest.record', {
+    description: 'I8: record a counting point compared with a manual count, on a device of the store.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  archiveAccuracyTest: permission('devices.accuracyTest.archive', {
+    description: 'I8: take back a wrong accuracy test, with the reason; it is archived, never deleted.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  setAccuracyThreshold: permission('devices.accuracyThreshold.set', {
+    description: 'I8: set the accuracy a client accepts per metric, with where it was agreed.',
+    roles: ['director', 'pm'],
+  }),
+  accuracy: permission('devices.accuracy.read', {
+    description: "I8: a store's accuracy tests with their percent and the verdict by the client's threshold.",
+    roles: ['director', 'pm', 'rnd', 'sales', 'management', 'sponsor'],
+  }),
+  archiveFirmwareIssue: permission('devices.firmwareIssue.archive', {
+    description: 'I9: archive a known problem that is solved or was wrong, with the reason.',
+    roles: ['director', 'rnd'],
+  }),
+  batchIssues: permission('devices.batchIssues.read', {
+    description: 'R47: stores with devices from a batch with a known problem (system only)',
+    roles: ['system'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

@@ -11,6 +11,7 @@ export { formReminders } from './queries/form-reminders.ts';
 export { formRechecks } from './queries/form-rechecks.ts';
 export { reopenGoNoGo } from './commands/reopen-go-no-go.ts';
 export { readinessGaps } from './queries/readiness-gaps.ts';
+export { stockCheck } from './queries/stock-check.ts';
 export { programmeTracker } from './queries/programme-tracker.ts';
 export { weeklyReport } from './queries/weekly-report.ts';
 export {
@@ -27,5 +28,13 @@ export {
   installationPoints,
   saveInstallationPoint,
 } from './installation-points.ts';
+export {
+  completeCalibration,
+  openCalibrationAccess,
+  requestCalibration,
+  withdrawCalibration,
+} from './commands/calibration.ts';
+export { siteCalibration } from './queries/calibration.ts';
+export { calibrationGaps } from './queries/calibration-gaps.ts';
 export { publicHolidays } from './queries/public-holidays.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';

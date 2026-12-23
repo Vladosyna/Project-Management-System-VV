@@ -13,6 +13,7 @@ import {
   type InstallerJob,
   type MarketCosts,
 } from '../api.ts';
+import { InstallerChangesCard } from './installer-changes.tsx';
 import { NewJob, NewQuote } from './installer-forms.tsx';
 import { JobInvoices } from './installer-invoices.tsx';
 
@@ -294,6 +295,7 @@ export function SiteInstallers(props: { siteId: string; clientId: string; countr
         </Link>
       </p>
       <NewJob siteId={props.siteId} onDone={reload} />
+      <InstallerChangesCard siteId={props.siteId} partners={partners} />
     </>
   );
 }

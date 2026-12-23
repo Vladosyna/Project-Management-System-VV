@@ -92,6 +92,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Cases',
     'Commercial',
     'Reports',
+    'Knowledge',
     'Admin',
     'AI agents',
   ]);
@@ -695,6 +696,20 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await pm.getByLabel('Dispute note').fill('Above the approved quote');
   await pm.getByRole('button', { name: 'Dispute' }).click();
   await expect(pm.getByText(/^Disputed · Above the approved quote/)).toBeVisible();
+  // I2: an extra day billed outside the quote waits for a director; a PM may not decide it.
+  const changes = pm.getByRole('region', { name: 'Changes outside the quote' });
+  await changes.getByText('Record a change').click();
+  await changes.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
+  await changes.getByLabel('What is billed').fill('One more day on site');
+  await changes.getByLabel('What caused it').fill('The store opened late');
+  await changes.getByLabel('Amount').fill('150.00');
+  await changes.getByLabel('Date').fill('2026-12-02');
+  await changes.getByRole('button', { name: 'Save change' }).click();
+  await expect(changes.getByRole('listitem')).toContainText('Waits for a decision');
+  await changes.getByLabel('Who pays').selectOption({ label: 'The client' });
+  await changes.getByLabel('Decision note').fill('Message 0002');
+  await changes.getByRole('button', { name: 'Approve' }).click();
+  await expect(changes.getByText(/^Your role may not do this/)).toBeVisible();
   await pm.screenshot({ path: 'test-results/installers-en.png', fullPage: true });
   await pm
     .getByRole('navigation', { name: 'Project sections' })
@@ -1252,7 +1267,11 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/country-compliance', heading: 'DPIA / LPA by country' },
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
+  { path: '/live-changes', heading: 'Changes to live devices' },
+  { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
+  { path: '/installer-stock', heading: 'Installer stock' },
+  { path: '/installer-terms', heading: 'Installer terms' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
@@ -1435,11 +1454,13 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   const form = pm.getByRole('region', { name: 'New shipment' });
   await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-1');
+  await form.getByLabel('What it is for').selectOption({ label: 'Spares' });
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
   await form.getByLabel('Declared value (actual sales price)').fill('900.00');
   await form.getByLabel('Device serial numbers (one per line)').fill('SN-E2E-SHIP-1');
   await form.getByRole('button', { name: 'Save shipment' }).click();
   const row = pm.getByRole('row', { name: /DHL AWB-E2E-1/ });
+  await expect(row).toContainText('Spares');
   await expect(row).toContainText('Planned');
   await expect(row).toContainText('1 devices');
   await row.getByRole('button', { name: 'Confirm' }).click();
@@ -1448,6 +1469,94 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
+});
+
+test('Installer terms: a director records them; a change starts from the terms in force (I1)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const director = await join(browser, page, 'director.terms.e2e@example.com', 'Person 61', ['director']);
+  // Capability matrix (R21): another answer to the same question is refused until it says why.
+  await director.goto('/knowledge');
+  await expect(director.getByText('No answers recorded yet.')).toBeVisible();
+  const answer = director.getByRole('region', { name: 'Record an answer' });
+  const record = async (status: string, evidence: string) => {
+    await answer.getByLabel('Answer', { exact: true }).selectOption({ label: status });
+    await answer.getByLabel('Where it comes from').fill(evidence);
+    await answer.getByLabel('Answered on').fill('2026-12-01');
+    await answer.getByRole('button', { name: 'Save answer' }).click();
+  };
+  await answer.getByLabel('Feature').fill('Age groups');
+  await answer.getByLabel('Device model').fill('Model A');
+  await answer.getByLabel('Who answers for it').selectOption({ index: 1 });
+  await record('Available', 'Test report 0001');
+  await expect(director.getByRole('cell', { name: 'Available' })).toBeVisible();
+  await director.getByRole('button', { name: 'Change' }).click();
+  await record('Not possible', 'Test report 0002');
+  await expect(director.getByText(/^Another answer is in force/)).toBeVisible();
+  await answer.getByLabel('Why the answer changes').fill('The first test used another firmware');
+  await answer.getByRole('button', { name: 'Save answer' }).click();
+  await expect(director.getByText('Before: Available (2026-12-01)')).toBeVisible();
+  await director.screenshot({ path: 'test-results/knowledge.png', fullPage: true });
+  await director.goto('/installer-terms');
+  const row = director.getByRole('row', { name: /^Installer Company 01/ });
+  await row.getByRole('button', { name: 'Change' }).click();
+  await director.getByLabel('Credit limit').fill('5000');
+  await director.getByLabel('Payment days').fill('30');
+  await director.getByLabel('Valid from').fill('2026-12-01');
+  await director.getByLabel('Source (contract, message)').fill('Frame contract');
+  await director.getByRole('button', { name: 'Save terms' }).click();
+  await expect(row).toContainText('5000.00 EUR');
+  await row.getByRole('button', { name: 'Change' }).click();
+  await expect(director.getByLabel('Payment days')).toHaveValue('30');
+  await director.screenshot({ path: 'test-results/installer-terms-en.png', fullPage: true });
+});
+
+test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/installer-stock');
+  await expect(page.getByText('Your role cannot see installer stock.')).toBeVisible();
+  const pm = await join(browser, page, 'pm.stock.e2e@example.com', 'Person 59', ['pm']);
+  await pm.goto('/installer-stock');
+  await expect(pm.getByText('No installer stock is recorded yet.')).toBeVisible();
+  await pm.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company 01' });
+  await pm.getByLabel('Item').selectOption({ label: 'Sensor G6, white' });
+  await pm.getByLabel('How many').fill('4');
+  await pm.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(pm.getByRole('row', { name: 'Sensor G6, white 4 0' })).toBeVisible();
+  await pm.getByLabel('What happened').selectOption({ label: 'Used for a store' });
+  await pm.getByLabel('Used for the store').selectOption({ index: 1 });
+  await pm.getByLabel('How many').fill('5');
+  await pm.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(pm.getByText('does not have that many on hand')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/installer-stock-en.png', fullPage: true });
+});
+
+test('Admin → Client systems: a role is recorded, a password is refused, the role is given back (I6)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Client systems' }).click();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await page.getByLabel('System', { exact: true }).fill('Client portal');
+  await page.getByLabel('Role in the system').fill('Editor');
+  await page.getByLabel('Who holds it').selectOption({ index: 1 });
+  await page.getByLabel('Granted on').fill('2026-01-10');
+  await page.getByLabel('Note (never a password)').fill('password: 123');
+  await page.getByRole('button', { name: 'Record role' }).click();
+  await expect(page.getByText('no passwords or tokens')).toBeVisible();
+  await page.getByLabel('Note (never a password)').fill('');
+  await page.getByRole('button', { name: 'Record role' }).click();
+  const row = page.getByRole('row', { name: /CLIENTA · Client portal Editor/ });
+  await expect(row).toContainText('Held');
+  await page.screenshot({ path: 'test-results/client-systems-en.png', fullPage: true });
+  await row.getByRole('button', { name: 'Given back today' }).click();
+  await expect(row).toContainText('Given back');
 });
 
 test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22 Dec)', async ({ page }) => {
@@ -1652,6 +1761,8 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'DPIA / LPA by country',
     'Installation costs',
     'Shipments',
+    'Installer stock',
+    'Installer terms',
   ]);
   await tabs.getByRole('link', { name: 'Shipments' }).click();
   await expect(nav.getByRole('link', { name: 'Commercial' })).toHaveAttribute('aria-current', 'page');
@@ -1915,6 +2026,79 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText('SN-E2E-AI-2').first(),
   ).toBeVisible();
+
+  // I8 (D-58): its count against a manual one, judged by what the client accepts.
+  // D-34 C2: the DPIA of the country is approved (test above): asked for, access opened, done.
+  const calibration = pm.getByRole('region', { name: 'Calibration' });
+  await expect(calibration.getByText('DPIA approved')).toBeVisible();
+  await calibration.getByLabel('Asked for on').fill('2026-01-09');
+  await calibration.getByLabel('Message it was asked in').fill('Message 0003');
+  await calibration.getByRole('button', { name: 'Record request' }).click();
+  await expect(calibration.getByText('Asked for on 2026-01-09 (Message 0003). No access yet.')).toBeVisible();
+  await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
+  await calibration.getByRole('button', { name: 'Save access' }).click();
+  await calibration.getByLabel('Calibrated on').fill('2026-01-10');
+  await calibration.getByLabel('Result').fill('Counts match the video');
+  await calibration.getByRole('button', { name: 'Record calibration' }).click();
+  await expect(calibration.getByText('Calibrated on 2026-01-10: Counts match the video')).toBeVisible();
+  const accuracy = pm.getByRole('region', { name: 'Accuracy tests' });
+  await accuracy.getByText('Set what the client accepts').click();
+  await accuracy.getByLabel('At least, %').fill('95');
+  await accuracy.getByLabel('Where it was agreed').fill('Contract, annex 2');
+  await accuracy.getByRole('button', { name: 'Save threshold' }).click();
+  await expect(accuracy.getByText('the client accepts 95 % or more')).toBeVisible();
+  await accuracy.getByText('Record a test').click();
+  await accuracy.getByLabel('Device (SN)').selectOption('SN-E2E-AI-2');
+  await accuracy.getByLabel('From (your time)').fill('2026-01-10T10:00');
+  await accuracy.getByLabel('To (your time)').fill('2026-01-10T11:00');
+  await accuracy.getByLabel('System count').fill('90');
+  await accuracy.getByLabel('Manual count').fill('100');
+  await accuracy.getByRole('button', { name: 'Record test' }).click();
+  await expect(accuracy.getByRole('row', { name: /SN-E2E-AI-2 People in/ })).toContainText(
+    'Below the threshold',
+  );
+  await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
+
+  // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
+  const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
+  await director.goto(new URL(pm.url()).pathname);
+  await director.getByLabel('Model', { exact: true }).last().fill('G6');
+  await director.getByLabel('Batch: how its SNs start').fill('SN-E2E-AI');
+  await director.getByLabel('What goes wrong').fill('Image turned by 180°');
+  await director.getByRole('button', { name: 'Record problem' }).click();
+  await expect(director.getByText('Saved.', { exact: true }).first()).toBeVisible();
+  await director.reload();
+  const device = director.getByRole('row', { name: /^SN-E2E-AI-2/ }).first();
+  await expect(device).toContainText('Image turned by 180°');
+  await device.getByText('Solved?').click();
+  await device.getByLabel('Why it is closed').fill('Fixed on site');
+  await device.getByRole('button', { name: 'Archive the problem' }).click();
+  await expect(device).not.toContainText('Image turned by 180°');
+  // R22: a change to live devices waits for the client's notice, is made, then checked.
+  await pm.goto('/live-changes');
+  const form = pm.getByRole('region', { name: 'Plan a change' });
+  await form.getByLabel('What will change and why').fill('Firmware 2');
+  await form.getByLabel('Find stores (name or project ID)').fill('CLIENTA-ES-MAD-001');
+  await form.getByRole('checkbox', { name: /^CLIENTA-ES-MAD-001/ }).check();
+  await form.getByLabel('Planned day').fill('2026-01-12');
+  await form.getByLabel('Owner').selectOption({ label: 'Person 32' });
+  await form.getByLabel('Tested or reviewed (where)').fill('Test report 0001');
+  await form.getByLabel('How to undo it, and how a failure shows').fill('Back to firmware 1');
+  await form.getByRole('button', { name: 'Save plan' }).click();
+  const change = pm.getByRole('region', { name: '2026-01-12 · Firmware: Firmware 2' });
+  await expect(change.getByText('Client not told yet')).toBeVisible();
+  await change.getByLabel('How the client agreed').selectOption({ label: 'Client approved' });
+  await change.getByLabel('On', { exact: true }).fill('2026-01-11');
+  await change.getByLabel('Where it is written').fill('Message 0004');
+  await change.getByRole('button', { name: 'Record notice' }).click();
+  await change.getByLabel('Made on').fill('2026-01-12');
+  await change.getByRole('button', { name: 'Record as made' }).click();
+  await expect(change.getByText('Made, not checked yet')).toBeVisible();
+  await change.getByLabel('How it went').selectOption({ label: 'Succeeded' });
+  await change.getByLabel('On-site check or platform log').fill('Platform log, device online');
+  await change.getByRole('button', { name: 'Record outcome' }).click();
+  await expect(change.getByText('Succeeded')).toBeVisible();
+  await pm.screenshot({ path: 'test-results/live-changes.png', fullPage: true });
 });
 
 test('a server error never reads as "nothing to do" (UX audit 22 Dec, item 1)', async ({ page, browser }) => {
@@ -2099,6 +2283,35 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await director.unroute(pattern);
 });
 
+test('Letter of commitment: a PM asks, the sponsor finds it in Decisions and accepts it (I3)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.letter.e2e@example.com', 'Person 62', ['pm']);
+  await pm.goto('/projects');
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await pm
+    .getByRole('navigation', { name: 'Project sections' })
+    .getByRole('link', { name: 'Commercial' })
+    .click();
+  const card = pm.getByRole('region', { name: /^Letter of commitment/ });
+  await card.getByLabel('Where the letter is (file, message)').fill('Letter in 02_Commercial');
+  await card.getByLabel('Client PO due on').fill('2099-01-15');
+  await card.getByRole('button', { name: 'Ask the sponsor' }).click();
+  await expect(card.getByText('Waits for the sponsor')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Accept the letter' })).toHaveCount(0);
+
+  const sponsor = await join(browser, page, 'sponsor.letter.e2e@example.com', 'Person 63', ['sponsor']);
+  await sponsor.goto('/proposals?tab=records');
+  await expect(sponsor.getByText('Letter in 02_Commercial 2099-01-15')).toBeVisible();
+  await sponsor.goto(new URL(pm.url()).pathname);
+  const same = sponsor.getByRole('region', { name: /^Letter of commitment/ });
+  await same.getByRole('button', { name: 'Accept the letter' }).click();
+  await expect(same.getByText('Accepted', { exact: true })).toBeVisible();
+  await same.screenshot({ path: 'test-results/po-letter-en.png' });
+});
+
 test('Installation costs: a PM records an installer quote and invoice for a market; each store gets its share, R42 flags the store above quote (D-66)', async ({
   page,
   browser,
@@ -2224,6 +2437,31 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await expect(done).toContainText('Confirmed');
   await expect(done).toContainText('Person 41');
   await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
+
+  // I12 (D-58): a question with options goes to the person who decides, and stays with its answer.
+  await director
+    .getByRole('navigation', { name: 'Decision sections' })
+    .getByRole('link', { name: /^Questions/ })
+    .click();
+  await expect(director.getByText('No question waits for a decision.')).toBeVisible();
+  await director.getByLabel('Question').fill('Go on without the PO?');
+  await director.getByLabel('Options, one per line (2 to 6)').fill('Yes\nNo');
+  await director.getByLabel('Who decides').selectOption({ label: 'Person 41' });
+  await director.getByLabel('Decide by').fill('2030-01-15');
+  await director.getByRole('button', { name: 'Ask for a decision' }).click();
+  const question = director.getByRole('region', { name: 'Go on without the PO?' });
+  await expect(question).toContainText('You decide');
+  await director.screenshot({ path: 'test-results/questions-en.png', fullPage: true });
+  await director.goto('/');
+  await director
+    .getByRole('link', { name: /^Questions that wait for your decision: 1, past their day: 0/ })
+    .click();
+  await question.getByLabel('No', { exact: true }).check();
+  await question.getByLabel('Reason').fill('Wait for the order');
+  await question.getByRole('button', { name: 'Decide' }).click();
+  await expect(
+    director.getByRole('region', { name: 'Decided and withdrawn' }).getByRole('listitem'),
+  ).toContainText('Wait for the order');
 });
 
 test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 Dec)', async ({ page }) => {
@@ -2237,6 +2475,25 @@ test('Top-bar search finds a project by part of its ID and opens it (Vlad, 22 De
   await expect(page).toHaveURL(/\/sites\/[^/]+\/overview$/);
   await box.fill('zzzz-nothing');
   await expect(results).toContainText('Nothing found.');
+});
+
+test('Admin ends the access of a person at once and gives it back (ADR-002)', async ({ page, browser }) => {
+  await signInWithPassword(page);
+  const leaving = await join(browser, page, 'leaving.e2e@example.com', 'Person 65', ['pm']);
+  await page.goto('/admin');
+  const users = page.getByRole('region', { name: 'Users and roles' });
+  await users.getByRole('button', { name: 'End access: Person 65' }).click();
+  await users.getByLabel('Reason').fill('Left the company');
+  await users.getByRole('button', { name: 'End access now' }).click();
+  const ended = users.getByRole('listitem').filter({ hasText: 'Person 65' });
+  await expect(ended).toBeVisible();
+  await page.screenshot({ path: 'test-results/access-ended-en.png', fullPage: true });
+  await leaving.goto('/projects');
+  await expect(leaving.getByLabel('Password')).toBeVisible();
+  await ended.getByRole('button', { name: 'Restore access: Person 65' }).click();
+  await users.getByLabel('Reason').fill('Ended by mistake');
+  await users.getByRole('button', { name: 'Restore access now' }).click();
+  await expect(users.getByRole('button', { name: 'End access: Person 65' })).toBeVisible();
 });
 
 test('A client and a store are added by hand; the store gets its Project ID (E1)', async ({ page }) => {
@@ -2281,7 +2538,13 @@ test('Partners: a company gets the next letter of a client; its name stays with 
   await card.getByLabel('Works for the client').selectOption({ label: 'CLIENTN — Client N' });
   await card.getByRole('button', { name: 'Give the next letter' }).click();
   await expect(
-    card.getByRole('row', { name: /^Installer Company Nine PT CLIENTN: Partner A$/ }),
+    card.getByRole('row', { name: /^Installer Company Nine PT Not asked yet CLIENTN: Partner A$/ }),
+  ).toBeVisible();
+  await card.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company Nine' });
+  await card.getByLabel('Languages on site').fill('PT, en');
+  await card.getByRole('button', { name: 'Save languages' }).click();
+  await expect(
+    card.getByRole('row', { name: /^Installer Company Nine PT English, Portuguese / }),
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });
 });

@@ -40,6 +40,9 @@ export async function isLeaver(tx: Tx, userId: string) {
   return rows.length > 0;
 }
 
+/** I11: what a shipment is for. */
+export const SHIPMENT_PURPOSES = shipment.purpose.enumValues;
+
 export async function insertShipment(
   tx: Tx,
   row: typeof shipment.$inferInsert,
@@ -165,4 +168,34 @@ export async function pendingShipments(
       ids ? inArray(shipment.id, [...ids]) : and(isNull(shipment.confirmedAt), isNull(shipment.archivedAt)),
     );
   return rows.map((r) => ({ kind: 'shipment', ...r }));
+}
+
+/**
+ * D-59: how many of each model were sent or delivered to these stores for their installation (confirmed shipments; spares
+ * and replacements do not count, I11), without a device whose latest movement took it away from the store again.
+ */
+export async function sentToStores(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  const model = sql<
+    string | null
+  >`coalesce(${shipmentItem.model}, (select dc.model from device_code dc where upper(dc.sn) = upper(${shipmentItem.sn}) and dc.archived_at is null limit 1))`;
+  const last = (column: 'site_id' | 'purpose') =>
+    sql`(select ${sql.raw(`m.${column}`)} from device_movement m where upper(m.sn) = upper(${shipmentItem.sn}) order by m.recorded_at desc limit 1)`;
+  return tx
+    .select({ siteId: shipmentItem.siteId, model, count: sql<number>`count(*)::int` })
+    .from(shipmentItem)
+    .innerJoin(shipment, eq(shipment.id, shipmentItem.shipmentId))
+    .where(
+      and(
+        inArray(shipmentItem.siteId, [...siteIds]),
+        isNull(shipmentItem.archivedAt),
+        isNull(shipment.archivedAt),
+        isNotNull(shipment.confirmedAt),
+        eq(shipment.purpose, 'installation'),
+        inArray(shipment.status, ['planned', 'in_transit', 'customs_hold', 'delivered']),
+        sql`coalesce(${last('purpose')}, 'shipment') not in ('replacement_out', 'return')`,
+        sql`coalesce(${last('site_id')}, ${shipmentItem.siteId}) = ${shipmentItem.siteId}`,
+      ),
+    )
+    .groupBy(shipmentItem.siteId, model);
 }

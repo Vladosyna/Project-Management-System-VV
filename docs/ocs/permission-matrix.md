@@ -26,6 +26,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `commercial.country.propose` | Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it. | ✓ | ✓ |  |  | ✓ |  | ✓ |  |  |  |  |  |
 | `commercial.countryCompliance.read` | A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal). | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `commercial.gaps.read` | For the hourly alert run: every active site with its commercial gaps — installed without a confirmed PO (R14) or without an approved DPIA (R24), without an owner (R26), accepted 5 working days ago without a confirmed client invoice (R5), an approved installer cost above the client price (R27), and more than one open client PO (R13). A batch PO or invoice counts for every store linked to it (D-45). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `commercial.poException.approve` | I3: accept a letter of commitment instead of the client PO, in person (SOP-DEL-01 §8 C2). |  |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `commercial.poException.read` | I3: a store's letter of commitment, the day its PO is due and whether the sponsor accepted it. | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `commercial.poException.request` | I3: ask to go on under the client's letter of commitment until the PO is due (SOP-DEL-01 §8 C2). | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `commercial.poException.withdraw` | I3: withdraw a letter of commitment with the reason; it is archived, never deleted. | ✓ | ✓ |  |  |  |  | ✓ |  |  |  |  |  |
 | `commercial.portfolio.read` | Commercial status of every site the actor may see: client quotations, client PO, DPIA, invoices, price list in EUR, and AI proposals waiting for confirmation. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `commercial.record.archive` | Archive a wrong or replaced commercial record of a site, with a reason; never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `commercial.record.confirm` | Confirm a commercial record an AI agent proposed (a person only, never an agent): money data is applied only when confirmed. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
@@ -34,11 +38,26 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `commercial.record.unlinkSite` | Take a store off a batch quotation, PO or invoice, with a reason; the link is archived, never deleted. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `commercial.site.read` | The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `devices.accuracy.read` | I8: a store's accuracy tests with their percent and the verdict by the client's threshold. | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.accuracyTest.archive` | I8: take back a wrong accuracy test, with the reason; it is archived, never deleted. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.accuracyTest.record` | I8: record a counting point compared with a manual count, on a device of the store. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.accuracyThreshold.set` | I8: set the accuracy a client accepts per metric, with where it was agreed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `devices.batchIssues.read` | R47: stores with devices from a batch with a known problem (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `devices.capabilities.read` | See the capability matrix: feature, device model, firmware, algorithm, country (D-34 C9). | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.capability.archive` | Withdraw an answer of the capability matrix, with the reason (D-34 C9). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.capability.record` | Record what a device model can do, with its evidence; another answer to the same question needs a reason (D-34 C9, R21). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.import` | Register or update the devices of a project from a list: packing list, as-built (E4 AC2); a person, not an AI agent | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.deviceImport.check` | See what importing a device list would change, before importing it (E4 AC2) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.firmwareIssue.archive` | I9: archive a known problem that is solved or was wrong, with the reason. | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.firmwareIssue.record` | Record a known problem of a firmware version of a model (D-31, R&D reference) | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.confirm` | Record how a change went, with the on-site check or platform log that shows it (Change-management SOP, step 6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.execute` | Record a change to live devices as made; refused without the client notice (R22). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.giveNotice` | Record that the client was told of a change, approved it, or leaves it to Vionvision by contract (R22). OCS sends nothing. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `devices.liveChange.plan` | Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChange.withdraw` | Withdraw a planned change that is not made yet, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.liveChanges.read` | See the change calendar: planned and made changes to live devices (R22). | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
@@ -94,10 +113,16 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `identity.self.read` | See own profile, roles and sessions | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
 | `identity.user.archive` | Archive (deactivate) a user — never delete |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.assignRoles` | Grant or remove roles of a staff user; a removed role is revoked, never deleted |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.endAccess` | End the access of a person at once, with a reason: sign-in, open sessions, AI agents and tokens. The account and its roles stay on record; never oneself, never the last admin (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.invite` | Invite a new staff user by link | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.restoreAccess` | Give a person whose access ended the same account and roles back, with a reason (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `installers.change.archive` | I2: take back a change nobody has decided yet, with the reason. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.change.decide` | I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
+| `installers.change.record` | I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.changes.read` | I2: a store's changes outside the installers' quotes, the decisions and the cost per payer. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.document.propose` | D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
@@ -110,10 +135,14 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.quoteChecks.read` | For the hourly alert run: every active site with an installer job, flagged when a confirmed quote of a job still being quoted is, per sensor, more than 20 % above the average of the other confirmed quotes of the same country and scope — labour or total (R29, D-44). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `installers.site.read` | Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.siteSheet.read` | The site page of an installer's scope of work: the store, planned devices, site answers from the Market Input, readiness items and the job. No price, no installer name, no contact person. A person sends it. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.stock.read` | D-59: what each installer holds and has on its way, per item, and the latest entries. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.stock.record` | D-59: record a movement of an installer's own stock: on its way, received, used for a store, or a count corrected with its reason. Append-only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.check` | Check an installer invoice (E12 AC7, P-05, P-07): checked when it matches the CEO-approved quote of the same installer and the visit is done; or disputed with a note. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.confirm` | Confirm an installer invoice an AI agent proposed (a person only, never an agent). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.record` | Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.terms.read` | I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.terms.record` | I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived. | ✓ |  |  |  | ✓ |  |  |  |  |  |  |  |
 | `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
@@ -128,6 +157,11 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.restrictedNote.archive` | Archive an obsolete restricted note; notes are never edited (D-28) | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `intake.restrictedNotes.read` | Read a project's restricted notes; only its Sales owner, its PM, a director or the sponsor (D-28). Never copy them into the card, a comment or anything a client may see. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.complete` | Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.withdraw` | Withdraw a calibration request that will not go on, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `lifecycle.calibrationGaps.read` | For the hourly alert run: stores not calibrated 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formRechecks.read` | For the hourly alert run: what changed on the stores' forms after they were accepted, and the go/no-go it takes back (R43, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.formReminders.read` | For the hourly alert run: what the market still owes on the stores' forms: not started, incomplete at D−20, a promise past its date, a returned form not corrected (R34, R35, R38, R39, D-37). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.gateTemplate.archive` | Archive a gate template; its projects fall back to the next scope (D-32) | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
@@ -144,8 +178,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.programmeTracker.read` | The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.publicHolidays.read` | Public holidays on weekdays in the given countries, for planning installations (E3). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.readinessGaps.read` | For the hourly alert run: every active project, flagged when installation is within the readiness window and readiness is not confirmed (R9), or is 20 working days away or closer and readiness is not confirmed (R32, D-47), or has D−2 checklist items without evidence (R31, D-34 C3). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `lifecycle.siteCalibration.read` | See a store's calibrations and whether its DPIA allows one. | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `lifecycle.stockCheck.read` | For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
@@ -158,6 +194,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.partner.create` | Register a partner company (real name, staff only) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `org.partner.labels` | See a client's partners as Partner A/B/C (no real names) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `org.partner.list` | See partners with real names and their client letters (staff) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.partner.setLanguages` | Record the languages an installer's team works in on site, ISO 639-1 codes (staff only, D-58 I5) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `org.programme.create` | Create a programme under a client (optional level, SOP-DEL-02 §3) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `org.programme.list` | See a client's programmes, to place a store in one (SOP-DEL-02 §3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `org.site.changeStandard` | Change a site's standard L ↔ S (D-25) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
@@ -165,6 +202,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `org.systemAccess.extend` | I6: record the new end date of a role in a client's system. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.systemAccess.read` | I6: the register of our roles in the clients' systems: expiring within 7 days, expired, or held by somebody who left first (R45). | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  | ✓ |
+| `org.systemAccess.record` | I6: record who of us holds which role in a client's system, from when and until when. Never a password or token. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
+| `org.systemAccess.revoke` | I6: record that a role in a client's system was given back; the entry stays. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `quotations.config.save` | Set a client's quotation settings for one country: currency, hourly rate, tax mode (reverse charge or DDP with local VAT), seller, buyer, bank details, terms and number prefix. Replaces the active settings. Finance may save a corrected version (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |
 | `quotations.list.read` | The client quotations drafted in OCS (E15): number, title, date, total, stores, draft or sent, who recorded it as sent and when. Internal only. | ✓ | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |  |
 | `quotations.price.save` | Set a sensor model's unit price for a client in one currency; replaces the active price. Finance may save a corrected price (D-51). | ✓ |  |  |  | ✓ |  | ✓ |  |  |  |  |  |
@@ -205,6 +246,10 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.comment.toAction` | Turn a comment into an action with an owner and a due date (E5 AC2) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `work.companyFeed.read` | A company's feed (D-57 (1)): the latest updates of all its projects, by country; clients: own company, client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.confirmation.list` | List the records waiting for a person to confirm, with their client and store, or those decided in the last seven days; each kind only for roles that may confirm it (issue 295, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.decide` | Answer a decision request: one of its options or another answer, with the reason (I12). Only the person it was put to; never an AI agent. | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.list` | Decision requests: open ones by due date with the overdue marked, then the decided ones (I12). Staff only. | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.decision.open` | Ask for a decision (I12, D-58): the question, its options, who decides and by when; for the company, a client or a store. Internal. | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |
+| `work.decision.withdraw` | Withdraw a decision request that is no longer needed, with a reason: who asked, or a director (I12). | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |
 | `work.feed.list` | A project's feed, source on every item (E5 AC4); clients: own client-visible items only | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | `work.feedItem.hide` | Hide a feed item from the client (D-57 (3)): the client sees the project feed; staff can hide any client-visible item. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.feedItem.unhide` | Show a hidden feed item to the client again (D-57 (3)); the hide is kept in the history. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |

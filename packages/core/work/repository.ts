@@ -7,6 +7,8 @@ import {
   auditEvent,
   authUser,
   comment,
+  client,
+  decisionRequest,
   desc,
   eq,
   feedClientHide,
@@ -351,7 +353,7 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${alertRef}))`);
   return (
     await tx
-      .select({ id: action.id })
+      .select({ id: action.id, title: action.title, status: action.status })
       .from(action)
       .where(
         and(
@@ -362,6 +364,11 @@ export async function lockAlertAction(tx: Tx, alertRef: string) {
         ),
       )
   )[0];
+}
+
+/** The facts of an open alert changed (R44: another item is short): its action says the new ones. */
+export async function retitleAction(tx: Tx, id: string, title: string) {
+  await tx.update(action).set({ title }).where(eq(action.id, id));
 }
 
 /**
@@ -711,4 +718,42 @@ export async function decisionsSince(tx: Tx, commands: readonly string[], since:
       ),
     )
     .orderBy(desc(auditEvent.at));
+}
+
+/** I12 (D-58): decision requests with their client and store, open ones first by due date, then the latest decided. */
+export async function decisionRequests(tx: Tx, deciderId?: string) {
+  return tx
+    .select({ d: decisionRequest, clientCode: client.shortCode, projectId: site.projectId })
+    .from(decisionRequest)
+    .leftJoin(client, eq(client.id, decisionRequest.clientId))
+    .leftJoin(site, eq(site.id, decisionRequest.siteId))
+    .where(deciderId ? eq(decisionRequest.deciderId, deciderId) : undefined)
+    .orderBy(
+      sql`${decisionRequest.status} <> 'open'`,
+      desc(decisionRequest.closedAt),
+      asc(decisionRequest.due),
+      asc(decisionRequest.createdAt),
+    )
+    .limit(500);
+}
+export async function insertDecisionRequest(tx: Tx, row: typeof decisionRequest.$inferInsert): Promise<void> {
+  await tx.insert(decisionRequest).values(row);
+}
+export async function lockDecisionRequest(tx: Tx, id: string) {
+  return (await tx.select().from(decisionRequest).where(eq(decisionRequest.id, id)).for('update'))[0];
+}
+export async function closeDecisionRequest(
+  tx: Tx,
+  id: string,
+  change: Partial<typeof decisionRequest.$inferInsert>,
+): Promise<void> {
+  await tx.update(decisionRequest).set(change).where(eq(decisionRequest.id, id));
+}
+export async function activeClientId(tx: Tx, id: string): Promise<string | undefined> {
+  return (
+    await tx
+      .select({ id: client.id })
+      .from(client)
+      .where(and(eq(client.id, id), isNull(client.archivedAt)))
+  )[0]?.id;
 }

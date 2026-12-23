@@ -11,5 +11,19 @@ export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
 export { recordedDevice } from './recorded-device.ts';
 export { searchDevices } from './repository.ts';
+export { archiveTest, recordAccuracyTest, setAccuracyThreshold } from './commands/accuracy.ts';
+export { accuracy } from './queries/accuracy.ts';
+export { archiveFirmwareIssue } from './commands/archive-firmware-issue.ts';
+export { batchIssues } from './queries/batch-issues.ts';
+export {
+  confirmLiveChange,
+  executeLiveChange,
+  giveChangeNotice,
+  planLiveChange,
+  withdrawLiveChange,
+} from './commands/live-change.ts';
+export { liveChanges } from './queries/live-changes.ts';
+export { recordCapability, withdrawCapability } from './commands/capability.ts';
+export { capabilities } from './queries/capabilities.ts';
 export { importDevices } from './commands/import-devices.ts';
 export { checkDeviceImport } from './queries/import-check.ts';

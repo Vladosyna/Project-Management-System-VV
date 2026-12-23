@@ -4,7 +4,7 @@
 // state "decided": the records a person confirmed or decided in the last seven days, from the audit log (D-69).
 import { z } from 'zod';
 import { commercialPermissions as commercial } from '../../commercial/index.ts';
-import { pendingCommercial, pendingCountryCompliance } from '../../commercial/index.ts';
+import { pendingCommercial, pendingCountryCompliance, pendingPoExceptions } from '../../commercial/index.ts';
 import { filesPermissions, pendingFiles } from '../../files/index.ts';
 import {
   formsPermissions,
@@ -46,6 +46,7 @@ type Loader = (tx: Parameters<typeof pendingFiles>[0], ids?: readonly string[]) 
 const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
   [commercial.confirmRecord, pendingCommercial],
   [commercial.confirmCountry, pendingCountryCompliance],
+  [commercial.approvePoException, pendingPoExceptions],
   [installersPermissions.confirmQuote, pendingInstallerQuotes],
   [installersPermissions.confirmSupplierInvoice, pendingSupplierInvoices],
   [installersPermissions.confirmDocument, pendingInstallerDocuments],

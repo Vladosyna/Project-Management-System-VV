@@ -17,6 +17,10 @@ import { runReadinessAlertsJob } from './jobs/readiness-alerts.ts';
 import { workNoticeHandlers } from './jobs/work-notices.ts';
 import { dueDigestJob } from './jobs/due-digest.ts';
 import { createDingtalkNotices } from './adapters/dingtalk-notices/index.ts';
+import { runAccessAlertsJob } from './jobs/access-alerts.ts';
+import { runBatchIssueAlertsJob } from './jobs/batch-issue-alerts.ts';
+import { runCalibrationAlertsJob } from './jobs/calibration-alerts.ts';
+import { runStockCheckJob } from './jobs/stock-check.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 import { localObjectReader } from './adapters/object-store/local-read.ts';
@@ -243,6 +247,42 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runShipmentAlertsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'shipment-alerts', ...run }));
+    },
+  },
+  {
+    // R44 (D-59): devices short 10 working days before installation; hourly, like the other alert rules (E8 AC1).
+    name: 'stock-check',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runStockCheckJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'stock-check', ...run }));
+    },
+  },
+  {
+    // R45 (I6): roles in clients' systems that end, or whose holder left; hourly, like the other alert rules.
+    name: 'access-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runAccessAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'access-alerts', ...run }));
+    },
+  },
+  {
+    // R47 (I9): devices from a batch with a known problem; hourly, like the other alert rules.
+    name: 'batch-issue-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runBatchIssueAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'batch-issue-alerts', ...run }));
+    },
+  },
+  {
+    // R3, R10, R11 (D-34 C2): calibration missing, without a DPIA, or its access about to end.
+    name: 'calibration-alerts',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runCalibrationAlertsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'calibration-alerts', ...run }));
     },
   },
   ...noticeJobs,

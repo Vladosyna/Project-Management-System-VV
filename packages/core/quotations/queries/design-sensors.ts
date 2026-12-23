@@ -15,7 +15,7 @@ export async function designSensors(
 }
 
 /** E12 AC2 (installers): the lines of the store's active plan, as item and count; empty without one. */
-export async function plannedItems(tx: Parameters<typeof proposalsOfSites>[0], siteId: string) {
+export async function plannedLines(tx: Parameters<typeof proposalsOfSites>[0], siteId: string) {
   const [plan] = await proposalsOfSites(tx, [siteId]);
   return planChanges([], (plan?.items ?? []) as PlanLine[]).map((l) => ({ item: l.item, count: l.to }));
 }

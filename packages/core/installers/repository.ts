@@ -2,21 +2,29 @@
 import {
   and,
   asc,
+  desc,
   eq,
   inArray,
+  installerChange,
   installerDocument,
   installerDocumentLine,
   installerDocumentSite,
   installerJob,
+  isNotNull,
   isNull,
   partner,
+  partnerStockEntry,
   priceProposal,
   quoteApproval,
   site,
   sql,
+  STOCK_ENTRY_KINDS,
   supplierInvoice,
+  supplierTerms,
   type Tx,
 } from '@ocs/db';
+
+export { STOCK_ENTRY_KINDS };
 
 export async function findActiveSite(tx: Tx, id: string) {
   return (
@@ -465,4 +473,152 @@ export async function pendingInstallerDocuments(
         : and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)),
     );
   return rows.map((r) => ({ kind: 'installerDocument', ...r }));
+}
+
+/** D-59: one installer's entries for one item; the lock keeps two people from using the same goods. */
+export async function lockStock(tx: Tx, partnerId: string, itemCode: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${partnerId}:${itemCode}`}, 59))`);
+  return tx
+    .select({ kind: partnerStockEntry.kind, quantity: partnerStockEntry.quantity })
+    .from(partnerStockEntry)
+    .where(and(eq(partnerStockEntry.partnerId, partnerId), eq(partnerStockEntry.itemCode, itemCode)));
+}
+export async function insertStockEntries(tx: Tx, rows: (typeof partnerStockEntry.$inferInsert)[]) {
+  await tx.insert(partnerStockEntry).values(rows);
+}
+/** Every entry with its installer, by installer and item. */
+export async function stockEntries(tx: Tx) {
+  return tx
+    .select({
+      partnerId: partnerStockEntry.partnerId,
+      partner: partner.realName,
+      itemCode: partnerStockEntry.itemCode,
+      kind: partnerStockEntry.kind,
+      quantity: partnerStockEntry.quantity,
+    })
+    .from(partnerStockEntry)
+    .innerJoin(partner, eq(partner.id, partnerStockEntry.partnerId))
+    .orderBy(asc(partner.realName), asc(partnerStockEntry.itemCode));
+}
+/** The latest entries, newest first, with the store and who recorded them. */
+export async function recentStock(tx: Tx, limit: number) {
+  return tx
+    .select({
+      id: partnerStockEntry.id,
+      partner: partner.realName,
+      itemCode: partnerStockEntry.itemCode,
+      kind: partnerStockEntry.kind,
+      quantity: partnerStockEntry.quantity,
+      projectId: site.projectId,
+      reason: partnerStockEntry.reason,
+      recordedBy: partnerStockEntry.recordedBy,
+      recordedAt: partnerStockEntry.recordedAt,
+    })
+    .from(partnerStockEntry)
+    .innerJoin(partner, eq(partner.id, partnerStockEntry.partnerId))
+    .leftJoin(site, eq(site.id, partnerStockEntry.siteId))
+    .orderBy(desc(partnerStockEntry.recordedAt))
+    .limit(limit);
+}
+
+/** D-59: who installs each store and when (its latest job that is not closed); the caller matches it with the stock. */
+export async function openInstallers(tx: Tx) {
+  return tx
+    .selectDistinctOn([installerJob.siteId], {
+      siteId: installerJob.siteId,
+      partnerId: installerJob.partnerId,
+      scheduledOn: installerJob.scheduledOn,
+    })
+    .from(installerJob)
+    .where(and(isNull(installerJob.archivedAt), sql`${installerJob.status} not in ('done', 'cancelled')`))
+    .orderBy(installerJob.siteId, desc(installerJob.createdAt));
+}
+/** D-59: on hand and on its way per installer and item; and what was already used for a store. */
+export async function stockTotals(tx: Tx) {
+  const quantity = sql<number>`sum(${partnerStockEntry.quantity})::int`;
+  const { partnerId, itemCode, siteId, kind } = partnerStockEntry;
+  const free = await tx
+    .select({ partnerId, itemCode, quantity })
+    .from(partnerStockEntry)
+    .groupBy(partnerId, itemCode);
+  const used = await tx
+    .select({ siteId, itemCode, quantity: sql<number>`-sum(${partnerStockEntry.quantity})::int` })
+    .from(partnerStockEntry)
+    .where(eq(kind, 'used'))
+    .groupBy(siteId, itemCode);
+  return { free, used };
+}
+
+/** I1: the terms in force until now, archived; undefined when there were none. */
+export async function archiveTerms(tx: Tx, partnerId: string, at: Date) {
+  const inForce = and(eq(supplierTerms.partnerId, partnerId), isNull(supplierTerms.archivedAt));
+  return (await tx.update(supplierTerms).set({ archivedAt: at }).where(inForce).returning())[0];
+}
+export async function insertTerms(tx: Tx, row: typeof supplierTerms.$inferInsert) {
+  await tx.insert(supplierTerms).values(row);
+}
+export async function termsInForce(tx: Tx) {
+  return tx.select().from(supplierTerms).where(isNull(supplierTerms.archivedAt));
+}
+/** I1: confirmed invoices without a payment request, per store (E12 AC7) and per market (D-66). */
+export async function openInvoices(tx: Tx) {
+  const [s, d] = [supplierInvoice, installerDocument];
+  const perStore = await tx
+    .select({
+      partnerId: s.partnerId,
+      reference: s.reference,
+      invoiceDate: s.invoiceDate,
+      amount: s.amount,
+      currency: s.currency,
+    })
+    .from(s)
+    .where(and(isNull(s.archivedAt), isNotNull(s.confirmedAt), sql`${s.status} <> 'payment_requested'`));
+  const perMarket = await tx
+    .select({
+      partnerId: d.partnerId,
+      reference: d.reference,
+      invoiceDate: d.documentDate,
+      amount: d.amount,
+      currency: d.currency,
+    })
+    .from(d)
+    .where(
+      and(
+        eq(d.kind, 'invoice'),
+        isNull(d.archivedAt),
+        isNotNull(d.confirmedAt),
+        sql`${d.status} <> 'payment_requested'`,
+      ),
+    );
+  return [...perStore, ...perMarket];
+}
+
+// I2 (D-58): work billed outside the approved quote.
+export { CHANGE_KINDS, CHANGE_PAYERS } from '@ocs/db';
+export async function insertChange(tx: Tx, row: typeof installerChange.$inferInsert): Promise<void> {
+  await tx.insert(installerChange).values(row);
+}
+export async function lockActiveChange(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(installerChange)
+      .where(and(eq(installerChange.id, id), isNull(installerChange.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function updateChange(
+  tx: Tx,
+  id: string,
+  set: Partial<typeof installerChange.$inferInsert>,
+): Promise<void> {
+  await tx.update(installerChange).set(set).where(eq(installerChange.id, id));
+}
+export async function changesOfSite(tx: Tx, siteId: string) {
+  return tx
+    .select({ change: installerChange, installer: partner.realName })
+    .from(installerChange)
+    .innerJoin(partner, eq(partner.id, installerChange.partnerId))
+    .where(and(eq(installerChange.siteId, siteId), isNull(installerChange.archivedAt)))
+    .orderBy(desc(installerChange.createdAt));
 }

@@ -4,18 +4,21 @@
 // on paper the report may reach the client. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   loadCases,
   loadPortfolio,
+  loadQuestions,
   loadWeeklyCommercial,
   loadWeeklyProjects,
   type CaseRow,
   type ClientSummary,
+  type DecisionQuestion,
   type WeeklyCommercialChange,
   type WeeklyProject,
 } from '../api.ts';
+import { loadPart } from '../load-part.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -27,6 +30,8 @@ interface Week {
   commercial: WeeklyCommercialChange[] | undefined;
   /** Open cases of the client; undefined when the role may not see cases. */
   cases: CaseRow[] | undefined;
+  /** I12: open questions about the client, late ones first (the list comes by due date). */
+  questions: readonly DecisionQuestion[];
 }
 
 const iso = (d: Date) =>
@@ -70,10 +75,13 @@ export function WeeklyReportPage() {
       loadWeeklyProjects(clientId, weekStart),
       loadWeeklyCommercial(clientId, weekStart),
       loadCases(),
+      loadPart(loadQuestions(), []),
     ]).then(
-      ([p, c, all]) => {
+      ([p, c, all, q]) => {
+        if (q.failed) throw new Error('questions');
         const cases = all?.filter((x) => x.clientCode === code && x.status !== 'closed');
-        setData({ projects: p?.projects, commercial: c?.changes, cases });
+        const questions = q.value.filter((x) => x.status === 'open' && x.clientCode === code);
+        setData({ projects: p?.projects, commercial: c?.changes, cases, questions });
       },
       () => {
         setData('failed');
@@ -198,6 +206,27 @@ export function WeeklyReportPage() {
               </table>
             ) : null}
           </Card>
+          {/* Internal questions stay on screen: the printed report may reach the client. */}
+          {week.questions.length > 0 ? (
+            <div className="ocs-no-print">
+              <Card title={t('weeklyReport.questions')} titleId="weekly-questions">
+                <ul className="ocs-board__list">
+                  {week.questions.map((q) => (
+                    <li key={q.id}>
+                      {q.overdue ? (
+                        <StatusChip tone="breach">{t('weeklyReport.questionLate')}</StatusChip>
+                      ) : null}{' '}
+                      {t('weeklyReport.question', {
+                        question: q.question,
+                        who: q.decider.name ?? '—',
+                        due: q.due,
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+          ) : null}
           {week.commercial ? (
             <Card title={t('weeklyReport.commercial')} titleId="weekly-commercial">
               {week.commercial.length === 0 ? <p>{t('weeklyReport.noCommercial')}</p> : null}

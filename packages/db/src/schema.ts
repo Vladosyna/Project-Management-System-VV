@@ -199,6 +199,8 @@ export const partner = pgTable('partner', {
   id: uuid('id').primaryKey(),
   realName: text('real_name').notNull(),
   countryCode: text('country_code').notNull(),
+  /** 0073: ISO 639-1 codes the team works in; null = not asked yet. */
+  languages: text('languages').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
@@ -476,6 +478,9 @@ export const firmwareIssue = pgTable('firmware_issue', {
   summary: text('summary').notNull(),
   severity: text('severity', { enum: ['info', 'degraded', 'critical'] }).notNull(),
   source: text('source'),
+  /** 0066 (I9): a batch, by the start of the SN or by the shipment. */
+  snPrefix: text('sn_prefix'),
+  shipmentId: uuid('shipment_id'),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -1133,6 +1138,10 @@ export const shipment = pgTable('shipment', {
   declaredAmount: numeric('declared_amount', { precision: 14, scale: 2 }),
   declaredCurrency: text('declared_currency'),
   consignee: text('consignee').notNull(),
+  /** 0066 (I11): why the goods are sent. */
+  purpose: text('purpose', { enum: ['installation', 'spares', 'replacement'] })
+    .notNull()
+    .default('installation'),
   status: text('status', { enum: SHIPMENT_STATUSES }).notNull().default('planned'),
   eta: date('eta', { mode: 'string' }),
   deliveredOn: date('delivered_on', { mode: 'string' }),
@@ -1199,7 +1208,7 @@ export const deviceMovement = pgTable('device_movement', {
 
 /** E6 (0037): a case CS-nnnn — the client's problem, one thread to the fix (domain/case-rules.md, D-03, D-52). */
 // prettier-ignore
-export const CASE_TYPES = ['bug', 'data', 'feature', 'configuration', 'hardware', 'network', 'infrastructure', 'question', 'security'] as const;
+export const CASE_TYPES = ['bug', 'data', 'feature', 'configuration', 'hardware', 'network', 'infrastructure', 'question', 'security', 'complaint'] as const;
 // prettier-ignore
 export const CASE_STATUSES = ['new', 'triaged', 'in_progress', 'waiting', 'fix_ready', 'verifying', 'resolved', 'closed'] as const;
 export const supportCase = pgTable('support_case', {
@@ -1502,4 +1511,210 @@ export const installerDocumentLine = pgTable('installer_document_line', {
   unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
   amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
   position: integer('position').notNull(),
+});
+
+/** I6 (0065, D-58): a role somebody holds in a client's system; never a password. Internal only. */
+export const systemAccess = pgTable('system_access', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  system: text('system').notNull(),
+  role: text('role').notNull(),
+  holderId: uuid('holder_id').notNull(),
+  grantedOn: date('granted_on', { mode: 'string' }).notNull(),
+  expiresOn: date('expires_on', { mode: 'string' }),
+  note: text('note'),
+  revokedOn: date('revoked_on', { mode: 'string' }),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** I12 (0065, D-58): a question somebody has to decide. Internal only. */
+export const decisionRequest = pgTable('decision_request', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id'),
+  siteId: uuid('site_id'),
+  question: text('question').notNull(),
+  context: text('context'),
+  options: jsonb('options').$type<string[]>().notNull(),
+  deciderId: uuid('decider_id').notNull(),
+  due: date('due', { mode: 'string' }).notNull(),
+  status: text('status', { enum: ['open', 'decided', 'withdrawn'] })
+    .notNull()
+    .default('open'),
+  answer: text('answer'),
+  reason: text('reason'),
+  closedBy: uuid('closed_by'),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  askedBy: uuid('asked_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** I1 (0065, D-58): the terms agreed with a supplier, one active version. Internal only. */
+export const supplierTerms = pgTable('supplier_terms', {
+  id: uuid('id').primaryKey(),
+  partnerId: uuid('partner_id').notNull(),
+  currency: text('currency').notNull(),
+  creditLimit: numeric('credit_limit', { precision: 14, scale: 2 }),
+  paymentDays: integer('payment_days'),
+  advancePercent: numeric('advance_percent', { precision: 5, scale: 2 }),
+  cancellationRule: text('cancellation_rule'),
+  standbyRule: text('standby_rule'),
+  validFrom: date('valid_from', { mode: 'string' }).notNull(),
+  sourceRef: text('source_ref'),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** I2 (0068, D-58): work an installer bills outside its approved quote, who pays and the approval. Internal only. */
+export const CHANGE_KINDS = ['extra_day', 'extra_visit', 'cancellation', 'scope', 'other'] as const;
+export const CHANGE_PAYERS = ['vionvision', 'client', 'installer'] as const;
+export const installerChange = pgTable('installer_change', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  partnerId: uuid('partner_id').notNull(),
+  kind: text('kind', { enum: CHANGE_KINDS }).notNull(),
+  description: text('description').notNull(),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  currency: text('currency').notNull(),
+  fxRate: numeric('fx_rate', { precision: 14, scale: 6 }).notNull(),
+  fxDate: date('fx_date', { mode: 'string' }).notNull(),
+  eurAmount: numeric('eur_amount', { precision: 14, scale: 2 }).notNull(),
+  reason: text('reason').notNull(),
+  sourceRef: text('source_ref'),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedVia: text('recorded_via', { enum: ['web', 'ai'] }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  status: text('status', { enum: ['open', 'approved', 'refused'] })
+    .notNull()
+    .default('open'),
+  payer: text('payer', { enum: CHANGE_PAYERS }),
+  decisionRef: text('decision_ref'),
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+export const CAPABILITY_STATUSES = ['available', 'beta', 'roadmap', 'not_possible'] as const;
+/** Capability matrix (0071, D-34 C9): the answer in force to "can we?", one per question (R21). No client data; internal only. */
+export const capability = pgTable('capability', {
+  id: uuid('id').primaryKey(),
+  feature: text('feature').notNull(),
+  model: text('model').notNull(),
+  firmware: text('firmware'),
+  algorithmVersion: text('algorithm_version'),
+  countryCode: text('country_code'),
+  status: text('status', { enum: CAPABILITY_STATUSES }).notNull(),
+  note: text('note'),
+  evidence: text('evidence').notNull(),
+  ownerId: uuid('owner_id').notNull(),
+  answeredOn: date('answered_on', { mode: 'string' }).notNull(),
+  changeReason: text('change_reason'),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+export const LIVE_CHANGE_KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
+export const NOTICE_KINDS = ['notice', 'approval', 'contract'] as const;
+export const CHANGE_OUTCOMES = ['succeeded', 'failed', 'rolled_back'] as const;
+/** R22 (0070, Change-management SOP): a change to devices live at a store; not made before the client's notice. Internal only. */
+export const liveChange = pgTable('live_change', {
+  id: uuid('id').primaryKey(),
+  groupId: uuid('group_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  kind: text('kind', { enum: LIVE_CHANGE_KINDS }).notNull(),
+  description: text('description').notNull(),
+  plannedOn: date('planned_on', { mode: 'string' }).notNull(),
+  ownerId: uuid('owner_id').notNull(),
+  signOffRef: text('sign_off_ref').notNull(),
+  rollbackPlan: text('rollback_plan').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  noticeKind: text('notice_kind', { enum: NOTICE_KINDS }),
+  noticeOn: date('notice_on', { mode: 'string' }),
+  noticeRef: text('notice_ref'),
+  executedOn: date('executed_on', { mode: 'string' }),
+  outcome: text('outcome', { enum: CHANGE_OUTCOMES }),
+  outcomeRef: text('outcome_ref'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** R3, R10, R11 (0069): a store's calibration: requested, access opened for some hours, done. Internal only. */
+export const calibration = pgTable('calibration', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  requestedOn: date('requested_on', { mode: 'string' }).notNull(),
+  requestRef: text('request_ref').notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  accessFrom: timestamp('access_from', { withTimezone: true }),
+  accessUntil: timestamp('access_until', { withTimezone: true }),
+  doneOn: date('done_on', { mode: 'string' }),
+  result: text('result'),
+  doneBy: uuid('done_by'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** I3 (0065, D-58): a letter of commitment instead of the client PO until a due date. Internal only. */
+export const poException = pgTable('po_exception', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  letterRef: text('letter_ref').notNull(),
+  poDue: date('po_due', { mode: 'string' }).notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  approvedBy: uuid('approved_by'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** I8 (0065, D-58): one accuracy test of a counting point, and what a client accepts per metric. Internal only. */
+// prettier-ignore
+export const ACCURACY_METRICS = ['people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
+export const accuracyTest = pgTable('accuracy_test', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  sn: text('sn').notNull(),
+  metric: text('metric', { enum: ACCURACY_METRICS }).notNull(),
+  windowFrom: timestamp('window_from', { withTimezone: true }).notNull(),
+  windowTo: timestamp('window_to', { withTimezone: true }).notNull(),
+  systemCount: integer('system_count').notNull(),
+  manualCount: integer('manual_count').notNull(),
+  note: text('note'),
+  caseId: uuid('case_id'),
+  testedBy: uuid('tested_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+export const accuracyThreshold = pgTable('accuracy_threshold', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  metric: text('metric', { enum: ACCURACY_METRICS }).notNull(),
+  minPercent: numeric('min_percent', { precision: 5, scale: 2 }).notNull(),
+  sourceRef: text('source_ref'),
+  setBy: uuid('set_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-59 (0066): what an installer holds — append-only; the balance is the sum per partner and code. Internal only. */
+export const STOCK_ENTRY_KINDS = ['in_transit', 'received', 'used', 'adjusted'] as const;
+export const partnerStockEntry = pgTable('partner_stock_entry', {
+  id: uuid('id').primaryKey(),
+  partnerId: uuid('partner_id').notNull(),
+  itemCode: text('item_code').notNull(),
+  kind: text('kind', { enum: STOCK_ENTRY_KINDS }).notNull(),
+  quantity: integer('quantity').notNull(),
+  siteId: uuid('site_id'),
+  shipmentId: uuid('shipment_id'),
+  reason: text('reason'),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 });

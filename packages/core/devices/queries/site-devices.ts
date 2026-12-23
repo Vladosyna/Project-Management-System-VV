@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { devicesPermissions } from '../permissions.ts';
 import { activeFirmwareIssues, siteDevicesWithGates } from '../repository.ts';
+import { concerns } from '../rules/known-issue.ts';
 
 export const siteDevices = defineQuery({
   name: 'devices.siteDevices.read',
@@ -23,9 +24,9 @@ export const siteDevices = defineQuery({
       switchPort: d.switchPort,
       firmware: d.firmware,
       algorithmVersion: d.algorithmVersion,
-      /** D-31: known problems of this model (any case) and firmware. */
+      /** D-31, I9: known problems of this model and firmware, or of its batch. */
       firmwareIssues: issues
-        .filter((x) => x.firmware === d.firmware && x.model.toUpperCase() === d.model.toUpperCase())
+        .filter((x) => concerns(x, d))
         .map((x) => ({ id: x.id, summary: x.summary, severity: x.severity, source: x.source })),
       status: d.status,
       platformStatus: d.platformStatus,

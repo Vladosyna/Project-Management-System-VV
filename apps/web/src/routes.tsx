@@ -38,6 +38,10 @@ import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CasesPage } from './pages/cases.tsx';
+import { InstallerStockPage } from './pages/installer-stock.tsx';
+import { KnowledgePage } from './pages/knowledge.tsx';
+import { LiveChangesPage } from './pages/live-changes.tsx';
+import { InstallerTermsPage } from './pages/installer-terms.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
@@ -58,17 +62,25 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
   { label: 'nav.proposals', href: '/proposals' },
-  { label: 'nav.cases', href: '/cases', also: ['/tickets'] },
+  { label: 'nav.cases', href: '/cases', also: ['/tickets', '/live-changes'] },
   {
     label: 'nav.commercial',
     href: '/commercial',
-    also: ['/client-quotations', '/country-compliance', '/installation-costs', '/shipments'],
+    also: [
+      '/client-quotations',
+      '/country-compliance',
+      '/installation-costs',
+      '/shipments',
+      '/installer-stock',
+      '/installer-terms',
+    ],
   },
   {
     label: 'nav.reports',
     href: '/weekly-report',
     also: ['/client-overview', '/company-feed', '/intake-register'],
   },
+  { label: 'nav.knowledge', href: '/knowledge' },
   { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
 
@@ -100,7 +112,13 @@ const SCREENS: Record<string, RouteComponent> = {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;
   },
+  '/knowledge': function KnowledgeScreen() {
+    return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
+  },
+  '/live-changes': LiveChangesPage,
   '/shipments': ShipmentsPage,
+  '/installer-stock': InstallerStockPage,
+  '/installer-terms': InstallerTermsPage,
   '/blockers': BlockersPage,
   '/client-overview': ClientOverviewPage,
   '/company-feed': CompanyFeedPage,

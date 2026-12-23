@@ -37,17 +37,22 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | KB item | OCS tool | Note |
 |---|---|---|
 | customer PO, PO from client, customer order | `commercial_record_propose` (client PO) | money: a proposal the PM confirms |
+| work goes on under a letter of commitment, the client PO comes later | `commercial_poException_request` (where the letter is, day the PO is due) | read `commercial_poException_read` first; only the sponsor accepts it, in person; never quote amounts from the letter |
 | quotation or quote we sent to the client | `commercial_record_propose` (`client_quote`, status `issued`) | money; number and amount required; not the installer's quote |
 | a new client quotation to prepare | `quotations_quotation_draft`, then `quotations_quotation_read` to check it | a draft; devices from the store plans, a store's own planned pricing first (D-63); only a person sends it and records it as sent; a wrong draft: `quotations_quotation_archive` with the reason, when the person asks |
 | client invoice, pro forma | `commercial_record_propose` (client invoice) | money |
 | price list | `commercial_record_propose` (price list) | money |
 | installer / supplier quote | `installers_quote_propose` | money |
-| shipment (carrier, AWB, devices) | `shipments_shipment_propose` | |
+| shipment (carrier, AWB, devices) | `shipments_shipment_propose` | `purpose` = `spares` or `replacement` when the message says so; spares never in the installation's shipment |
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
 | an update to the client on a case | `cases_clientDraft_read` | only what is published to the client; give the text to the person, who sends it from the own mailbox; never say it was sent |
 | what R&D needs to know about a case | `cases_caseFacts_save`, then `cases_workItem_add` | the case detail lists `missingFacts`; never fill them with a guess; ask the person |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
+| a question somebody has to decide (go on without a PO, who pays) | `work_decision_open`: the question, 2 to 6 options, who decides (`work_staff_list`), by when | show the question and options and wait for the person's OK; the options come from them or the source, never invented; only the person who decides answers, on Decisions → Questions; read with `work_decision_list` |
+| goods sent to an installer, received, counted or used for a store | `installers_stock_record`: the installer, the catalogue code, in transit / received / used / adjusted, how many | read `installers_stock_read` first; only counts the person or a document gives; used needs its store, an adjustment its reason; the ledger is never edited, a mistake is an adjustment |
+| terms agreed with an installer (credit limit, payment days, advance, cancellation, standby) | `installers_terms_record` | read `installers_terms_read` first: new terms replace the old ones, so send every term still valid; a person's OK before writing; what is open are invoices without a payment request, never say "paid" |
+| who holds which role in a client's system, until when | `org_systemAccess_record` (person from `work_staff_list`), `org_systemAccess_extend`, `org_systemAccess_revoke` | read `org_systemAccess_read` first; show it and wait for the person's OK; never a password, token or login link, they are refused |
 | the store's next step | `work_action_create` with `nextStep: true`, or `work_action_setNextStep` on an open action | one per store; needs an owner and a date; director or PM chooses an existing one |
 | which store a platform ticket is about | `tickets_platform_list`, then `tickets_platform_linkTicket` (a store, or a client's country); unsure: `work_proposal_create` with that target | only on the person's word; OCS follows it for later tickets with the same store code or device; nothing goes to the platform; wrong link: `tickets_platform_unlinkTicket` |
 | who is the PM of a store, or of many | `work_site_assignPm`, `work_site_assignPmBulk` (person from `work_staff_list`; many: stores with a PM are skipped unless `replace`) | director only; an owner is a change: show it and wait for the person's OK |
@@ -69,7 +74,13 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
 | what an installer needs to know about a store | `installers_siteSheet_read` | read only; no price, installer name or contact person; a person sends it |
+| extra day, cancelled visit or other work an installer bills outside its approved quote | `installers_change_record` | money; with the reason and `sourceRef`; a director decides who pays, never you |
 | device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
+| known problem of a firmware version, or of a batch by serial number | `devices_firmwareIssue_record` (`firmware`, or `snPrefix` = how the SNs of the batch start) | only from R&D or a release note, name it in `source`; the PMs of stores with such devices get an action (R47) |
+| result of an accuracy test (system count against a manual count) | `devices_accuracyTest_record`; what the client accepts: `devices_accuracyThreshold_set` | counts, device and times only from the test sheet, never estimated; the threshold only with where the client agreed it; read with `devices_accuracy_read` |
+| calibration asked for, access hours, calibration done | `lifecycle_calibration_request`, `lifecycle_calibration_openAccess`, `lifecycle_calibration_complete` | dates and hours only as the message gives them; no access before the DPIA is approved; never a password |
+| firmware, settings, remote command or swap on a device live at a store | `devices_liveChange_plan`, then `devices_liveChange_giveNotice`, `devices_liveChange_execute`, `devices_liveChange_confirm` | needs the test, the way back and the client's notice, each with where it is written; never record a notice nobody gave (R22) |
+| "can we do …?" about a feature on our devices | read `devices_capabilities_read`; an R&D answer: `devices_capability_record` | not listed means not answered: say so, never infer it from another model, firmware or country; another answer needs `changeReason` (R21) |
 | plans, photos, documents | `files_file_store` (a PO, invoice or DPIA: `ownerId` is its record from `commercial_site_read`), then a person puts it in the DingTalk folder | D-46: only a person sends a file to DingTalk |
 | no row above fits (payment in, licence, customs, legal, supplier rule…) | — | leave it in the KB; add an action for the PM naming the item and its KB link |
 

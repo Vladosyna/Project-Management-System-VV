@@ -7,7 +7,9 @@ import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type P
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 
 export function PartnersCard() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const names = new Intl.DisplayNames([language], { type: 'language' });
+  const nameOf = (code: string) => names.of(code) ?? code;
   const [partners, setPartners] = useState<readonly Partner[] | 'forbidden' | 'failed' | null>(null);
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [version, setVersion] = useState(0);
@@ -32,7 +34,8 @@ export function PartnersCard() {
       },
     );
   }, [version]);
-  const save = async (path: string, body: Record<string, string>) => {
+  const [speak, setSpeak] = useState({ partnerId: '', languages: '' });
+  const save = async (path: string, body: Record<string, string | string[]>) => {
     const r = await installerWrite(path, body).catch(() => 'failed' as const);
     setOutcome(r);
     if (r === 'ok') setVersion((v) => v + 1);
@@ -54,6 +57,7 @@ export function PartnersCard() {
             <tr>
               <th scope="col">{t('partners.realName')}</th>
               <th scope="col">{t('partners.countryCode')}</th>
+              <th scope="col">{t('partners.languages')}</th>
               <th scope="col">{t('partners.labels')}</th>
             </tr>
           </thead>
@@ -62,6 +66,7 @@ export function PartnersCard() {
               <tr key={p.id}>
                 <th scope="row">{p.realName}</th>
                 <td>{p.countryCode}</td>
+                <td>{p.languages?.map(nameOf).join(', ') ?? t('partners.languagesUnknown')}</td>
                 <td>{p.labels.map((l) => `${codeOf(l.clientId)}: ${l.label}`).join(', ') || '—'}</td>
               </tr>
             ))}
@@ -105,6 +110,40 @@ export function PartnersCard() {
         />
         <Button type="submit" disabled={!link.partnerId || !link.clientId}>
           {t('partners.saveAssign')}
+        </Button>
+      </Form>
+      <h3>{t('partners.speak')}</h3>
+      <Form
+        onSubmit={async () => {
+          const languages = speak.languages.split(/[^a-zA-Z]+/).filter(Boolean);
+          const ok = await save(`partners/${encodeURIComponent(speak.partnerId)}/languages`, { languages });
+          if (ok) setSpeak({ partnerId: '', languages: '' });
+        }}
+      >
+        <SelectField
+          id="partner-speaks"
+          label={t('partners.speakCompany')}
+          value={speak.partnerId}
+          options={[{ value: '', label: '—' }, ...list.map((p) => ({ value: p.id, label: p.realName }))]}
+          onChange={(e) => {
+            const id = e.currentTarget.value;
+            setSpeak({
+              partnerId: id,
+              languages: list.find((p) => p.id === id)?.languages?.join(', ') ?? '',
+            });
+          }}
+        />
+        <TextField
+          id="partner-languages"
+          label={t('partners.languages')}
+          hint={t('partners.languagesHint')}
+          value={speak.languages}
+          onChange={(e) => {
+            setSpeak({ ...speak, languages: e.currentTarget.value });
+          }}
+        />
+        <Button type="submit" variant="secondary" disabled={!speak.partnerId || !speak.languages.trim()}>
+          {t('partners.saveLanguages')}
         </Button>
       </Form>
       <h3>{t('partners.new')}</h3>

@@ -1,6 +1,6 @@
 // HTTP API (ADR-001 P-03). Thin: session → actor → core command/query → JSON. No business logic here.
 import { bodyLimit } from 'hono/body-limit';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { Actor } from '@ocs/contracts';
 import {
   assignRoles,
@@ -8,7 +8,9 @@ import {
   inviteUser,
   me,
   myAgentTokens,
+  endAccess,
   resetAccess,
+  restoreAccess,
   revokeAgentToken,
   setupAgentResource,
   userList,
@@ -30,10 +32,24 @@ import {
   restrictedNotes,
 } from '@ocs/core/intake';
 import {
-  checkDeviceImport,
-  importDevices,
+  accuracy,
+  archiveFirmwareIssue,
+  archiveTest,
+  capabilities,
+  recordCapability,
+  withdrawCapability,
+  confirmLiveChange,
+  executeLiveChange,
+  giveChangeNotice,
+  liveChanges,
+  planLiveChange,
+  withdrawLiveChange,
+  recordAccuracyTest,
   recordFirmwareIssue,
   registerDevice,
+  setAccuracyThreshold,
+  checkDeviceImport,
+  importDevices,
   setVersions,
   siteDevices,
 } from '@ocs/core/devices';
@@ -41,6 +57,11 @@ import {
   archiveGateTemplate,
   gateTemplates,
   agreeInstallation,
+  completeCalibration,
+  openCalibrationAccess,
+  requestCalibration,
+  siteCalibration,
+  withdrawCalibration,
   installationSchedules,
   publicHolidays,
   archiveInstallationPoint,
@@ -74,6 +95,7 @@ import {
 import { linkTicket, ticketList, unlinkTicket } from '@ocs/core/tickets';
 import { confirmArrival, confirmShipment, proposeShipment, shipmentList } from '@ocs/core/shipments';
 import {
+  approvePoException,
   archiveRecord,
   confirmCountry,
   confirmRecord,
@@ -81,10 +103,13 @@ import {
   proposeCountry,
   linkSites,
   unlinkSite,
+  poExceptionQuery,
   portfolio as commercialPortfolio,
   proposeRecord,
+  requestPoException,
   siteCommercial,
   weeklyChanges,
+  withdrawPoException,
 } from '@ocs/core/commercial';
 import {
   createTemplate,
@@ -140,10 +165,22 @@ import {
   setJobStatus,
   siteJobs,
   siteSheet,
+  recordStock,
+  stock,
+  recordTerms,
+  archiveChange,
+  decideChange,
+  recordChange,
+  siteChanges,
+  terms as installerTerms,
 } from '@ocs/core/installers';
 import {
-  changeStandard,
   clientList,
+  extendSystemAccess,
+  recordSystemAccess,
+  revokeSystemAccess,
+  systemAccessList,
+  changeStandard,
   createClient,
   createSite,
   setComplianceScope,
@@ -152,6 +189,7 @@ import {
   siteList,
   assignPartner,
   createPartner,
+  setPartnerLanguages,
   partnerList,
   createProgramme,
   programmeList,
@@ -164,6 +202,10 @@ import {
   setNextStep,
   assignPm,
   assignPmBulk,
+  decide,
+  decisions,
+  openDecision,
+  withdrawDecision,
   openConfirmations,
   search,
   hideFeedItem,
@@ -558,6 +600,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/partners', async (c) =>
     c.json(await rt.kernel.execute(createPartner, c.get('actor'), await c.req.json<unknown>(), 'web'), 201),
   );
+  api.post('/partners/:partnerId/languages', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), partnerId: c.req.param('partnerId') };
+    return c.json(await rt.kernel.execute(setPartnerLanguages, c.get('actor'), input, 'web'));
+  });
   api.post('/clients/:clientId/partners', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
     return c.json(await rt.kernel.execute(assignPartner, c.get('actor'), input, 'web'), 201);
@@ -693,6 +739,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // E13 (D-34 N2): commercial records of a site — PO, DPIA, invoice, price list; original currency + EUR.
   api.get('/commercial', async (c) => c.json(await rt.kernel.read(commercialPortfolio, c.get('actor'), {})));
+  // I3 (D-58): a letter of commitment instead of the client PO, accepted by the sponsor.
+  api.get('/sites/:siteId/po-letter', async (c) =>
+    c.json(await rt.kernel.read(poExceptionQuery, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/po-letter/request', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(requestPoException, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/sites/:siteId/po-letter/approve', async (c) =>
+    c.json(
+      await rt.kernel.execute(approvePoException, c.get('actor'), { siteId: c.req.param('siteId') }, 'web'),
+    ),
+  );
+  api.post('/sites/:siteId/po-letter/withdraw', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(withdrawPoException, c.get('actor'), input, 'web'));
+  });
   api.get('/sites/:siteId/commercial', async (c) =>
     c.json(await rt.kernel.read(siteCommercial, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
@@ -900,6 +963,71 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(siteDevices, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
 
+  // I8 (D-58): accuracy tests of a store and what its client accepts.
+  api.get('/sites/:siteId/accuracy', async (c) =>
+    c.json(await rt.kernel.read(accuracy, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/accuracy', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(recordAccuracyTest, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/accuracy-tests/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), testId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(archiveTest, c.get('actor'), input, 'web'));
+  });
+  api.post('/accuracy-thresholds', async (c) =>
+    c.json(await rt.kernel.execute(setAccuracyThreshold, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+
+  // R3, R10, R11 (D-34 C2): a store's calibration, one command per step.
+  api.get('/sites/:siteId/calibration', async (c) =>
+    c.json(await rt.kernel.read(siteCalibration, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  const calibrationInput = async (c: Context) => ({
+    ...(await c.req.json<object>()),
+    siteId: c.req.param('siteId'),
+  });
+  api.post('/sites/:siteId/calibration/request', async (c) =>
+    c.json(await rt.kernel.execute(requestCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/access', async (c) =>
+    c.json(await rt.kernel.execute(openCalibrationAccess, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/complete', async (c) =>
+    c.json(await rt.kernel.execute(completeCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+  api.post('/sites/:siteId/calibration/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+
+  // Capability matrix (D-34 C9, R21).
+  api.get('/capabilities', async (c) => c.json(await rt.kernel.read(capabilities, c.get('actor'), {})));
+  api.post('/capabilities', async (c) =>
+    c.json(await rt.kernel.execute(recordCapability, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/capabilities/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), capabilityId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(withdrawCapability, c.get('actor'), input, 'web'));
+  });
+
+  // R22 (Change-management SOP): the change calendar, one command per step.
+  api.get('/live-changes', async (c) => c.json(await rt.kernel.read(liveChanges, c.get('actor'), {})));
+  api.post('/live-changes/plan', async (c) =>
+    c.json(await rt.kernel.execute(planLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/notice', async (c) =>
+    c.json(await rt.kernel.execute(giveChangeNotice, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/made', async (c) =>
+    c.json(await rt.kernel.execute(executeLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/outcome', async (c) =>
+    c.json(await rt.kernel.execute(confirmLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+  api.post('/live-changes/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawLiveChange, c.get('actor'), await c.req.json(), 'web')),
+  );
+
   // E4 AC2: a device list, first the dry run, then the import.
   api.post('/sites/:siteId/device-import/check', async (c) => {
     const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
@@ -926,6 +1054,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/firmware-issues', async (c) =>
     c.json(await rt.kernel.execute(recordFirmwareIssue, c.get('actor'), await c.req.json(), 'web'), 201),
   );
+
+  api.post('/firmware-issues/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), issueId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(archiveFirmwareIssue, c.get('actor'), input, 'web'));
+  });
 
   api.get('/installation-schedule', async (c) => {
     const actor = c.get('actor');
@@ -1192,6 +1325,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json(await rt.kernel.execute(assignRoles, c.get('actor'), input, 'web'));
   });
 
+  // ADR-002 §5: an account is never deleted; ending access takes effect with the next request.
+  api.post('/admin/users/:userId/access/end', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
+    return c.json(await rt.kernel.execute(endAccess, c.get('actor'), input, 'web'));
+  });
+  api.post('/admin/users/:userId/access/restore', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), userId: c.req.param('userId') };
+    return c.json(await rt.kernel.execute(restoreAccess, c.get('actor'), input, 'web'));
+  });
+
   // D-61 tier C: personal agent tokens for agents that cannot sign in with OAuth. The token is in the create
   // response only, once.
   api.get('/agent-tokens', async (c) => c.json(await rt.kernel.read(myAgentTokens, c.get('actor'), {})));
@@ -1247,6 +1390,58 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
   );
+  // I2 (D-58): work an installer bills outside its approved quote.
+  api.get('/sites/:siteId/installer-changes', async (c) =>
+    c.json(await rt.kernel.read(siteChanges, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/installer-changes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(recordChange, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/installer-changes/:changeId/decision', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), changeId: c.req.param('changeId') };
+    return c.json(await rt.kernel.execute(decideChange, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-changes/:changeId/archive', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), changeId: c.req.param('changeId') };
+    return c.json(await rt.kernel.execute(archiveChange, c.get('actor'), input, 'web'));
+  });
+  // I1 (D-58): the terms agreed with each installer and what is open against them.
+  api.get('/installer-terms', async (c) => c.json(await rt.kernel.read(installerTerms, c.get('actor'), {})));
+  api.post('/installer-terms', async (c) =>
+    c.json(await rt.kernel.execute(recordTerms, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  // I6 (D-58): our roles in the clients' systems.
+  api.get('/system-access', async (c) => c.json(await rt.kernel.read(systemAccessList, c.get('actor'), {})));
+  api.post('/system-access', async (c) =>
+    c.json(await rt.kernel.execute(recordSystemAccess, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/system-access/:id/extend', async (c) => {
+    const input = { ...(await c.req.json<object>()), accessId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(extendSystemAccess, c.get('actor'), input, 'web'));
+  });
+  api.post('/system-access/:id/revoke', async (c) => {
+    const input = { ...(await c.req.json<object>()), accessId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(revokeSystemAccess, c.get('actor'), input, 'web'));
+  });
+  // D-59: the installers' own stock.
+  api.get('/installer-stock', async (c) => c.json(await rt.kernel.read(stock, c.get('actor'), {})));
+  api.post('/installer-stock', async (c) =>
+    c.json(await rt.kernel.execute(recordStock, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  // I12 (D-58): questions somebody has to decide.
+  api.get('/decisions', async (c) => c.json(await rt.kernel.read(decisions, c.get('actor'), {})));
+  api.post('/decisions', async (c) =>
+    c.json(await rt.kernel.execute(openDecision, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/decisions/:id/decide', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(decide, c.get('actor'), input, 'web'));
+  });
+  api.post('/decisions/:id/withdraw', async (c) => {
+    const input = { ...(await c.req.json<object>()), decisionId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(withdrawDecision, c.get('actor'), input, 'web'));
+  });
   // D-69 (2): which open action is the store's next step.
   api.post('/actions/:actionId/next-step', async (c) => {
     const input = { actionId: c.req.param('actionId') };

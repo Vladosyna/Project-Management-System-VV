@@ -103,11 +103,20 @@ describe('catalogue guarantees (apply to every table, present and future)', () =
        AND table_name = 'agent_token' AND column_name = 'token_hash' AND privilege_type IN ('SELECT', 'UPDATE')`,
     );
     expect(hash.rowCount).toBe(0);
-    const columns = await database.pool.query<{ column_name: string }>(
-      `SELECT column_name FROM information_schema.column_privileges
-       WHERE grantee = 'ocs_app' AND table_schema = 'auth' AND table_name = 'user' ORDER BY column_name`,
-    );
-    expect(columns.rows.map((r) => r.column_name)).toEqual([
+    const columns = async (privilege: string) =>
+      (
+        await database.pool.query<{ column_name: string }>(
+          `SELECT column_name FROM information_schema.column_privileges
+           WHERE grantee = 'ocs_app' AND table_schema = 'auth' AND table_name = 'user'
+             AND privilege_type = $1 ORDER BY column_name`,
+          [privilege],
+        )
+      ).rows.map((r) => r.column_name);
+    // Ending a person's access (0072, ADR-002 §5) is the one thing business code may write on an account.
+    expect(await columns('UPDATE')).toEqual(['archivedAt']);
+    expect(await columns('INSERT')).toEqual([]);
+    expect(await columns('REFERENCES')).toEqual([]);
+    expect(await columns('SELECT')).toEqual([
       'archivedAt',
       'createdAt',
       'email',

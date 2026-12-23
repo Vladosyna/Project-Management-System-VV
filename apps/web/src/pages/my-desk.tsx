@@ -9,6 +9,7 @@ import {
   loadCases,
   loadPortfolio,
   loadProgrammeTracker,
+  loadQuestions,
   loadTickets,
   type CaseRow,
   type OpenAction,
@@ -36,6 +37,8 @@ interface Desk {
   /** Tickets linked to my stores in the last seven days (D-65 (2)). */
   newTickets: number;
   proposals: number;
+  /** I12: open questions I decide, and how many are past their day. */
+  questions: { open: number; late: number };
   failed: boolean;
 }
 
@@ -55,7 +58,9 @@ export function MyDesk(props: { userId: string }) {
       loadPart(loadActions(false), []),
       loadPart(loadAiProposals(), null),
       loadPart(loadTickets(), null),
-    ]).then(([actions, portfolio, tracker, cases, team, proposals, tickets]) => {
+      loadPart(loadQuestions(), []),
+    ]).then(([actions, portfolio, tracker, cases, team, proposals, tickets, questions]) => {
+      const toDecide = questions.value.filter((q) => q.forMe && q.status === 'open');
       const facts = {
         today: new Date().toISOString().slice(0, 10),
         pmOf: undefined,
@@ -83,7 +88,10 @@ export function MyDesk(props: { userId: string }) {
         newTickets: newOnMine(tickets.value?.tickets ?? [], portfolio.value.sites, props.userId, Date.now()),
         waiting: waitingOnOthers(team.value),
         proposals: proposals.value?.length ?? 0,
-        failed: [actions, portfolio, tracker, cases, team, proposals, tickets].some((x) => x.failed),
+        questions: { open: toDecide.length, late: toDecide.filter((q) => q.overdue).length },
+        failed: [actions, portfolio, tracker, cases, team, proposals, tickets, questions].some(
+          (x) => x.failed,
+        ),
       });
     });
   }, [props.userId, decided]);
@@ -165,6 +173,16 @@ export function MyDesk(props: { userId: string }) {
           {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
           {!desk.failed && shown.length === 0 ? <p className="ocs-empty">{t('desk.nothing')}</p> : null}
           <WorkList label={t('today.mine')} rows={shown.map((x) => row(x))} />
+          {desk.questions.open > 0 ? (
+            <p className="ocs-empty">
+              <Link to="/proposals" search={{ tab: 'questions' }}>
+                {t('today.questions', {
+                  count: String(desk.questions.open),
+                  late: String(desk.questions.late),
+                })}
+              </Link>
+            </p>
+          ) : null}
           {desk.newTickets > 0 ? (
             <p className="ocs-empty">
               <Link to="/tickets" search={{ view: 'mine' }}>
