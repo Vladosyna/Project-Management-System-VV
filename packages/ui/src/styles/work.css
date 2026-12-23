@@ -618,6 +618,13 @@ a.ocs-source {
 .ocs-split--panel {
   grid-template-columns: minmax(0, 1fr) var(--ocs-panel-width);
 }
+/* Beside an open panel a table keeps to its own half: it scrolls there and never runs under the panel. */
+.ocs-split--panel .ocs-table-wrap .ocs-table-scroll {
+  overflow-x: auto;
+}
+.ocs-split--panel .ocs-table-wrap .ocs-table thead th {
+  top: 0;
+}
 .ocs-counters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
