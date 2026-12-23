@@ -1165,6 +1165,8 @@ export const shipmentItem = pgTable('shipment_item', {
   shipmentId: uuid('shipment_id').notNull(),
   siteId: uuid('site_id').notNull(),
   sn: text('sn'),
+  /** 0075 (D-77): the CPU number scanned from the QR code; the SN is linked to it later. */
+  cpuCode: text('cpu_code'),
   model: text('model'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
