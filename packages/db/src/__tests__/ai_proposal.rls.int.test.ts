@@ -124,19 +124,11 @@ it('the app role records a decision, but cannot change the proposal or delete it
   );
 });
 
-it('0044, 0052: the Devices tab targets and the ticket link are allowed; an unknown target is refused', async () => {
-  for (const targetCommand of [
-    'devices.device.register',
-    'devices.firmwareIssue.record',
-    'quotations.proposal.save',
-    'installers.job.create',
-    'tickets.platform.linkTicket',
-  ] as const) {
+it('0076: any command name is a target; text that is not one is refused', async () => {
+  for (const targetCommand of ['devices.device.register', 'commercial.record.linkSites'])
     await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand })));
-  }
-  await expect(
-    as(staff, (tx) =>
-      tx.insert(aiProposal).values(proposal({ targetCommand: 'org.site.create' as 'work.action.create' })),
-    ),
-  ).rejects.toMatchObject(dbError(/ai_proposal_target_command_check/));
+  for (const targetCommand of ['', 'org.site', 'org.site.create; drop', 'Org.site.create'])
+    await expect(
+      as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand }))),
+    ).rejects.toMatchObject(dbError(/ai_proposal_target_command_check/));
 });
