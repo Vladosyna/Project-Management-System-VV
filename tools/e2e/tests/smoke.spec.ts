@@ -1516,7 +1516,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await row.getByRole('button', { name: 'Arrived today' }).click();
   await expect(row).toContainText('Delivered');
 
-  // D-77: the factory list, then a shipment for an installation: no confirmation without device codes.
+  // D-77: the factory list, then a shipment for an installation. D-80: missing codes are said and do not hold the confirmation.
   const factory = pm.getByRole('region', { name: 'Factory list' });
   // Not connected here: it says so. Connected, the devices land in the field for a person to load.
   await factory.getByRole('button', { name: 'Take the devices' }).click();
@@ -1540,7 +1540,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await form.getByRole('button', { name: 'Save shipment' }).click();
   const boxes = pm.getByRole('row', { name: /DHL AWB-E2E-2/ });
   await expect(boxes).toContainText('Device codes missing');
-  await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeEnabled();
   await expect(boxes).toContainText('CLIENTA-ES-MAD-001, CLIENTA-ES-MAD-002');
   await boxes.getByRole('button', { name: 'Devices' }).click();
   // Many stores in one shipment: one leaves it before the confirmation, and could come back with its devices.
@@ -1570,6 +1570,22 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(factory.getByText('1 shipped devices linked')).toBeVisible();
   await pm.reload();
   await expect(boxes).not.toContainText('Device ID not linked');
+  // D-80: no codes and no declared value yet; the value is typed with the confirmation, the codes follow after it.
+  await form.getByLabel('CLIENTA-ES-MAD-002').check();
+  await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-3');
+  await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
+  await form.getByRole('button', { name: 'Save shipment' }).click();
+  const later = pm.getByRole('row', { name: /DHL AWB-E2E-3/ });
+  await expect(later.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await later.getByLabel('Declared value (actual sales price)').fill('100.00');
+  await pm.screenshot({ path: 'test-results/shipment-no-codes-en.png', fullPage: true });
+  await later.getByRole('button', { name: 'Confirm' }).click();
+  await expect(later.getByRole('button', { name: 'Arrived today' })).toBeVisible();
+  await expect(later).toContainText('Device codes missing');
+  await later.getByRole('button', { name: 'Devices' }).click();
+  await pm.getByLabel('Codes for CLIENTA-ES-MAD-002: scan or type, one per line').fill('SN-E2E-LATER-1');
+  await pm.getByRole('button', { name: 'Save 1 devices' }).click();
+  await expect(later).not.toContainText('Device codes missing');
   // E4 AC3: they arrived, and no store has them in its device list.
   await boxes.getByRole('button', { name: 'Arrived today' }).click();
   await expect(boxes).toContainText('Delivered');
