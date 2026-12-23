@@ -2,7 +2,7 @@
 // where the thread and work items are. Staff only: a role that may not read cases sees nothing here.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { useI18n } from '@ocs/ui';
+import { DataTable, useI18n } from '@ocs/ui';
 import { loadCases, type CaseRow } from '../api.ts';
 
 /** The open cases of one project, P0 first. */
@@ -28,29 +28,31 @@ export function SiteOpenCases(props: { siteId: string }) {
   if (cases === null) return <p>{t('common.loading')}</p>;
   if (cases.length === 0) return <p>{t('site.cases.none')}</p>;
   return (
-    <table className="ocs-table">
-      <thead>
-        <tr>
-          <th scope="col">{t('site.cases.number')}</th>
-          <th scope="col">{t('site.cases.title')}</th>
-          <th scope="col">{t('site.cases.priority')}</th>
-          <th scope="col">{t('site.cases.status')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {cases.map((c) => (
-          <tr key={c.id}>
-            <td>
+    <DataTable
+      caption={t('site.cases.heading')}
+      rows={cases}
+      rowId={(c) => c.id}
+      columns={[
+        {
+          key: 'number',
+          label: t('site.cases.number'),
+          phone: 'title',
+          render: (c) => (
+            <>
               <Link to="/cases" search={{ case: c.id }}>
                 {c.number}
               </Link>
-            </td>
-            <td>{c.title}</td>
-            <td>{c.priority}</td>
-            <td>{t(`cases.status.${c.status}` as never)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </>
+          ),
+        },
+        { key: 'title', label: t('site.cases.title'), render: (c) => c.title },
+        { key: 'priority', label: t('site.cases.priority'), render: (c) => c.priority },
+        {
+          key: 'status',
+          label: t('site.cases.status'),
+          render: (c) => t(`cases.status.${c.status}` as never),
+        },
+      ]}
+    />
   );
 }

@@ -2,7 +2,7 @@
 // the market link or a mail, "Put in folder" to upload a confirmed file into the DingTalk project folder, and open a
 // file in DingTalk by its link (DingTalk checks the person's access). Staff only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
+import { Button, DataTable, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
 import { withBase } from '../base-path.ts';
 import { attachFile, confirmFile, loadFiles, putInFolder, type SiteFile } from '../api.ts';
 import { Day } from '../day.tsx';
@@ -60,66 +60,64 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
       {rows.length === 0 ? (
         <p>{t('files.empty')}</p>
       ) : (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('files.col.name')}</th>
-              <th scope="col">{t('files.col.folder')}</th>
-              <th scope="col">{t('files.col.version')}</th>
-              <th scope="col">{t('files.col.added')}</th>
-              <th scope="col">{t('files.col.dingtalk')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((f) => (
-              <tr key={f.id}>
-                <td>
-                  {f.stored ? (
-                    <a
-                      href={withBase(`/api/files/${f.id}/content`)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {f.name}
-                    </a>
-                  ) : (
-                    f.name
-                  )}
-                </td>
-                <td>{f.sopFolder}</td>
-                <td>{t('files.versionNo', { version: String(f.version) })}</td>
-                <td>
-                  <Day on={f.createdOn} />
-                </td>
-                <td>
-                  {f.dingtalkUrl ? (
-                    <a href={f.dingtalkUrl} target="_blank" rel="noopener noreferrer">
-                      {t('files.open')}
-                    </a>
-                  ) : !f.confirmed ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void run(() => confirmFile(f.id))}
-                    >
-                      {t('files.confirm')}
-                    </Button>
-                  ) : f.upload === 'none' ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void run(() => putInFolder(f.id))}
-                    >
-                      {t('files.putInFolder')}
-                    </Button>
-                  ) : (
-                    t(`files.upload.${f.upload}`)
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={t('site.tab.files')}
+          rows={rows}
+          rowId={(f) => f.id}
+          columns={[
+            {
+              key: 'name',
+              label: t('files.col.name'),
+              phone: 'title',
+              sortValue: (f) => f.name,
+              render: (f) =>
+                f.stored ? (
+                  <a href={withBase(`/api/files/${f.id}/content`)} target="_blank" rel="noopener noreferrer">
+                    {f.name}
+                  </a>
+                ) : (
+                  f.name
+                ),
+            },
+            {
+              key: 'folder',
+              label: t('files.col.folder'),
+              sortValue: (f) => f.sopFolder,
+              render: (f) => f.sopFolder,
+            },
+            {
+              key: 'version',
+              label: t('files.col.version'),
+              render: (f) => t('files.versionNo', { version: String(f.version) }),
+            },
+            {
+              key: 'added',
+              label: t('files.col.added'),
+              sortValue: (f) => f.createdOn,
+              render: (f) => <Day on={f.createdOn} />,
+            },
+            {
+              key: 'dingtalk',
+              label: t('files.col.dingtalk'),
+              render: (f) =>
+                f.dingtalkUrl ? (
+                  <a href={f.dingtalkUrl} target="_blank" rel="noopener noreferrer">
+                    {t('files.open')}
+                  </a>
+                ) : !f.confirmed ? (
+                  <Button type="button" variant="secondary" onClick={() => void run(() => confirmFile(f.id))}>
+                    {t('files.confirm')}
+                  </Button>
+                ) : f.upload === 'none' ? (
+                  <Button type="button" variant="secondary" onClick={() => void run(() => putInFolder(f.id))}>
+                    {t('files.putInFolder')}
+                  </Button>
+                ) : (
+                  t(`files.upload.${f.upload}`)
+                ),
+            },
+          ]}
+        />
       )}
       <Form onSubmit={attach}>
         {/* Where the page fixes the folder (acceptance: 08), there is nothing to choose but the file. */}
