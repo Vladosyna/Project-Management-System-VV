@@ -26,7 +26,9 @@ export const hideFeedItem = defineCommand({
   describe: (i) => `Hide ${i.kind} ${i.itemId} from the client`,
   handle: async (ctx, i) => {
     if (ctx.actor.kind !== 'staff' || ctx.actor.via !== undefined)
-      throw new Forbidden('work.feedItem.hide (staff, a person)');
+      throw new Forbidden(
+        'work.feedItem.hide (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const project = await findActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
     const parts = [...CLIENT_FEED_PARTS, ...CLIENT_ONLY_FEED_PARTS];

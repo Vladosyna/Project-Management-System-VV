@@ -80,7 +80,10 @@ export const createTemplate = defineCommand({
   describe: (i) =>
     `Create form template ${i.name} v${String(i.version)} with ${String(i.fields.length)} fields`,
   handle: async (ctx, i) => {
-    if (ctx.actor.via !== undefined) throw new Forbidden('forms.template.create (a person, not an AI agent)');
+    if (ctx.actor.via !== undefined)
+      throw new Forbidden(
+        'forms.template.create (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     if (i.clientId) {
       // D-32 scope (review of #198): the client exists; a programme must be one of that client's.
       const scope = await scopeOf(ctx.tx, i.clientId, i.programmeId);

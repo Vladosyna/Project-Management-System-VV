@@ -18,11 +18,12 @@ type InputOf<K extends ProposalTarget> = z.output<(typeof proposalTargets)[K]['i
 /** `raw` is what the agent wrote, `parsed` the same after the target's schema: a default is not a claim. */
 export async function alreadyRecorded(
   tx: CommandContext['tx'],
-  siteId: string,
+  siteId: string | undefined,
   target: ProposalTarget,
   raw: Readonly<Record<string, unknown>>,
   parsed: unknown,
 ): Promise<RecordedAs | undefined> {
+  if (siteId === undefined) return undefined;
   if (target === 'commercial.record.linkSites') {
     const link = parsed as InputOf<typeof target>;
     return (await recordCovers(tx, link, siteId))

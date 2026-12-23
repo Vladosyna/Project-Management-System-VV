@@ -132,3 +132,13 @@ it('0076: any command name is a target; text that is not one is refused', async 
       as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand }))),
     ).rejects.toMatchObject(dbError(/ai_proposal_target_command_check/));
 });
+
+it('0077: a proposal may be about no client, still internal; one on a store names its client', async () => {
+  const id = randomUUID();
+  await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ id, clientId: null, siteId: null })));
+  for (const outsider of [userOfA, partnerOfA])
+    expect(await as(outsider, (tx) => tx.select().from(aiProposal).where(eq(aiProposal.id, id)))).toEqual([]);
+  await expect(
+    as(staff, (tx) => tx.insert(aiProposal).values(proposal({ clientId: null }))),
+  ).rejects.toMatchObject(dbError(/ai_proposal_store_has_client/));
+});

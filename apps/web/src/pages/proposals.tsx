@@ -144,11 +144,10 @@ export function ProposalsPage() {
     if (Object.keys(refused).length < list.length) reload();
   };
   const siteOf = new Map(names.sites.map((x) => [x.id, x]));
-  const ofClient = (siteId: string | null) =>
-    !clientId || (siteId !== null && siteOf.get(siteId)?.clientId === clientId);
+  const ofClient = (p: AiProposal) => !clientId || p.clientId === clientId;
   const ofType = (p: AiProposal) => !type || p.targetCommand === type;
   const all = Array.isArray(open) ? open : [];
-  const shown = all.filter((p) => ofClient(p.siteId) && ofType(p));
+  const shown = all.filter((p) => ofClient(p) && ofType(p));
   const records = grouped(Array.isArray(rows) ? rows : []).filter(
     ({ r }) => !clientId || r.clientId === clientId,
   );
@@ -158,7 +157,7 @@ export function ProposalsPage() {
   const byId = new Map(staff.map((x) => [x.id, x.name]));
   const everyPast: Past[] = [
     ...(Array.isArray(decided) ? decided : [])
-      .filter((p) => ofClient(p.siteId))
+      .filter((p) => ofClient(p))
       .map((p) => ({
         id: p.id,
         what: proposalTitle(p.input, byId, t('aiProposals.unknown')),

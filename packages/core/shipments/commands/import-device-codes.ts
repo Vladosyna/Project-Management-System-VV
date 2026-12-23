@@ -26,7 +26,9 @@ export const importDeviceCodes = defineCommand({
   describe: (i) => `Import ${String(i.codes.length)} device code(s) (${i.source})`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('shipments.deviceCode.import (a person, not an AI agent)');
+      throw new Forbidden(
+        'shipments.deviceCode.import (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const up = (s: string) => s.toUpperCase();
     const known = await codesMatching(
       ctx.tx,

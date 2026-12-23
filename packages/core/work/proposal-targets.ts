@@ -3,7 +3,7 @@
 import { addCaseComment, openCase } from '../cases/index.ts';
 import { linkSites, requestPoException, unlinkSite } from '../commercial/index.ts';
 import { importDevices, recordFirmwareIssue, registerDevice } from '../devices/index.ts';
-import { addField, addFormComment, setUpField } from '../forms/index.ts';
+import { addField, addFormComment, createTemplate, setUpField } from '../forms/index.ts';
 import {
   checkSupplierInvoice,
   createJob,
@@ -11,11 +11,15 @@ import {
   recordChange,
   requestSupplierPayment,
 } from '../installers/index.ts';
+import { setHandoverNeeded } from '../intake/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
-import { confirmArrival, recordMovement } from '../shipments/index.ts';
+import { confirmArrival, importDeviceCodes, recordMovement } from '../shipments/index.ts';
 import { linkTicket } from '../tickets/index.ts';
 import { createAction } from './commands/create-action.ts';
+import { flagLeaver } from './commands/flag-leaver.ts';
+import { hideFeedItem } from './commands/hide-feed-item.ts';
 import { saveNote } from './commands/save-note.ts';
+import { transferOwner } from './commands/transfer-owner.ts';
 
 export const proposalTargets = {
   'cases.case.open': openCase,
@@ -41,6 +45,12 @@ export const proposalTargets = {
   'shipments.device.recordMovement': recordMovement,
   'work.note.save': saveNote,
   'forms.comment.add': addFormComment,
+  'work.feedItem.hide': hideFeedItem,
+  'shipments.deviceCode.import': importDeviceCodes,
+  'forms.template.create': createTemplate,
+  'intake.handover.setNeeded': setHandoverNeeded,
+  'work.leaver.flag': flagLeaver,
+  'work.owner.transfer': transferOwner,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
@@ -58,6 +68,20 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'shipments.device.recordMovement',
   'work.note.save',
   'forms.comment.add',
+  'work.feedItem.hide',
+  'shipments.deviceCode.import',
+  'forms.template.create',
+  'intake.handover.setNeeded',
+  'work.leaver.flag',
+  'work.owner.transfer',
+]);
+/** About no single store: a client named in the input, or none. Every other proposal stands on a store. */
+export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
+  'shipments.deviceCode.import',
+  'forms.template.create',
+  'intake.handover.setNeeded',
+  'work.leaver.flag',
+  'work.owner.transfer',
 ]);
 export const isProposalTarget = (command: string): command is ProposalTarget =>
   Object.hasOwn(proposalTargets, command);

@@ -675,6 +675,7 @@ export async function listProposals(tx: Tx, f: { siteId?: string | undefined; de
   return tx
     .select({
       id: aiProposal.id,
+      clientId: aiProposal.clientId,
       siteId: aiProposal.siteId,
       projectId: site.projectId,
       targetCommand: aiProposal.targetCommand,
