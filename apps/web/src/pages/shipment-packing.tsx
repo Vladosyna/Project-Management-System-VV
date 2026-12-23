@@ -1,6 +1,6 @@
 // D-77: what a shipment holds, store by store, until it is confirmed. Codes come from a scanner (one per line) or are typed;
-// the QR code holds the CPU number, and the factory list gives the serial number of the camera. A code the list does not know
-// yet is saved all the same and gets its serial number when an updated list is loaded.
+// the QR code holds the serial number, and the factory list gives the device ID, model and MAC. A code the list does not know
+// yet is saved all the same and gets its device ID when an updated list is loaded.
 import { useState } from 'react';
 import { Button, DataTable, Form, FormMessage, StatusChip, TextArea, useI18n } from '@ocs/ui';
 import { checkCodes, setShipmentDevices, type ReadCode, type ShipmentRow } from '../api.ts';
@@ -37,7 +37,7 @@ function StorePacking({
     .split('\n')
     .map((c) => c.trim())
     .filter((c) => c !== '');
-  const unknown = read?.filter((r) => !r.sn).length ?? 0;
+  const unknown = read?.filter((r) => !r.deviceId).length ?? 0;
   const submit = async () => {
     setOutcome(null);
     if (read === null) {
@@ -68,11 +68,11 @@ function StorePacking({
           rows={read}
           rowId={(r) => r.code}
           columns={[
-            { key: 'cpu', label: t('packing.cpu'), phone: 'title', render: (r) => r.cpuCode ?? '—' },
+            { key: 'sn', label: t('packing.sn'), phone: 'title', render: (r) => r.sn ?? '—' },
             {
-              key: 'sn',
-              label: t('packing.sn'),
-              render: (r) => r.sn ?? <StatusChip tone="risk">{t('packing.notLinked')}</StatusChip>,
+              key: 'deviceId',
+              label: t('packing.deviceId'),
+              render: (r) => r.deviceId ?? <StatusChip tone="risk">{t('packing.notLinked')}</StatusChip>,
             },
             { key: 'model', label: t('packing.model'), render: (r) => r.model ?? '—' },
             {

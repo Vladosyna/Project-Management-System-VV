@@ -10,11 +10,11 @@ export const shipmentsPermissions = {
   }),
   setShipmentDevices: permission('shipments.shipment.setDevices', {
     description:
-      'Set the devices one store gets in a shipment not confirmed yet, from scanned box codes or serial numbers matched with the factory list (D-77).',
+      'Set the devices one store gets in a shipment not confirmed yet, from scanned serial numbers matched with the factory list (D-77).',
     roles: ['director', 'pm'],
   }),
   checkCodes: permission('shipments.codes.check', {
-    description: 'See what scanned or typed box codes are by the factory list, before saving them (D-77).',
+    description: 'See what scanned or typed codes are by the factory list, before saving them (D-77).',
     roles: ['director', 'pm'],
   }),
   confirmShipment: permission('shipments.shipment.confirm', {
@@ -39,12 +39,12 @@ export const shipmentsPermissions = {
   }),
   importDeviceCodes: permission('shipments.deviceCode.import', {
     description:
-      'Import device label codes with their serial numbers (E14): a factory list or manual entry. A label already linked to another SN is reported, never overwritten.',
+      'Import device IDs with their serial numbers (E14): a factory list or manual entry. A device ID already linked to another SN is reported, never overwritten.',
     roles: ['director', 'pm'],
   }),
   recordMovement: permission('shipments.device.recordMovement', {
     description:
-      'Record where a device goes and why (E14): from a scanned label code or the SN — warehouse in, shipment, installer issue, installation, replacement, return.',
+      'Record where a device goes and why (E14): from the SN on its label or its device ID — warehouse in, shipment, installer issue, installation, replacement, return.',
     roles: ['director', 'pm'],
   }),
   shipmentList: permission('shipments.shipmentList.read', {

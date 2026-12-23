@@ -1,5 +1,5 @@
-// D-77: the factory list, which says what serial number, model and MAC belong to the CPU number in a QR code. Pasted from
-// Excel or opened as CSV. Devices shipped by CPU number only get their serial number from it.
+// D-77: the factory list, which says what device ID, model and MAC belong to a serial number. Pasted from Excel or opened as
+// CSV. Devices shipped before get their device ID from it.
 import { useState } from 'react';
 import { Button, Form, FormMessage, TextArea, useI18n } from '@ocs/ui';
 import { importFactoryList, type FactoryListResult } from '../api.ts';
@@ -15,10 +15,10 @@ export function FactoryList() {
     setResult(null);
   };
   const codes = list.rows.flatMap((r) =>
-    r.labelCode
+    r.deviceId
       ? [
           {
-            labelCode: r.labelCode,
+            deviceId: r.deviceId,
             sn: r.sn,
             ...(r.model ? { model: r.model } : {}),
             ...(r.mac ? { mac: r.mac } : {}),
@@ -55,7 +55,7 @@ export function FactoryList() {
       ) : null}
       {list.rows.length > codes.length ? (
         <FormMessage tone="error">
-          {t('factoryList.noCpu', { n: String(list.rows.length - codes.length) })}
+          {t('factoryList.noDeviceId', { n: String(list.rows.length - codes.length) })}
         </FormMessage>
       ) : null}
       {typeof result === 'string' ? (
@@ -71,8 +71,8 @@ export function FactoryList() {
             refused: String(result.conflicts.length),
           })}
           {result.conflicts.map((c) => (
-            <div key={`${c.labelCode}:${c.sn}`}>
-              {c.labelCode} · {c.sn}: {c.reason}
+            <div key={`${c.deviceId}:${c.sn}`}>
+              {c.deviceId} · {c.sn}: {c.reason}
             </div>
           ))}
         </FormMessage>
