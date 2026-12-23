@@ -99,7 +99,7 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
           ...partners.value.map((x) => [x.id, x.name] as const),
           ...(tickets.value?.tickets ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
           ...records
-            .flatMap((r) => r.value ?? [])
+            .flatMap((r) => r.value)
             .map((x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const),
         ]),
       );
