@@ -50,7 +50,7 @@ beforeAll(async () => {
     countryCode: 'GB',
     consignee: 'Store manager, Mall A',
     declared: { amount: '900.00', currency: 'EUR' },
-    items: [{ siteId }],
+    items: [{ siteId, sn: 'SN-HOOK-0001' }],
   };
   ({ id: shipmentId } = await t.kernel.execute(proposeShipment, pm, shipment, 'test'));
   await t.kernel.execute(confirmShipment, pm, { shipmentId }, 'test');
