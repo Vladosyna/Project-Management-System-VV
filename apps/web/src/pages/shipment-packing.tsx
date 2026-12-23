@@ -1,4 +1,4 @@
-// D-77: what a shipment holds, store by store, until it is confirmed. Codes come from a scanner (one per line) or are typed;
+// D-77: what a shipment holds, store by store; codes may follow after the confirmation (D-80). They come from a scanner (one per line) or are typed;
 // the QR code holds the serial number, and the factory list gives the device ID, model and MAC. A code the list does not know
 // yet is saved all the same and gets its device ID when an updated list is loaded. Scan one after another, then save once.
 import { useEffect, useRef, useState } from 'react';
@@ -32,11 +32,11 @@ export function ShipmentPacking(props: {
           key={s.siteId}
           shipmentId={props.shipment.id}
           store={s}
-          removable={packing.length > 1}
+          removable={packing.length > 1 && !props.shipment.confirmed}
           onDone={props.onDone}
         />
       ))}
-      {props.others.length > 0 ? (
+      {props.others.length > 0 && !props.shipment.confirmed ? (
         <>
           <SelectField
             id="pk-join"
