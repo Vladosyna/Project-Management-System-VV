@@ -81,5 +81,6 @@ export { CHANGE_KINDS, CHANGE_PAYERS, installerChange } from './schema.ts';
 export { calibration } from './schema.ts';
 export { capability, CAPABILITY_STATUSES } from './schema.ts';
 export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, liveChange, NOTICE_KINDS } from './schema.ts';
+export { DEVICE_RECORD_KINDS, deviceRecord } from './schema.ts';
 export { ACCURACY_METRICS, accuracyTest, accuracyThreshold } from './schema.ts';
 export { partnerStockEntry, STOCK_ENTRY_KINDS } from './schema.ts';

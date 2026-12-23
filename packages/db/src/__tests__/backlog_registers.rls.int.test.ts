@@ -1,5 +1,5 @@
-// 0065 (D-58: I1, I3, I6, I8, I12), 0066 (D-59 installer stock), 0068 (I2), 0069 (calibration), 0070 (R22) and 0071
-// (capability matrix) — row-level security: staff only, for every table; and the checks that keep a register honest.
+// 0065 (D-58: I1, I3, I6, I8, I12), 0066 (D-59 installer stock), 0068 (I2), 0069 (calibration), 0070 (R22), 0071
+// (capability matrix) and 0074 (device log) — row-level security: staff only, for every table; and the checks that keep a register honest.
 // Anonymised data, invented figures.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
@@ -88,6 +88,11 @@ const cases = [
     },
     // R21: one answer in force per question, whatever the case; and never without evidence.
     [{}, { feature: 'AGE groups', status: 'not_possible' }, { firmware: '2', evidence: ' ' }],
+  ],
+  [
+    db.deviceRecord,
+    { ...store, sn: 'SN0001', kind: 'calibration', happenedAt: at, note: 'Angle set', recordedBy: by },
+    [{ note: ' ' }, { sn: ' ' }, { kind: 'other' }],
   ],
 ] as const;
 
