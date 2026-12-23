@@ -1,6 +1,7 @@
 // shipments.shipment.confirm — E14 AC2 (08-ai-and-mcp): a person confirms a proposed shipment; an AI agent or the
-// system never does. AC1: the declared value (actual sales price) must be set by then. D-77: every device has its serial
-// number by then (spares may be parts without one); devices without a known MAC are named in the answer and do not hold it.
+// system never does. AC1: the declared value (actual sales price) must be set by then. D-77: every device has its CPU
+// number (QR code) or serial number by then; spares may be parts without either. A serial number not linked yet or a missing
+// MAC is named in the answer and does not hold it.
 import { z } from 'zod';
 import {
   Conflict,
@@ -28,8 +29,11 @@ export const confirmShipment = defineCommand({
     if (!current.declaredAmount)
       throw new ValidationFailed([{ path: 'declared', message: 'set the declared value first (E14 AC1)' }]);
     const items = await itemsOf(ctx.tx, [current.id]);
-    if (current.purpose !== 'spares' && (items.length === 0 || items.some((x) => x.sn === null)))
-      throw new RuleViolation('D-77', 'every device of the shipment needs its serial number first');
+    if (current.purpose !== 'spares' && (items.length === 0 || items.some((x) => !x.sn && !x.cpuCode)))
+      throw new RuleViolation(
+        'D-77',
+        'every device of the shipment needs the code scanned from it, or its serial number',
+      );
     const devices = await readCodes(
       ctx.tx,
       items.flatMap((x) => (x.sn ? [x.sn] : [])),
@@ -38,7 +42,11 @@ export const confirmShipment = defineCommand({
     await updateShipment(ctx.tx, current.id, set);
     ctx.emit('shipments.shipment.confirmed', { shipmentId: current.id }, current.clientId);
     return {
-      result: { id: current.id, withoutMac: devices.filter((d) => !d.mac).map((d) => d.sn) },
+      result: {
+        id: current.id,
+        notLinked: items.flatMap((x) => (!x.sn && x.cpuCode ? [x.cpuCode] : [])),
+        withoutMac: devices.flatMap((d) => (d.sn && !d.mac ? [d.sn] : [])),
+      },
       audit: {
         objectType: 'shipment',
         objectId: current.id,

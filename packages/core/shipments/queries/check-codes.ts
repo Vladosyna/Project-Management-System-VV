@@ -1,5 +1,5 @@
-// shipments.codes.check — D-77: what the scanned or typed codes are, before anything is saved: serial number, model, MAC, and
-// whether the factory list knows them. Internal only.
+// shipments.codes.check — D-77: what the scanned or typed codes are, before anything is saved: the CPU number, and by
+// the factory list the serial number, model and MAC. Internal only.
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { readCodes } from '../packing.ts';

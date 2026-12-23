@@ -1,6 +1,6 @@
-// shipments.shipment.setDevices — D-77: what one store gets in a shipment that is not confirmed yet, from the codes scanned on
-// the boxes or typed in. A code the factory list knows becomes its serial number and model; an unknown one is refused by
-// name, unless the person says it is the serial number itself. The list replaces the store's earlier one, which is archived.
+// shipments.shipment.setDevices — D-77: what one store gets in a shipment that is not confirmed yet, from the QR codes
+// scanned or typed in. The code is the CPU number; the factory list gives the serial number and model. A code nobody knows yet
+// is saved all the same and gets its serial number with the next list. The list replaces the store's earlier one (archived).
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { readCodes } from '../packing.ts';
@@ -14,8 +14,6 @@ export const setShipmentDevices = defineCommand({
     shipmentId: z.uuid(),
     siteId: z.uuid(),
     codes: z.array(z.string().trim().min(1).max(500)).min(1).max(500),
-    /** Codes the factory list does not know and the person confirms as serial numbers. */
-    unknownAreSerials: z.boolean().optional(),
   }),
   describe: (i) => `Set ${String(i.codes.length)} device(s) of shipment ${i.shipmentId}`,
   handle: async (ctx, i) => {
@@ -25,26 +23,18 @@ export const setShipmentDevices = defineCommand({
     const store = (await activeSites(ctx.tx, [i.siteId]))[0];
     if (store?.clientId !== current.clientId) throw new NotFound('site of this client', i.siteId);
     const read = await readCodes(ctx.tx, i.codes);
-    const unknown = read.filter((r) => !r.known).map((r) => r.sn);
-    if (unknown.length > 0 && !i.unknownAreSerials)
-      throw new ValidationFailed([
-        { path: 'codes', message: `not in the factory list: ${unknown.join(', ')}` },
-      ]);
-    const label = unknown.find((c) => !/^[\w-]{4,100}$/.test(c));
-    if (label)
-      throw new ValidationFailed([{ path: 'codes', message: `not a serial number: ${label.slice(0, 100)}` }]);
-    // One serial number is in one shipment (0034): said by name instead of a database error.
+    // One device is in one shipment (0034, 0075): said by name instead of a database error.
     const taken = (
       await shippedDevices(
         ctx.tx,
-        read.map((r) => r.sn.toUpperCase()),
+        read.flatMap((r) => [r.sn, r.cpuCode].flatMap((c) => (c ? [c.toUpperCase()] : []))),
       )
     ).filter((x) => x.shipmentId !== current.id || x.siteId !== i.siteId);
     if (taken.length > 0)
       throw new ValidationFailed([
         {
           path: 'codes',
-          message: `already in a shipment: ${taken.map((x) => `${x.sn ?? ''} (${x.awb}, ${x.projectId})`).join(', ')}`,
+          message: `already in a shipment: ${taken.map((x) => `${x.sn ?? x.cpuCode ?? ''} (${x.awb}, ${x.projectId})`).join(', ')}`,
         },
       ]);
     const rows = read.map((r) => ({
@@ -53,6 +43,7 @@ export const setShipmentDevices = defineCommand({
       shipmentId: current.id,
       siteId: i.siteId,
       sn: r.sn,
+      cpuCode: r.cpuCode,
       model: r.model,
       createdAt: ctx.now,
     }));
@@ -64,13 +55,13 @@ export const setShipmentDevices = defineCommand({
       current.clientId,
     );
     return {
-      result: { devices: rows.length, withoutMac: read.filter((r) => !r.mac).map((r) => r.sn) },
+      result: { devices: rows.length, notLinked: read.filter((r) => !r.sn).length },
       audit: {
         objectType: 'shipment',
         objectId: current.id,
         clientId: current.clientId,
-        before: { siteId: i.siteId, sns: before },
-        after: { siteId: i.siteId, sns: rows.map((r) => r.sn), notInList: unknown },
+        before: { siteId: i.siteId, devices: before },
+        after: { siteId: i.siteId, devices: rows.map((r) => ({ cpuCode: r.cpuCode, sn: r.sn })) },
       },
     };
   },

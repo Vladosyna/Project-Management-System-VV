@@ -56,33 +56,33 @@ const set = (shipmentId: string, codes: string[], over: object = {}) =>
   t.kernel.execute(setShipmentDevices, pm, { shipmentId, siteId, codes, ...over }, 'test');
 const confirm = (shipmentId: string) => t.kernel.execute(confirmShipment, pm, { shipmentId }, 'test');
 
-it('confirms only with serial numbers; a missing MAC is named', async () => {
+it('confirms with a code of every device; an unknown one is linked when the list with it is loaded', async () => {
   const { id } = await propose();
+  const row = async () => (await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id);
   await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation);
   await set(id, ['BOX-0002']);
-  await expect(set(id, ['BOX-0001', 'NEW-1'])).rejects.toMatchObject({ code: 'validation_failed' });
-  await set(id, ['BOX-0001', 'BOX-0002', 'NEW-1'], { unknownAreSerials: true });
-  expect((await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id)).toMatchObject({
-    packing: [{ siteId, sns: ['VV-0001', 'VV-0002', 'NEW-1'] }],
-    withoutSn: 0,
-    withoutMac: 2,
+  expect(await set(id, ['BOX-0001', 'CPU:NEW-1', 'BOX-0002'])).toEqual({ devices: 3, notLinked: 1 });
+  expect(await row()).toMatchObject({
+    packing: [{ siteId, codes: expect.arrayContaining(['BOX-0001', 'BOX-0002', 'CPU:NEW-1']) as string[] }],
+    ...{ devices: 3, withoutCode: 0, notLinked: 1, withoutMac: 1 },
   });
-  expect(await confirm(id)).toEqual({ id, withoutMac: ['VV-0002', 'NEW-1'] });
+  expect(await confirm(id)).toEqual({ id, notLinked: ['CPU:NEW-1'], withoutMac: ['VV-0002'] });
   await expect(set(id, ['BOX-0001'])).rejects.toBeInstanceOf(Conflict);
+  expect(await load([{ labelCode: 'NEW-1', sn: 'VV-0077', model: 'G6' }])).toMatchObject({ linked: 1 });
+  expect(await row()).toMatchObject({ notLinked: 0, withoutMac: 2 });
 });
 
 it('lets spares go without a serial number', async () => {
   const { id } = await propose({ purpose: 'spares' });
-  expect(await confirm(id)).toEqual({ id, withoutMac: [] });
+  expect(await confirm(id)).toEqual({ id, notLinked: [], withoutMac: [] });
 });
 
-it('refuses a store of another client, a device twice, and a whole label as a serial number', async () => {
+it('refuses a store of another client, or a device already in a shipment, known or not', async () => {
   const { id } = await propose({ items: [{ siteId }, { siteId: second }] });
   await expect(set(id, ['BOX-0001'], { siteId: elsewhere })).rejects.toMatchObject({ code: 'not_found' });
   await load([{ labelCode: 'BOX-0003', sn: 'VV-0003' }]);
   await set(id, ['BOX-0003']);
   await expect(set(id, ['VV-0003'], { siteId: second })).rejects.toMatchObject({ code: 'validation_failed' });
-  await expect(set(id, ['https://example.com/x y'], { unknownAreSerials: true })).rejects.toMatchObject({
-    code: 'validation_failed',
-  });
+  await set(id, ['BOX-0003', 'NEW-2']);
+  await expect(set(id, ['new-2'], { siteId: second })).rejects.toMatchObject({ code: 'validation_failed' });
 });

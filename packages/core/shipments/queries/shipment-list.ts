@@ -22,7 +22,7 @@ export const shipmentList = defineQuery({
     const open = new Set(rows.filter((r) => !DONE.has(r.s.status)).map((r) => r.s.id));
     const sns = items.flatMap((i) => (i.sn && open.has(i.shipmentId) ? [i.sn] : []));
     const withMac = new Set(
-      (await readCodes(ctx.tx, sns)).flatMap((d) => (d.mac ? [d.sn.toUpperCase()] : [])),
+      (await readCodes(ctx.tx, sns)).flatMap((d) => (d.mac && d.sn ? [d.sn.toUpperCase()] : [])),
     );
     const list = rows.map(({ s, clientCode }) => {
       const mine = items.filter((i) => i.shipmentId === s.id);
@@ -42,14 +42,18 @@ export const shipmentList = defineQuery({
         confirmed: s.confirmedAt !== null,
         proposedVia: s.proposedVia,
         stores: [...new Set(mine.map((i) => i.projectId))].sort(),
-        devices: mine.filter((i) => i.sn !== null).length,
-        /** D-77: what each store gets, by serial number; and what is still unknown while the shipment is open. */
+        devices: mine.filter((i) => i.sn ?? i.cpuCode).length,
+        /** D-77: what each store gets, by the code scanned or the serial number; and what is still unknown. */
         packing: [...new Map(mine.map((i) => [i.siteId, i.projectId]))].map(([siteId, projectId]) => ({
           siteId,
           projectId,
-          sns: mine.flatMap((i) => (i.siteId === siteId && i.sn ? [i.sn] : [])),
+          codes: mine.flatMap((i) => {
+            const code = i.cpuCode ?? i.sn;
+            return i.siteId === siteId && code ? [code] : [];
+          }),
         })),
-        withoutSn: mine.filter((i) => i.sn === null).length,
+        withoutCode: mine.filter((i) => !i.sn && !i.cpuCode).length,
+        notLinked: mine.filter((i) => !i.sn && i.cpuCode).length,
         withoutMac: open.has(s.id)
           ? mine.filter((i) => i.sn !== null && !withMac.has(i.sn.toUpperCase())).length
           : 0,

@@ -2,9 +2,11 @@
 // factory list (CSV) or typed by hand. Labels and SNs are matched without case. A pair already known is unchanged; a label
 // linked to another SN, an SN linked to another label, or a label equal to another device's SN (and the reverse) is
 // reported and never overwritten (a wrong pair is archived first, later). D-77: the MAC address comes with the list; a list
-// read again adds the MAC that was missing. Where the QR code is the serial number itself, the label equals its own SN. One audit event for the batch.
+// read again adds the MAC that was missing. The label is the CPU number in the QR code. Devices shipped by CPU
+// number only get their serial number here. One audit event for the batch.
 import { z } from 'zod';
 import { defineCommand, Forbidden } from '../../kernel/index.ts';
+import { linkWaiting } from '../packing.ts';
 import { shipmentsPermissions } from '../permissions.ts';
 import { normaliseMac } from '../../devices/index.ts';
 import { codesMatching, insertDeviceCodes, setCodeMac } from '../repository.ts';
@@ -64,7 +66,7 @@ export const importDeviceCodes = defineCommand({
         });
       else if (byLabel.has(up(c.sn)))
         conflicts.push({ ...c, reason: `SN is the label of ${byLabel.get(up(c.sn))?.sn ?? ''}` });
-      else if (taken.has(up(c.labelCode)) || taken.has(up(c.sn)))
+      else if (taken.has(up(c.labelCode)) || taken.has(up(c.sn)) || up(c.labelCode) === up(c.sn))
         conflicts.push({ ...c, reason: 'twice in this list' });
       else {
         fresh.set(up(c.labelCode), c);
@@ -81,12 +83,16 @@ export const importDeviceCodes = defineCommand({
       createdAt: ctx.now,
     }));
     await insertDeviceCodes(ctx.tx, rows);
+    const { linked, refused } = await linkWaiting(ctx.tx);
+    conflicts.push(...refused);
     ctx.emit('shipments.deviceCodes.imported', { added: rows.length, conflicts: conflicts.length }, null);
     return {
       result: {
         added: rows.length,
         unchanged,
         macsAdded,
+        /** Shipped devices that got their serial number. */
+        linked: linked.length,
         conflicts: conflicts.map(({ labelCode, sn, reason }) => ({ labelCode, sn, reason })),
       },
       audit: {
@@ -94,7 +100,13 @@ export const importDeviceCodes = defineCommand({
         objectId: rows[0]?.labelCode ?? 'none',
         clientId: null,
         before: null,
-        after: { source: i.source, added: rows.map((r) => [r.labelCode, r.sn]), macsAdded, conflicts },
+        after: {
+          source: i.source,
+          added: rows.map((r) => [r.labelCode, r.sn]),
+          macsAdded,
+          linked,
+          conflicts,
+        },
       },
     };
   },
