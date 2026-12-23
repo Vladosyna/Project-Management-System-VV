@@ -25,7 +25,7 @@ export function AiProposalList(props: { siteId: string; onDecided: () => void })
   const reload = () => {
     setVersion((n) => n + 1);
   };
-  const names = useProposalNames(Array.isArray(list) && list.length > 0);
+  const names = useProposalNames(Array.isArray(list) ? list : []);
   if (list === 'failed') return <LoadFailed onRetry={reload} />;
   if (!list || list.length === 0) return null;
   return (

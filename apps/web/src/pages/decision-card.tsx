@@ -4,7 +4,14 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button, FormMessage, SourceTag, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { loadInstallerPartners, loadPortfolio, loadStaff, loadTickets, type AiProposal } from '../api.ts';
+import {
+  loadInstallerPartners,
+  loadPortfolio,
+  loadCommercial,
+  loadStaff,
+  loadTickets,
+  type AiProposal,
+} from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
@@ -43,6 +50,8 @@ const FIELDS = [
   'body',
   'caseId',
   'ticketId',
+  'recordId',
+  'siteIds',
   'team',
   'sn',
   'mac',
@@ -58,7 +67,15 @@ export type DecisionOutcome = 'ok' | 'forbidden' | 'invalid' | 'conflict' | 'fai
 const REASONS = ['recorded', 'wrongStore', 'outdated'] as const;
 
 /** Names for the ids in proposals, read only when there is something to show. */
-export function useProposalNames(needed: boolean): ReadonlyMap<string, string> {
+export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<string, string> {
+  const { t } = useI18n();
+  const needed = list.length > 0;
+  /** The stores whose commercial records a proposal names. */
+  const recordStores = [
+    ...new Set(list.flatMap((p) => (p.input.recordId !== undefined && p.siteId ? [p.siteId] : []))),
+  ]
+    .sort()
+    .join();
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     if (!needed) return;
@@ -67,7 +84,13 @@ export function useProposalNames(needed: boolean): ReadonlyMap<string, string> {
       loadPart(loadPortfolio(), { clients: [], sites: [] }),
       loadPart(loadInstallerPartners(), []),
       loadPart(loadTickets(), null),
-    ]).then(([staff, p, partners, tickets]) => {
+      Promise.all(
+        recordStores
+          .split(',')
+          .filter(Boolean)
+          .map((id) => loadPart(loadCommercial(id), [])),
+      ),
+    ]).then(([staff, p, partners, tickets, records]) => {
       setNames(
         new Map([
           ...staff.value.map((x) => [x.id, x.name] as const),
@@ -75,10 +98,13 @@ export function useProposalNames(needed: boolean): ReadonlyMap<string, string> {
           ...p.value.sites.map((x) => [x.id, x.projectId] as const),
           ...partners.value.map((x) => [x.id, x.name] as const),
           ...(tickets.value?.tickets ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
+          ...records
+            .flatMap((r) => r.value)
+            .map((x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const),
         ]),
       );
     });
-  }, [needed]);
+  }, [needed, recordStores, t]);
   return names;
 }
 

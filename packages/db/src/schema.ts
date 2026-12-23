@@ -1362,27 +1362,13 @@ export const feedClientHide = pgTable('feed_client_hide', {
 });
 
 /** D-58: an AI agent's proposal for a command that would otherwise write a live record (trust level 1). */
-export const AI_PROPOSAL_TARGETS = [
-  'cases.case.open',
-  'cases.caseComment.add',
-  'work.action.create',
-  // 0044 (Vlad, 8 Dec): the Devices tab.
-  'devices.device.register',
-  'devices.firmwareIssue.record',
-  'quotations.proposal.save',
-  'installers.job.create',
-  // 0052 (D-65 (2)): which store a platform ticket is about.
-  'tickets.platform.linkTicket',
-  // 0056 (D-72): how a store's or market's checklist is set up.
-  'forms.field.setUp',
-  'forms.field.add',
-] as const;
 export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat'] as const;
 export const aiProposal = pgTable('ai_proposal', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
   siteId: uuid('site_id'),
-  targetCommand: text('target_command', { enum: AI_PROPOSAL_TARGETS }).notNull(),
+  /** 0076: any command name; the ones that may run are listed in core/work/proposal-targets.ts. */
+  targetCommand: text('target_command').notNull(),
   input: jsonb('input').notNull(),
   sourceKind: text('source_kind', { enum: AI_PROPOSAL_SOURCES }).notNull(),
   sourceRef: text('source_ref').notNull(),

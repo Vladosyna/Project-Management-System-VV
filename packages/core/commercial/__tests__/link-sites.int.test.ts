@@ -1,6 +1,6 @@
 // commercial.record.linkSites / unlinkSite — P3 (D-44 (3), D-45 (1)): a client PO or client invoice may cover a batch of
-// stores of the same client and country. A person links further stores (never an AI agent: links have no proposal
-// step) and takes one off with a reason (the link is archived, never deleted). Anonymised data only.
+// stores of the same client and country. A person links further stores (an AI agent proposes it, see work/__tests__/link-proposal)
+// and takes one off with a reason (the link is archived, never deleted). Anonymised data only.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';

@@ -811,6 +811,51 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
   await pm.getByLabel('Why take CLIENTA-ES-MAD-002 off (e.g. on hold)').fill('Store on hold');
   await pm.getByRole('button', { name: 'Take off: CLIENTA-ES-MAD-002' }).click();
   await expect(pm.getByRole('row', { name: /PO-BATCH-E2E/ })).not.toContainText('CLIENTA-ES-MAD-002');
+
+  // Vlad, 23 Dec: an AI agent proposes the same store; it is linked once the PM accepts.
+  const siteId = /\/sites\/([^/]+)/.exec(new URL(pm.url()).pathname)?.[1] ?? '';
+  const records = (await (await pm.request.get(`/api/sites/${siteId}/commercial`)).json()) as {
+    id: string;
+    reference: string | null;
+  }[];
+  const recordId = records.find((r) => r.reference === 'PO-BATCH-E2E')?.id;
+  const made = await pm.request.post('/api/agent-tokens', { data: { name: 'E2E link agent', days: 1 } });
+  const { token } = (await made.json()) as { token: string };
+  const call = await pm.request.post('/mcp', {
+    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'work_proposal_create',
+        arguments: {
+          siteId,
+          targetCommand: 'commercial.record.linkSites',
+          input: { recordId, siteIds: [option] },
+          source: { kind: 'mail', ref: '<e2e-link@example.com>', label: 'Client A PO mail' },
+        },
+      },
+    },
+  });
+  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
+  const inbox = pm.getByRole('group', { name: 'AI proposals' });
+  await inbox
+    .getByRole('button', { name: /Link stores to a commercial record/ })
+    .first()
+    .click();
+  await expect(inbox.getByText('Client PO PO-BATCH-E2E').first()).toBeVisible();
+  await expect(inbox.getByText(/CLIENTA-ES-MAD-002/).first()).toBeVisible();
+  await pm.screenshot({ path: 'test-results/link-proposal-en.png', fullPage: true });
+  await inbox.getByRole('button', { name: /^Accept: Link stores/ }).click();
+  await commercialOf('CLIENTA-ES-MAD-001');
+  await expect(async () => {
+    await pm.reload();
+    await expect(pm.getByRole('row', { name: /PO-BATCH-E2E/ })).toContainText('CLIENTA-ES-MAD-002', {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 20_000 });
 });
 
 test('a PM attaches a file on the Files tab and puts it in the DingTalk folder (D-46)', async ({

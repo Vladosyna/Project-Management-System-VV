@@ -12,7 +12,7 @@ import {
   type CommandOutcome,
 } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { proposalTargets } from '../proposal-targets.ts';
+import { isProposalTarget, proposalTargets } from '../proposal-targets.ts';
 import { lockProposal, markProposal } from '../repository.ts';
 
 export const decideAiProposal = defineCommand({
@@ -64,6 +64,8 @@ export const decideAiProposal = defineCommand({
       };
     }
 
+    if (!isProposalTarget(p.targetCommand))
+      throw new Conflict('OCS no longer takes this kind of proposal; reject it');
     const target = proposalTargets[p.targetCommand];
     // Staff only (this command's permission); the person must also hold the target command's own permission.
     const allowed = grantOf(target.permission)?.roles ?? [];

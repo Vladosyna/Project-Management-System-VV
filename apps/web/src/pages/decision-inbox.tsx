@@ -14,7 +14,7 @@ const UNDO_KEY = 'z';
 
 export function DecisionInbox(props: { proposals: readonly AiProposal[]; onSent: () => void }) {
   const { t, language } = useI18n();
-  const names = useProposalNames(props.proposals.length > 0);
+  const names = useProposalNames(props.proposals);
   const [gone, setGone] = useState<readonly string[]>([]);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [errors, setErrors] = useState<ReadonlyMap<string, DecisionOutcome>>(new Map());

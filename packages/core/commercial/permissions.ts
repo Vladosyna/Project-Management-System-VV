@@ -48,7 +48,7 @@ export const commercialPermissions = {
   }),
   linkSites: permission('commercial.record.linkSites', {
     description:
-      'Link further stores to a client quotation, PO or invoice that covers a batch (D-44, D-45): stores of the same client and country. A person only; a linked store counts the record for R5, R13 and R14.',
+      'Link further stores to a client quotation, PO or invoice that covers a batch (D-44, D-45): stores of the same client and country. A person links; an AI agent proposes it with work.proposal.create. A linked store counts the record for R5, R13 and R14.',
     roles: ['director', 'pm', 'finance'],
   }),
   unlinkSite: permission('commercial.record.unlinkSite', {
