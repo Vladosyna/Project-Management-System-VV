@@ -353,6 +353,11 @@ a.ocs-source {
   border-bottom: 1px solid var(--ocs-rule);
   white-space: nowrap;
 }
+.ocs-table-wrap .ocs-table td.ocs-clip {
+  max-width: 144px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ocs-table-wrap .ocs-table td.ocs-wrap {
   white-space: normal;
 }
@@ -450,6 +455,10 @@ a.ocs-source {
     content: attr(data-label);
     color: var(--ocs-ink-muted);
   }
+  .ocs-table-wrap .ocs-table td.ocs-clip,
+  .ocs-table-wrap .ocs-table td.ocs-clip:has(.ocs-gates) {
+    max-width: none;
+  }
   .ocs-table-wrap .ocs-table td[data-phone='title'] {
     font-weight: 700;
   }
@@ -495,8 +504,21 @@ a.ocs-source {
 .ocs-more[open] > summary {
   margin-bottom: var(--ocs-space-3);
 }
+.ocs-table-wrap .ocs-table td.ocs-clip:has(.ocs-gates) {
+  max-width: 200px;
+}
+@media (min-width: 801px) and (max-width: 1599px) {
+  .ocs-table .ocs-priority-3 {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 1439px) {
+  .ocs-table .ocs-priority-2 {
+    display: none;
+  }
+}
 /* On a desktop the page scrolls and the head stays under the top bar; a narrower table scrolls in its own frame. */
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
   .ocs-table-wrap .ocs-table-scroll {
     overflow: visible;
   }
