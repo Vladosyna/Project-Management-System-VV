@@ -57,5 +57,19 @@ export const intakePermissions = {
       'Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9)',
     roles: ['sponsor'],
   }),
+  addRestrictedNote: permission('intake.restrictedNote.add', {
+    description:
+      'Record a restricted note (group F: verbal commitment, concession, relationship, history) on a project; only its Sales owner, its PM, a director or the sponsor, whatever the role (D-28)',
+    roles: ['sales', 'pm', 'director', 'sponsor'],
+  }),
+  archiveRestrictedNote: permission('intake.restrictedNote.archive', {
+    description: 'Archive an obsolete restricted note; notes are never edited (D-28)',
+    roles: ['sales', 'pm', 'director', 'sponsor'],
+  }),
+  restrictedNotes: permission('intake.restrictedNotes.read', {
+    description:
+      "Read a project's restricted notes; only its Sales owner, its PM, a director or the sponsor (D-28). Never copy them into the card, a comment or anything a client may see.",
+    roles: ['sales', 'pm', 'director', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
