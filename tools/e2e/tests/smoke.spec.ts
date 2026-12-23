@@ -1454,7 +1454,7 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(pm.getByRole('heading', { level: 1, name: 'Shipments' })).toBeVisible();
   const form = pm.getByRole('region', { name: 'New shipment' });
   await form.getByLabel('Client', { exact: true }).selectOption({ label: 'Client A' });
-  await form.getByLabel('Country', { exact: true }).selectOption('ES');
+  await form.getByLabel('Market', { exact: true }).selectOption('ES');
   await expect(form.getByRole('button', { name: 'Save shipment' })).toBeDisabled();
   await form.getByLabel('CLIENTA-ES-MAD-001 · Site 001').check();
   await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-1');
