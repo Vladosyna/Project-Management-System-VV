@@ -30,6 +30,8 @@ export { proposeAnswers } from './commands/propose-answers.ts';
 export { openProposals } from './queries/open-proposals.ts';
 export { decideProposal } from './commands/decide-proposal.ts';
 export { submittedForms } from './recheck.ts';
+/** E12 AC2 (installers): what an installer needs from the store's forms. */
+export { installerFacts } from './installer-facts.ts';
 export { owedForms } from './owed.ts';
 export { formsToReview, pendingFormAnswers, pendingStoreProposals } from './repository.ts';
 export { checklistState, type ChecklistState } from './checklist.ts';

@@ -35,6 +35,24 @@ export async function findActiveSite(tx: Tx, id: string) {
   )[0];
 }
 
+/** E12 AC2: the store as its installer page names it. */
+export async function storeForPage(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({
+        id: site.id,
+        clientId: site.clientId,
+        countryCode: site.countryCode,
+        projectId: site.projectId,
+        name: site.name,
+        cityName: site.cityName,
+        plannedInstallationDate: site.plannedInstallationDate,
+      })
+      .from(site)
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+  )[0];
+}
+
 export async function activePartner(tx: Tx, id: string) {
   return (
     await tx
