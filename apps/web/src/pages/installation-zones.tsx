@@ -3,6 +3,7 @@
 import type { InstallationZone } from '@ocs/contracts';
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, StatusChip, TextField, useI18n } from '@ocs/ui';
+import { FormButton } from '../form-button.tsx';
 import { planZone, withdrawZone } from '../api.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
@@ -50,29 +51,34 @@ export function InstallationZones(props: {
         ))}
       </ul>
       {canEdit ? (
-        <Form onSubmit={() => run(() => planZone(siteId, { kind, name: name.trim() }))}>
-          <SelectField
-            id="zone-kind"
-            label={t('zones.kind')}
-            value={kind}
-            options={KINDS.map((k) => ({ value: k, label: t(`zones.kind.${k}`) }))}
-            onChange={(event) => {
-              setKind(event.currentTarget.value === 'gate' ? 'gate' : 'area');
-            }}
-          />
-          <TextField
-            id="zone-name"
-            label={t('zones.name')}
-            maxLength={200}
-            value={name}
-            onChange={(event) => {
-              setName(event.currentTarget.value);
-            }}
-          />
-          <Button type="submit" variant="secondary" disabled={name.trim() === ''}>
-            {t('zones.add')}
-          </Button>
-        </Form>
+        <FormButton label={t('zones.open')}>
+          {/* Stays open: a mall has many zones. */}
+          {() => (
+            <Form onSubmit={() => run(() => planZone(siteId, { kind, name: name.trim() }))}>
+              <SelectField
+                id="zone-kind"
+                label={t('zones.kind')}
+                value={kind}
+                options={KINDS.map((k) => ({ value: k, label: t(`zones.kind.${k}`) }))}
+                onChange={(event) => {
+                  setKind(event.currentTarget.value === 'gate' ? 'gate' : 'area');
+                }}
+              />
+              <TextField
+                id="zone-name"
+                label={t('zones.name')}
+                maxLength={200}
+                value={name}
+                onChange={(event) => {
+                  setName(event.currentTarget.value);
+                }}
+              />
+              <Button type="submit" variant="secondary" disabled={name.trim() === ''}>
+                {t('zones.add')}
+              </Button>
+            </Form>
+          )}
+        </FormButton>
       ) : null}
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`zones.outcome.${outcome}`)}</FormMessage>

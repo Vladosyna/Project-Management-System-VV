@@ -21,6 +21,7 @@ import { MarketFieldInput, type Outcome } from './market-field.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { shownFields } from '../market-input.ts';
+import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
 export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
@@ -81,42 +82,49 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
         ))}
       </ul>
       {list.templates.length > 0 ? (
-        <Form
-          onSubmit={async () => {
-            const r = await openMarketForm(
-              props.siteId,
-              dueOn ? { templateId, dueOn } : { templateId },
-            ).catch(() => 'failed' as const);
-            setOpenOutcome(r === 'ok' ? null : r);
-            if (r === 'ok') reload();
-          }}
-        >
-          <SelectField
-            id="mi-template"
-            label={t('mi.template')}
-            value={templateId}
-            options={[
-              { value: '', label: t('mi.choose') },
-              ...list.templates.map((x) => ({ value: x.id, label: `${x.name} v${String(x.version)}` })),
-            ]}
-            onChange={(e) => {
-              setTemplateId(e.currentTarget.value);
-            }}
-          />
-          <TextField
-            id="mi-due"
-            label={t('mi.dueOn')}
-            type="date"
-            value={dueOn}
-            onChange={(e) => {
-              setDueOn(e.currentTarget.value);
-            }}
-          />
-          <Button type="submit" disabled={templateId === ''}>
-            {t('mi.open')}
-          </Button>
-          {openOutcome ? <FormMessage tone="error">{t(`mi.${openOutcome}`)}</FormMessage> : null}
-        </Form>
+        <FormButton label={t('mi.openNew')}>
+          {(close) => (
+            <Form
+              onSubmit={async () => {
+                const r = await openMarketForm(
+                  props.siteId,
+                  dueOn ? { templateId, dueOn } : { templateId },
+                ).catch(() => 'failed' as const);
+                setOpenOutcome(r === 'ok' ? null : r);
+                if (r === 'ok') {
+                  close();
+                  reload();
+                }
+              }}
+            >
+              <SelectField
+                id="mi-template"
+                label={t('mi.template')}
+                value={templateId}
+                options={[
+                  { value: '', label: t('mi.choose') },
+                  ...list.templates.map((x) => ({ value: x.id, label: `${x.name} v${String(x.version)}` })),
+                ]}
+                onChange={(e) => {
+                  setTemplateId(e.currentTarget.value);
+                }}
+              />
+              <TextField
+                id="mi-due"
+                label={t('mi.dueOn')}
+                type="date"
+                value={dueOn}
+                onChange={(e) => {
+                  setDueOn(e.currentTarget.value);
+                }}
+              />
+              <Button type="submit" disabled={templateId === ''}>
+                {t('mi.open')}
+              </Button>
+              {openOutcome ? <FormMessage tone="error">{t(`mi.${openOutcome}`)}</FormMessage> : null}
+            </Form>
+          )}
+        </FormButton>
       ) : null}
       {form?.id === chosen ? (
         <>
