@@ -1,11 +1,14 @@
 // lifecycle.step.record — E3 AC1: a step reached on a project — a base step of SOP-DEL-04 in order, or a gate of
 // the project's template — with date, actor and evidence. Readiness and acceptance need
-// the client's confirmation: its kind and where it is (AC4, D-70).
+// the client's confirmation: its kind and where it is (AC4, D-70). A go/no-go with open readiness items needs a reason (R36, D-79).
 import { z } from 'zod';
 import { isHandoverOff } from '../../intake/index.ts';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
+import { goNoGoChecklist } from '../open-readiness.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSteps, templateFor, insertStep, lockActiveSite } from '../repository.ts';
+import { activeSteps, templateFor, insertStep, lockActiveSite, readinessItemsOf } from '../repository.ts';
+import { goNoGoRule } from '../rules/go-no-go.config.ts';
+import { checkGoNoGo } from '../rules/go-no-go.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
 import { checkStep, isBaseStep, missingBefore } from '../rules/installation-plan.ts';
 
@@ -21,6 +24,8 @@ export const recordStep = defineCommand({
     evidenceKind: z.enum(installationPlanRule.evidenceKinds).optional(),
     /** The person saw which earlier steps are missing and records them too, with this date and proof. */
     withEarlier: z.boolean().default(false),
+    /** R36, D-79: why the go/no-go is recorded although readiness items are open (a PM or director). */
+    openItemsReason: z.string().trim().min(1).max(500).optional(),
     note: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Record step ${i.step} on ${i.doneOn} for site ${i.siteId}`,
@@ -47,6 +52,21 @@ export const recordStep = defineCommand({
     });
     if (i.evidenceKind !== undefined && i.evidence === undefined)
       throw new RuleViolation('D-70', 'Say where the proof is: which e-mail, file or record');
+    // R36: only a go/no-go still to be acted on; recorded with a later step, the installation has taken place.
+    const checklist =
+      i.step === goNoGoRule.step
+        ? goNoGoChecklist(
+            project,
+            await readinessItemsOf(ctx.tx, [project.id], { type: 'checklist_item' }),
+            ctx.now,
+          )
+        : null;
+    const openItems = checkGoNoGo({
+      open: checklist?.open.map((o) => o.labelEn) ?? [],
+      reason: i.openItemsReason ?? null,
+      roles: ctx.actor.roles,
+      isAgent: ctx.actor.via !== undefined,
+    });
     const rowOf = (step: string) => ({
       id: ctx.newId(),
       clientId: project.clientId,
@@ -60,7 +80,10 @@ export const recordStep = defineCommand({
       createdAt: ctx.now,
     });
     const before = earlier.map(rowOf);
-    const row = rowOf(i.step);
+    const row = {
+      ...rowOf(i.step),
+      ...(openItems ? { note: [openItems, i.note].filter(Boolean).join(' ') } : {}),
+    };
     for (const r of [...before, row]) {
       await insertStep(ctx.tx, r);
       ctx.emit(

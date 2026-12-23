@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { isHandoverOff } from '../../intake/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
+import { asChecklist, goNoGoChecklist } from '../open-readiness.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, findActiveSite, readinessItemsOf, templateFor } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
@@ -28,10 +29,8 @@ export const siteLifecycle = defineQuery({
       now: ctx.now,
       covered: gateCoverage((await commercialCoverage(ctx.tx)).get(project.id)),
     });
-    const items = (await readinessItemsOf(ctx.tx, [project.id], { type: 'checklist_item' })).map((i) => ({
-      ...i,
-      required: i.requirement !== 'optional',
-    }));
+    const rows = await readinessItemsOf(ctx.tx, [project.id], { type: 'checklist_item' });
+    const items = asChecklist(rows);
     return {
       stage: view.stage,
       steps,
@@ -41,6 +40,8 @@ export const siteLifecycle = defineQuery({
       /** D-70: what the store's checklist says about each step the client confirms; null = none open. */
       checklists: {
         readiness_confirmed: stepChecklist('readiness_confirmed', project.standard, items),
+        /** R36: open items hold the go/no-go back unless a PM or director gives a reason. */
+        go_no_go: goNoGoChecklist(project, rows, ctx.now),
         accepted: stepChecklist('accepted', project.standard, items),
       },
       template: template ? { id: template.id, name: template.name } : null,

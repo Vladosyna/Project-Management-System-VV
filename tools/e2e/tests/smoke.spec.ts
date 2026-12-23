@@ -1959,6 +1959,16 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(
     director.getByText(/^Checklist: 0 of 8 items settled\. Still open: Installation date/),
   ).toBeVisible();
+  // R36 (D-79): the go/no-go names the open readiness items and waits for a reason.
+  await director.getByLabel('Step', { exact: true }).selectOption('go_no_go');
+  await director.getByLabel('Date', { exact: true }).fill('2026-11-16');
+  await expect(director.getByText(/^No go yet\. Readiness items still open: /)).toBeVisible();
+  const earlier = director.getByLabel('Done as well');
+  if (await earlier.count()) await earlier.check();
+  await expect(director.getByRole('button', { name: 'Record step' })).toBeDisabled();
+  await director.getByLabel('Why go all the same').fill('The installer brings one');
+  await expect(director.getByRole('button', { name: 'Record step' })).toBeEnabled();
+  await director.screenshot({ path: 'test-results/go-no-go-en.png', fullPage: true });
 });
 
 test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({

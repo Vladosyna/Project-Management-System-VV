@@ -30,6 +30,8 @@ it('readiness: items due before installation; optional ones only when they block
     item('dpia', undefined, { dueOffset: 'before_calibration' }),
   ];
   expect(keys('readiness_confirmed', 'S', items)).toEqual([3, 5, ['switch', 'internet']]);
+  // R36: the go/no-go looks at the D−2 items only.
+  expect(keys('go_no_go', 'S', items)).toEqual([2, 4, ['switch', 'internet']]);
 });
 
 it("acceptance: the document of the site's standard; no checklist gives nothing", () => {
