@@ -191,6 +191,8 @@ import {
   siteChanges,
   terms as installerTerms,
   partnerJobs,
+  partnerPoints,
+  readPoint,
 } from '@ocs/core/installers';
 import {
   clientList,
@@ -423,6 +425,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json({ ...sent, link, emailed }, 201);
   });
   api.get('/partner/jobs', async (c) => c.json(await rt.kernel.read(partnerJobs, c.get('actor'), {})));
+  api.get('/partner/jobs/:jobId/points', async (c) =>
+    c.json(await rt.kernel.read(partnerPoints, c.get('actor'), c.req.param())),
+  );
+  // D-81: the label read at a point; the PM confirms it.
+  api.post('/partner/jobs/:jobId/points/:pointId/readings', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(readPoint, c.get('actor'), input, 'web'), 201);
+  });
 
   api.post('/users/invitations', async (c) => {
     const input = await c.req.json<{ email: string }>();

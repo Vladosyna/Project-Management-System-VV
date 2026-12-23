@@ -6,11 +6,14 @@ import {
   client,
   createDatabase,
   inActorTransaction,
+  installerReading,
   installerJob,
   migrateUp,
   partner,
   partnerUser,
   site,
+  siteInstallationPoint,
+  siteProposal,
   sql,
   type Database,
   type DbActor,
@@ -85,6 +88,44 @@ it('every table behind it stays closed to the installer, for reading and writing
   await expect(
     as(installer, (tx) => tx.insert(partnerUser).values({ userId: randomUUID(), partnerId: other })),
   ).rejects.toThrow();
+});
+
+it('an installer adds a reading at a point of its own job only, and cannot settle or change one (0081)', async () => {
+  const proposalId = randomUUID();
+  const point = { id: randomUUID(), siteId, clientId, proposalId, revision: randomUUID(), pointNo: 1 };
+  const [own, foreign] = await as(staff, async (tx) => {
+    const { rows } = await tx.execute<{ id: string }>(
+      sql`SELECT id FROM installer_job WHERE sow_version IN ('own-approved', 'of-another') ORDER BY sow_version DESC`,
+    );
+    const proposal = {
+      id: proposalId,
+      siteId,
+      clientId,
+      version: 1,
+      items: [{ code: 'G6S-W', count: 1 }],
+      proposalRef: 'P-1',
+      createdBy: staff.id,
+    };
+    await tx.insert(siteProposal).values(proposal);
+    await tx.insert(siteInstallationPoint).values({ ...point, model: 'MODEL-A', createdBy: staff.id });
+    return rows.map((r) => r.id);
+  });
+  const reading = (over: object) => ({
+    ...{ id: randomUUID(), jobId: own ?? '', pointId: point.id, siteId, clientId, code: 'CODE-1' },
+    ...{ createdBy: installer.id, ...over },
+  });
+  const add = (actor: DbActor, over: object = {}) =>
+    as(actor, (tx) => tx.insert(installerReading).values(reading(over)));
+  await add(installer);
+  await expect(add(installer, { jobId: foreign })).rejects.toThrow();
+  await expect(add(installer, { createdBy: staff.id })).rejects.toThrow();
+  const settled = { outcome: 'confirmed', settledBy: installer.id, settledAt: new Date() };
+  await expect(add(installer, settled)).rejects.toThrow();
+  await expect(add(stranger, { createdBy: stranger.id })).rejects.toThrow();
+  const count = async (actor: DbActor) =>
+    (await as(actor, (tx) => tx.select().from(installerReading))).map((r) => r.outcome);
+  await as(installer, (tx) => tx.update(installerReading).set({ outcome: 'confirmed' }));
+  expect([await count(installer), await count(stranger), await count(staff)]).toEqual([[null], [], [null]]);
 });
 
 it('an ended account loses its jobs at once', async () => {

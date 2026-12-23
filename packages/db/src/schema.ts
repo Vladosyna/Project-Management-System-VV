@@ -216,6 +216,23 @@ export const partnerUser = pgTable('partner_user', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Migration 0081 (D-81, D-83). A camera label an installer read at a point; the PM confirms or refuses it. */
+export const installerReading = pgTable('installer_reading', {
+  id: uuid('id').primaryKey(),
+  jobId: uuid('job_id').notNull(),
+  pointId: uuid('point_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  clientId: uuid('client_id').notNull(),
+  code: text('code').notNull(),
+  note: text('note'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  outcome: text('outcome').$type<'confirmed' | 'refused'>(),
+  settledBy: uuid('settled_by'),
+  settledAt: timestamp('settled_at', { withTimezone: true }),
+  settledReason: text('settled_reason'),
+});
+
 /** Migration 0006. A partner working for a client; the client sees only `Partner <letter>`. */
 export const partnerAssignment = pgTable('partner_assignment', {
   id: uuid('id').primaryKey(),

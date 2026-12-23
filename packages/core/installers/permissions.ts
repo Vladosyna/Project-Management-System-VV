@@ -128,5 +128,14 @@ export const installersPermissions = {
       'An installer sees its own jobs: store, statement of work sent, date and status; no client, price or note, never the job of another company (PC AC1).',
     roles: ['partner'],
   }),
+  partnerPoints: permission('installers.partnerPoints.read', {
+    description: 'An installer sees the camera points of its own job and what became of its readings there.',
+    roles: ['partner'],
+  }),
+  readPoint: permission('installers.point.read', {
+    description:
+      'An installer records the label of the camera it put at a point of its own job; nothing is installed until the PM confirms (D-81).',
+    roles: ['partner'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
