@@ -96,7 +96,6 @@ export function InstallerDocumentForm(props: {
 
   return (
     <Form onSubmit={submit}>
-      <h2>{t('installationCosts.form.title')}</h2>
       <SelectField
         id="doc-kind"
         label={t('installationCosts.kind')}

@@ -8,6 +8,8 @@ export interface FilterDef {
   readonly key: string;
   readonly label: string;
   readonly options: readonly { value: string; label: string }[];
+  /** One value is always chosen: the list has no meaning over all of them. */
+  readonly required?: boolean;
 }
 
 export function FilterBar(props: {
@@ -19,7 +21,7 @@ export function FilterBar(props: {
   actions?: ReactNode;
 }) {
   const { t } = useI18n();
-  const active = props.filters.filter((f) => props.value[f.key]);
+  const active = props.filters.filter((f) => !f.required && props.value[f.key]);
   return (
     <div className="ocs-filters__row">
       {props.filters.map((f) => (
@@ -32,7 +34,7 @@ export function FilterBar(props: {
               props.onChange({ [f.key]: e.currentTarget.value });
             }}
           >
-            <option value="">{t('filter.all', { label: f.label })}</option>
+            {f.required ? null : <option value="">{t('filter.all', { label: f.label })}</option>}
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
