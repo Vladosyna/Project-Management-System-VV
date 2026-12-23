@@ -185,7 +185,9 @@ export function SiteCommercial(props: { siteId: string }) {
                   {r.share ? (
                     <strong>
                       {' '}
-                      {t(r.share.equal ? 'commercial.shareEqual' : 'commercial.share', { eur: r.share.eur })}
+                      {r.share.eur === null
+                        ? t('commercial.shareNone')
+                        : t('commercial.share', { eur: r.share.eur })}
                     </strong>
                   ) : null}
                 </td>

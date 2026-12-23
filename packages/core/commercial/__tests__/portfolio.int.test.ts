@@ -8,7 +8,7 @@ import { proposeRecord } from '../commands/propose-record.ts';
 import { linkSites } from '../commands/link-sites.ts';
 import { siteCommercial } from '../queries/site-commercial.ts';
 import { portfolio } from '../queries/portfolio.ts';
-import { draftQuotation, markSent, saveConfig, savePrice } from '../../quotations/index.ts';
+import { saveConfig, savePrice, saveSitePricing } from '../../quotations/index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
@@ -105,23 +105,16 @@ describe('commercial.portfolio.read', () => {
     expect(await lpaOf()).toBe('pending');
   });
 
-  it('a PO is split by our quotation per store; a store without one is reported; a different total too (D-44 (3))', async () => {
+  it('a PO is divided by the sensors and work of its stores, never equally; only a PO below our amounts is reported (D-78)', async () => {
     await t.kernel.execute(linkSites, pm, { recordId: po1, siteIds: [siteB] }, 'test');
     let rows = await t.kernel.read(portfolio, pm, {});
-    // No quotations yet: both stores are reported, PO-1 (1160.00 EUR) is split equally; A also has PO-2.
-    expect(rows.find((r) => r.siteId === siteA)).toMatchObject({
-      poCount: 2,
-      poEur: '680.00',
-      poNoQuote: true,
-    });
-    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({
-      poCount: 1,
-      poEur: '580.00',
-      poNoQuote: true,
-    });
+    const of = (id: string) => rows.find((r) => r.siteId === id);
+    // No sensors yet: PO-1 has no share on either store, both are reported; A carries PO-2 whole.
+    expect(of(siteA)).toMatchObject({ poCount: 2, poEur: '100.00', noFacts: true, poExceeded: [] });
+    expect(of(siteB)).toMatchObject({ poCount: 1, poEur: '0.00', noFacts: true });
 
     // Invented figures: GBP settings and price, a sent quotation for A only.
-    t.grant(pm, saveConfig.permission, savePrice.permission, draftQuotation.permission, markSent.permission);
+    t.grant(pm, saveConfig.permission, savePrice.permission, saveSitePricing.permission);
     await t.kernel.execute(
       saveConfig,
       pm,
@@ -145,39 +138,27 @@ describe('commercial.portfolio.read', () => {
       { clientId: clientA, model: 'G6', unitPrice: '100.00', currency: 'GBP' },
       'test',
     );
-    const quote = async (siteId: string, count: number) => {
-      const { id } = await t.kernel.execute(
-        draftQuotation,
-        pm,
-        {
-          clientId: clientA,
-          countryCode: 'GB',
-          title: 'Example batch',
-          issueDate: '2026-11-10',
-          model: 'Sensor model A',
-          stores: [{ siteId, scope: 'full', devices: [{ model: 'G6', count }] }],
-        },
-        'test',
-      );
-      await t.kernel.execute(markSent, pm, { quotationId: id }, 'test');
+    const sensors = async (siteId: string, count: number) => {
+      const devices = [{ model: 'G6', count }];
+      const input = { siteId, basis: 'planned', devices, reason: 'Example plan' };
+      await t.kernel.execute(saveSitePricing, pm, input, 'test');
+      rows = await t.kernel.read(portfolio, pm, {});
     };
-    await quote(siteA, 3);
-    rows = await t.kernel.read(portfolio, pm, {});
-    // B has no quotation: reported, no share; A carries the whole PO-1. A's quotation is not 1000.00 GBP: reported.
-    const a = rows.find((r) => r.siteId === siteA);
-    // A stays reported for PO-2: it is in EUR, and A has no quotation in EUR.
-    expect(a).toMatchObject({ poEur: '1260.00', poNoQuote: true });
-    expect(a?.poMismatch).toEqual([expect.objectContaining({ po: '1000.00', currency: 'GBP' })]);
-    expect(rows.find((r) => r.siteId === siteB)).toMatchObject({ poEur: '0.00', poNoQuote: true });
+    // A: 3 × 100 + (2 × 3 + 2) h × 10 = 380 GBP of the 1000 GBP PO = 440.80 EUR; B is still not known.
+    await sensors(siteA, 3);
+    expect(of(siteA)).toMatchObject({ poEur: '540.80', noFacts: false });
+    expect(of(siteB)).toMatchObject({ poEur: '0.00', noFacts: true });
 
-    await quote(siteB, 1);
-    rows = await t.kernel.read(portfolio, pm, {});
-    const [ra, rb] = [siteA, siteB].map((id) => rows.find((r) => r.siteId === id));
-    // Split by the two quotations: A more than B, together PO-1 + PO-2 = 1260.00 EUR, nothing reported missing.
-    expect(rb).toMatchObject({ poNoQuote: false });
-    expect(Number(rb?.poEur)).toBeGreaterThan(0);
-    expect(Number(ra?.poEur) - 100).toBeGreaterThan(Number(rb?.poEur));
-    expect(Math.round((Number(ra?.poEur) + Number(rb?.poEur)) * 100)).toBe(126000);
+    // B: 100 + 4 h × 10 = 140 GBP. PO-1 (1160.00 EUR) goes 380 : 140; it is larger than 520 GBP: no signal.
+    await sensors(siteB, 1);
+    expect(of(siteA)).toMatchObject({ poEur: '947.70', noFacts: false, poExceeded: [] });
+    expect(of(siteB)).toMatchObject({ poEur: '312.30', noFacts: false });
+
+    // 10 sensors on A: 1000 + 22 h × 10 = 1220, with B 1360 GBP: above the PO of 1000 GBP.
+    await sensors(siteA, 10);
+    expect(of(siteA)?.poExceeded).toEqual([{ po: '1000.00', quoted: '1360.00', currency: 'GBP' }]);
+    await sensors(siteA, 3);
+    expect(of(siteA)?.poExceeded).toEqual([]);
   });
 
   it('a quotation and an invoice over two stores show on both; the parts add up to the document', async () => {
@@ -205,14 +186,12 @@ describe('commercial.portfolio.read', () => {
         const of = (rows: typeof after) => Number(rows.find((r) => r.siteId === id)?.[key]);
         return (of(after) - of(before)).toFixed(2);
       });
-    // Our amounts for these stores are in GBP: a EUR document is split equally, the odd cent on the first store.
-    expect(grew('quoteEur')).toEqual(['50.01', '50.00']);
-    expect(grew('invoicedEur')).toEqual(['50.01', '50.00']);
+    // 380 : 140 by sensors and work; our amounts in GBP divide a EUR document as well.
+    expect(grew('quoteEur')).toEqual(['73.09', '26.92']);
+    expect(grew('invoicedEur')).toEqual(['73.09', '26.92']);
     const onB = await t.kernel.read(siteCommercial, pm, { siteId: siteB });
-    const shareOf = (reference: string) => onB.find((r) => r.reference === reference)?.share;
-    // The quotation has no amounts to split by; the invoice follows that quotation, linked to both stores.
-    expect(shareOf('BATCH-client_quote')).toEqual({ eur: '50.00', equal: true });
-    expect(shareOf('BATCH-client_invoice')).toEqual({ eur: '50.00', equal: false });
+    for (const kind of ['client_quote', 'client_invoice'])
+      expect(onB.find((r) => r.reference === `BATCH-${kind}`)?.share).toEqual({ eur: '26.92' });
   });
 
   it('only roles that work with the money may read it', async () => {

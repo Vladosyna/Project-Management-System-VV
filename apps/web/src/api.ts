@@ -502,8 +502,8 @@ export interface CommercialRecord {
   /** P3: further stores a batch PO or invoice covers; and, for a record entered on another store, that store. */
   readonly linkedSites: readonly LinkedStore[];
   readonly linkedFrom: LinkedStore | null;
-  /** This store's part of a record over several stores; `equal`: we had no amounts to split by. */
-  readonly share: { readonly eur: string; readonly equal: boolean } | null;
+  /** This store's part of a record over several stores; `eur` null: no sensors and work for this store (D-78). */
+  readonly share: { readonly eur: string | null } | null;
 }
 export const linkStores = (recordId: string, siteIds: string[]) =>
   send('POST', `/api/commercial/${encodeURIComponent(recordId)}/sites`, { siteIds });
@@ -530,10 +530,10 @@ export interface CommercialPortfolioRow {
   readonly quoteEur: string;
   readonly poCount: number;
   readonly poEur: string;
-  /** A PO covers this store but we have no quotation for it (D-44 (3)). */
-  readonly poNoQuote: boolean;
-  /** POs entered here whose amount differs from our quotations. */
-  readonly poMismatch: readonly { readonly po: string; readonly quoted: string; readonly currency: string }[];
+  /** A document covers this store but OCS has no sensors and work for it: no share (D-78). */
+  readonly noFacts: boolean;
+  /** POs entered here that are below our amounts for their stores. */
+  readonly poExceeded: readonly { readonly po: string; readonly quoted: string; readonly currency: string }[];
   readonly invoicedEur: string;
   readonly paidEur: string;
   readonly dpia: string | null;

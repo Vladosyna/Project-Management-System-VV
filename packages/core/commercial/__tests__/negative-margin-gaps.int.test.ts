@@ -100,7 +100,19 @@ beforeAll(async () => {
   await price(ids.cancelled, 'price_list', '100.00');
   await run(setJobStatus, { jobId: await quoted(ids.cancelled, '500.00'), status: 'cancelled' });
   await quoted(ids.noPrice, '500.00');
-  // One PO of 200 over two stores: 100 each. One installer quote over both: 60 each in common, 50 more on the second.
+  // One PO of 200 over two stores, each with its own quotation of 100 (D-78): 100 each. One installer quote over both: 60 each in common, 50 more on the second.
+  for (const [id, reference] of [
+    [ids.batch1, 'Q-1'],
+    [ids.batch2, 'Q-2'],
+  ] as const)
+    await run(proposeRecord, {
+      siteId: id,
+      kind: 'client_quote',
+      reference,
+      status: 'issued',
+      recordDate: '2026-11-19',
+      money: { amount: '100.00', currency: 'EUR' },
+    });
   const { id: recordId } = await price(ids.batch1, 'client_po', '200.00', 'PO-3');
   await run(linkSites, { recordId, siteIds: [ids.batch2] });
   const line = { kind: 'unit', description: 'Work', quantity: 1 };
