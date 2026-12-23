@@ -115,6 +115,18 @@ export const lifecyclePermissions = {
     description: 'Record a device installation movement at a proposal point.',
     roles: ['director', 'pm'],
   }),
+  readInstallerReadings: permission('lifecycle.installerReadings.read', {
+    description: 'See the camera labels an installer read at the points of a store, not settled yet (D-83).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  confirmReading: permission('lifecycle.installerReading.confirm', {
+    description: 'Confirm a camera an installer read at a point; it is then installed there (D-83).',
+    roles: ['director', 'pm'],
+  }),
+  refuseReading: permission('lifecycle.installerReading.refuse', {
+    description: 'Refuse a camera an installer read at a point, with the reason (D-83).',
+    roles: ['director', 'pm'],
+  }),
   stockCheck: permission('lifecycle.stockCheck.read', {
     description:
       'For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock.',

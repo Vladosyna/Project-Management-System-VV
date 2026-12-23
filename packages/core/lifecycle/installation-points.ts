@@ -168,36 +168,51 @@ async function deviceOfCode(ctx: CommandContext, code: string, point: PointRow):
   return deviceForInstallation(ctx, { siteId, clientId, sn: read.sn, model, mac: read.mac });
 }
 
+/** D-67: puts a device at a point, by its id or by the code on its label. The caller has locked the plan. */
+export async function installDevice(
+  ctx: CommandContext,
+  points: PointRow[],
+  point: PointRow,
+  device: { deviceId: string | null; code: string | null; note: string | null },
+) {
+  const { siteId, clientId } = point;
+  const deviceId = device.deviceId ?? (await deviceOfCode(ctx, device.code ?? '', point));
+  const selected = await lockDevice(ctx.tx, clientId, deviceId);
+  if (!selected) throw new NotFound('device', deviceId);
+  if (selected.model !== point.model)
+    throw new RuleViolation('D-67', 'The device model does not match the point model');
+  const latest = await latestDeviceMovement(ctx.tx, selected.sn);
+  const installedElsewhere =
+    selected.siteId !== siteId &&
+    (selected.syncedAt !== null || ['installed', 'online', 'calibrated'].includes(selected.status));
+  const alreadyLinked =
+    (latest?.purpose === 'installation' || latest?.purpose === 'replacement_in') &&
+    (latest.siteId !== siteId || points.some(({ id }) => id === latest.pointId));
+  if (installedElsewhere || alreadyLinked)
+    throw new RuleViolation('D-67', 'The device is already installed at an active point or another store');
+  const { note } = device;
+  const row = await recordPointInstallation(ctx, {
+    sn: selected.sn,
+    siteId,
+    clientId,
+    pointId: point.id,
+    note,
+  });
+  await savePoint(ctx.tx, { ...point, revision: ctx.newId() }, true);
+  return { ...row, pointNo: point.pointNo, deviceId };
+}
+
 export const installAtPoint = defineCommand({
   name: 'lifecycle.installationPoint.install',
   permission: lifecyclePermissions.installAtPoint,
   input: InstallAtPointInput,
   describe: ({ id, deviceId, code }) => `Link device ${deviceId ?? code ?? ''} to installation point ${id}`,
-  handle: async (ctx, { id, siteId, proposalId, revision, code, note, ...named }) => {
-    const { site, points } = await lockPlan(ctx, siteId, proposalId);
+  handle: async (ctx, { id, siteId, proposalId, revision, ...device }) => {
+    const { points } = await lockPlan(ctx, siteId, proposalId);
     const point = requirePoint(points, id, revision);
-    const deviceId = named.deviceId ?? (await deviceOfCode(ctx, code ?? '', point));
-    const selected = await lockDevice(ctx.tx, site.clientId, deviceId);
-    if (!selected) throw new NotFound('device', deviceId);
-    if (selected.model !== point.model)
-      throw new RuleViolation('D-67', 'The device model does not match the point model');
-    const latest = await latestDeviceMovement(ctx.tx, selected.sn);
-    const installedElsewhere =
-      selected.siteId !== siteId &&
-      (selected.syncedAt !== null || ['installed', 'online', 'calibrated'].includes(selected.status));
-    const alreadyLinked =
-      (latest?.purpose === 'installation' || latest?.purpose === 'replacement_in') &&
-      (latest.siteId !== siteId || points.some(({ id }) => id === latest.pointId));
-    if (installedElsewhere || alreadyLinked)
-      throw new RuleViolation('D-67', 'The device is already installed at an active point or another store');
-    const row = await recordPointInstallation(ctx, {
-      sn: selected.sn,
-      siteId,
-      clientId: site.clientId,
-      pointId: id,
-      note,
-    });
-    await savePoint(ctx.tx, { ...point, revision: ctx.newId() }, true);
-    return { result: { id }, audit: pointAudit(point, null, { ...row, pointNo: point.pointNo, deviceId }) };
+    return {
+      result: { id },
+      audit: pointAudit(point, null, await installDevice(ctx, points, point, device)),
+    };
   },
 });

@@ -73,6 +73,8 @@ import {
   archiveInstallationPoint,
   installAtPoint,
   installationPoints,
+  installerReadings,
+  refuseReading,
   saveInstallationPoint,
   planInstallation,
   programmeTracker,
@@ -250,6 +252,7 @@ import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { platformDevices } from './platform-devices.ts';
 import type { PlatformStorage } from '../../worker/src/index.ts';
+import { confirmReadings } from './confirm-readings.ts';
 import { errorResponse } from './errors.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
@@ -1179,6 +1182,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/installation-points/install', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(installAtPoint, c.get('actor'), input, 'web'));
+  });
+
+  // D-83 (3): what installers read at the points of a store; the PM confirms them together or refuses one.
+  api.get('/sites/:siteId/installer-readings', async (c) =>
+    c.json(await rt.kernel.read(installerReadings, c.get('actor'), c.req.param())),
+  );
+  api.post('/sites/:siteId/installer-readings/confirm', async (c) => {
+    const { readingIds } = await c.req.json<{ readingIds?: unknown }>();
+    return c.json(await confirmReadings(rt, c.get('actor'), c.req.param('siteId'), readingIds));
+  });
+  api.post('/sites/:siteId/installer-readings/:readingId/refuse', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(refuseReading, c.get('actor'), input, 'web'));
   });
 
   // D-82: stores, areas and gates of a mall, written down before the platform lists them.

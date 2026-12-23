@@ -685,3 +685,25 @@ export function readingsOfJob(tx: Tx, jobId: string) {
     .where(eq(installerReading.jobId, jobId))
     .orderBy(desc(installerReading.createdAt), desc(installerReading.id));
 }
+
+/** The newest reading of each point of a store that nobody settled yet; an earlier one was replaced by it. */
+export async function openReadingsOfSite(tx: Tx, siteId: string) {
+  const newest = await tx
+    .selectDistinctOn([installerReading.pointId])
+    .from(installerReading)
+    .where(eq(installerReading.siteId, siteId))
+    .orderBy(installerReading.pointId, desc(installerReading.createdAt), desc(installerReading.id));
+  return newest.filter((r) => r.outcome === null);
+}
+
+export async function lockReading(tx: Tx, id: string) {
+  return (await tx.select().from(installerReading).where(eq(installerReading.id, id)).for('update'))[0];
+}
+
+export async function settleReading(
+  tx: Tx,
+  id: string,
+  settled: { outcome: 'confirmed' | 'refused'; settledBy: string; settledAt: Date; settledReason?: string },
+): Promise<void> {
+  await tx.update(installerReading).set(settled).where(eq(installerReading.id, id));
+}
