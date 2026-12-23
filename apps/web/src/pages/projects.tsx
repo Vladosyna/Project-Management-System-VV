@@ -216,6 +216,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     {
       key: 'gates',
       label: t('projects.col.gates'),
+      clip: true,
       sortValue: (r) => r.gates.filter((g) => g.status === 'passed').length,
       render: (r) => <GateTrack gates={gateMarks(r.gates, r.readinessAtRisk)} />,
     },
@@ -224,6 +225,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       label: t('projects.col.stage'),
       sortValue: (r) => r.stage ?? '',
       clip: true,
+      priority: 3,
       render: (r) => {
         if (r.status !== 'open') return <StatusChip tone="wait">{t(`site.status.${r.status}`)}</StatusChip>;
         const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
@@ -240,6 +242,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       key: 'pm',
       label: t('site.pm'),
       clip: true,
+      priority: 2,
       sortValue: (r) => pmName(r.siteId),
       render: (r) => pmName(r.siteId),
     },
