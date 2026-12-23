@@ -312,16 +312,22 @@ test('a PM comments on a Site with a mention turns it into an action and records
     pm.getByRole('region', { name: 'Devices & network' }).getByText(/^No devices yet/),
   ).toBeVisible();
   // D-29 fallback and D-31: register a device by SN, then set its firmware; an issue is R&D's to record.
-  await pm.getByLabel('Serial').fill('SN-E2E-0001');
-  await pm.getByLabel('Model', { exact: true }).first().fill('G6');
-  await pm.getByRole('button', { name: 'Register device' }).click();
+  const tool = async (name: string) => {
+    await pm.getByRole('button', { name, exact: true }).click();
+    return pm.getByRole('complementary', { name, exact: true });
+  };
+  const add = await tool('Add a device by SN');
+  await add.getByLabel('Serial').fill('SN-E2E-0001');
+  await add.getByLabel('Model', { exact: true }).fill('G6');
+  await add.getByRole('button', { name: 'Register device' }).click();
   await expect(pm.getByRole('cell', { name: 'SN-E2E-0001' })).toBeVisible();
-  await pm.getByRole('checkbox', { name: 'SN-E2E-0001' }).check();
-  await pm.getByLabel('Firmware', { exact: true }).first().fill('3.2.1');
+  const versions = await tool('Firmware and algorithm version');
+  await versions.getByRole('checkbox', { name: 'SN-E2E-0001' }).check();
+  await versions.getByLabel('Firmware', { exact: true }).fill('3.2.1');
   await pm.getByRole('button', { name: 'Save versions' }).click();
   await expect(pm.getByRole('cell', { name: /^3\.2\.1/ })).toBeVisible();
   // E4 AC2: a list pasted from Excel; the preview comes first, the import does the same.
-  await pm.getByText('Import a device list').click();
+  await tool('Import a device list');
   await pm
     .getByLabel('Device list', { exact: true })
     .fill('SN\tModel\tPort\tShelf\nSN-E2E-0001\t\t12\t1\nSN-E2E-0003\t\t\t2');
@@ -335,9 +341,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Where the list comes from').fill('As-built list 0001');
   await pm.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(pm.getByText('Imported.')).toBeVisible();
-  await pm.getByLabel('What goes wrong').fill('Counts drop after 72 h');
-  await pm.getByLabel('Model', { exact: true }).last().fill('G6');
-  await pm.getByLabel('Firmware', { exact: true }).last().fill('3.2.1');
+  const issue = await tool('Known firmware problem (R&D)');
+  await issue.getByLabel('What goes wrong').fill('Counts drop after 72 h');
+  await issue.getByLabel('Model', { exact: true }).fill('G6');
+  await issue.getByLabel('Firmware', { exact: true }).fill('3.2.1');
   await pm.getByRole('button', { name: 'Record problem' }).click();
   await expect(pm.getByText('Your role cannot change this.')).toBeVisible();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
@@ -2387,18 +2394,22 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
   const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
   await director.goto(new URL(pm.url()).pathname);
+  await director.getByRole('button', { name: 'Known firmware problem (R&D)' }).click();
   await director.getByLabel('Model', { exact: true }).last().fill('G6');
   await director.getByLabel('Batch: how its SNs start').fill('SN-E2E-AI');
   await director.getByLabel('What goes wrong').fill('Image turned by 180°');
   await director.getByRole('button', { name: 'Record problem' }).click();
   await expect(director.getByText('Saved.', { exact: true }).first()).toBeVisible();
   await director.reload();
-  const device = director.getByRole('row', { name: /^SN-E2E-AI-2/ }).first();
-  await expect(device).toContainText('Image turned by 180°');
+  const device = director
+    .getByRole('region', { name: 'Known problems of the firmware' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Image turned by 180°' });
+  await expect(device).toContainText('SN-E2E-AI-2');
   await device.getByText('Solved?').click();
   await device.getByLabel('Why it is closed').fill('Fixed on site');
   await device.getByRole('button', { name: 'Archive the problem' }).click();
-  await expect(device).not.toContainText('Image turned by 180°');
+  await expect(device).toBeHidden();
   // R22: a change to live devices waits for the client's notice, is made, then checked.
   await pm.goto('/live-changes');
   const form = pm.getByRole('region', { name: 'Plan a change' });
