@@ -13,18 +13,20 @@ export interface Me {
   readonly id: string;
   readonly name: string;
   readonly email: string;
+  readonly kind: 'staff' | 'client' | 'partner';
   readonly roles: readonly string[];
   readonly mfaEnabled: boolean;
 }
 
-export type Session = { state: 'signed-in'; me: Me } | { state: 'signed-out' } | { state: 'mfa-required' };
+export type Session = { state: 'signed-in'; me: Me } | { state: 'signed-out' | 'mfa-required' | 'closed' };
 
 export async function loadSession(): Promise<Session> {
   const res = await fetch('/api/me', { credentials: 'same-origin' });
   if (res.status === 401) return { state: 'signed-out' };
   if (res.status === 403) {
     const body = (await res.json()) as { error?: string };
-    if (body.error === 'mfa_required') return { state: 'mfa-required' };
+    // Every member of staff may read the own profile: refused, it is an installer or client while their access is closed.
+    return { state: body.error === 'mfa_required' ? 'mfa-required' : 'closed' };
   }
   if (!res.ok) throw new Error(`GET /api/me → ${String(res.status)}`);
   return { state: 'signed-in', me: (await res.json()) as Me };
@@ -748,6 +750,42 @@ export function loadInstallerPartners(): Promise<{ id: string; name: string; cou
 }
 
 /** E12 writes: 'rule' = refused by a supplier rule (P-12) or the status order (422), 'conflict' = already done. */
+/** PC AC1: the signed-in installer's own jobs; undefined while external access is closed. */
+export interface PartnerJob {
+  readonly id: string;
+  readonly projectId: string;
+  readonly store: string;
+  readonly city: string;
+  readonly countryCode: string;
+  readonly scope: 'partial' | 'full';
+  readonly sensorCount: number;
+  readonly sowVersion: string | null;
+  readonly sowSentOn: string | null;
+  readonly scheduledOn: string | null;
+  readonly status: string;
+}
+export const loadPartnerJobs = () =>
+  getOrForbidden<{ readonly jobs: readonly PartnerJob[] }>('/api/partner/jobs');
+
+/** PC AC1: 'closed' while external access waits for its security review. */
+export async function invitePartnerUser(
+  partnerId: string,
+  email: string,
+): Promise<{ link: string; emailed: boolean } | 'closed' | 'forbidden' | 'invalid' | 'conflict'> {
+  const res = await fetch(`/api/partners/${encodeURIComponent(partnerId)}/users`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (res.status === 403) return 'forbidden';
+  if (res.status === 409)
+    return ((await res.json()) as { error?: string }).error === 'closed' ? 'closed' : 'conflict';
+  if (res.status === 400 || res.status === 404) return 'invalid';
+  if (!res.ok) throw new Error(`POST partner user → ${String(res.status)}`);
+  return (await res.json()) as { link: string; emailed: boolean };
+}
+
 export async function installerWrite(
   path: string,
   body: Record<string, unknown>,

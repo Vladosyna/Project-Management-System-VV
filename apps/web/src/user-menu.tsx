@@ -5,7 +5,8 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Button, FormMessage, useI18n } from '@ocs/ui';
 import { authClient } from './auth-client.ts';
 
-export function UserMenu() {
+/** `external`: an installer or client, who has no AI agents. */
+export function UserMenu({ external = false }: { external?: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [passkeyAdded, setPasskeyAdded] = useState(false);
@@ -22,9 +23,11 @@ export function UserMenu() {
   }
   return (
     <>
-      <Link to="/agents" className="ocs-nav__link">
-        {t('nav.agents')}
-      </Link>
+      {external ? null : (
+        <Link to="/agents" className="ocs-nav__link">
+          {t('nav.agents')}
+        </Link>
+      )}
       <Button variant="secondary" onClick={() => void addPasskey()}>
         {t('home.security.addPasskey')}
       </Button>

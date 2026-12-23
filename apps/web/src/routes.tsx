@@ -15,6 +15,7 @@ import { AppShell, type LinkRenderer, type NavItem } from '@ocs/ui';
 import { BASE_PATH } from './base-path.ts';
 import { loadSession, type Me } from './api.ts';
 import { AcceptInvitationPage } from './pages/accept-invitation.tsx';
+import { AccessClosedPage, PartnerCabinet } from './pages/partner-cabinet.tsx';
 import { HomePage, NotYetPage } from './pages/home.tsx';
 import { MarketPage } from './pages/market.tsx';
 import { LoginPage } from './pages/login.tsx';
@@ -147,6 +148,7 @@ const shellRoute = createRoute({
     const session = await loadSession();
     if (session.state === 'signed-out') throw redirect({ to: '/login' });
     if (session.state === 'mfa-required') throw redirect({ to: '/setup-mfa' });
+    if (session.state === 'closed') throw redirect({ to: '/not-open' });
     return { me: session.me };
   },
 });
@@ -176,7 +178,13 @@ function Shell() {
     </AppShell>
   );
 }
-shellRoute.update({ component: Shell });
+/** Who is no staff never enters the shell, whatever the address (PC AC1). */
+function Entry() {
+  const me = useMe();
+  if (me.kind === 'staff') return <Shell />;
+  return <PartnerCabinet name={me.name} />;
+}
+shellRoute.update({ component: Entry });
 
 function Home() {
   const me = useMe();
@@ -279,6 +287,7 @@ const routeTree = rootRoute.addChildren([
   // MI-5: the market's own page, from its link; it never enters the shell.
   createRoute({ getParentRoute: () => rootRoute, path: '/market', component: MarketPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/setup-mfa', component: SetupMfaPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/not-open', component: AccessClosedPage }),
 ]);
 
 export const router = createRouter({
