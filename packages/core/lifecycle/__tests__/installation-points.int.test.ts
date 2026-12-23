@@ -6,7 +6,7 @@ import {
   runAsOwner,
   type TestDatabase,
 } from '@ocs/testing';
-import { registerDevice, syncDevices } from '../../devices/index.ts';
+import { planZone, registerDevice, syncDevices, withdrawZone } from '../../devices/index.ts';
 import {
   Conflict,
   Forbidden,
@@ -38,6 +38,8 @@ beforeAll(async () => {
     createSite.permission,
     saveProposal.permission,
     registerDevice.permission,
+    planZone.permission,
+    withdrawZone.permission,
     installationPoints.permission,
     saveInstallationPoint.permission,
     installAtPoint.permission,
@@ -90,7 +92,7 @@ it('links registered devices to numbered proposals and carries a matching versio
     model: 'G6S',
     location: 'Entrance',
   };
-  const save = (point = draft, actor = pm) =>
+  const save = (point: typeof draft & { zoneId?: string } = draft, actor = pm) =>
     test.kernel.execute(saveInstallationPoint, actor, point, 'test');
   const read = (actor = pm, id = siteId) => test.kernel.read(installationPoints, actor, { siteId: id });
   const register = (siteId: string, sn: string) =>
@@ -100,7 +102,17 @@ it('links registered devices to numbered proposals and carries a matching versio
   await expect(read(sales)).rejects.toBeInstanceOf(Forbidden);
   await expect(save(draft, rnd)).rejects.toBeInstanceOf(Forbidden);
   await expect(save({ ...draft, model: 'Unknown' })).rejects.toBeInstanceOf(RuleViolation);
-  const point = { ...draft, ...(await save()) };
+  // D-82: the point names a zone of its own project; the zone then stays.
+  const zone = (id: string) =>
+    test.kernel.execute(planZone, pm, { siteId: id, kind: 'area', name: 'Shop 1' }, 'test');
+  const { id: zoneId } = await zone(siteId);
+  const inZone = { ...draft, zoneId };
+  await expect(save({ ...draft, zoneId: (await zone(otherSite)).id })).rejects.toBeInstanceOf(NotFound);
+  const point = { ...inZone, ...(await save(inZone)) };
+  expect((await read()).points[0]).toMatchObject({ zoneId });
+  await expect(test.kernel.execute(withdrawZone, pm, { siteId, zoneId }, 'test')).rejects.toBeInstanceOf(
+    Conflict,
+  );
   expect((await read(rnd)).devices).toEqual([]);
   expect((await read(pm, otherSite)).points).toEqual([]);
   expect((await read()).points[0]).toMatchObject({ device: null, shipped: false, online: false });

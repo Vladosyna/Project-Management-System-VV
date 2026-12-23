@@ -41,8 +41,11 @@ export function activePoints(tx: Tx, proposalId: string) {
 
 export async function savePoint(tx: Tx, next: PointRow, exists: boolean) {
   if (exists) {
-    const { id, revision, pointNo, model, location, archivedAt } = next;
-    await tx.update(point).set({ revision, pointNo, model, location, archivedAt }).where(eq(point.id, id));
+    const { id, revision, pointNo, model, location, zoneId, archivedAt } = next;
+    await tx
+      .update(point)
+      .set({ revision, pointNo, model, location, zoneId, archivedAt })
+      .where(eq(point.id, id));
   } else {
     await tx.insert(point).values(next);
   }

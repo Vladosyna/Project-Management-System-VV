@@ -140,6 +140,10 @@ export async function saveInstallationSchedule(input: InstallationScheduleInput)
   return 'failed';
 }
 
+export const planZone = (siteId: string, zone: { kind: 'area' | 'gate'; name: string }) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/zones`, zone);
+export const withdrawZone = (siteId: string, zoneId: string) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/zones/${encodeURIComponent(zoneId)}/withdraw`, {});
 export const saveInstallationPoint = (input: InstallationPointInput) => writeInstallationPoint(input);
 export const archiveInstallationPoint = (input: InstallationPointRevision) =>
   writeInstallationPoint(input, 'archive');

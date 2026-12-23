@@ -4,10 +4,12 @@
 // - Zones match on the platform ref. A new ref is added; a changed name, kind or entrance type (mall entrance vs
 //   store entrance, the platform's isMallGate) is updated, and the change is listed in the result.
 // - A zone the platform no longer lists is archived, never deleted (SOP-DEL-02).
+// - D-82: a zone planned by hand becomes the platform's one of the same kind and name; until then it stays as it is.
 // Idempotent: the same snapshot twice changes nothing more.
 import { z } from 'zod';
 import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
 import { devicesPermissions } from '../permissions.ts';
+import { sameZone } from '../zone-name.ts';
 import { activeZonesOf, archiveZones, findPlatformSite, insertZones, updateZone } from '../repository.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -37,13 +39,22 @@ export const syncZones = defineCommand({
     if (project.platformRef === null)
       throw new Conflict('this project is not linked to a mall on the platform');
 
-    const known = new Map((await activeZonesOf(ctx.tx, project.id)).map((zn) => [zn.platformRef, zn]));
+    const active = await activeZonesOf(ctx.tx, project.id);
+    const known = new Map(active.flatMap((zn) => (zn.platformRef === null ? [] : [[zn.platformRef, zn]])));
+    const planned = active.filter((zn) => zn.platformRef === null);
     const added: string[] = [];
     const changed: { ref: string; from: string; to: string }[] = [];
     const rows = [];
     for (const zn of i.zones) {
       const next = { kind: zn.kind, name: zn.name, entrance: zn.kind === 'gate' && zn.entrance };
       const was = known.get(zn.ref);
+      const plan = was ? undefined : planned.find((p) => sameZone(p, zn));
+      if (plan) {
+        planned.splice(planned.indexOf(plan), 1);
+        await updateZone(ctx.tx, plan.id, { ...next, platformRef: zn.ref });
+        changed.push({ ref: zn.ref, from: `${plan.name} (planned)`, to: `${next.name} (${next.kind})` });
+        continue;
+      }
       if (!was) {
         rows.push({
           id: ctx.newId(),
@@ -66,14 +77,14 @@ export const syncZones = defineCommand({
       rows.map((r) => ({ ...r, createdAt: ctx.now })),
     );
     const listed = new Set(i.zones.map((zn) => zn.ref));
-    const gone = [...known.values()].filter((zn) => !listed.has(zn.platformRef));
+    const gone = [...known].flatMap(([ref, zn]) => (listed.has(ref) ? [] : [{ ref, id: zn.id }]));
     await archiveZones(
       ctx.tx,
       gone.map((zn) => zn.id),
       ctx.now,
     );
 
-    const result = { added, changed, archived: gone.map((zn) => zn.platformRef) };
+    const result = { added, changed, archived: gone.map((zn) => zn.ref) };
     return {
       result,
       audit: {

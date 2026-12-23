@@ -55,6 +55,8 @@ import {
   importDevices,
   setVersions,
   siteDevices,
+  planZone,
+  withdrawZone,
 } from '@ocs/core/devices';
 import {
   archiveGateTemplate,
@@ -1155,6 +1157,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(installAtPoint, c.get('actor'), input, 'web'));
   });
+
+  // D-82: stores, areas and gates of a mall, written down before the platform lists them.
+  api.post('/sites/:siteId/zones', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(planZone, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/sites/:siteId/zones/:zoneId/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawZone, c.get('actor'), c.req.param(), 'web')),
+  );
 
   // E3 (SOP-DEL-04): life cycle — steps, gates, planned installation, R9 readiness.
   api.get('/sites/:siteId/lifecycle', async (c) =>

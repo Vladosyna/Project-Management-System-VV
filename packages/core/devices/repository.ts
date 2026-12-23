@@ -19,6 +19,7 @@ import {
   isNull,
   liveChange,
   site,
+  siteInstallationPoint,
   sql,
   storedFile,
   supportCase,
@@ -95,9 +96,19 @@ export async function insertZones(tx: Tx, rows: (typeof zone.$inferInsert)[]): P
 export async function updateZone(
   tx: Tx,
   id: string,
-  values: Pick<typeof zone.$inferInsert, 'kind' | 'name' | 'entrance'>,
+  values: Pick<typeof zone.$inferInsert, 'kind' | 'name' | 'entrance' | 'platformRef'>,
 ): Promise<void> {
   await tx.update(zone).set(values).where(eq(zone.id, id));
+}
+
+/** D-82: the numbers of the active installation points in a zone. */
+export async function pointsInZone(tx: Tx, zoneId: string): Promise<number[]> {
+  const rows = await tx
+    .select({ no: siteInstallationPoint.pointNo })
+    .from(siteInstallationPoint)
+    .where(and(eq(siteInstallationPoint.zoneId, zoneId), isNull(siteInstallationPoint.archivedAt)))
+    .orderBy(siteInstallationPoint.pointNo);
+  return rows.map((r) => r.no);
 }
 
 /** Archive, never delete (SOP-DEL-02). */
@@ -217,7 +228,7 @@ export async function activeGatesOf(tx: Tx, siteId: string): Promise<Map<string,
     .select({ id: zone.id, ref: zone.platformRef })
     .from(zone)
     .where(and(eq(zone.siteId, siteId), eq(zone.kind, 'gate'), isNull(zone.archivedAt)));
-  return new Map(rows.map((r) => [r.ref, r.id]));
+  return new Map(rows.flatMap((r) => (r.ref === null ? [] : [[r.ref, r.id] as const])));
 }
 
 /** Insert or re-bind channels in place (never deleted). */

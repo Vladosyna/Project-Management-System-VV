@@ -11,6 +11,7 @@ export {
 export type {
   InstallationPoint,
   InstallationPointDevice,
+  InstallationZone,
   InstallationWorkbench,
 } from './installation-point.ts';
 export { installationStatuses, InstallationScheduleInput } from './installation-schedule.ts';
