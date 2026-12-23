@@ -13,7 +13,7 @@ export { and, asc, desc, eq, gt, inArray, isNull, isNotNull, notInArray, or, sql
 export { client } from './schema.ts';
 export { site, installationSchedule, siteInstallationPoint } from './schema.ts';
 export { programme } from './schema.ts';
-export { partner, partnerAssignment, partnerUser } from './schema.ts';
+export { partner, partnerAssignment, partnerUser, installerReading } from './schema.ts';
 export { DEVICE_STATUSES, device } from './schema.ts';
 export { HANDOVER_CARD_STATUSES, handoverCard, handoverItem } from './schema.ts';
 export { conditionalStart, intakeCondition, intakeDecision } from './schema.ts';

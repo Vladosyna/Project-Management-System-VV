@@ -10,6 +10,7 @@ import {
   installerDocumentLine,
   installerDocumentSite,
   installerJob,
+  installerReading,
   isNotNull,
   isNull,
   partner,
@@ -655,4 +656,32 @@ export async function ownJobs(tx: Tx) {
            scheduled_on::text AS "scheduledOn", status
          FROM app.partner_jobs() ORDER BY scheduled_on NULLS LAST, project_id`);
   return rows;
+}
+
+/** The points of one own job (app.partner_points, 0081); `clientId` is for the audit only, never for the answer. */
+export async function ownPoints(tx: Tx, jobId: string) {
+  const { rows } = await tx.execute<{
+    id: string;
+    siteId: string;
+    clientId: string;
+    pointNo: number;
+    model: string;
+    location: string | null;
+    zone: string | null;
+  }>(sql`SELECT point_id AS id, site_id AS "siteId", client_id AS "clientId", point_no AS "pointNo", model, location, zone
+         FROM app.partner_points() WHERE job_id = ${jobId} ORDER BY point_no`);
+  return rows;
+}
+
+export async function insertReading(tx: Tx, row: typeof installerReading.$inferInsert): Promise<void> {
+  await tx.insert(installerReading).values(row);
+}
+
+/** Newest first: the first one of a point counts. */
+export function readingsOfJob(tx: Tx, jobId: string) {
+  return tx
+    .select()
+    .from(installerReading)
+    .where(eq(installerReading.jobId, jobId))
+    .orderBy(desc(installerReading.createdAt), desc(installerReading.id));
 }

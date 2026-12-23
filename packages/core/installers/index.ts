@@ -31,3 +31,5 @@ export { invoiceAboveQuote } from './rules/invoice-above-quote.ts';
 export { invoiceAboveQuoteRule } from './rules/invoice-above-quote.config.ts';
 export { pendingInstallerQuotes, pendingSupplierInvoices, pendingInstallerDocuments } from './repository.ts';
 export { partnerJobs } from './queries/partner-jobs.ts';
+export { partnerPoints } from './queries/partner-points.ts';
+export { readPoint } from './commands/read-point.ts';

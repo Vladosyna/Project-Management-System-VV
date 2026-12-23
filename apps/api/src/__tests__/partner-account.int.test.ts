@@ -6,7 +6,9 @@ import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { invitePartnerUser } from '@ocs/core/identity';
 import { createJob, partnerJobs } from '@ocs/core/installers';
 import { Forbidden } from '@ocs/core/kernel';
+import { installationPoints, saveInstallationPoint } from '@ocs/core/lifecycle';
 import { createClient, createPartner, createSite } from '@ocs/core/org';
+import { saveProposal } from '@ocs/core/quotations';
 import { createRuntime, migrateDatabase, type Runtime } from '@ocs/core/runtime';
 import { aPartnerActor, aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { createApp } from '../app.ts';
@@ -19,6 +21,7 @@ let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
 let token = '';
+const points: { siteId: string; pointId: string }[] = [];
 
 const runtime = (externalAccess?: boolean) =>
   createRuntime({
@@ -56,6 +59,19 @@ beforeAll(async () => {
     const { id: siteId } = await rt.kernel.execute(createSite, director, { ...place, name }, 'test');
     const job = { siteId, partnerId, scope: 'full', sensorCount: 2 };
     await rt.kernel.execute(createJob, director, job, 'test');
+    const proposal = { siteId, proposalRef: 'P-1', items: [{ code: 'G6S-W', count: 1 }] };
+    const { id: proposalId } = await rt.kernel.execute(saveProposal, director, proposal, 'test');
+    const point = {
+      siteId,
+      proposalId,
+      id: null,
+      revision: null,
+      pointNo: 1,
+      model: 'G6S',
+      location: 'Door',
+    };
+    const { id: pointId } = await rt.kernel.execute(saveInstallationPoint, director, point, 'test');
+    points.push({ siteId, pointId });
   }
   await runAsOwner(testDb.url, `UPDATE installer_job SET status = 'approved'`);
   const person = { partnerId: mine, email: 'person01@example.test' };
@@ -82,6 +98,28 @@ it('the invited person joins, sets up the second factor and sees the jobs of the
     jobs: [expect.objectContaining({ store: 'Store 1', scope: 'full', sensorCount: 2, status: 'approved' })],
   });
   expect(JSON.stringify(jobs.json)).not.toMatch(/Installer Company|Client A/);
+});
+
+it('the installer reads a camera at a point of its own job; the last reading counts and waits for the PM', async () => {
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const at = `/api/partner/jobs/${jobs[0]?.id ?? ''}/points`;
+  const [own, foreign] = points.map((p) => p.pointId);
+  const read = (point = '', code = 'CODE-1') => call('POST', `${at}/${point}/readings`, { code });
+  expect((await call('GET', at)).json).toEqual({
+    points: [{ id: own, pointNo: 1, model: 'G6S', location: 'Door', zone: null, reading: null }],
+  });
+  expect((await read(own, 'WRONG')).status).toBe(201);
+  expect((await read(own, 'CODE-2')).status).toBe(201);
+  expect((await read(foreign)).status).toBe(404);
+  expect((await read(own, ' ')).status).toBe(400);
+  const after = await call('GET', at);
+  expect(after.json).toMatchObject({
+    points: [{ reading: { code: 'CODE-2', state: 'waiting', reason: null } }],
+  });
+  // Nothing is installed by a reading.
+  const siteId = points[0]?.siteId;
+  const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
+  expect(seen[0]).toMatchObject({ device: null });
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {
