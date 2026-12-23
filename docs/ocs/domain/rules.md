@@ -26,8 +26,8 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R18 | Work item without ETA | No ETA 2 working days after acceptance or assignment | P1 | V1 |
 | R19 | ETA passed | Today > ETA, not done; delivery owner notified on second slip | P1 | V1 |
 | R20 | Client update overdue | Client-visible case without update: P0 daily, P1 twice a week, P2 weekly | P1 | V1 |
-| R21 | Conflicting answers | Two different answers to the same question (AI check) | P1 | Jan |
-| R22 | Change to live devices without client notice | Firmware / configuration push with no client-notice record — block (Change-management SOP) | P0 | V1.1 |
+| R21 | Conflicting answers | Another answer to a question of the capability matrix (Knowledge) is refused until it says why it changes; the earlier one stays as history (D-34 C9) | P1 | Jan |
+| R22 | Change to live devices without client notice | A change recorded as made without the client's notice, approval or contract, or before it — block (`devices.liveChange.execute`, Change-management SOP Part 1) | P0 | V1.1 |
 | R23 | Message not linked | Inbox message untouched for 1 working day | P2 | V1 |
 | R24 | Installed without DPIA | Installation recorded, DPIA not approved for the store or, where the client agrees it per country, for its country (D-34 N2, D-45) | P0 | V1 |
 | R25 | Installer invoice without client PO | Supplier invoice recorded for a site with no client PO (D-34 N2) | P0 | V1 |
