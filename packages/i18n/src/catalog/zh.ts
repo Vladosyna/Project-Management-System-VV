@@ -2114,7 +2114,7 @@ export const zh = {
   'shipments.eta': '预计到达',
   'shipments.amount': '申报价值（实际售价）',
   'shipments.currency': '币种',
-  'shipments.sns': '设备序列号（每行一个）',
+  'shipments.devicesNext': '请先保存发货，再在上方列表中点击“设备”扫描设备。',
   'shipments.save': '保存发货',
   'shipments.outcome.ok': '已保存。',
   'shipments.outcome.forbidden': '你的角色无权执行此操作（AI 代理不能确认）。',

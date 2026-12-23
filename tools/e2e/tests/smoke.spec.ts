@@ -1458,12 +1458,10 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await form.getByLabel('What it is for').selectOption({ label: 'Spares' });
   await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
   await form.getByLabel('Declared value (actual sales price)').fill('900.00');
-  await form.getByLabel('Device serial numbers (one per line)').fill('SN-E2E-SHIP-1');
   await form.getByRole('button', { name: 'Save shipment' }).click();
   const row = pm.getByRole('row', { name: /DHL AWB-E2E-1/ });
   await expect(row).toContainText('Spares');
   await expect(row).toContainText('Planned');
-  await expect(row).toContainText('1 devices');
   await row.getByRole('button', { name: 'Confirm' }).click();
   await row.getByRole('button', { name: 'Arrived today' }).click();
   await expect(row).toContainText('Delivered');

@@ -2154,7 +2154,7 @@ export const en = {
   'shipments.eta': 'ETA',
   'shipments.amount': 'Declared value (actual sales price)',
   'shipments.currency': 'Currency',
-  'shipments.sns': 'Device serial numbers (one per line)',
+  'shipments.devicesNext': 'Save the shipment first, then scan its devices with Devices in the list above.',
   'shipments.save': 'Save shipment',
   'shipments.outcome.ok': 'Saved.',
   'shipments.outcome.forbidden': 'Your role may not do this (an AI agent may not confirm).',
