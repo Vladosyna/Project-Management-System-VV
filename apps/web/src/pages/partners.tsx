@@ -2,6 +2,7 @@
 // knows them by. A client never sees a real name; a letter, once given, does not change.
 import { useEffect, useState } from 'react';
 import { Button, Card, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { FormButton } from '../form-button.tsx';
 import { PartnerInvite } from './partner-invite.tsx';
 import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type Partner } from '../api.ts';
 
@@ -74,108 +75,125 @@ export function PartnersCard() {
           </tbody>
         </table>
       ) : null}
-      <h3>{t('partners.assign')}</h3>
-      <Form
-        onSubmit={async () => {
-          const ok = await save(`clients/${encodeURIComponent(link.clientId)}/partners`, {
-            partnerId: link.partnerId,
-          });
-          if (ok) setLink({ partnerId: '', clientId: '' });
-        }}
-      >
-        <SelectField
-          id="partner-company"
-          label={t('partners.company')}
-          value={link.partnerId}
-          options={[
-            { value: '', label: '—' },
-            ...list.map((p) => ({ value: p.id, label: `${p.realName} (${p.countryCode})` })),
-          ]}
-          onChange={(e) => {
-            setLink({ partnerId: e.currentTarget.value, clientId: '' });
-          }}
-        />
-        <SelectField
-          id="partner-client"
-          label={t('partners.client')}
-          value={link.clientId}
-          options={[
-            { value: '', label: '—' },
-            ...clients
-              .filter((c) => !has(link.partnerId, c.id))
-              .map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
-          ]}
-          onChange={(e) => {
-            setLink({ ...link, clientId: e.currentTarget.value });
-          }}
-        />
-        <Button type="submit" disabled={!link.partnerId || !link.clientId}>
-          {t('partners.saveAssign')}
-        </Button>
-      </Form>
+      <FormButton label={t('partners.assign')}>
+        {(close) => (
+          <Form
+            onSubmit={async () => {
+              const ok = await save(`clients/${encodeURIComponent(link.clientId)}/partners`, {
+                partnerId: link.partnerId,
+              });
+              if (!ok) return;
+              setLink({ partnerId: '', clientId: '' });
+              close();
+            }}
+          >
+            <SelectField
+              id="partner-company"
+              label={t('partners.company')}
+              value={link.partnerId}
+              options={[
+                { value: '', label: '—' },
+                ...list.map((p) => ({ value: p.id, label: `${p.realName} (${p.countryCode})` })),
+              ]}
+              onChange={(e) => {
+                setLink({ partnerId: e.currentTarget.value, clientId: '' });
+              }}
+            />
+            <SelectField
+              id="partner-client"
+              label={t('partners.client')}
+              value={link.clientId}
+              options={[
+                { value: '', label: '—' },
+                ...clients
+                  .filter((c) => !has(link.partnerId, c.id))
+                  .map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
+              ]}
+              onChange={(e) => {
+                setLink({ ...link, clientId: e.currentTarget.value });
+              }}
+            />
+            <Button type="submit" disabled={!link.partnerId || !link.clientId}>
+              {t('partners.saveAssign')}
+            </Button>
+          </Form>
+        )}
+      </FormButton>
       <PartnerInvite partners={list} />
-      <h3>{t('partners.speak')}</h3>
-      <Form
-        onSubmit={async () => {
-          const languages = speak.languages.split(/[^a-zA-Z]+/).filter(Boolean);
-          const ok = await save(`partners/${encodeURIComponent(speak.partnerId)}/languages`, { languages });
-          if (ok) setSpeak({ partnerId: '', languages: '' });
-        }}
-      >
-        <SelectField
-          id="partner-speaks"
-          label={t('partners.speakCompany')}
-          value={speak.partnerId}
-          options={[{ value: '', label: '—' }, ...list.map((p) => ({ value: p.id, label: p.realName }))]}
-          onChange={(e) => {
-            const id = e.currentTarget.value;
-            setSpeak({
-              partnerId: id,
-              languages: list.find((p) => p.id === id)?.languages?.join(', ') ?? '',
-            });
-          }}
-        />
-        <TextField
-          id="partner-languages"
-          label={t('partners.languages')}
-          hint={t('partners.languagesHint')}
-          value={speak.languages}
-          onChange={(e) => {
-            setSpeak({ ...speak, languages: e.currentTarget.value });
-          }}
-        />
-        <Button type="submit" variant="secondary" disabled={!speak.partnerId || !speak.languages.trim()}>
-          {t('partners.saveLanguages')}
-        </Button>
-      </Form>
-      <h3>{t('partners.new')}</h3>
-      <Form
-        onSubmit={async () => {
-          if (await save('partners', company)) setCompany({ realName: '', countryCode: '' });
-        }}
-      >
-        <TextField
-          id="partner-name"
-          label={t('partners.realName')}
-          hint={t('partners.realNameHint')}
-          value={company.realName}
-          onChange={(e) => {
-            setCompany({ ...company, realName: e.currentTarget.value });
-          }}
-        />
-        <TextField
-          id="partner-country"
-          label={t('partners.countryCode')}
-          maxLength={2}
-          value={company.countryCode}
-          onChange={(e) => {
-            setCompany({ ...company, countryCode: e.currentTarget.value });
-          }}
-        />
-        <Button type="submit" variant="secondary" disabled={!company.realName || !company.countryCode}>
-          {t('partners.save')}
-        </Button>
-      </Form>
+      <FormButton label={t('partners.speak')}>
+        {(close) => (
+          <Form
+            onSubmit={async () => {
+              const languages = speak.languages.split(/[^a-zA-Z]+/).filter(Boolean);
+              const ok = await save(`partners/${encodeURIComponent(speak.partnerId)}/languages`, {
+                languages,
+              });
+              if (!ok) return;
+              setSpeak({ partnerId: '', languages: '' });
+              close();
+            }}
+          >
+            <SelectField
+              id="partner-speaks"
+              label={t('partners.speakCompany')}
+              value={speak.partnerId}
+              options={[{ value: '', label: '—' }, ...list.map((p) => ({ value: p.id, label: p.realName }))]}
+              onChange={(e) => {
+                const id = e.currentTarget.value;
+                setSpeak({
+                  partnerId: id,
+                  languages: list.find((p) => p.id === id)?.languages?.join(', ') ?? '',
+                });
+              }}
+            />
+            <TextField
+              id="partner-languages"
+              label={t('partners.languages')}
+              hint={t('partners.languagesHint')}
+              value={speak.languages}
+              onChange={(e) => {
+                setSpeak({ ...speak, languages: e.currentTarget.value });
+              }}
+            />
+            <Button type="submit" variant="secondary" disabled={!speak.partnerId || !speak.languages.trim()}>
+              {t('partners.saveLanguages')}
+            </Button>
+          </Form>
+        )}
+      </FormButton>
+      <FormButton label={t('partners.new')}>
+        {(close) => (
+          <Form
+            onSubmit={async () => {
+              if (!(await save('partners', company))) return;
+              setCompany({ realName: '', countryCode: '' });
+              close();
+            }}
+          >
+            <TextField
+              id="partner-name"
+              label={t('partners.realName')}
+              hint={t('partners.realNameHint')}
+              value={company.realName}
+              onChange={(e) => {
+                setCompany({ ...company, realName: e.currentTarget.value });
+              }}
+            />
+            <TextField
+              id="partner-country"
+              label={t('partners.countryCode')}
+              maxLength={2}
+              value={company.countryCode}
+              onChange={(e) => {
+                setCompany({ ...company, countryCode: e.currentTarget.value });
+              }}
+            />
+            <Button type="submit" variant="secondary" disabled={!company.realName || !company.countryCode}>
+              {t('partners.save')}
+            </Button>
+          </Form>
+        )}
+      </FormButton>
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`partners.outcome.${outcome}`)}</FormMessage>
       ) : null}
