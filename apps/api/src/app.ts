@@ -164,6 +164,7 @@ import {
   requestSupplierPayment,
   setJobStatus,
   siteJobs,
+  siteSheet,
   recordStock,
   stock,
   recordTerms,
@@ -852,6 +853,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
   api.get('/sites/:siteId/installer-jobs', async (c) =>
     c.json(await rt.kernel.read(siteJobs, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.get('/sites/:siteId/installer-page', async (c) =>
+    c.json(await rt.kernel.read(siteSheet, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
   api.post('/sites/:siteId/installer-jobs', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
