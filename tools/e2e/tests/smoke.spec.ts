@@ -1331,16 +1331,18 @@ test('Admin: an admin grants themselves a role and takes it back; the last admin
   await page.goto('/admin');
   const users = page.getByRole('region', { name: 'Users and roles' });
   const me = users.getByRole('row').filter({ hasText: process.env.OCS_E2E_ADMIN_EMAIL ?? '' });
-  await me.getByRole('checkbox', { name: 'Delivery Director' }).check();
-  await me.getByRole('button', { name: /^Save roles/ }).click();
-  await expect(me.getByRole('checkbox', { name: 'Delivery Director' })).toBeChecked();
-  await expect(me.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
-  await me.getByRole('checkbox', { name: 'Delivery Director' }).uncheck();
-  await me.getByRole('button', { name: /^Save roles/ }).click();
-  await expect(me.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
-  await me.getByRole('checkbox', { name: 'Admin', exact: true }).uncheck();
-  await me.getByRole('checkbox', { name: 'Project manager' }).check();
-  await me.getByRole('button', { name: /^Save roles/ }).click();
+  await me.getByRole('button', { name: /^Change/ }).click();
+  const form = users.getByRole('complementary');
+  await form.getByRole('checkbox', { name: 'Delivery Director' }).check();
+  await form.getByRole('button', { name: /^Save roles/ }).click();
+  await expect(me).toContainText('Delivery Director');
+  await expect(form.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
+  await form.getByRole('checkbox', { name: 'Delivery Director' }).uncheck();
+  await form.getByRole('button', { name: /^Save roles/ }).click();
+  await expect(form.getByRole('button', { name: /^Save roles/ })).toBeDisabled();
+  await form.getByRole('checkbox', { name: 'Admin', exact: true }).uncheck();
+  await form.getByRole('checkbox', { name: 'Project manager' }).check();
+  await form.getByRole('button', { name: /^Save roles/ }).click();
   await expect(users.getByText(/^Could not save the roles/)).toBeVisible();
 });
 
@@ -2854,6 +2856,7 @@ test('Admin ends the access of a person at once and gives it back (ADR-002)', as
   const leaving = await join(browser, page, 'leaving.e2e@example.com', 'Person 65', ['pm']);
   await page.goto('/admin');
   const users = page.getByRole('region', { name: 'Users and roles' });
+  await users.getByRole('button', { name: 'Change: Person 65' }).click();
   await users.getByRole('button', { name: 'End access: Person 65' }).click();
   await users.getByLabel('Reason').fill('Left the company');
   await users.getByRole('button', { name: 'End access now' }).click();
@@ -2865,7 +2868,7 @@ test('Admin ends the access of a person at once and gives it back (ADR-002)', as
   await ended.getByRole('button', { name: 'Restore access: Person 65' }).click();
   await users.getByLabel('Reason').fill('Ended by mistake');
   await users.getByRole('button', { name: 'Restore access now' }).click();
-  await expect(users.getByRole('button', { name: 'End access: Person 65' })).toBeVisible();
+  await expect(users.getByRole('row').filter({ hasText: 'Person 65' })).toBeVisible();
 });
 
 test('A client and a store are added by hand; the store gets its Project ID (E1)', async ({ page }) => {
@@ -2956,14 +2959,17 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await signInWithPassword(page);
   await page.goto('/admin');
   const users = page.getByRole('region', { name: 'Users and roles' });
-  const invite = users.getByRole('form', { name: 'Invite a person' });
+  await users.getByRole('button', { name: 'Invite a person' }).click();
+  const invite = users.getByRole('complementary', { name: 'Invite a person' });
   await invite.getByLabel('Email').fill('new.pm@example.com');
   await invite.getByRole('button', { name: 'Create invitation link' }).click();
   await expect(invite.getByTestId('invite-link')).toContainText('/accept-invitation#');
   await page.screenshot({ path: 'test-results/invite-en.png' });
   const me = users.getByRole('row').filter({ hasText: process.env.OCS_E2E_ADMIN_EMAIL ?? '' });
-  const director = me.getByRole('checkbox', { name: 'Delivery Director' });
-  const save = me.getByRole('button', { name: /^Save roles/ });
+  await me.getByRole('button', { name: /^Change/ }).click();
+  const form = users.getByRole('complementary');
+  const director = form.getByRole('checkbox', { name: 'Delivery Director' });
+  const save = form.getByRole('button', { name: /^Save roles/ });
   await director.check();
   await save.click();
   await expect(save).toBeDisabled();
@@ -3040,6 +3046,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(bulk.getByRole('button', { name: 'Assign to 0 projects' })).toBeDisabled();
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
   await page.goto('/admin');
+  await me.getByRole('button', { name: /^Change/ }).click();
   await director.uncheck();
   await save.click();
   await expect(save).toBeDisabled();
