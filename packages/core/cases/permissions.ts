@@ -75,6 +75,11 @@ export const casesPermissions = {
       "The client's own view (D-53, E6 AC4): its client-visible cases with client title, simple status and committed date, and their published thread — never internal comments, internal ETA, R&D names or partner names.",
     roles: ['client'],
   }),
+  clientDraft: permission('cases.clientDraft.read', {
+    description:
+      'The text of an update to the client on a shared case: client title, simple status, committed date and published updates only. A person checks, addresses and sends it from the own mailbox; OCS never does (E7 AC4).',
+    roles: ['director', 'pm'],
+  }),
   caseAlerts: permission('cases.alerts.read', {
     description:
       'For the hourly alert run: cases not triaged in time (R17), work items without an ETA (R18) or past it (R19), and clients owed an update (R20).',
