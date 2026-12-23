@@ -37,7 +37,10 @@ export const addFormComment = defineCommand({
   input,
   describe: (i) => `Comment to the market on ${i.field} of request ${i.requestId}`,
   handle: (ctx, i) => {
-    if (ctx.actor.via !== undefined) throw new Forbidden('forms.comment.add (a person, not an AI agent)');
+    if (ctx.actor.via !== undefined)
+      throw new Forbidden(
+        'forms.comment.add (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     return add(ctx, i, 'vionvision');
   },
 });

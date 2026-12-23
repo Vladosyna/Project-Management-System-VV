@@ -33,7 +33,7 @@ export { submittedForms } from './recheck.ts';
 /** E12 AC2 (installers): what an installer needs from the store's forms. */
 export { installerFacts } from './installer-facts.ts';
 export { owedForms } from './owed.ts';
-export { formsToReview, pendingFormAnswers, pendingStoreProposals } from './repository.ts';
+export { formsToReview, pendingFormAnswers, pendingStoreProposals, storeOfRequest } from './repository.ts';
 export { checklistState, type ChecklistState } from './checklist.ts';
 export { proposeStore } from './commands/propose-store.ts';
 export { decideStore } from './commands/decide-store.ts';

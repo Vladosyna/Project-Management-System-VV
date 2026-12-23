@@ -2,8 +2,8 @@
 // input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
 import { addCaseComment, openCase } from '../cases/index.ts';
 import { linkSites, requestPoException, unlinkSite } from '../commercial/index.ts';
-import { recordFirmwareIssue, registerDevice } from '../devices/index.ts';
-import { addField, setUpField } from '../forms/index.ts';
+import { importDevices, recordFirmwareIssue, registerDevice } from '../devices/index.ts';
+import { addField, addFormComment, setUpField } from '../forms/index.ts';
 import {
   checkSupplierInvoice,
   createJob,
@@ -12,8 +12,10 @@ import {
   requestSupplierPayment,
 } from '../installers/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
+import { confirmArrival, recordMovement } from '../shipments/index.ts';
 import { linkTicket } from '../tickets/index.ts';
 import { createAction } from './commands/create-action.ts';
+import { saveNote } from './commands/save-note.ts';
 
 export const proposalTargets = {
   'cases.case.open': openCase,
@@ -34,6 +36,11 @@ export const proposalTargets = {
   'installers.approval.record': recordApproval,
   'installers.supplierInvoice.check': checkSupplierInvoice,
   'installers.supplierInvoice.requestPayment': requestSupplierPayment,
+  'devices.device.import': importDevices,
+  'shipments.shipment.confirmArrival': confirmArrival,
+  'shipments.device.recordMovement': recordMovement,
+  'work.note.save': saveNote,
+  'forms.comment.add': addFormComment,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
@@ -46,6 +53,11 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'installers.approval.record',
   'installers.supplierInvoice.check',
   'installers.supplierInvoice.requestPayment',
+  'devices.device.import',
+  'shipments.shipment.confirmArrival',
+  'shipments.device.recordMovement',
+  'work.note.save',
+  'forms.comment.add',
 ]);
 export const isProposalTarget = (command: string): command is ProposalTarget =>
   Object.hasOwn(proposalTargets, command);

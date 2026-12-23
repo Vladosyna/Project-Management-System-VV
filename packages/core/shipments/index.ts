@@ -12,6 +12,6 @@ export { shipmentList } from './queries/shipment-list.ts';
 export { deviceCheck } from './queries/device-check.ts';
 
 export { recordPointInstallation } from './point-installation.ts';
-export { pendingShipments, sentToStores } from './repository.ts';
+export { itemsOf, pendingShipments, sentToStores } from './repository.ts';
 export { setShipmentDevices } from './commands/set-devices.ts';
 export { checkCodes } from './queries/check-codes.ts';

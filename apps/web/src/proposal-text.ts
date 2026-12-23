@@ -12,7 +12,9 @@ const isId = (v: string) =>
     .split('-')
     .map((part) => part.length)
     .join() === '8,4,4,4,12';
-const HIDDEN = new Set(['siteId', 'requestId', 'source', 'sourceRef']);
+const HIDDEN = new Set(['siteId', 'requestId', 'source', 'sourceRef', 'via']);
+/** A long list, such as the devices of a store: its number and the first ones. */
+const SHOWN = 20;
 
 export const isPlain = (v: unknown): v is string | number | boolean =>
   (typeof v === 'string' && !isId(v)) || typeof v === 'number' || typeof v === 'boolean';
@@ -21,7 +23,12 @@ function words(v: unknown, names: ReadonlyMap<string, string>, unknown: string):
   if (v === null || v === undefined) return '';
   if (typeof v === 'string') return isId(v) ? (names.get(v) ?? unknown) : v;
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  if (Array.isArray(v)) return v.map((x) => words(x, names, unknown)).join(', ');
+  if (Array.isArray(v)) {
+    const first = v.slice(0, SHOWN).map((x) => words(x, names, unknown));
+    return v.length > SHOWN
+      ? `${String(v.length)}: ${first.join(', ')}, … (+${String(v.length - SHOWN)})`
+      : first.join(', ');
+  }
   const o = v as Record<string, unknown>;
   // An installation plan line, "4 × G6-W"; an owner, by name.
   if (typeof o.count === 'number') return `${String(o.count)} × ${words(o.code ?? o.model, names, unknown)}`;

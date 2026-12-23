@@ -1,7 +1,7 @@
 // shipments.device.recordMovement — E14 (Vlad's item 5 on #161): record where a device goes and why, from a scanned label
 // code or the SN typed in (matched without case through device_code). Installation and replacements need the store,
 // a shipment purpose needs the shipment (as the 0034 checks); the store's client is taken from the store. The latest
-// movement says where the device is now. A person only (an AI agent may propose later, D-33).
+// movement says where the device is now. A person only; an AI agent proposes it (D-58).
 import { z } from 'zod';
 import { defineCommand, Forbidden, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { shipmentsPermissions } from '../permissions.ts';
@@ -29,7 +29,9 @@ export const recordMovement = defineCommand({
   describe: (i) => `Record device ${i.code}: ${i.purpose}`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('shipments.device.recordMovement (a person, not an AI agent)');
+      throw new Forbidden(
+        'shipments.device.recordMovement (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     if (AT_A_STORE.includes(i.purpose) && !i.siteId)
       throw new ValidationFailed([{ path: 'siteId', message: `required for ${i.purpose}` }]);
     if (i.purpose === 'shipment' && !i.shipmentId)
