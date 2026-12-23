@@ -14,6 +14,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  liveChange,
   site,
   sql,
   supportCase,
@@ -24,6 +25,9 @@ import {
 /** The device life cycle, re-exported so commands validate against the schema's own list. */
 export { DEVICE_STATUSES } from '@ocs/db';
 export { ACCURACY_METRICS };
+export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, NOTICE_KINDS } from '@ocs/db';
+export type { Tx };
+export type LiveChange = typeof liveChange.$inferSelect;
 
 /** The project a device is registered on: active, visible to the actor (RLS). Read only — sites belong to org. */
 export async function findActiveSite(tx: Tx, id: string) {
@@ -424,6 +428,42 @@ export async function devicesOfActiveStores(tx: Tx) {
     .from(device)
     .innerJoin(site, eq(site.id, device.siteId))
     .where(and(isNull(device.archivedAt), isNull(site.archivedAt), sql`${device.status} <> 'lost'`));
+}
+
+// R22: changes to live devices.
+export async function findActiveSites(tx: Tx, ids: readonly string[]) {
+  return tx
+    .select({ id: site.id, clientId: site.clientId })
+    .from(site)
+    .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)));
+}
+export async function isActiveStaff(tx: Tx, userId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ kind: authUser.kind })
+    .from(authUser)
+    .where(and(eq(authUser.id, userId), isNull(authUser.archivedAt)));
+  return rows[0]?.kind === 'staff';
+}
+export async function insertLiveChanges(tx: Tx, rows: (typeof liveChange.$inferInsert)[]): Promise<void> {
+  await tx.insert(liveChange).values(rows);
+}
+export async function lockLiveChanges(tx: Tx, ids: readonly string[]): Promise<LiveChange[]> {
+  return tx
+    .select()
+    .from(liveChange)
+    .where(and(inArray(liveChange.id, [...ids]), isNull(liveChange.archivedAt)))
+    .orderBy(liveChange.id)
+    .for('update');
+}
+export async function updateLiveChanges(
+  tx: Tx,
+  ids: readonly string[],
+  set: Partial<typeof liveChange.$inferInsert>,
+): Promise<void> {
+  await tx
+    .update(liveChange)
+    .set(set)
+    .where(inArray(liveChange.id, [...ids]));
 }
 
 /** E4 AC2: the active devices with these SNs (any case), on any project, with what a list may change. */
