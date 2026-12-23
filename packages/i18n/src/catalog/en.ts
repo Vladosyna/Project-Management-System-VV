@@ -125,9 +125,13 @@ export const en = {
   'today.noDue': 'No date',
   'today.case': '{priority} case',
   'today.soon': 'Due soon',
+  'today.newDate': 'Installation date has passed: {store}',
+  'today.lateOne': '1 day late',
   'today.confirmReadiness': 'Confirm readiness: {store}',
   'today.noDate': 'My stores without an installation date: {count} →',
   'nav.projects': 'Projects',
+  'schedule.onHolidayShort': 'Public holiday',
+  'schedule.passed': 'The date has passed and the store is not installed:',
   'schedule.holidays': 'Public holidays in these weeks: {list}.',
   'schedule.noCalendar': 'OCS has no holiday calendar for {list}: check the holidays there yourself.',
   'schedule.onHoliday':

@@ -1,5 +1,5 @@
 // Installations by market and day (D-69), ported from the design system: who works where, what is confirmed, where two
-// stores meet. A bar starts on the installation day; its width is only room for the name, not the length of the work.
+// stores meet. The bar covers the installation day only; the name stands beside it, on the left at the end of the board.
 import { useI18n } from '../i18n-context.tsx';
 import type { StatusTone } from './basics.tsx';
 
@@ -17,18 +17,24 @@ export interface BoardDay {
   readonly week?: string;
   readonly off?: boolean;
 }
-const ROOM = 3;
+/** Days a job takes up on its line: the bar and the room for its name. */
+const ROOM = 4;
 
 /** Puts jobs that would cover each other on separate lines. */
-export function boardLanes(jobs: readonly BoardJob[]): { job: BoardJob; lane: number }[] {
+export function boardLanes(
+  jobs: readonly BoardJob[],
+  days: number,
+): { job: BoardJob; lane: number; from: number; before: boolean }[] {
   const ends: number[] = [];
   return [...jobs]
     .sort((a, b) => a.day - b.day || a.name.localeCompare(b.name))
     .map((job) => {
-      const free = ends.findIndex((end) => end <= job.day);
+      const before = job.day + ROOM > days;
+      const from = before ? Math.max(0, job.day - ROOM + 1) : job.day;
+      const free = ends.findIndex((end) => end <= from);
       const lane = free === -1 ? ends.length : free;
-      ends[lane] = job.day + ROOM;
-      return { job, lane };
+      ends[lane] = before ? job.day + 1 : job.day + ROOM;
+      return { job, lane, from, before };
     });
 }
 
@@ -41,6 +47,8 @@ export function WeekBoard(props: {
     readonly market: string;
     readonly crew: string;
     readonly jobs: readonly BoardJob[];
+    /** Days on which this market does not work, as indexes of the board. */
+    readonly holidays?: readonly number[];
   }[];
   onOpen: (id: string) => void;
 }) {
@@ -60,7 +68,7 @@ export function WeekBoard(props: {
         ))}
       </div>
       {props.rows.map((r) => {
-        const placed = boardLanes(r.jobs);
+        const placed = boardLanes(r.jobs, n);
         const lanes = Math.max(1, ...placed.map((p) => p.lane + 1));
         return (
           <div
@@ -78,25 +86,31 @@ export function WeekBoard(props: {
               <span
                 key={i}
                 aria-hidden="true"
-                className={`ocs-week__cell${mark(d, i)}`}
+                className={`ocs-week__cell${mark(d, i)}${r.holidays?.includes(i) ? ' is-holiday' : ''}`}
                 style={{ gridColumn: i + 2 }}
               />
             ))}
-            {placed.map(({ job, lane }) => (
+            {placed.map(({ job, lane, from, before }) => (
               <button
                 key={job.id}
                 type="button"
-                className={`ocs-week__job ocs-week__job--${job.tone}`}
+                className={`ocs-week__job ocs-week__job--${job.tone}${before ? ' is-before' : ''}`}
                 style={{
                   gridRow: lane + 1,
-                  gridColumn: `${String(job.day + 2)} / ${String(Math.min(job.day + 2 + ROOM, n + 2))}`,
+                  gridColumn: `${String(from + 2)} / span ${String(before ? job.day - from + 1 : ROOM)}`,
                 }}
                 onClick={() => {
                   props.onOpen(job.id);
                 }}
               >
-                <span className="ui-label">{job.name}</span>
-                <span className="ui-caption">{job.note}</span>
+                <span
+                  className="ocs-week__bar"
+                  aria-hidden="true"
+                  style={{ flexBasis: `${String(100 / (before ? job.day - from + 1 : ROOM))}%` }}
+                />
+                <span className="ocs-week__text">
+                  <span className="ui-label">{job.name}</span> <span className="ui-caption">{job.note}</span>
+                </span>
               </button>
             ))}
           </div>
