@@ -1,7 +1,7 @@
 // Open a case (E6 AC1): client, store (optional), type, priority, accountable owner (staff), internal title, devices
 // by SN (one per line), source. The case starts as New and internal; triage facts are added on the case later.
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, TextArea, TextField, useI18n } from '@ocs/ui';
+import { Button, Form, FormMessage, SelectField, TextArea, TextField, useI18n, LoadFailed } from '@ocs/ui';
 import {
   loadPortfolio,
   loadStaff,
@@ -43,13 +43,21 @@ export function OpenCase(props: { onOpened: () => void }) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    void loadPortfolio().then((p) => {
-      setClients(p.clients);
-      setSites(p.sites);
-    });
-    void loadStaff().then(setStaff);
-  }, []);
+    Promise.all([loadPortfolio(), loadStaff()]).then(
+      ([p, people]) => {
+        setClients(p.clients);
+        setSites(p.sites);
+        setStaff(people);
+        setFailed(false);
+      },
+      () => {
+        setFailed(true);
+      },
+    );
+  }, [attempt]);
   const set = (key: keyof typeof EMPTY) => (e: { currentTarget: { value: string } }) => {
     setForm({ ...form, [key]: e.currentTarget.value, ...(key === 'clientId' ? { siteId: '' } : {}) });
   };
@@ -89,6 +97,13 @@ export function OpenCase(props: { onOpened: () => void }) {
   };
   return (
     <Form onSubmit={save}>
+      {failed ? (
+        <LoadFailed
+          onRetry={() => {
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : null}
       {pick(
         'clientId',
         clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),

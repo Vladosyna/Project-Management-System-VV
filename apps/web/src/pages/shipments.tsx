@@ -9,6 +9,7 @@ import {
   CheckboxGroup,
   Form,
   FormMessage,
+  LoadFailed,
   PageHeader,
   SelectField,
   StatusChip,
@@ -54,21 +55,24 @@ export function ShipmentsPage() {
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [packing, setPacking] = useState('');
   /** The declared value of a proposal that came without it, given with the confirmation. */
   const [declared, setDeclared] = useState<Record<string, { amount: string; currency: string }>>({});
   const declaredOf = (id: string) => declared[id] ?? { amount: '', currency: 'EUR' };
   useEffect(() => {
-    void loadShipments().then((r) => {
-      setRows(r ?? 'forbidden');
-    });
+    Promise.all([loadShipments(), loadPortfolio()]).then(
+      ([r, p]) => {
+        setRows(r ?? 'forbidden');
+        setSites(p.sites);
+        setClients(p.clients);
+        setFailed(false);
+      },
+      () => {
+        setFailed(true);
+      },
+    );
   }, [reload]);
-  useEffect(() => {
-    void loadPortfolio().then((p) => {
-      setSites(p.sites);
-      setClients(p.clients);
-    });
-  }, []);
   const run = async (write: () => Promise<Outcome>) => {
     setOutcome(null);
     try {
@@ -133,7 +137,14 @@ export function ShipmentsPage() {
       <PageHeader eyebrow={`/ ${t('shipments.title')}`} title={t('shipments.title')} />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
       <Card title={t('shipments.list')} titleId="sh-list">
-        {rows === null ? <p>{t('common.loading')}</p> : null}
+        {failed ? (
+          <LoadFailed
+            onRetry={() => {
+              setReload((n) => n + 1);
+            }}
+          />
+        ) : null}
+        {rows === null && !failed ? <p>{t('common.loading')}</p> : null}
         {rows === 'forbidden' ? <p>{t('shipments.noAccess')}</p> : null}
         {Array.isArray(rows) && rows.length === 0 ? <p>{t('shipments.none')}</p> : null}
         {Array.isArray(rows) && rows.length > 0 ? (

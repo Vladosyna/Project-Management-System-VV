@@ -4,7 +4,7 @@
 // on paper the report may reach the client. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
+import { Button, Card, LoadFailed, PageHeader, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
   loadCases,
@@ -57,16 +57,18 @@ export function WeeklyReportPage() {
   const [clientId, setClientId] = useState('');
   const [weekStart, setWeekStart] = useState(weeks[0]?.start ?? '');
   const [data, setData] = useState<Week | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     loadPortfolio().then(
       (p) => {
+        setData((was) => (was === 'failed' ? null : was));
         setClients(p.clients);
       },
       () => {
         setData('failed');
       },
     );
-  }, []);
+  }, [attempt]);
   useEffect(() => {
     if (!clientId) return;
     setData(null);
@@ -131,7 +133,13 @@ export function WeeklyReportPage() {
             }}
           />
           {clientId && data === null ? <p>{t('common.loading')}</p> : null}
-          {data === 'failed' ? <FormMessage tone="error">{t('weeklyReport.failed')}</FormMessage> : null}
+          {data === 'failed' ? (
+            <LoadFailed
+              onRetry={() => {
+                setAttempt((n) => n + 1);
+              }}
+            />
+          ) : null}
           {week ? (
             <Button
               variant="secondary"
