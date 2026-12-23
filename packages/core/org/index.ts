@@ -16,3 +16,9 @@ export { partnerList } from './queries/partner-list.ts';
 export { setDeviceAlerts } from './commands/set-device-alerts.ts';
 export { setSiteStatus } from './commands/set-site-status.ts';
 export { setComplianceScope } from './commands/set-compliance-scope.ts';
+export {
+  extendSystemAccess,
+  recordSystemAccess,
+  revokeSystemAccess,
+} from './commands/record-system-access.ts';
+export { systemAccessList } from './queries/system-access.ts';

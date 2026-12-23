@@ -2,6 +2,7 @@
 import {
   and,
   asc,
+  authUser,
   client,
   eq,
   isNull,
@@ -10,6 +11,8 @@ import {
   programme,
   site,
   sql,
+  staffLeaver,
+  systemAccess,
   type Tx,
 } from '@ocs/db';
 
@@ -193,4 +196,93 @@ export async function siteLinkedTo(tx: Tx, platformRef: string, exceptId: string
 /** D-45: DPIA and LPA per store or once per country. */
 export async function setClientComplianceScope(tx: Tx, id: string, scope: ClientRow['complianceScope']) {
   await tx.update(client).set({ complianceScope: scope }).where(eq(client.id, id));
+}
+
+/** I6: an active staff member, not flagged as leaver. */
+export async function activeStaffMember(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ id: authUser.id })
+      .from(authUser)
+      .leftJoin(staffLeaver, and(eq(staffLeaver.userId, authUser.id), isNull(staffLeaver.withdrawnAt)))
+      .where(
+        and(
+          eq(authUser.id, id),
+          eq(authUser.kind, 'staff'),
+          isNull(authUser.archivedAt),
+          isNull(staffLeaver.userId),
+        ),
+      )
+  )[0];
+}
+const inForce = and(isNull(systemAccess.revokedOn), isNull(systemAccess.archivedAt));
+export async function heldAccess(
+  tx: Tx,
+  key: {
+    readonly clientId: string;
+    readonly system: string;
+    readonly role: string;
+    readonly holderId: string;
+  },
+) {
+  return (
+    await tx
+      .select({ id: systemAccess.id })
+      .from(systemAccess)
+      .where(
+        and(
+          eq(systemAccess.clientId, key.clientId),
+          eq(systemAccess.holderId, key.holderId),
+          sql`lower(${systemAccess.system}) = lower(${key.system})`,
+          sql`lower(${systemAccess.role}) = lower(${key.role})`,
+          inForce,
+        ),
+      )
+  )[0];
+}
+export async function insertSystemAccess(tx: Tx, row: typeof systemAccess.$inferInsert) {
+  await tx.insert(systemAccess).values(row);
+}
+export async function lockSystemAccess(tx: Tx, id: string) {
+  return (
+    await tx
+      .select()
+      .from(systemAccess)
+      .where(and(eq(systemAccess.id, id), isNull(systemAccess.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function updateSystemAccess(
+  tx: Tx,
+  id: string,
+  set: Partial<Pick<typeof systemAccess.$inferInsert, 'expiresOn' | 'revokedOn'>>,
+) {
+  await tx.update(systemAccess).set(set).where(eq(systemAccess.id, id));
+}
+/** I6: every role recorded, with its client and holder; `holderLeft`: flagged as leaver or the account is archived. */
+export async function listSystemAccess(tx: Tx, clientId?: string) {
+  return tx
+    .select({
+      id: systemAccess.id,
+      clientId: systemAccess.clientId,
+      clientCode: client.shortCode,
+      system: systemAccess.system,
+      role: systemAccess.role,
+      holderId: systemAccess.holderId,
+      holder: authUser.name,
+      holderLeft: sql<boolean>`(${authUser.id} is null or ${authUser.archivedAt} is not null or ${staffLeaver.userId} is not null)`,
+      grantedOn: systemAccess.grantedOn,
+      expiresOn: systemAccess.expiresOn,
+      revokedOn: systemAccess.revokedOn,
+      note: systemAccess.note,
+      recordedBy: systemAccess.recordedBy,
+    })
+    .from(systemAccess)
+    .innerJoin(client, eq(client.id, systemAccess.clientId))
+    .leftJoin(authUser, eq(authUser.id, systemAccess.holderId))
+    .leftJoin(
+      staffLeaver,
+      and(eq(staffLeaver.userId, systemAccess.holderId), isNull(staffLeaver.withdrawnAt)),
+    )
+    .where(and(isNull(systemAccess.archivedAt), clientId ? eq(systemAccess.clientId, clientId) : undefined));
 }
