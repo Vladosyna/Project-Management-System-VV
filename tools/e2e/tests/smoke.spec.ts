@@ -1131,6 +1131,7 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   // E15 AC2–AC4: draft for the store with a plan (8 × G6, 1 CBox); the refusal names the missing price.
   const fillDraft = async () => {
     await director.goto('/client-quotations');
+    await director.getByRole('button', { name: 'New quotation' }).click();
     await director.getByLabel('Title on the quotation').fill('Rollout batch E2E');
     await director.getByLabel('Issue date').fill('2026-12-01');
     await director.getByRole('checkbox', { name: /^CLIENTA-ES-MAD-001/ }).check();
