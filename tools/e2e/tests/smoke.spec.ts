@@ -1571,14 +1571,16 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await form.getByLabel('Declared value (actual sales price)').fill('900.00');
   await form.getByRole('button', { name: 'Save shipment' }).click();
   const boxes = pm.getByRole('row', { name: /DHL AWB-E2E-2/ });
-  await expect(boxes).toContainText('Device codes missing');
+  await expect(boxes).toContainText('No device codes yet');
   await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeEnabled();
   await expect(boxes).toContainText('CLIENTA-ES-MAD-001, CLIENTA-ES-MAD-002');
   await boxes.getByRole('button', { name: 'Devices' }).click();
-  // Many stores in one shipment: one leaves it before the confirmation, and could come back with its devices.
+  // D-81: one list of devices for all stores; a store can still leave before the confirmation.
+  await expect(pm.getByLabel(/^Codes of the devices/)).toHaveCount(1);
   await pm.screenshot({ path: 'test-results/shipment-stores-en.png', fullPage: true });
-  await pm.getByRole('button', { name: 'Take CLIENTA-ES-MAD-002 out of the shipment' }).click();
-  await expect(pm.getByLabel(/^Codes for/)).toHaveCount(1);
+  const open = pm.getByRole('region', { name: 'Shipments' });
+  await open.getByLabel('CLIENTA-ES-MAD-002').uncheck();
+  await open.getByRole('button', { name: 'Save the stores' }).click();
   await expect(boxes).not.toContainText('CLIENTA-ES-MAD-002');
   const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
   await pm
@@ -1586,8 +1588,8 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
     .setInputFiles([photo('label.png', await QRCode.toBuffer('SN:SN-E2E-BOX-1', { scale: 3, margin: 350 }))]);
   // A small code on a large photo, as on the label of a camera.
   await expect(pm.getByText('Added: SN:SN-E2E-BOX-1')).toBeVisible();
-  await expect(pm.getByLabel(/^Codes for/)).toHaveValue('SN:SN-E2E-BOX-1');
-  await pm.getByLabel(/^Codes for/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
+  await expect(pm.getByLabel(/^Codes of the devices/)).toHaveValue('SN:SN-E2E-BOX-1');
+  await pm.getByLabel(/^Codes of the devices/).fill('SN:SN-E2E-BOX-1\nSN-E2E-BOX-2');
   await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
   await expect(pm.getByRole('row', { name: /^SN-E2E-BOX-2/ })).toContainText('Not linked yet');
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
@@ -1613,18 +1615,17 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await pm.screenshot({ path: 'test-results/shipment-no-codes-en.png', fullPage: true });
   await later.getByRole('button', { name: 'Confirm' }).click();
   await expect(later.getByRole('button', { name: 'Arrived today' })).toBeVisible();
-  await expect(later).toContainText('Device codes missing');
+  await expect(later).toContainText('No device codes yet');
   await later.getByRole('button', { name: 'Devices' }).click();
-  await pm.getByLabel('Codes for CLIENTA-ES-MAD-002: scan or type, one per line').fill('SN-E2E-LATER-1');
+  await pm.getByLabel(/^Codes of the devices/).fill('SN-E2E-LATER-1');
   await pm.getByRole('button', { name: 'Save 1 devices' }).click();
-  await expect(later).not.toContainText('Device codes missing');
+  await expect(later).not.toContainText('No device codes yet');
   // E4 AC3: they arrived, and no store has them in its device list.
   await boxes.getByRole('button', { name: 'Arrived today' }).click();
   await expect(boxes).toContainText('Delivered');
   await pm.getByRole('link', { name: 'Device check' }).click();
-  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText(
-    'Arrived with AWB-E2E-2, in no device list',
-  );
+  // D-81: no store has them yet, which is no difference to repair.
+  await expect(pm.getByText('Arrived with AWB-E2E-2, not at a store yet: 2.')).toBeVisible();
   await pm.screenshot({ path: 'test-results/device-check-en.png', fullPage: true });
   await pm.goBack();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();

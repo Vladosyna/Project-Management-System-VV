@@ -104,6 +104,7 @@ import {
   importDeviceCodes,
   proposeShipment,
   setShipmentDevices,
+  setShipmentStores,
   deviceCheck,
   shipmentList,
 } from '@ocs/core/shipments';
@@ -722,6 +723,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/shipments/:shipmentId/devices', async (c) => {
     const input = { ...(await c.req.json<object>()), shipmentId: c.req.param('shipmentId') };
     return c.json(await rt.kernel.execute(setShipmentDevices, c.get('actor'), input, 'web'));
+  });
+  api.post('/shipments/:shipmentId/stores', async (c) => {
+    const input = { ...(await c.req.json<object>()), shipmentId: c.req.param('shipmentId') };
+    return c.json(await rt.kernel.execute(setShipmentStores, c.get('actor'), input, 'web'));
   });
   api.post('/shipments/:shipmentId/confirm', async (c) =>
     c.json(

@@ -8,6 +8,7 @@ import { confirmShipment } from '../commands/confirm-shipment.ts';
 import { importDeviceCodes } from '../commands/import-device-codes.ts';
 import { proposeShipment } from '../commands/propose-shipment.ts';
 import { setShipmentDevices } from '../commands/set-devices.ts';
+import { setShipmentStores } from '../commands/set-stores.ts';
 import { shipmentList } from '../queries/shipment-list.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -22,7 +23,13 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeShipment.permission);
-  t.grant(pm, confirmShipment.permission, importDeviceCodes.permission, setShipmentDevices.permission);
+  t.grant(
+    pm,
+    confirmShipment.permission,
+    importDeviceCodes.permission,
+    setShipmentDevices.permission,
+    setShipmentStores.permission,
+  );
   t.grant(pm, shipmentList.permission);
   const store = async (shortCode: string | null, clientId: string, name: string) => {
     if (shortCode)
@@ -65,12 +72,11 @@ it('confirms with a code of every device; an unknown one is linked when the list
     notLinked: 1,
   });
   expect(await row()).toMatchObject({
-    packing: [{ siteId, codes: expect.arrayContaining(['VV-0001', 'VV-0002', 'VV-0077']) as string[] }],
-    ...{ devices: 3, withoutCode: 0, notLinked: 1, withoutMac: 2 },
+    ...{ siteIds: [siteId], devices: 3, notLinked: 1, withoutMac: 2 },
   });
   expect(await confirm(id)).toEqual({
     id,
-    withoutCode: 0,
+    devices: 3,
     notLinked: ['VV-0077'],
     withoutMac: expect.arrayContaining(['VV-0002', 'VV-0077']) as string[],
   });
@@ -82,12 +88,11 @@ it('confirms with a code of every device; an unknown one is linked when the list
 
 it('D-80: missing codes do not hold a shipment; they follow after the confirmation, its stores stay', async () => {
   const { id } = await propose({ items: [{ siteId }, { siteId: second }] });
-  expect(await confirm(id)).toEqual({ id, withoutCode: 2, notLinked: [], withoutMac: [] });
+  expect(await confirm(id)).toEqual({ id, devices: 0, notLinked: [], withoutMac: [] });
   expect(await set(id, ['VV-LATER-1'])).toEqual({ devices: 1, notLinked: 1 });
   expect((await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id)).toMatchObject({
     confirmed: true,
     devices: 1,
-    withoutCode: 1,
   });
   await expect(set(id, [])).rejects.toBeInstanceOf(Conflict);
   const { id: one } = await propose();
@@ -120,10 +125,7 @@ it('refuses a store of another client, or a device already in a shipment, known 
 it('a store joins an open shipment with its codes and leaves it with an empty list, never the last one', async () => {
   const { id } = await propose({ items: [{ siteId }] });
   const stores = async () =>
-    (await t.kernel.read(shipmentList, pm, {}))
-      .find((r) => r.id === id)
-      ?.packing.map((p) => p.siteId)
-      .sort();
+    (await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id)?.siteIds.sort();
   await expect(set(id, [])).rejects.toBeInstanceOf(RuleViolation);
   await expect(set(id, [], { siteId: second })).rejects.toMatchObject({ code: 'not_found' });
   await set(id, ['VV-JOIN-1'], { siteId: second });
@@ -132,4 +134,35 @@ it('a store joins an open shipment with its codes and leaves it with an empty li
   expect(await stores()).toEqual([second]);
   await confirm(id);
   await expect(set(id, ['VV-JOIN-2'])).rejects.toBeInstanceOf(Conflict);
+});
+
+it('D-81: one list of devices for all stores; a device keeps the store it was packed for', async () => {
+  const { id } = await propose({ items: [{ siteId }, { siteId: second }] });
+  const row = async () => (await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id);
+  const setAll = (codes: string[]) =>
+    t.kernel.execute(setShipmentDevices, pm, { shipmentId: id, codes }, 'test');
+  const setStores = (siteIds: string[]) =>
+    t.kernel.execute(setShipmentStores, pm, { shipmentId: id, siteIds }, 'test');
+  await set(id, ['VV-ALL-1']);
+  expect(await setAll(['VV-ALL-1', 'VV-ALL-2', 'VV-ALL-3'])).toEqual({ devices: 3, notLinked: 3 });
+  const at = async () => new Map((await row())?.packing.map((p) => [p.code, p.at]));
+  expect(await at()).toEqual(
+    new Map([
+      ['VV-ALL-1', 'CLIENTA-ES-MAD-001'],
+      ['VV-ALL-2', null],
+      ['VV-ALL-3', null],
+    ]),
+  );
+  // The store stays when its only device leaves the list; a device of a store that leaves stays in the shipment.
+  await setAll(['VV-ALL-2', 'VV-ALL-3']);
+  expect((await row())?.siteIds.sort()).toEqual([siteId, second].sort());
+  await set(id, ['VV-ALL-2']);
+  await setStores([second]);
+  expect(await row()).toMatchObject({ siteIds: [second], devices: 2 });
+  expect((await at()).get('VV-ALL-2')).toBeNull();
+  await expect(setStores([elsewhere])).rejects.toMatchObject({ code: 'not_found' });
+  await confirm(id);
+  await expect(setStores([siteId, second])).rejects.toBeInstanceOf(Conflict);
+  await expect(setAll(['VV-ALL-2', 'VV-ALL-3', 'VV-ALL-4'])).resolves.toMatchObject({ devices: 3 });
+  await expect(set((await propose()).id, ['VV-ALL-4'])).rejects.toMatchObject({ code: 'validation_failed' });
 });
