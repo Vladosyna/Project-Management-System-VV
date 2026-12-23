@@ -195,6 +195,9 @@ import {
   partnerJobs,
   nameCrew,
   partnerCrew,
+  partnerFiles,
+  takeBackVisitFile,
+  visitFilePolicy,
   partnerPoints,
   settleCrewList,
   siteCrews,
@@ -258,6 +261,7 @@ import { platformDevices } from './platform-devices.ts';
 import type { PlatformStorage } from '../../worker/src/index.ts';
 import { confirmReadings } from './confirm-readings.ts';
 import { errorResponse } from './errors.ts';
+import { receiveVisitFile } from './market-files.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
 import { receiveFile, fileResponse } from './files.ts';
@@ -450,6 +454,37 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
     return c.json(await rt.kernel.execute(settleCrewList, c.get('actor'), input, 'web'));
   });
+  // PC AC4: photos and papers of the visit, scanned for viruses first; without a store and a scanner none are taken.
+  const { fileStore: visitStore, fileScanner: visitScanner } = options;
+  const visitFiles = visitStore && visitScanner ? { store: visitStore, scanner: visitScanner } : undefined;
+  api.get('/partner/jobs/:jobId/files', async (c) =>
+    c.json({
+      ...(await rt.kernel.read(partnerFiles, c.get('actor'), c.req.param())),
+      open: visitFiles !== undefined,
+    }),
+  );
+  api.post(
+    '/partner/jobs/:jobId/files',
+    bodyLimit({
+      maxSize: visitFilePolicy.maxBytes + 64 * 1024,
+      onError: (c) => c.json({ error: 'too_big' }, 413),
+    }),
+    async (c) => {
+      if (!visitFiles) return c.json({ error: 'files_off' }, 503);
+      const [actor, form] = [c.get('actor'), await c.req.formData()];
+      const { status, body } = await receiveVisitFile(
+        rt.kernel,
+        visitFiles,
+        actor,
+        c.req.param('jobId'),
+        form,
+      );
+      return c.json(body, status);
+    },
+  );
+  api.post('/partner/jobs/:jobId/files/:fileId/take-back', async (c) =>
+    c.json(await rt.kernel.execute(takeBackVisitFile, c.get('actor'), c.req.param(), 'web')),
+  );
   // D-81: the label read at a point; the PM confirms it.
   api.post('/partner/jobs/:jobId/points/:pointId/readings', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };

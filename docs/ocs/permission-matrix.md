@@ -139,6 +139,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.job.setStatus` | Move an installer job on: scheduled (with date), done, attended but site not ready, or cancelled, with an outcome note. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.marketCosts.read` | D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.partnerCrew.read` | An installer sees the crew it named for its own job and whether it is confirmed. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `installers.partnerFiles.read` | An installer sees the photos and papers its company sent for its own job (PC AC4). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partnerJobs.read` | An installer sees its own jobs: store, statement of work sent, date and status; no client, price or note, never the job of another company (PC AC1). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partnerPoints.read` | An installer sees the camera points of its own job and what became of its readings there. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partners.read` | Installer companies (partners) with their internal names and country, for choosing an installer on a job or quote. Staff only; never shown to clients. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
@@ -157,6 +158,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.terms.read` | I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.terms.record` | I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived. | ✓ |  |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.visitFile.send` | An installer sends a photo or paper of the visit; a person confirms it (D-46). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `installers.visitFile.takeBack` | An installer takes back a file it sent, until it is confirmed. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |

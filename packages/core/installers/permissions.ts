@@ -153,5 +153,17 @@ export const installersPermissions = {
     description: 'See the crews named for the installer jobs of a store: names, phones, vehicles.',
     roles: ['director', 'pm'],
   }),
+  partnerFiles: permission('installers.partnerFiles.read', {
+    description: 'An installer sees the photos and papers its company sent for its own job (PC AC4).',
+    roles: ['partner'],
+  }),
+  sendVisitFile: permission('installers.visitFile.send', {
+    description: 'An installer sends a photo or paper of the visit; a person confirms it (D-46).',
+    roles: ['partner'],
+  }),
+  takeBackVisitFile: permission('installers.visitFile.takeBack', {
+    description: 'An installer takes back a file it sent, until it is confirmed.',
+    roles: ['partner'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
