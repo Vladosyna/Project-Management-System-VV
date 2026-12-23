@@ -503,6 +503,10 @@ a.ocs-source {
   .ocs-table-wrap .ocs-table thead th {
     top: 53px;
   }
+  /* A card scrolls sideways by itself, so its table heads stick to the card, not to the page: no room for the top bar. */
+  .ocs-card .ocs-table-wrap .ocs-table thead th {
+    top: 0;
+  }
 }
 .ocs-table-wrap .ocs-table__group th {
   padding: 0;
