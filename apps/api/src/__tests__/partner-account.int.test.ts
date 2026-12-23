@@ -13,7 +13,7 @@ import { createApp } from '../app.ts';
 
 const O = 'http://localhost:3000';
 const director = aStaffActor({ roles: ['director'] });
-const password = 'a long installer passphrase';
+const password = randomBytes(24).toString('hex');
 const cookies = new Map<string, string>();
 let testDb: TestDatabase;
 let rt: Runtime;
