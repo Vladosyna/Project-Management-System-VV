@@ -6,12 +6,19 @@ import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { invitePartnerUser } from '@ocs/core/identity';
 import { createJob, partnerJobs } from '@ocs/core/installers';
 import { Forbidden } from '@ocs/core/kernel';
-import { installationPoints, saveInstallationPoint } from '@ocs/core/lifecycle';
+import {
+  confirmReading,
+  installationPoints,
+  installerReadings,
+  refuseReading,
+  saveInstallationPoint,
+} from '@ocs/core/lifecycle';
 import { createClient, createPartner, createSite } from '@ocs/core/org';
 import { saveProposal } from '@ocs/core/quotations';
 import { createRuntime, migrateDatabase, type Runtime } from '@ocs/core/runtime';
 import { aPartnerActor, aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { createApp } from '../app.ts';
+import { confirmReadings } from '../confirm-readings.ts';
 
 const O = 'http://localhost:3000';
 const director = aStaffActor({ roles: ['director'] });
@@ -120,6 +127,46 @@ it('the installer reads a camera at a point of its own job; the last reading cou
   const siteId = points[0]?.siteId;
   const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
   expect(seen[0]).toMatchObject({ device: null });
+});
+
+it('the PM confirms the visit at once: the camera is installed; one a rule stops stays open and can be refused', async () => {
+  const siteId = points[0]?.siteId ?? '';
+  const pm = aStaffActor({ roles: ['pm'] });
+  const open = async () => (await rt.kernel.read(installerReadings, pm, { siteId })).readings;
+  const settle = async () =>
+    confirmReadings(
+      rt,
+      pm,
+      siteId,
+      (await open()).map((r) => r.id),
+    );
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const at = `/api/partner/jobs/${jobs[0]?.id ?? ''}/points`;
+  const read = (code: string) => call('POST', `${at}/${points[0]?.pointId ?? ''}/readings`, { code });
+  const state = async () => (await call('GET', at)).json as { points: { reading: object }[] };
+
+  await read('AAAA-0000-0000-00F1'); // a device ID the factory list does not know yet
+  expect(await settle()).toMatchObject({
+    confirmed: 0,
+    refused: [{ message: expect.any(String) as string }],
+  });
+  const [stuck] = await open();
+  const reason = 'Wrong label, read it again';
+  await rt.kernel.execute(refuseReading, pm, { siteId, readingId: stuck?.id, reason }, 'test');
+  expect((await state()).points[0]?.reading).toMatchObject({ state: 'refused', reason });
+
+  await read('SN:CABINET-SN-1');
+  const [good] = await open();
+  const agent = { ...pm, via: 'mcp:test' };
+  await expect(
+    rt.kernel.execute(confirmReading, agent, { siteId, readingId: good?.id }, 'mcp'),
+  ).rejects.toBeInstanceOf(Forbidden);
+  expect(await settle()).toEqual({ confirmed: 1, refused: [] });
+  expect(await open()).toEqual([]);
+  expect((await state()).points[0]?.reading).toMatchObject({ state: 'confirmed' });
+  const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
+  expect(seen[0]?.device).toMatchObject({ sn: 'CABINET-SN-1' });
+  await expect(confirmReadings(rt, pm, siteId, [good?.id])).resolves.toMatchObject({ confirmed: 0 });
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

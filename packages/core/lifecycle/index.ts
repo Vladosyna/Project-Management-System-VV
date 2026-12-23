@@ -28,6 +28,7 @@ export {
   installationPoints,
   saveInstallationPoint,
 } from './installation-points.ts';
+export { confirmReading, installerReadings, refuseReading } from './installer-readings.ts';
 export {
   completeCalibration,
   openCalibrationAccess,
