@@ -2404,7 +2404,9 @@ export const zh = {
   'workbench.archiveConfirm': '归档安装点位 {number}？',
   'workbench.link': '关联设备',
   'workbench.linkPoint': '为点位 {number} 关联设备',
-  'workbench.registerFirst': '找不到设备时，请先在「技术」中登记再关联。',
+  'workbench.byCode':
+    '扫描摄像头标签或输入序列号。发货中的摄像头将加入本门店设备清单。也可选择已登记的设备。',
+  'workbench.code': '设备上的编码',
   'workbench.exception': '异常备注',
   'workbench.save': '保存',
   'workbench.yes': '是',

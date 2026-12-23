@@ -14,10 +14,12 @@ import {
   openTestKernel,
   systemActor,
   RuleViolation,
+  ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { saveProposal } from '../../quotations/index.ts';
+import { importDeviceCodes } from '../../shipments/index.ts';
 import { installationPoints, installAtPoint, saveInstallationPoint } from '../installation-points.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -37,6 +39,7 @@ beforeAll(async () => {
     createClient.permission,
     createSite.permission,
     saveProposal.permission,
+    importDeviceCodes.permission,
     registerDevice.permission,
     planZone.permission,
     withdrawZone.permission,
@@ -239,4 +242,51 @@ it('rejects the wrong model and an SN already linked even when writes overlap', 
   await expect(link(elsewhere, matching.id)).rejects.toThrow(/already installed/i);
   const { points } = await test.kernel.read(installationPoints, pm, { siteId });
   expect(points.filter((point) => point.device?.id === matching.id)).toHaveLength(1);
+});
+
+it('D-81: the code on a camera is enough to install it: it joins the device list of the store', async () => {
+  const { id: clientId } = await test.kernel.execute(
+    createClient,
+    pm,
+    { shortCode: 'CODES', name: 'Client C' },
+    'test',
+  );
+  const { id: siteId } = await store('Code store', clientId);
+  const items = [{ code: 'G6S-W', count: 3 }];
+  const { id: proposalId } = await test.kernel.execute(
+    saveProposal,
+    pm,
+    { siteId, proposalRef: 'CODE-PROPOSAL', items },
+    'test',
+  );
+  const codes = [
+    { sn: 'CODE-SN-1', deviceId: 'AAAA-0000-0000-00C1', model: 'G6S', mac: 'AA:BB:CC:00:00:C1' },
+    { sn: 'CODE-SN-2', deviceId: 'AAAA-0000-0000-00C2', model: 'G7' },
+  ];
+  await test.kernel.execute(importDeviceCodes, pm, { codes, source: 'factory_list' }, 'test');
+  const at = { siteId, proposalId };
+  const point = async (pointNo: number) => ({
+    ...at,
+    ...(await test.kernel.execute(
+      saveInstallationPoint,
+      pm,
+      { ...at, id: null, revision: null, pointNo, model: 'G6S', location: null },
+      'test',
+    )),
+  });
+  const install = (target: object, code: string) =>
+    test.kernel.execute(installAtPoint, pm, { ...target, deviceId: null, code, note: null }, 'test');
+  const [one, two] = [await point(1), await point(2)];
+  await install(one, 'aaaa-0000-0000-00c1');
+  await expect(install(two, 'CODE-SN-1')).rejects.toBeInstanceOf(RuleViolation);
+  await expect(install(two, 'CODE-SN-2')).rejects.toBeInstanceOf(RuleViolation);
+  await expect(install(two, 'BBBB-0000-0000-0001')).rejects.toBeInstanceOf(ValidationFailed);
+  await install(two, 'SN:NEW-CODE-3');
+  const view = await test.kernel.read(installationPoints, pm, { siteId });
+  expect(view.points.map((p) => [p.device?.sn, p.device?.model])).toEqual([
+    ['CODE-SN-1', 'G6S'],
+    ['NEW-CODE-3', 'G6S'],
+  ]);
+  // Refused codes left nothing behind.
+  expect(view.devices.map((d) => d.sn).sort()).toEqual(['CODE-SN-1', 'NEW-CODE-3']);
 });

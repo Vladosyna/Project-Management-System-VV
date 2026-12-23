@@ -1889,6 +1889,12 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await points.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(entrance).toContainText('POINT-E2E-SN-001');
   await expect(entrance).toContainText('Device was not shipped to this store');
+  // D-81: a camera nobody registered: the code on its label is enough.
+  const checkout = points.getByRole('row').filter({ hasText: 'Checkout' });
+  await checkout.getByRole('button', { name: 'Link device' }).click();
+  await points.getByLabel('Code on the device').fill('POINT-E2E-SN-002');
+  await points.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(checkout).toContainText('POINT-E2E-SN-002');
   await pm.reload({ waitUntil: 'domcontentloaded' });
   await expect(entrance).toContainText('192.0.2.11');
   await expect(points.getByRole('row')).toHaveCount(4);

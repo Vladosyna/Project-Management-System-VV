@@ -13,11 +13,12 @@ import {
   grantOf,
   NotFound,
   RuleViolation,
+  ValidationFailed,
   type CommandContext,
 } from '../kernel/index.ts';
-import { activeZonesOf } from '../devices/index.ts';
+import { activeZonesOf, deviceForInstallation } from '../devices/index.ts';
 import { proposedSensorModels } from '../quotations/index.ts';
-import { recordPointInstallation } from '../shipments/index.ts';
+import { readCodes, recordPointInstallation } from '../shipments/index.ts';
 import { lifecyclePermissions } from './permissions.ts';
 import { findActiveSite, lockActiveSite } from './repository.ts';
 import { installationPointView } from './installation/point-view.ts';
@@ -154,14 +155,28 @@ export const archiveInstallationPoint = defineCommand({
   },
 });
 
+/** D-81: the device a label names; new at this store unless the client has it on its list already. */
+async function deviceOfCode(ctx: CommandContext, code: string, point: PointRow): Promise<string> {
+  const read = (await readCodes(ctx.tx, [code]))[0];
+  if (!read?.sn)
+    throw new ValidationFailed([
+      { path: 'code', message: 'the serial number of this device ID is not known yet' },
+    ]);
+  const { siteId, clientId } = point;
+  // The factory list may not know the camera yet: then it is the planned model until the list or the platform says otherwise.
+  const model = read.model ?? point.model;
+  return deviceForInstallation(ctx, { siteId, clientId, sn: read.sn, model, mac: read.mac });
+}
+
 export const installAtPoint = defineCommand({
   name: 'lifecycle.installationPoint.install',
   permission: lifecyclePermissions.installAtPoint,
   input: InstallAtPointInput,
-  describe: ({ id, deviceId }) => `Link device ${deviceId} to installation point ${id}`,
-  handle: async (ctx, { id, siteId, proposalId, revision, deviceId, note }) => {
+  describe: ({ id, deviceId, code }) => `Link device ${deviceId ?? code ?? ''} to installation point ${id}`,
+  handle: async (ctx, { id, siteId, proposalId, revision, code, note, ...named }) => {
     const { site, points } = await lockPlan(ctx, siteId, proposalId);
     const point = requirePoint(points, id, revision);
+    const deviceId = named.deviceId ?? (await deviceOfCode(ctx, code ?? '', point));
     const selected = await lockDevice(ctx.tx, site.clientId, deviceId);
     if (!selected) throw new NotFound('device', deviceId);
     if (selected.model !== point.model)

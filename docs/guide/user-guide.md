@@ -99,6 +99,9 @@ A mall is **one project** with one Project ID. The shops, areas and entrances in
 
 Under **Installation**, below the points, open **Zones inside the site**: choose *Store or area* or *Entrance or gate*, type the name → **Add the zone**. Then choose the **Zone** in each installation point, so the camera linked there belongs to that place. A zone you add shows **Not on the platform yet**; when the platform lists a zone of the same kind and name, OCS takes it over. **Take out** removes a zone added by mistake, as long as no point uses it.
 
+### Which camera is at which point
+Under **Installation** press **Link device** at the point, then **Scan with the camera** or type the serial number under **Code on the device** → **Save**. A camera from a shipment for several stores joins this store's device list at that moment; nobody has to register it first. OCS refuses a camera that is already installed elsewhere or is a different model than planned.
+
 ### Calibration
 
 On the store's **Technical** tab. **Record request** keeps the date and the message the calibration was asked in. Once the DPIA is approved (**Commercial** tab, or for the country) you record when the client opens access and for how many hours (48 unless you change it), then the day it was calibrated and the result. New hours replace the earlier ones. Never write a password or a network link here. The PM gets an action when a store is not calibrated 7 days after the installation (R3), when a calibration was asked for without a DPIA (R10), and in the last 6 hours of access (R11).
