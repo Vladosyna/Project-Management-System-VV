@@ -4,6 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Secret, TOTP } from 'otpauth';
+import QRCode from 'qrcode';
 import { readXlsxParts } from '@ocs/testing';
 import { acceptInvite } from '../accept-invite.ts';
 import { MARKET_API_PORT } from '../playwright.config.ts';
@@ -1482,6 +1483,12 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(boxes).toContainText('Device codes missing');
   await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   await boxes.getByRole('button', { name: 'Devices' }).click();
+  const photo = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
+  await pm
+    .getByLabel('Or read photos of the QR codes')
+    .setInputFiles([photo('label.png', await QRCode.toBuffer('CPU:BOX-E2E-1'))]);
+  await expect(pm.getByText('Added: CPU:BOX-E2E-1')).toBeVisible();
+  await expect(pm.getByLabel(/^Codes for/)).toHaveValue('CPU:BOX-E2E-1');
   await pm.getByLabel(/^Codes for/).fill('CPU:BOX-E2E-1\nBOX-E2E-2');
   await pm.getByRole('button', { name: 'Check the codes' }).click();
   await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');

@@ -1196,3 +1196,10 @@ a.ocs-source {
     display: none;
   }
 }
+
+/* D-77: what the camera sees while QR codes are scanned. */
+.ocs-scanner {
+  width: 100%;
+  max-width: 24rem;
+  border-radius: var(--ocs-radius-md);
+}
