@@ -1,7 +1,6 @@
-// /shipments — E14 (D-34 N3): every shipment, open ones first — carrier, AWB, status, ETA, stores, devices, declared
-// value, consignee. A person confirms a proposed shipment (an AI agent cannot) and records the day it arrived (R2 then
-// clears). New shipment: one or many stores of one client and country, carrier, AWB, consignee, ETA, declared
-// value. Carrier tracking updates status and ETA on its own (E14 AC2). Internal only. Every string is an i18n key.
+// /shipments — E14 (D-34 N3), on the design system (D-69): every shipment in one table, the chosen one in a panel beside
+// it with its facts, devices and next step. A new shipment and the factory list open in the same panel. Carrier tracking
+// updates status and ETA on its own (E14 AC2). Internal only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
 import {
   Button,
