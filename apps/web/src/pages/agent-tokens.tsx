@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, useI18n } from '@ocs/ui';
 import { createAgentToken, loadAgentTokens, revokeAgentToken, type AgentTokenInfo } from '../api.ts';
+import { Day } from '../day.tsx';
 import { bridgeJson, CopyBlock, mcpUrl } from './connect-agent.tsx';
 
 export function AgentTokens() {
@@ -96,8 +97,12 @@ export function AgentTokens() {
               <tr key={k.id}>
                 <td>{k.name}</td>
                 <td>…{k.hint}</td>
-                <td>{k.expiresAt.slice(0, 10)}</td>
-                <td>{k.lastUsedAt?.slice(0, 10) ?? '—'}</td>
+                <td>
+                  <Day on={k.expiresAt} />
+                </td>
+                <td>
+                  <Day on={k.lastUsedAt} />
+                </td>
                 <td>
                   {k.active ? (
                     <Button

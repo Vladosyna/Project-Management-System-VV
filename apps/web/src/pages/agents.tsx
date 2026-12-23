@@ -6,6 +6,7 @@ import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { AgentTokens } from './agent-tokens.tsx';
 import { ConnectAgent } from './connect-agent.tsx';
 import { loadAgents, revokeAgentAccess, type ConnectedAgent } from '../api.ts';
+import { Day } from '../day.tsx';
 
 export function AgentsPage() {
   const { t } = useI18n();
@@ -42,7 +43,9 @@ export function AgentsPage() {
               {agents.map((a) => (
                 <tr key={a.clientId}>
                   <td>{a.name ?? a.clientId}</td>
-                  <td>{a.since?.slice(0, 10) ?? '—'}</td>
+                  <td>
+                    <Day on={a.since} />
+                  </td>
                   <td>
                     <Button
                       type="button"

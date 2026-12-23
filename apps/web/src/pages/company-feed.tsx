@@ -5,6 +5,8 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Card, LoadFailed, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
 import { loadCompanyFeed, loadPortfolio, type ClientSummary, type FeedItem } from '../api.ts';
+import { Day } from '../day.tsx';
+import { feedText } from '../feed-text.ts';
 import { sourceLabel } from '../source.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -78,12 +80,12 @@ export function CompanyFeedPage() {
             {items.map((item) => (
               <li key={`${item.kind}-${item.id}-${item.project.siteId}`} className="ocs-board__card">
                 <div className="ocs-board__meta">
-                  {item.at.slice(0, 10)} · {t(`site.kind.${item.kind}`)} ·{' '}
+                  <Day on={item.at} /> · {t(`site.kind.${item.kind}`)} ·{' '}
                   <Link to="/sites/$siteId" params={{ siteId: item.project.siteId }}>
                     {item.project.projectId ?? t('companyFeed.project')}
                   </Link>
                 </div>
-                <div className="ocs-board__title">{item.text}</div>
+                <div className="ocs-board__title">{feedText(t, item)}</div>
                 <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
               </li>
             ))}

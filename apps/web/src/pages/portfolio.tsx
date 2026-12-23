@@ -12,6 +12,7 @@ import {
   type ProgrammeTrackerRow,
   type SiteSummary,
 } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 interface Data {
   clients: ClientSummary[];
@@ -44,7 +45,7 @@ export function clientRow(client: ClientSummary, d: Data, today: string) {
 
 /** Clients at a glance, on top of Projects (interface revision, Vlad 21 Dec). */
 export function PortfolioClients() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<Data | 'failed' | null>(null);
   useEffect(() => {
     Promise.all([
@@ -98,7 +99,9 @@ export function PortfolioClients() {
                           })
                         : String(r.stores)}
                     </td>
-                    {data.tracker ? <td>{r.next ? `${r.next.date} · ${r.next.projectId}` : '—'}</td> : null}
+                    {data.tracker ? (
+                      <td>{r.next ? `${dayLabel(r.next.date, language)} · ${r.next.projectId}` : '—'}</td>
+                    ) : null}
                     {data.tracker ? <td>{String(r.atRisk)}</td> : null}
                     {data.actions ? (
                       <td>

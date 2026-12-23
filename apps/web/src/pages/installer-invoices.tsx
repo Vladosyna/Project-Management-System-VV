@@ -5,11 +5,12 @@
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { checkInstallerInvoice, installerWrite, type InstallerInvoice } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
 
 function InvoiceRow(props: { invoice: InstallerInvoice; onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const v = props.invoice;
   const [note, setNote] = useState('');
   const [payRef, setPayRef] = useState('');
@@ -39,7 +40,7 @@ function InvoiceRow(props: { invoice: InstallerInvoice; onDone: () => void }) {
       <div className="ocs-board__title">
         {t('invoices.line', {
           ref: v.reference,
-          date: v.invoiceDate,
+          date: dayLabel(v.invoiceDate, language),
           installer: v.installer,
           amount: `${v.amount} ${v.currency}`,
           eur: v.eur,

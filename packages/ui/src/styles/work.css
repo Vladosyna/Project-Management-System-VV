@@ -1255,3 +1255,17 @@ a.ocs-source {
   font-weight: 600;
   margin: 0;
 }
+
+/* On paper a long card begins on the page it is on; a line of it is never cut in two. */
+@media print {
+  .ocs-main .ocs-card {
+    break-inside: auto;
+  }
+  .ocs-card tr,
+  .ocs-card li {
+    break-inside: avoid;
+  }
+  .ocs-card h2 {
+    break-after: avoid;
+  }
+}

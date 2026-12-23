@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@ocs/ui';
 import { loadCountryCompliance, type CountryCompliance } from '../api.ts';
+import { Day } from '../day.tsx';
 
 export function SiteCountryRecords(props: { clientId: string; countryCode: string }) {
   const { t } = useI18n();
@@ -40,7 +41,9 @@ export function SiteCountryRecords(props: { clientId: string; countryCode: strin
                 {t(`countryCompliance.status.${r.status}`)}
                 {r.confirmed ? '' : ` · ${t('commercial.proposed')}`}
               </td>
-              <td>{r.recordDate}</td>
+              <td>
+                <Day on={r.recordDate} />
+              </td>
             </tr>
           ))}
         </tbody>

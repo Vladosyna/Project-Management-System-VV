@@ -13,6 +13,7 @@ import {
   type InstallerJob,
   type MarketCosts,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 import { InstallerChangesCard } from './installer-changes.tsx';
 import { NewJob, NewQuote } from './installer-forms.tsx';
 import { JobInvoices } from './installer-invoices.tsx';
@@ -80,7 +81,9 @@ function JobCard(props: {
                 <td>{q.installer}</td>
                 <td>{`${q.amount} ${q.currency}`}</td>
                 <td>{t('commercial.overview.eur', { eur: q.eur })}</td>
-                <td>{q.validUntil ?? ''}</td>
+                <td>
+                  <Day on={q.validUntil} />
+                </td>
                 <td>
                   {q.vsAverage === null
                     ? ''

@@ -18,6 +18,8 @@ import {
   type SiteFile,
   type SiteSummary,
 } from '../api.ts';
+import { Day } from '../day.tsx';
+import { dayLabel } from '../dates.ts';
 import { RecordFiles } from './record-files.tsx';
 import { SiteCountryRecords } from './site-country-records.tsx';
 import { PoCheck, StorePricing } from './site-po-check.tsx';
@@ -37,7 +39,7 @@ const BATCH: readonly Kind[] = ['client_quote', 'client_po', 'client_invoice'];
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'reason';
 
 export function SiteCommercial(props: { siteId: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [rows, setRows] = useState<CommercialRecord[] | 'forbidden' | null>(null);
   const [files, setFiles] = useState<readonly SiteFile[] | undefined>([]);
   const [version, setVersion] = useState(0);
@@ -172,14 +174,16 @@ export function SiteCommercial(props: { siteId: string }) {
                   {t(`commercial.status.${r.status as Status}`)}
                   {r.confirmed ? '' : ` · ${t('commercial.proposed')}`}
                 </td>
-                <td>{r.recordDate}</td>
+                <td>
+                  <Day on={r.recordDate} />
+                </td>
                 <td>{r.money ? `${r.money.amount} ${r.money.currency}` : ''}</td>
                 <td>
                   {r.money
                     ? t('commercial.eurLine', {
                         eur: r.money.eur,
                         rate: r.money.fxRate,
-                        date: r.money.fxDate,
+                        date: dayLabel(r.money.fxDate, language),
                       })
                     : ''}
                   {r.share ? (

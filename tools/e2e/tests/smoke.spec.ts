@@ -290,23 +290,23 @@ test('a PM comments on a Site with a mention turns it into an action and records
     await pm.getByLabel('Step', { exact: true }).selectOption(step);
     await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
     await pm.getByRole('button', { name: 'Record step' }).click();
-    await expect(pm.getByRole('row', { name: new RegExp(`^${label} 2026-11-16`) })).toBeVisible();
+    await expect(pm.getByRole('row', { name: new RegExp(`^${label} Mon 16 Nov`) })).toBeVisible();
   }
   await pm.getByLabel('Planned installation').fill('2026-12-15');
   await pm.getByRole('button', { name: 'Set installation date' }).click();
-  await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
+  await expect(pm.getByText(/^Planned installation: Tue 15 Dec/)).toBeVisible();
   // R8 (D-44 (4)): the PM records that the date is agreed with the market.
   await expect(pm.getByText(/not agreed with the market yet/)).toBeVisible();
   // The market agreed it earlier (e.g. by e-mail): the PM gives that day (Vlad, review of PR 225).
   await pm.getByLabel('Agreed on (optional)').fill('2026-11-20');
   await pm.getByRole('button', { name: 'Date agreed with the market' }).click();
-  await expect(pm.getByText(/agreed with the market on 2026-11-20/)).toBeVisible();
+  await expect(pm.getByText(/agreed with the market on Fri 20 Nov/)).toBeVisible();
   // The header shows the last step and the date, on every section (D-69).
   await pm.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(pm.getByRole('definition').filter({ hasText: 'Card complete' })).toBeVisible();
   await expect(pm.getByRole('definition').filter({ hasText: 'Tue 15 Dec' })).toBeVisible();
   await pm.getByRole('link', { name: 'Record a step', exact: true }).click();
-  await expect(pm.getByText(/^Planned installation: 2026-12-15/)).toBeVisible();
+  await expect(pm.getByText(/^Planned installation: Tue 15 Dec/)).toBeVisible();
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText(/^No devices yet/),
@@ -442,7 +442,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(sales.getByText('Nothing missing: the card can be submitted.')).toBeVisible();
   await sales.getByRole('button', { name: 'Submit for intake review' }).click();
   await expect(sales.getByRole('listitem').filter({ hasText: 'Decision maker: Contact 01' })).toBeVisible();
-  await expect(sales.getByText('Who hires the lift? · Person 04 · 2027-01-15')).toBeVisible();
+  await expect(sales.getByText(/^Who hires the lift\? · Person 04 · Fri 15 Jan/)).toBeVisible();
   await expect(
     sales.getByText(/^Status: Submitted — under review · Version 1 · Package: Full/),
   ).toBeVisible();
@@ -602,7 +602,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   await pm.getByRole('button', { name: 'Save record' }).click();
   const row = pm.getByRole('row', { name: /^Client PO PO-E2E-1 Received/ });
   await expect(row).toContainText('1200.00 GBP');
-  await expect(row).toContainText('1392.00 EUR (rate 1.160000, 2026-11-20)');
+  await expect(row).toContainText(/1392\.00 EUR \(rate 1\.160000, Fri 20 Nov( 2026)?\)/);
   // D-46: the PO itself next to its line.
   await row
     .getByLabel('Attach file: Client PO PO-E2E-1')
@@ -1014,14 +1014,12 @@ test('Weekly report: what changed this week for one client — projects and comm
   const projects = pm.getByRole('region', { name: 'Projects' });
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
   await expect(projects.getByText(/^Step: Card complete/)).toBeVisible();
-  await expect(projects.getByText(/^Installation date set: 2026-12-15/)).toBeVisible();
+  await expect(projects.getByText(/^Installation date set: Tue 15 Dec/)).toBeVisible();
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
   await expect(pm.getByRole('region', { name: 'Open cases' })).toBeVisible();
-  await expect(
-    pm.getByText(/^CLIENTA — Client A · week \d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}$/),
-  ).toBeVisible();
+  await expect(pm.getByText(/^CLIENTA — Client A · week Mon \d+ \w{3} – Sun \d+ \w{3}$/)).toBeVisible();
   await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-en.png', fullPage: true });
   // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
@@ -1386,7 +1384,7 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await director.getByLabel('Date', { exact: true }).fill('2026-11-20');
   await director.getByRole('button', { name: 'Save record' }).click();
   await expect(
-    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E 2026-11-20 Yes$/ }),
+    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E Fri 20 Nov( 2026)? Yes$/ }),
   ).toBeVisible();
   await director.screenshot({ path: 'test-results/country-compliance-en.png', fullPage: true });
   // Back to per store, as the other tests expect.
@@ -1720,7 +1718,7 @@ test('Installer terms: a director records them; a change starts from the terms i
   await expect(director.getByText(/^Another answer is in force/)).toBeVisible();
   await answer.getByLabel('Why the answer changes').fill('The first test used another firmware');
   await answer.getByRole('button', { name: 'Save answer' }).click();
-  await expect(director.getByText('Before: Available (2026-12-01)')).toBeVisible();
+  await expect(director.getByText(/^Before: Available \(Tue 1 Dec( 2026)?\)/)).toBeVisible();
   await director.screenshot({ path: 'test-results/knowledge.png', fullPage: true });
   await director.goto('/installer-terms');
   const row = director.getByRole('row', { name: /^Installer Company 01/ });
@@ -1883,7 +1881,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
     await pm.getByLabel('Step', { exact: true }).selectOption(step);
     await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
     await pm.getByRole('button', { name: 'Record step' }).click();
-    await expect(pm.getByRole('row', { name: new RegExp(`^${name} 2026-11-16`) })).toBeVisible();
+    await expect(pm.getByRole('row', { name: new RegExp(`^${name} Mon 16 Nov`) })).toBeVisible();
   }
   await pm
     .getByRole('navigation', { name: 'Main' })
@@ -2301,13 +2299,17 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await calibration.getByLabel('Asked for on').fill('2026-01-09');
   await calibration.getByLabel('Message it was asked in').fill('Message 0003');
   await calibration.getByRole('button', { name: 'Record request' }).click();
-  await expect(calibration.getByText('Asked for on 2026-01-09 (Message 0003). No access yet.')).toBeVisible();
+  await expect(
+    calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\. No access yet\./),
+  ).toBeVisible();
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();
   await calibration.getByLabel('Calibrated on').fill('2026-01-10');
   await calibration.getByLabel('Result').fill('Counts match the video');
   await calibration.getByRole('button', { name: 'Record calibration' }).click();
-  await expect(calibration.getByText('Calibrated on 2026-01-10: Counts match the video')).toBeVisible();
+  await expect(
+    calibration.getByText(/Calibrated on Sat 10 Jan( 2026)?: Counts match the video/),
+  ).toBeVisible();
   const accuracy = pm.getByRole('region', { name: 'Accuracy tests' });
   await accuracy.getByText('Set what the client accepts').click();
   await accuracy.getByLabel('At least, %').fill('95');
@@ -2381,7 +2383,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await form.getByLabel('Tested or reviewed (where)').fill('Test report 0001');
   await form.getByLabel('How to undo it, and how a failure shows').fill('Back to firmware 1');
   await form.getByRole('button', { name: 'Save plan' }).click();
-  const change = pm.getByRole('region', { name: '2026-01-12 · Firmware: Firmware 2' });
+  const change = pm.getByRole('region', { name: /^Mon 12 Jan( 2026)? · Firmware: Firmware 2$/ });
   await expect(change.getByText('Client not told yet')).toBeVisible();
   await change.getByLabel('How the client agreed').selectOption({ label: 'Client approved' });
   await change.getByLabel('On', { exact: true }).fill('2026-01-11');
@@ -2660,7 +2662,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   ).toBeVisible();
   // I2: a visited store is not compared with the plan any more.
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\d{4}-\d\d-\d\d)$/ }),
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 .*Done (—|\w{3} \d+ \w{3})$/ }),
   ).toBeVisible();
   await pm.screenshot({ path: 'test-results/costs-plan-en.png', fullPage: true });
   // E12 AC2: the site page that goes with the installer's scope of work.

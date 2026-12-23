@@ -18,9 +18,11 @@ import {
   type WeeklyCommercialChange,
   type WeeklyProject,
 } from '../api.ts';
+import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
-import { STEP_LABELS } from './site-lifecycle.tsx';
+import { stepText } from '../feed-text.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
+import { dayLabel } from '../dates.ts';
 
 type Status = 'received' | 'pending' | 'approved' | 'rejected' | 'issued' | 'paid';
 type Kind = 'client_quote' | 'client_po' | 'dpia' | 'client_invoice' | 'price_list';
@@ -51,7 +53,7 @@ export function recentWeeks(today = new Date()): { start: string; end: string }[
 }
 
 export function WeeklyReportPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [weeks] = useState(() => recentWeeks());
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
@@ -94,10 +96,6 @@ export function WeeklyReportPage() {
   const week = typeof data === 'object' && data !== null ? data : null;
   const client = clients.find((c) => c.id === clientId);
   const weekEnd = weeks.find((w) => w.start === weekStart)?.end ?? '';
-  const stepName = (step: string) => {
-    const key = STEP_LABELS[step];
-    return key ? t(key) : step;
-  };
   const changeText = (c: WeeklyCommercialChange) =>
     c.change === 'added' && !c.confirmed
       ? t('weeklyReport.change.proposed')
@@ -127,7 +125,10 @@ export function WeeklyReportPage() {
             id="weekly-week"
             label={t('weeklyReport.week')}
             value={weekStart}
-            options={weeks.map((w) => ({ value: w.start, label: `${w.start} – ${w.end}` }))}
+            options={weeks.map((w) => ({
+              value: w.start,
+              label: `${dayLabel(w.start, language)} – ${dayLabel(w.end, language)}`,
+            }))}
             onChange={(e) => {
               setWeekStart(e.currentTarget.value);
             }}
@@ -156,8 +157,8 @@ export function WeeklyReportPage() {
         <p>
           {t('weeklyReport.summary', {
             client: `${client.shortCode} — ${client.name}`,
-            start: weekStart,
-            end: weekEnd,
+            start: dayLabel(weekStart, language),
+            end: dayLabel(weekEnd, language),
           })}
         </p>
       ) : null}
@@ -189,20 +190,23 @@ export function WeeklyReportPage() {
                           {p.steps.map((s) => (
                             <li key={`s-${s.step}`}>
                               {t('weeklyReport.step', {
-                                step: stepName(s.step),
-                                done: s.doneOn,
-                                on: s.recordedOn,
+                                step: stepText(t, s.step),
+                                done: dayLabel(s.doneOn, language),
+                                on: dayLabel(s.recordedOn, language),
                               })}
                             </li>
                           ))}
                           {p.dates.map((d) => (
                             <li key={`d-${d.changedOn}-${String(d.to)}`}>
                               {d.from === null
-                                ? t('weeklyReport.dateSet', { to: d.to ?? '—', on: d.changedOn })
+                                ? t('weeklyReport.dateSet', {
+                                    to: d.to ? dayLabel(d.to, language) : '—',
+                                    on: dayLabel(d.changedOn, language),
+                                  })
                                 : t('weeklyReport.dateMoved', {
-                                    from: d.from,
-                                    to: d.to ?? '—',
-                                    on: d.changedOn,
+                                    from: dayLabel(d.from, language),
+                                    to: d.to ? dayLabel(d.to, language) : '—',
+                                    on: dayLabel(d.changedOn, language),
                                   })}
                             </li>
                           ))}
@@ -227,7 +231,7 @@ export function WeeklyReportPage() {
                       {t('weeklyReport.question', {
                         question: q.question,
                         who: q.decider.name ?? '—',
-                        due: q.due,
+                        due: dayLabel(q.due, language),
                       })}
                     </li>
                   ))}
@@ -253,7 +257,9 @@ export function WeeklyReportPage() {
                   <tbody>
                     {week.commercial.map((c) => (
                       <tr key={`${c.change}-${c.on}-${c.projectId}-${String(c.reference)}`}>
-                        <td>{c.on}</td>
+                        <td>
+                          <Day on={c.on} />
+                        </td>
                         <td>{changeText(c)}</td>
                         <td>{c.projectId}</td>
                         <td>

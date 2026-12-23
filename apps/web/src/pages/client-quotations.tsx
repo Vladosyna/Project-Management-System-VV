@@ -15,11 +15,13 @@ import {
   useI18n,
 } from '@ocs/ui';
 import { loadPortfolio, loadStaff, type ClientSummary, type SiteSummary } from '../api.ts';
+import { Day } from '../day.tsx';
 import { draftQuotation, loadQuotations, type QuotationRow } from '../quotations-api.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
+import { dayLabel } from '../dates.ts';
 
 export function ClientQuotationsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [rows, setRows] = useState<QuotationRow[] | 'forbidden' | 'failed' | null>(null);
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [sites, setSites] = useState<SiteSummary[]>([]);
@@ -76,7 +78,9 @@ export function ClientQuotationsPage() {
                         </Link>
                       </td>
                       <td>{r.title}</td>
-                      <td>{r.issueDate}</td>
+                      <td>
+                        <Day on={r.issueDate} />
+                      </td>
                       <td title={r.stores.join(', ')}>
                         {r.stores.length === 1 ? r.stores[0] : String(r.stores.length)}
                       </td>
@@ -85,7 +89,7 @@ export function ClientQuotationsPage() {
                         {r.status === 'draft'
                           ? t('clientQuotes.draft')
                           : t('clientQuotes.sent', {
-                              date: r.sentOn ?? '',
+                              date: dayLabel(r.sentOn ?? '', language),
                               person: names.get(r.sentBy ?? '') ?? '—',
                             })}
                       </td>

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, FormMessage, PageHeader, TextField, useI18n } from '@ocs/ui';
 import { loadIntakeRegister, type IntakeRegisterRow } from '../api.ts';
+import { Day } from '../day.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 const COLUMNS = [
@@ -82,9 +83,13 @@ export function IntakeRegisterPage() {
                     <tr key={`${r.projectId}-${String(r.version)}`}>
                       <td>{r.projectId}</td>
                       <td>{r.version}</td>
-                      <td>{r.submittedOn}</td>
+                      <td>
+                        <Day on={r.submittedOn} />
+                      </td>
                       <td>{t(`intakeRegister.decision.${r.decision}`)}</td>
-                      <td>{r.decidedOn ?? '—'}</td>
+                      <td>
+                        <Day on={r.decidedOn} />
+                      </td>
                       <td>{r.returns}</td>
                       <td>{r.daysToAcceptance ?? '—'}</td>
                     </tr>

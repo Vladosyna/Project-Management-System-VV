@@ -23,6 +23,8 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { Day } from '../day.tsx';
+import { feedText } from '../feed-text.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { nextStepOf } from '../next-step.ts';
 import { storeGates } from '../project-views.ts';
@@ -413,13 +415,13 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
               {feed.map((item) => (
                 <li key={`${item.kind}-${item.id}`} className="ocs-board__card">
                   <div className="ocs-board__meta">
-                    {item.at.slice(0, 10)} · {t(`site.kind.${item.kind}`)}
+                    <Day on={item.at} /> · {t(`site.kind.${item.kind}`)}
                     {typeof item.detail.coverage === 'string'
                       ? ` · ${t('site.coverage', { coverage: item.detail.coverage })}`
                       : ''}{' '}
                     {item.detail.escalate === true ? <StatusChip tone="escalated" /> : null}
                   </div>
-                  <div className="ocs-board__title">{item.text}</div>
+                  <div className="ocs-board__title">{feedText(t, item)}</div>
                   <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
                   {item.kind === 'comment' ? (
                     <CommentToAction commentId={item.id} staff={staff} onDone={reload} />
