@@ -3,6 +3,7 @@
 // file in DingTalk by its link (DingTalk checks the person's access). Staff only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
 import { Button, DataTable, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
+import { FormButton } from '../form-button.tsx';
 import { withBase } from '../base-path.ts';
 import { attachFile, confirmFile, loadFiles, putInFolder, type SiteFile } from '../api.ts';
 import { Day } from '../day.tsx';
@@ -20,6 +21,7 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
   const [owner, setOwner] = useState<string>('commercial_record');
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [inForm, setInForm] = useState(false);
 
   useEffect(() => {
     loadFiles(props.siteId).then(
@@ -32,23 +34,37 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
     );
   }, [props.siteId, props.fixedFolder, version]);
 
-  const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {
+  /** From a form the refusal stays in its panel; a saved record closes the panel. */
+  const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>, done?: () => void) => {
     setOutcome(null);
+    setInForm(done !== undefined);
     try {
       const r = await write();
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r !== 'ok') return;
+      setVersion((v) => v + 1);
+      setInForm(false);
+      done?.();
     } catch {
       setOutcome('failed');
     }
   };
-  const attach = () => {
+  const said = outcome ? (
+    <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`files.outcome.${outcome}`)}</FormMessage>
+  ) : null;
+  const attach = (close: () => void) => {
     if (!file) return Promise.resolve();
     const form = new FormData();
     form.set('file', file);
     form.set('sopFolder', props.fixedFolder ?? folder);
     form.set('ownerType', props.fixedFolder ? 'other' : owner);
-    return run(() => attachFile(props.siteId, form));
+    return run(
+      () => attachFile(props.siteId, form),
+      () => {
+        setFile(null);
+        close();
+      },
+    );
   };
 
   if (rows === null) return <p>{t('common.loading')}</p>;
@@ -119,45 +135,48 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
           ]}
         />
       )}
-      <Form onSubmit={attach}>
-        {/* Where the page fixes the folder (acceptance: 08), there is nothing to choose but the file. */}
-        {props.fixedFolder ? null : (
-          <>
-            <SelectField
-              id="file-owner"
-              label={t('files.owner')}
-              value={owner}
-              options={OWNERS.map((o) => ({ value: o, label: t(`files.ownerType.${o}`) }))}
+      <FormButton label={t('files.add')}>
+        {(close) => (
+          <Form onSubmit={() => attach(close)}>
+            {/* Where the page fixes the folder (acceptance: 08), there is nothing to choose but the file. */}
+            {props.fixedFolder ? null : (
+              <>
+                <SelectField
+                  id="file-owner"
+                  label={t('files.owner')}
+                  value={owner}
+                  options={OWNERS.map((o) => ({ value: o, label: t(`files.ownerType.${o}`) }))}
+                  onChange={(e) => {
+                    setOwner(e.currentTarget.value);
+                  }}
+                />
+                <SelectField
+                  id="file-folder"
+                  label={t('files.folder')}
+                  value={folder}
+                  options={FOLDERS.map((n) => ({ value: n, label: t(`files.sopFolder.${n}`) }))}
+                  onChange={(e) => {
+                    setFolder(e.currentTarget.value);
+                  }}
+                />
+              </>
+            )}
+            <label htmlFor="file-input">{t('files.file')}</label>
+            <input
+              id="file-input"
+              type="file"
               onChange={(e) => {
-                setOwner(e.currentTarget.value);
+                setFile(e.currentTarget.files?.[0] ?? null);
               }}
             />
-            <SelectField
-              id="file-folder"
-              label={t('files.folder')}
-              value={folder}
-              options={FOLDERS.map((n) => ({ value: n, label: t(`files.sopFolder.${n}`) }))}
-              onChange={(e) => {
-                setFolder(e.currentTarget.value);
-              }}
-            />
-          </>
+            <Button type="submit" disabled={!file}>
+              {t('files.attach')}
+            </Button>
+            {inForm ? said : null}
+          </Form>
         )}
-        <label htmlFor="file-input">{t('files.file')}</label>
-        <input
-          id="file-input"
-          type="file"
-          onChange={(e) => {
-            setFile(e.currentTarget.files?.[0] ?? null);
-          }}
-        />
-        <Button type="submit" disabled={!file}>
-          {t('files.attach')}
-        </Button>
-      </Form>
-      {outcome ? (
-        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`files.outcome.${outcome}`)}</FormMessage>
-      ) : null}
+      </FormButton>
+      {inForm ? null : said}
     </>
   );
 }

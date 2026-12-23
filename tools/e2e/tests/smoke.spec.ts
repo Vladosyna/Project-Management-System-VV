@@ -611,6 +611,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     .getByRole('link', { name: 'Commercial' })
     .click();
   await expect(pm.getByText('No quotation, PO, DPIA, invoice or price recorded yet.')).toBeVisible();
+  await pm.getByRole('button', { name: 'Add a record' }).click();
   await pm.getByLabel('Number').fill('PO-E2E-1');
   await pm.getByLabel('Date').fill('2026-11-20');
   await pm.getByLabel('Amount').fill('1200.00');
@@ -627,6 +628,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
     .setInputFiles({ name: 'PO-E2E-1.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await expect(row.getByRole('link', { name: 'PO-E2E-1.pdf' })).toBeVisible();
   // D-68: the quotation we issued to the client, next to the PO.
+  await pm.getByRole('button', { name: 'Add a record' }).click();
   await pm.getByLabel('Record', { exact: true }).selectOption({ label: 'Client quotation' });
   await pm.getByLabel('Number').fill('Q-E2E-1');
   await pm.getByLabel('Date').fill('2026-11-10');
@@ -637,6 +639,9 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   );
   // The PO comparison picks the new quotation up at once.
   await expect(pm.getByRole('region', { name: /PO-E2E-1/ })).toContainText('Q-E2E-1');
+  await pm.getByRole('button', { name: 'Add a record' }).click();
+  await pm.getByLabel('Number').fill('Q-E2E-1');
+  await pm.getByLabel('Amount').fill('1200.00');
   await pm.getByRole('button', { name: 'Save record' }).click();
   await expect(pm.getByText('A quotation number can be recorded once per client.')).toBeVisible();
   await pm.screenshot({ path: 'test-results/commercial-en.png', fullPage: true });
@@ -840,11 +845,13 @@ test('a batch PO for hardware covers a second store; that store shows it; the PM
       .click();
   };
   await commercialOf('CLIENTA-ES-MAD-001');
+  await pm.getByRole('button', { name: 'Add a record' }).click();
   await pm.getByLabel('Part of the work').selectOption('hardware');
   await pm.getByLabel('Number').fill('PO-BATCH-E2E');
   await pm.getByLabel('Date').fill('2026-11-25');
   await pm.getByRole('button', { name: 'Save record' }).click();
   await expect(pm.getByRole('row', { name: /^Client PO \(hardware\) PO-BATCH-E2E Received/ })).toBeVisible();
+  await pm.getByRole('button', { name: 'Cover another store' }).click();
   await pm.getByLabel('PO or invoice').selectOption({ label: 'Client PO PO-BATCH-E2E' });
   const store = pm.getByLabel('Store (same client and country)');
   const option = await store
@@ -925,6 +932,7 @@ test('a PM attaches a file on the Files tab and puts it in the DingTalk folder (
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Files' }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Files' })).toBeVisible();
+  await pm.getByRole('button', { name: 'Add a file' }).click();
   await pm.getByLabel('Folder (SOP-DEL-02)').selectOption('01');
   await pm.getByLabel('File', { exact: true }).setInputFiles({
     name: 'PO-E2E.pdf',
@@ -2042,6 +2050,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(points.getByRole('row')).toHaveCount(4);
   // Acceptance: only the file is chosen; the folder (08) is fixed, and the lifecycle has its own heading.
   const acceptance = pm.getByRole('region', { name: 'Acceptance and handover' });
+  await acceptance.getByRole('button', { name: 'Add a file' }).click();
   await expect(acceptance.getByLabel('Belongs to')).toHaveCount(0);
   await expect(acceptance.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
   await acceptance.getByLabel('File', { exact: true }).setInputFiles({

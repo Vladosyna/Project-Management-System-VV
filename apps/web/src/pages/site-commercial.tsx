@@ -4,6 +4,7 @@
 // P3 (D-44, D-45): a PO or invoice says which part of the work it covers and may cover further stores of the same
 // client and country (a batch); a store it covers shows it too, with the store it was entered on.
 import { useEffect, useState } from 'react';
+import { FormButton } from '../form-button.tsx';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   addCommercial,
@@ -51,6 +52,7 @@ export function SiteCommercial(props: { siteId: string }) {
   const [currency, setCurrency] = useState('EUR');
   const [rate, setRate] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [inForm, setInForm] = useState(false);
   const [part, setPart] = useState<(typeof PARTS)[number]>('all');
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [linkRecord, setLinkRecord] = useState('');
@@ -84,17 +86,25 @@ export function SiteCommercial(props: { siteId: string }) {
     });
   }, [props.siteId, version]);
 
-  const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {
+  /** From a form the refusal stays in its panel; a saved record closes the panel. */
+  const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>, done?: () => void) => {
     setOutcome(null);
+    setInForm(done !== undefined);
     try {
       const r = await write();
       setOutcome(r);
-      if (r === 'ok') setVersion((v) => v + 1);
+      if (r !== 'ok') return;
+      setVersion((v) => v + 1);
+      setInForm(false);
+      done?.();
     } catch {
       setOutcome('failed');
     }
   };
-  const add = () => {
+  const said = outcome ? (
+    <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`commercial.outcome.${outcome}`)}</FormMessage>
+  ) : null;
+  const add = (close: () => void) => {
     const cur = currency.trim().toUpperCase();
     const money =
       kind === 'dpia' || amount.trim() === ''
@@ -106,15 +116,21 @@ export function SiteCommercial(props: { siteId: string }) {
               ...(cur === 'EUR' ? {} : { fxRate: rate.trim(), fxDate: date, fxSource: 'manual' }),
             },
           };
-    return run(() =>
-      addCommercial(props.siteId, {
-        kind,
-        status,
-        recordDate: date,
-        ...(BATCH.includes(kind) ? { part } : {}),
-        ...(reference.trim() ? { reference: reference.trim() } : {}),
-        ...money,
-      }),
+    return run(
+      () =>
+        addCommercial(props.siteId, {
+          kind,
+          status,
+          recordDate: date,
+          ...(BATCH.includes(kind) ? { part } : {}),
+          ...(reference.trim() ? { reference: reference.trim() } : {}),
+          ...money,
+        }),
+      () => {
+        setReference('');
+        setAmount('');
+        close();
+      },
     );
   };
 
@@ -286,135 +302,139 @@ export function SiteCommercial(props: { siteId: string }) {
           </tbody>
         </table>
       ) : null}
-      <Form onSubmit={add}>
-        <h3>{t('commercial.add')}</h3>
-        <SelectField
-          id="commercial-kind"
-          label={t('commercial.col.kind')}
-          value={kind}
-          options={KINDS.map((k) => ({ value: k, label: t(`commercial.kind.${k}`) }))}
-          onChange={(e) => {
-            const k = e.currentTarget.value as Kind;
-            setKind(k);
-            setStatus(STATUSES[k][0] ?? 'received');
-          }}
-        />
-        <SelectField
-          id="commercial-status"
-          label={t('commercial.col.status')}
-          value={status}
-          options={STATUSES[kind].map((s) => ({ value: s, label: t(`commercial.status.${s}`) }))}
-          onChange={(e) => {
-            setStatus(e.currentTarget.value as Status);
-          }}
-        />
-        {BATCH.includes(kind) ? (
-          <SelectField
-            id="commercial-part"
-            label={t('commercial.part')}
-            value={part}
-            options={PARTS.map((p) => ({ value: p, label: t(`commercial.part.${p}`) }))}
-            onChange={(e) => {
-              setPart(e.currentTarget.value as (typeof PARTS)[number]);
-            }}
-          />
-        ) : null}
-        {BATCH.includes(kind) ? (
-          <TextField
-            id="commercial-reference"
-            label={t('commercial.col.reference')}
-            value={reference}
-            onChange={(e) => {
-              setReference(e.currentTarget.value);
-            }}
-          />
-        ) : null}
-        <TextField
-          id="commercial-date"
-          type="date"
-          label={t('commercial.col.date')}
-          value={date}
-          onChange={(e) => {
-            setDate(e.currentTarget.value);
-          }}
-        />
-        {kind === 'dpia' ? null : (
-          <>
-            <TextField
-              id="commercial-amount"
-              label={t('commercial.amount')}
-              hint={t('commercial.amountHint')}
-              value={amount}
+      <FormButton label={t('commercial.add')}>
+        {(close) => (
+          <Form onSubmit={() => add(close)}>
+            <SelectField
+              id="commercial-kind"
+              label={t('commercial.col.kind')}
+              value={kind}
+              options={KINDS.map((k) => ({ value: k, label: t(`commercial.kind.${k}`) }))}
               onChange={(e) => {
-                setAmount(e.currentTarget.value);
+                const k = e.currentTarget.value as Kind;
+                setKind(k);
+                setStatus(STATUSES[k][0] ?? 'received');
               }}
             />
-            <TextField
-              id="commercial-currency"
-              label={t('commercial.currency')}
-              maxLength={3}
-              value={currency}
+            <SelectField
+              id="commercial-status"
+              label={t('commercial.col.status')}
+              value={status}
+              options={STATUSES[kind].map((s) => ({ value: s, label: t(`commercial.status.${s}`) }))}
               onChange={(e) => {
-                setCurrency(e.currentTarget.value);
+                setStatus(e.currentTarget.value as Status);
               }}
             />
-            {currency.trim().toUpperCase() === 'EUR' ? null : (
-              <TextField
-                id="commercial-rate"
-                label={t('commercial.rate')}
-                hint={t('commercial.rateHint')}
-                value={rate}
+            {BATCH.includes(kind) ? (
+              <SelectField
+                id="commercial-part"
+                label={t('commercial.part')}
+                value={part}
+                options={PARTS.map((p) => ({ value: p, label: t(`commercial.part.${p}`) }))}
                 onChange={(e) => {
-                  setRate(e.currentTarget.value);
+                  setPart(e.currentTarget.value as (typeof PARTS)[number]);
                 }}
               />
+            ) : null}
+            {BATCH.includes(kind) ? (
+              <TextField
+                id="commercial-reference"
+                label={t('commercial.col.reference')}
+                value={reference}
+                onChange={(e) => {
+                  setReference(e.currentTarget.value);
+                }}
+              />
+            ) : null}
+            <TextField
+              id="commercial-date"
+              type="date"
+              label={t('commercial.col.date')}
+              value={date}
+              onChange={(e) => {
+                setDate(e.currentTarget.value);
+              }}
+            />
+            {kind === 'dpia' ? null : (
+              <>
+                <TextField
+                  id="commercial-amount"
+                  label={t('commercial.amount')}
+                  hint={t('commercial.amountHint')}
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.currentTarget.value);
+                  }}
+                />
+                <TextField
+                  id="commercial-currency"
+                  label={t('commercial.currency')}
+                  maxLength={3}
+                  value={currency}
+                  onChange={(e) => {
+                    setCurrency(e.currentTarget.value);
+                  }}
+                />
+                {currency.trim().toUpperCase() === 'EUR' ? null : (
+                  <TextField
+                    id="commercial-rate"
+                    label={t('commercial.rate')}
+                    hint={t('commercial.rateHint')}
+                    value={rate}
+                    onChange={(e) => {
+                      setRate(e.currentTarget.value);
+                    }}
+                  />
+                )}
+              </>
             )}
-          </>
+            <div>
+              <Button type="submit">{t('commercial.save')}</Button>
+            </div>
+            {inForm ? said : null}
+          </Form>
         )}
-        <div>
-          <Button type="submit">{t('commercial.save')}</Button>
-        </div>
-      </Form>
+      </FormButton>
       {batches.length > 0 && batchable.length > 0 ? (
-        <Form onSubmit={() => run(() => linkStores(linkRecord, [linkSite]))}>
-          <h3>{t('commercial.linkTitle')}</h3>
-          <SelectField
-            id="commercial-link-record"
-            label={t('commercial.linkRecord')}
-            value={linkRecord}
-            options={[
-              { value: '', label: t('commercial.pick') },
-              ...batches.map((r) => ({
-                value: r.id,
-                label: `${t(`commercial.kind.${r.kind}`)} ${r.reference ?? ''}`,
-              })),
-            ]}
-            onChange={(e) => {
-              setLinkRecord(e.currentTarget.value);
-            }}
-          />
-          <SelectField
-            id="commercial-link-store"
-            label={t('commercial.linkStore')}
-            value={linkSite}
-            options={[
-              { value: '', label: t('commercial.pick') },
-              ...batchable.map((x) => ({ value: x.id, label: `${x.projectId} · ${x.name}` })),
-            ]}
-            onChange={(e) => {
-              setLinkSite(e.currentTarget.value);
-            }}
-          />
-          <div>
-            <Button type="submit">{t('commercial.link')}</Button>
-          </div>
-        </Form>
+        <FormButton label={t('commercial.linkTitle')}>
+          {(close) => (
+            <Form onSubmit={() => run(() => linkStores(linkRecord, [linkSite]), close)}>
+              <SelectField
+                id="commercial-link-record"
+                label={t('commercial.linkRecord')}
+                value={linkRecord}
+                options={[
+                  { value: '', label: t('commercial.pick') },
+                  ...batches.map((r) => ({
+                    value: r.id,
+                    label: `${t(`commercial.kind.${r.kind}`)} ${r.reference ?? ''}`,
+                  })),
+                ]}
+                onChange={(e) => {
+                  setLinkRecord(e.currentTarget.value);
+                }}
+              />
+              <SelectField
+                id="commercial-link-store"
+                label={t('commercial.linkStore')}
+                value={linkSite}
+                options={[
+                  { value: '', label: t('commercial.pick') },
+                  ...batchable.map((x) => ({ value: x.id, label: `${x.projectId} · ${x.name}` })),
+                ]}
+                onChange={(e) => {
+                  setLinkSite(e.currentTarget.value);
+                }}
+              />
+              <div>
+                <Button type="submit">{t('commercial.link')}</Button>
+              </div>
+              {inForm ? said : null}
+            </Form>
+          )}
+        </FormButton>
       ) : null}
-      {outcome ? (
-        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-          {t(`commercial.outcome.${outcome}`)}
-        </FormMessage>
-      ) : null}
+      {inForm ? null : said}
     </>
   );
 }
