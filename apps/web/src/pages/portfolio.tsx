@@ -2,7 +2,7 @@
 // programme at a glance — countries, stores and how far they are, the next installation, readiness at risk and open
 // actions. The store list itself is on Sites; Projects has the per-store tracker (Vlad, 9 Dec: no copies). i18n only.
 import { useEffect, useState } from 'react';
-import { Card, FormMessage, useI18n } from '@ocs/ui';
+import { Card, DataTable, FormMessage, useI18n } from '@ocs/ui';
 import {
   loadActions,
   loadPortfolio,
@@ -43,6 +43,8 @@ export function clientRow(client: ClientSummary, d: Data, today: string) {
   };
 }
 
+type Row = ReturnType<typeof clientRow>;
+
 /** Clients at a glance, on top of Projects (interface revision, Vlad 21 Dec). */
 export function PortfolioClients() {
   const { t, language } = useI18n();
@@ -70,49 +72,67 @@ export function PortfolioClients() {
         <Card title={t('portfolio.clients')} titleId="portfolio-clients">
           {data.clients.length === 0 ? <p>{t('portfolio.empty')}</p> : null}
           <p>{t('portfolio.intro')}</p>
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('portfolio.col.client')}</th>
-                <th scope="col">{t('portfolio.col.countries')}</th>
-                <th scope="col">{t('portfolio.col.stores')}</th>
-                {data.tracker ? <th scope="col">{t('portfolio.col.next')}</th> : null}
-                {data.tracker ? <th scope="col">{t('portfolio.col.atRisk')}</th> : null}
-                {data.actions ? <th scope="col">{t('portfolio.col.actions')}</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {data.clients.map((c) => {
-                const r = clientRow(c, data, today);
-                return (
-                  <tr key={c.id}>
-                    <th scope="row">
-                      {c.name} · {c.shortCode}
-                    </th>
-                    <td>{r.countries.join(', ') || '—'}</td>
-                    <td>
-                      {data.tracker
-                        ? t('portfolio.storesProgress', {
-                            count: String(r.stores),
-                            installed: String(r.installed),
-                            notStarted: String(r.notStarted),
-                          })
-                        : String(r.stores)}
-                    </td>
-                    {data.tracker ? (
-                      <td>{r.next ? `${dayLabel(r.next.date, language)} · ${r.next.projectId}` : '—'}</td>
-                    ) : null}
-                    {data.tracker ? <td>{String(r.atRisk)}</td> : null}
-                    {data.actions ? (
-                      <td>
-                        {t('portfolio.actionsCount', { open: String(r.open), overdue: String(r.overdue) })}
-                      </td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            caption={t('portfolio.clients')}
+            rows={data.clients.map((client) => ({ client, ...clientRow(client, data, today) }))}
+            rowId={(r) => r.client.id}
+            columns={[
+              {
+                key: 'client',
+                label: t('portfolio.col.client'),
+                render: (r) => `${r.client.name} · ${r.client.shortCode}`,
+                sortValue: (r) => r.client.name,
+                phone: 'title',
+              },
+              {
+                key: 'countries',
+                label: t('portfolio.col.countries'),
+                render: (r) => r.countries.join(', ') || '—',
+              },
+              {
+                key: 'stores',
+                label: t('portfolio.col.stores'),
+                render: (r) =>
+                  data.tracker
+                    ? t('portfolio.storesProgress', {
+                        count: String(r.stores),
+                        installed: String(r.installed),
+                        notStarted: String(r.notStarted),
+                      })
+                    : String(r.stores),
+                sortValue: (r) => r.stores,
+              },
+              ...(data.tracker
+                ? [
+                    {
+                      key: 'next',
+                      label: t('portfolio.col.next'),
+                      render: (r: Row) =>
+                        r.next ? `${dayLabel(r.next.date, language)} · ${r.next.projectId}` : '—',
+                      sortValue: (r: Row) => r.next?.date ?? '9999',
+                    },
+                    {
+                      key: 'atRisk',
+                      label: t('portfolio.col.atRisk'),
+                      render: (r: Row) => String(r.atRisk),
+                      sortValue: (r: Row) => r.atRisk,
+                      align: 'end' as const,
+                    },
+                  ]
+                : []),
+              ...(data.actions
+                ? [
+                    {
+                      key: 'actions',
+                      label: t('portfolio.col.actions'),
+                      render: (r: Row) =>
+                        t('portfolio.actionsCount', { open: String(r.open), overdue: String(r.overdue) }),
+                      sortValue: (r: Row) => r.overdue,
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </Card>
       ) : null}
     </>

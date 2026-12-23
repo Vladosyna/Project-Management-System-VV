@@ -1,6 +1,6 @@
 // /team-figures — domain/case-rules.md "Metrics": one week per team and for the cases. Per team, never per person.
 import { useEffect, useState } from 'react';
-import { Card, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import { Card, DataTable, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
 import { loadTeamFigures, type TeamFigures } from '../api.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { recentWeeks } from './weekly-report.tsx';
@@ -60,38 +60,58 @@ export function TeamFiguresPage() {
       {data !== null && typeof data === 'object' ? (
         <>
           <Card title={t('teamFigures.items')} titleId="figures-items">
-            <table className="ocs-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('cases.team')}</th>
-                  <th scope="col">{t('teamFigures.added')}</th>
-                  <th scope="col">{t('teamFigures.eta')}</th>
-                  <th scope="col">{t('teamFigures.slips')}</th>
-                  <th scope="col">{t('teamFigures.done')}</th>
-                  <th scope="col">{t('teamFigures.onTime')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.teams.map((r) => (
-                  <tr key={r.team}>
-                    <td>{t(`caseItems.team.${r.team}`)}</td>
-                    <td>{r.added}</td>
-                    <td>
-                      {r.daysToEta === null
-                        ? '—'
-                        : t('teamFigures.etaValue', {
-                            days: String(r.daysToEta),
-                            late: String(r.etaLate),
-                            count: String(r.etaSet),
-                          })}
-                    </td>
-                    <td>{r.slips}</td>
-                    <td>{r.done}</td>
-                    <td>{share(r.onTime, r.donePromised)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              caption={t('teamFigures.title')}
+              rows={data.teams}
+              rowId={(r) => r.team}
+              columns={[
+                {
+                  key: 'team',
+                  label: t('cases.team'),
+                  render: (r) => t(`caseItems.team.${r.team}`),
+                  phone: 'title',
+                },
+                {
+                  key: 'added',
+                  label: t('teamFigures.added'),
+                  render: (r) => r.added,
+                  sortValue: (r) => r.added,
+                  align: 'end',
+                },
+                {
+                  key: 'eta',
+                  label: t('teamFigures.eta'),
+                  render: (r) =>
+                    r.daysToEta === null
+                      ? '—'
+                      : t('teamFigures.etaValue', {
+                          days: String(r.daysToEta),
+                          late: String(r.etaLate),
+                          count: String(r.etaSet),
+                        }),
+                  sortValue: (r) => r.daysToEta ?? -1,
+                },
+                {
+                  key: 'slips',
+                  label: t('teamFigures.slips'),
+                  render: (r) => r.slips,
+                  sortValue: (r) => r.slips,
+                  align: 'end',
+                },
+                {
+                  key: 'done',
+                  label: t('teamFigures.done'),
+                  render: (r) => r.done,
+                  sortValue: (r) => r.done,
+                  align: 'end',
+                },
+                {
+                  key: 'onTime',
+                  label: t('teamFigures.onTime'),
+                  render: (r) => share(r.onTime, r.donePromised),
+                },
+              ]}
+            />
             <p className="ui-caption ocs-muted">{t('teamFigures.onTimeNote')}</p>
           </Card>
           <Card title={t('teamFigures.cases')} titleId="figures-cases">
