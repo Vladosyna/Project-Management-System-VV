@@ -1,5 +1,5 @@
 // /sites/$siteId/devices/$sn — D-76: the page of one device. Its log grows with every visit: what was calibrated, tested or
-// seen, when and by whom, with the photos and files taken then; below, its accuracy tests. Internal.
+// seen, when and by whom; below, its accuracy tests. Internal.
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
@@ -18,7 +18,6 @@ import {
 } from '@ocs/ui';
 import { addDeviceRecord, loadDeviceLog, takeBackDeviceRecord, type DeviceLog } from '../api.ts';
 import { withBase } from '../base-path.ts';
-import { DeviceRecordFiles } from './device-record-files.tsx';
 
 const KINDS = ['calibration', 'accuracy', 'observation'] as const;
 /** Now, as a datetime-local field writes it. */
@@ -125,13 +124,6 @@ export function DeviceLogPage({ siteId, sn, canWrite }: { siteId: string; sn: st
                   {r.projectId === log.projectId ? null : ` · ${r.projectId}`}
                 </p>
                 <p className="ocs-device-log__note">{r.note}</p>
-                <DeviceRecordFiles
-                  siteId={siteId}
-                  recordId={r.id}
-                  files={r.files}
-                  canAttach={canWrite && r.projectId === log.projectId}
-                  onDone={reload}
-                />
                 {!canWrite ? null : wrong.id === r.id ? (
                   <Form
                     onSubmit={() =>
