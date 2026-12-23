@@ -2113,6 +2113,15 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   });
   await expect(log.getByRole('img', { name: 'angle.png' })).toBeVisible();
   await expect(pm.getByRole('region', { name: 'Accuracy tests' })).toContainText('Below the threshold');
+  // The head of a table at the top of a card covers no row.
+  const headOffset = await pm
+    .getByRole('table', { name: 'Accuracy tests' })
+    .evaluate(
+      (table) =>
+        (table.querySelector('thead th')?.getBoundingClientRect().top ?? NaN) -
+        table.getBoundingClientRect().top,
+    );
+  expect(Math.abs(headOffset)).toBeLessThan(2);
   await pm.screenshot({ path: 'test-results/device-log-en.png', fullPage: true });
   await pm.goto(technical);
 
