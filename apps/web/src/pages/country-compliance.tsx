@@ -13,6 +13,7 @@ import {
   type ClientSummary,
   type CountryCompliance,
 } from '../api.ts';
+import { FormButton } from '../form-button.tsx';
 import { Day } from '../day.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -55,12 +56,14 @@ export function CountryCompliancePage() {
     );
   }, [clientId, reload]);
 
-  const run = async (write: () => Promise<Outcome>) => {
+  const run = async (write: () => Promise<Outcome>, done?: () => void) => {
     setOutcome(null);
     try {
       const r = await write();
       setOutcome(r);
-      if (r === 'ok') setReload((n) => n + 1);
+      if (r !== 'ok') return;
+      setReload((n) => n + 1);
+      done?.();
     } catch {
       setOutcome('failed');
     }
@@ -86,15 +89,17 @@ export function CountryCompliancePage() {
       onChange={field(key)}
     />
   );
-  const save = () =>
-    run(() =>
-      proposeCountryRecord(clientId, {
-        countryCode: form.country.trim().toUpperCase(),
-        kind: form.kind,
-        status: form.status,
-        recordDate: form.date,
-        ...(form.reference.trim() ? { reference: form.reference.trim() } : {}),
-      }),
+  const save = (close: () => void) =>
+    run(
+      () =>
+        proposeCountryRecord(clientId, {
+          countryCode: form.country.trim().toUpperCase(),
+          kind: form.kind,
+          status: form.status,
+          recordDate: form.date,
+          ...(form.reference.trim() ? { reference: form.reference.trim() } : {}),
+        }),
+      close,
     );
   const client = clients.find((c) => c.id === clientId)?.name ?? '';
   const info = typeof data === 'object' && data !== null ? data : null;
@@ -212,17 +217,20 @@ export function CountryCompliancePage() {
               </tbody>
             </table>
           ) : null}
-          <Form onSubmit={save}>
-            <h3>{t('countryCompliance.add')}</h3>
-            {input('country', { maxLength: 2 })}
-            {pick('kind', ['dpia', 'lpa'])}
-            {pick('status', STATUSES)}
-            {input('reference')}
-            {input('date', { type: 'date' })}
-            <div>
-              <Button type="submit">{t('countryCompliance.save')}</Button>
-            </div>
-          </Form>
+          <FormButton label={t('countryCompliance.add')}>
+            {(close) => (
+              <Form onSubmit={() => save(close)}>
+                {input('country', { maxLength: 2 })}
+                {pick('kind', ['dpia', 'lpa'])}
+                {pick('status', STATUSES)}
+                {input('reference')}
+                {input('date', { type: 'date' })}
+                <div>
+                  <Button type="submit">{t('countryCompliance.save')}</Button>
+                </div>
+              </Form>
+            )}
+          </FormButton>
         </Card>
       ) : null}
     </>
