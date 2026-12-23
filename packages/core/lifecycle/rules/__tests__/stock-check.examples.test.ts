@@ -47,6 +47,15 @@ describe('stockShortfalls (R44)', () => {
     expect(got.get('s1')).toEqual([]);
     expect(got.get('late')).toEqual([{ itemCode: 'G6-W', short: 3 }]);
   });
+  it('devices sent for several stores together serve the earlier installation first, only those stores (D-81)', () => {
+    const later = need({ siteId: 'late', date: '2026-12-21', workingDays: 6 });
+    const other = need({ siteId: 'other' });
+    const shared = [{ siteIds: ['s1', 'late'], model: 'G6', count: 7 }];
+    const got = stockShortfalls([later, need(), other], new Map(), shared, () => 'G6');
+    expect(got.get('s1')).toEqual([]);
+    expect(got.get('late')).toEqual([{ itemCode: 'G6-W', short: 3 }]);
+    expect(got.get('other')).toEqual([{ itemCode: 'G6-W', short: 5 }]);
+  });
   it('another installer’s stock does not count, nor any without an installer', () => {
     expect(stockShortfalls([need({ partnerId: 'p2' })], stock(9)).get('s1')).toHaveLength(1);
     expect(stockShortfalls([need({ partnerId: null })], stock(9)).get('s1')).toHaveLength(1);

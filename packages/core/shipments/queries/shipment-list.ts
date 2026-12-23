@@ -41,10 +41,12 @@ export const shipmentList = defineQuery({
         consignee: s.consignee,
         confirmed: s.confirmedAt !== null,
         proposedVia: s.proposedVia,
-        stores: [...new Set(mine.map((i) => i.projectId))].sort(),
+        stores: [...new Set(mine.flatMap((i) => (i.projectId ? [i.projectId] : [])))].sort(),
         devices: mine.filter((i) => i.sn ?? i.deviceId).length,
         /** D-77: what each store gets, by serial number or device ID; and what is still unknown. */
-        packing: [...new Map(mine.map((i) => [i.siteId, i.projectId]))].map(([siteId, projectId]) => ({
+        packing: [
+          ...new Map(mine.flatMap((i) => (i.siteId ? [[i.siteId, i.projectId ?? ''] as const] : []))),
+        ].map(([siteId, projectId]) => ({
           siteId,
           projectId,
           codes: mine.flatMap((i) => {

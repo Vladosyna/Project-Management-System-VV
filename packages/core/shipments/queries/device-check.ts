@@ -13,14 +13,16 @@ export const deviceCheck = defineQuery({
   input: z.object({}),
   handle: async (ctx) => {
     const stores = await checkedStores(ctx.tx);
-    const findings = deviceFindings({
-      devices: await listedDevices(ctx.tx),
-      arrived: await arrivedDevices(ctx.tx),
-    });
+    const arrived = await arrivedDevices(ctx.tx);
+    const findings = deviceFindings({ devices: await listedDevices(ctx.tx), arrived });
     return {
       checked: stores.length,
       /** Linked to a mall of the platform: only there can the platform be compared. */
       withPlatform: stores.filter((s) => s.platformRef !== null).length,
+      /** D-81: arrived with a shipment for several stores, not installed or registered at one yet. */
+      waiting: arrived.flatMap(({ siteId, sn, deviceId, awb, clientCode }) =>
+        siteId === null ? [{ code: sn ?? deviceId ?? '', awb, clientCode }] : [],
+      ),
       stores: stores.flatMap((s) => {
         const mine = findings.filter((f) => f.siteId === s.siteId);
         if (mine.length === 0) return [];

@@ -24,7 +24,8 @@ export interface ListedDevice {
   readonly syncedAt: Date | null;
 }
 export interface ArrivedDevice {
-  readonly siteId: string;
+  /** Null while nobody knows the store of a device sent for several (D-81): nothing to compare yet. */
+  readonly siteId: string | null;
   readonly sn: string | null;
   readonly deviceId: string | null;
   readonly model: string | null;
@@ -68,7 +69,7 @@ export function deviceFindings(input: {
   }
   for (const a of arrived) {
     const code = a.sn ?? a.deviceId;
-    if (code === null) continue;
+    if (code === null || a.siteId === null) continue;
     const base = { siteId: a.siteId, code, model: a.model, awb: a.awb, otherStore: null };
     const at = a.sn === null ? undefined : bySn.get(a.sn.toUpperCase());
     if (a.sn === null) found.push({ ...base, kind: 'no_serial' });

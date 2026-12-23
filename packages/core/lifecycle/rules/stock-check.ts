@@ -38,6 +38,13 @@ export function coveredAtStore(
   return covered;
 }
 
+/** D-81: devices sent for several stores together, not at one of them yet; named by catalogue code or model. */
+export interface SharedGoods {
+  readonly siteIds: readonly string[];
+  readonly model: string | null;
+  readonly count: number;
+}
+
 export interface Shortfall {
   readonly itemCode: string;
   readonly short: number;
@@ -45,14 +52,17 @@ export interface Shortfall {
 
 /**
  * What each store is short of; stores outside the window are left out. An installer's stock serves the earliest
- * installation first, also when that one is not in the window yet to be checked itself (a store without a date takes none).
+ * installation first, after the devices of a shipment the store shares, taken in the same order; also when that one is not in the window yet to be checked itself (a store without a date takes none).
  */
 export function stockShortfalls(
   needs: readonly StockNeed[],
   /** `partnerId:itemCode` → on hand and on its way. */
   installerStock: ReadonlyMap<string, number>,
+  shared: readonly SharedGoods[] = [],
+  modelOf: (code: string) => string | undefined = () => undefined,
 ): Map<string, Shortfall[]> {
   const free = new Map(installerStock);
+  const pools = shared.map((g) => ({ ...g }));
   const out = new Map<string, Shortfall[]>();
   const due = needs
     .filter((n) => n.date !== null && !n.reached.includes(stockCheckRule.alertEndsAt))
@@ -60,7 +70,15 @@ export function stockShortfalls(
   for (const n of due) {
     const short: Shortfall[] = [];
     for (const [itemCode, planned] of n.planned) {
-      const missing = Math.max(planned - (n.atStore.get(itemCode) ?? 0), 0);
+      let missing = Math.max(planned - (n.atStore.get(itemCode) ?? 0), 0);
+      const names = [itemCode, modelOf(itemCode)].map((x) => x?.toUpperCase());
+      for (const pool of pools) {
+        if (!pool.siteIds.includes(n.siteId) || !pool.model || !names.includes(pool.model.toUpperCase()))
+          continue;
+        const part = Math.min(missing, pool.count);
+        pool.count -= part;
+        missing -= part;
+      }
       const key = `${n.partnerId ?? ''}:${itemCode}`;
       const taken = Math.min(missing, Math.max(free.get(key) ?? 0, 0));
       if (taken > 0) free.set(key, (free.get(key) ?? 0) - taken);
