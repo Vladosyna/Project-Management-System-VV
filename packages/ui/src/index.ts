@@ -18,6 +18,7 @@ export {
 export type { ColorToken, ThemedColor, TypeStyle } from './tokens.ts';
 export { renderTokensCss } from './css.ts';
 export { I18nProvider, useI18n } from './i18n-context.tsx';
+export { ReportPage, ReportSection } from './components/report-page.tsx';
 export { DataTable } from './components/data-table.tsx';
 export type { Column } from './components/data-table.tsx';
 export { FilterBar } from './components/filter-bar.tsx';

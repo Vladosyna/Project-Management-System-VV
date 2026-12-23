@@ -19,7 +19,7 @@ import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { newOnMine } from '../ticket-views.ts';
 import { nextSteps } from '../next-step.ts';
-import { inView } from '../project-views.ts';
+import { datePassed, inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
 import { useWorkRow } from '../work-row.tsx';
 
@@ -76,7 +76,7 @@ export function MyDesk(props: { userId: string }) {
             r.status === 'open' &&
             mine.has(r.siteId) &&
             !installed(r) &&
-            (r.readinessAtRisk || r.plannedInstallationDate === null),
+            (r.readinessAtRisk || datePassed(r, facts.today) || r.plannedInstallationDate === null),
         ),
         cases: cases.value.filter((c) => c.ownerId === props.userId && c.status !== 'closed'),
         next: tracker.value
@@ -120,7 +120,7 @@ export function MyDesk(props: { userId: string }) {
   const today = new Date().toISOString().slice(0, 10);
   const items = workList(today, {
     actions: desk.actions,
-    atRisk: desk.projects.filter((r) => r.readinessAtRisk),
+    atRisk: desk.projects.filter((r) => r.readinessAtRisk || datePassed(r, today)),
     cases: desk.cases,
   });
   const noDate = desk.projects.filter((r) => r.plannedInstallationDate === null).length;

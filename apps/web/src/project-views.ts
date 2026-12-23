@@ -3,7 +3,17 @@
 import type { GateMark } from '@ocs/ui';
 import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
-export const PROJECT_VIEWS = ['all', 'soon', 'atRisk', 'noDate', 'noPm', 'noStep', 'noPo', 'paused'] as const;
+export const PROJECT_VIEWS = [
+  'all',
+  'soon',
+  'atRisk',
+  'passed',
+  'noDate',
+  'noPm',
+  'noStep',
+  'noPo',
+  'paused',
+] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export interface ViewFacts {
@@ -16,7 +26,23 @@ export interface ViewFacts {
   readonly hasPo: ((siteId: string) => boolean) | undefined;
 }
 const SOON_DAYS = 14;
-const isDone = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
+export const isDone = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
+
+/** The planned date is gone and the store is not installed (visual audit, 23 Dec, item 5). */
+export const datePassed = (r: ProgrammeTrackerRow, today: string) =>
+  r.status === 'open' &&
+  !isDone(r) &&
+  r.plannedInstallationDate !== null &&
+  r.plannedInstallationDate < today;
+
+/** The stores in work, each counted once: the four figures add up to all of them (item 4). */
+export function storeCounts(rows: readonly ProgrammeTrackerRow[], today: string) {
+  const open = rows.filter((r) => r.status === 'open');
+  const installed = open.filter(isDone).length;
+  const passed = open.filter((r) => datePassed(r, today)).length;
+  const undated = open.filter((r) => !isDone(r) && r.plannedInstallationDate === null).length;
+  return { all: open.length, installed, passed, undated, dated: open.length - installed - passed - undated };
+}
 
 export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts): boolean {
   const date = r.plannedInstallationDate;
@@ -31,6 +57,7 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
     return date !== null && date >= f.today && date <= until;
   }
   if (view === 'atRisk') return r.readinessAtRisk;
+  if (view === 'passed') return datePassed(r, f.today);
   if (view === 'noDate') return date === null;
   return f.hasPo !== undefined && !f.hasPo(r.siteId);
 }

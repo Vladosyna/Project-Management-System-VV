@@ -3,9 +3,10 @@
 import { randomBytes } from 'node:crypto';
 import { URI, type TOTP } from 'otpauth';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import { invitePartnerUser } from '@ocs/core/identity';
-import { createJob, partnerJobs } from '@ocs/core/installers';
-import { Forbidden } from '@ocs/core/kernel';
+import { confirmFile } from '@ocs/core/files';
+import { invitePartnerUser, resetAccess, userList } from '@ocs/core/identity';
+import { createJob, partnerJobs, settleCrewList, siteCrews } from '@ocs/core/installers';
+import { Conflict, Forbidden, ValidationFailed } from '@ocs/core/kernel';
 import {
   confirmReading,
   installationPoints,
@@ -28,6 +29,7 @@ let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
 let token = '';
+const kept = new Map<string, Uint8Array>();
 const points: { siteId: string; pointId: string }[] = [];
 
 const runtime = (externalAccess?: boolean) =>
@@ -52,7 +54,14 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   await migrateDatabase(testDb.url);
   rt = runtime(true);
-  app = createApp(rt);
+  app = createApp(rt, {
+    fileStore: {
+      put: (key, data) => Promise.resolve(void kept.set(key, data)),
+      get: () => Promise.reject(new Error('the installer reads no file back')),
+      discard: (key) => Promise.resolve(void kept.delete(key)),
+    },
+    fileScanner: { isClean: (data) => Promise.resolve(!data.includes(0x56)) },
+  });
   const client = { shortCode: 'CLIENTA', name: 'Client A' };
   const { id: clientId } = await rt.kernel.execute(createClient, director, client, 'test');
   const place = { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
@@ -167,6 +176,102 @@ it('the PM confirms the visit at once: the camera is installed; one a rule stops
   const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
   expect(seen[0]?.device).toMatchObject({ sn: 'CABINET-SN-1' });
   await expect(confirmReadings(rt, pm, siteId, [good?.id])).resolves.toMatchObject({ confirmed: 0 });
+});
+
+it('AC2: the installer names its crew, the PM confirms; a changed crew is confirmed anew; no name in the audit', async () => {
+  const siteId = points[0]?.siteId ?? '';
+  const pm = aStaffActor({ roles: ['pm'] });
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const jobId = jobs[0]?.id ?? '';
+  const at = `/api/partner/jobs/${jobId}/crew`;
+  const person = {
+    firstName: 'Crewfirst',
+    lastName: 'Crewlast',
+    phone: '+34 600 000 001',
+    vehicle: '0000 AAA',
+  };
+  const crews = async (actor = pm) => (await rt.kernel.read(siteCrews, actor, { siteId })).crews;
+  const settle = async (outcome: string, more: object = {}, actor = pm) => {
+    const input = { jobId, crewId: (await crews())[0]?.id, outcome, ...more };
+    return rt.kernel.execute(settleCrewList, actor, input, 'test');
+  };
+  expect((await call('GET', at)).json).toEqual({ crew: null });
+  expect((await call('POST', at, { members: [{ ...person, phone: 'none' }] })).status).toBe(400);
+  expect((await call('POST', `/api/partner/jobs/${siteId}/crew`, { members: [person] })).status).toBe(404);
+  expect((await call('POST', at, { members: [person] })).status).toBe(201);
+  expect(await crews()).toMatchObject([
+    { installer: 'Installer Company 01', state: 'waiting', members: [person] },
+  ]);
+  await expect(settle('refused')).rejects.toBeInstanceOf(ValidationFailed);
+  await expect(settle('confirmed', {}, { ...pm, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
+  await settle('confirmed');
+  await expect(settle('confirmed')).rejects.toBeInstanceOf(Conflict);
+  expect((await call('GET', at)).json).toMatchObject({ crew: { state: 'confirmed' } });
+  await call('POST', at, { members: [person, { ...person, firstName: 'Second' }] });
+  await settle('refused', { reason: 'Vehicle missing' });
+  expect((await call('GET', at)).json).toMatchObject({
+    crew: { state: 'refused', reason: 'Vehicle missing' },
+  });
+  await runAsOwner(
+    testDb.url,
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM audit_event a WHERE a::text LIKE '%Crewlast%') THEN RAISE 'name in audit'; END IF; END $$`,
+  );
+});
+
+it('AC4: photos of the visit are checked, wait for a person, and can be taken back until then', async () => {
+  const siteId = points[0]?.siteId ?? '';
+  const { jobs } = (await call('GET', '/api/partner/jobs')).json as { jobs: { id: string }[] };
+  const at = `/api/partner/jobs/${jobs[0]?.id ?? ''}/files`;
+  const send = async (name: string, data: Uint8Array<ArrayBuffer>, path = at) => {
+    const body = new FormData();
+    body.set('file', new File([data], name));
+    const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    const res = await app.request(`${O}${path}`, { method: 'POST', headers: { origin: O, cookie }, body });
+    return { status: res.status, id: ((await res.json()) as { id?: string }).id ?? '' };
+  };
+  const photo = (last: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, last]);
+  expect((await send('photo.jpg', new TextEncoder().encode('no photo'))).status).toBe(415);
+  expect((await send('photo.jpg', new Uint8Array([...photo(1), 0x56]))).status).toBe(422); // the scanner says no
+  expect((await send('photo.jpg', photo(1), `/api/partner/jobs/${siteId}/files`)).status).toBe(404);
+  expect(kept.size).toBe(0); // a refused file leaves nothing in the store
+  const first = await send('door.jpg', photo(1));
+  expect(first.status).toBe(201);
+  expect((await send('again.jpg', photo(1))).status).toBe(409);
+  const second = await send('wrong.jpg', photo(2));
+  const back = (id: string) => call('POST', `${at}/${id}/take-back`);
+  expect((await back(second.id)).status).toBe(200);
+  const list = async () =>
+    ((await call('GET', at)).json as { files: { name: string; confirmed: boolean }[] }).files;
+  expect(await list()).toMatchObject([{ name: 'door.jpg', confirmed: false }]);
+  await rt.kernel.execute(confirmFile, director, { fileId: first.id }, 'test');
+  expect(await list()).toMatchObject([{ name: 'door.jpg', confirmed: true }]);
+  expect((await back(first.id)).status).toBe(409);
+});
+
+it('an admin resets the access of an installer: new password, new second factor, the same company', async () => {
+  const admin = aStaffActor({ roles: ['admin'] });
+  const users = await rt.kernel.read(userList, admin, {});
+  expect(users).toMatchObject([{ kind: 'partner', company: 'Installer Company 01', roles: ['partner'] }]);
+  const person = { userId: users[0]?.id ?? '' };
+  const agent = { ...admin, via: 'mcp:test' };
+  await expect(rt.kernel.execute(resetAccess, agent, person, 'mcp')).rejects.toThrow(Forbidden);
+  const reset = await rt.kernel.execute(resetAccess, admin, person, 'test');
+  const old = new Map(cookies);
+  cookies.clear();
+  const renewed = { token: reset.token, name: 'Person 01', password: randomBytes(24).toString('hex') };
+  expect((await call('POST', '/api/invitations/accept', renewed)).status).toBe(201);
+  // Without the second factor nothing opens; with it, the jobs of the same company.
+  expect((await call('GET', '/api/partner/jobs')).status).toBe(403);
+  const enabled = await call('POST', '/api/auth/two-factor/enable', { password: renewed.password });
+  const totp = URI.parse((enabled.json as { totpURI: string }).totpURI) as TOTP;
+  await call('POST', '/api/auth/two-factor/verify-totp', { code: totp.generate() });
+  expect((await call('GET', '/api/partner/jobs')).json).toMatchObject({ jobs: [{ store: 'Store 1' }] });
+  const fresh = new Map(cookies);
+  cookies.clear();
+  old.forEach((v, k) => cookies.set(k, v));
+  expect((await call('GET', '/api/partner/jobs')).status).toBe(401); // the lost session is closed
+  cookies.clear();
+  fresh.forEach((v, k) => cookies.set(k, v));
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

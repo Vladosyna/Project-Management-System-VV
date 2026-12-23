@@ -11,6 +11,7 @@ import {
   saveInstallationPoint,
   type SiteSummary,
 } from '../api.ts';
+import { InstallerCrews } from './installer-crews.tsx';
 import { InstallerReadings } from './installer-readings.tsx';
 import { QrScanner } from './qr-scanner.tsx';
 import { SiteFiles } from './site-files.tsx';
@@ -138,6 +139,7 @@ function InstallationPoints({ siteId }: { siteId: string }) {
       ) : (
         <p>{t('workbench.noProposal')}</p>
       )}
+      <InstallerCrews siteId={siteId} canEdit={canEdit} />
       <InstallerReadings
         siteId={siteId}
         canEdit={canEdit}

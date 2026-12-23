@@ -6,6 +6,7 @@ import {
   client,
   createDatabase,
   inActorTransaction,
+  installerCrew,
   installerReading,
   installerJob,
   migrateUp,
@@ -15,6 +16,7 @@ import {
   siteInstallationPoint,
   siteProposal,
   sql,
+  storedFile,
   type Database,
   type DbActor,
 } from '../index.ts';
@@ -126,6 +128,62 @@ it('an installer adds a reading at a point of its own job only, and cannot settl
     (await as(actor, (tx) => tx.select().from(installerReading))).map((r) => r.outcome);
   await as(installer, (tx) => tx.update(installerReading).set({ outcome: 'confirmed' }));
   expect([await count(installer), await count(stranger), await count(staff)]).toEqual([[null], [], [null]]);
+});
+
+it('an installer names a crew for its own job only and cannot confirm it; another company sees none (0082)', async () => {
+  const { rows } = await as(staff, (tx) =>
+    tx.execute<{ id: string }>(
+      sql`SELECT id FROM installer_job WHERE sow_version IN ('own-approved', 'of-another') ORDER BY sow_version DESC`,
+    ),
+  );
+  const [own = '', foreign = ''] = rows.map((r) => r.id);
+  const members = [{ firstName: 'Person', lastName: '01', phone: '+34600000001', vehicle: null }];
+  const add = (jobId: string, over: object = {}) => {
+    const crew = { id: randomUUID(), jobId, clientId, members, createdBy: installer.id, ...over };
+    return as(installer, (tx) => tx.insert(installerCrew).values(crew));
+  };
+  await add(own);
+  await expect(add(foreign)).rejects.toThrow();
+  const settled = { outcome: 'confirmed', settledBy: installer.id, settledAt: new Date() };
+  await expect(add(own, settled)).rejects.toThrow();
+  await as(installer, (tx) => tx.update(installerCrew).set({ outcome: 'confirmed' }));
+  const seen = async (actor: DbActor) =>
+    (await as(actor, (tx) => tx.select().from(installerCrew))).map((c) => c.outcome);
+  expect([await seen(installer), await seen(stranger), await seen(staff)]).toEqual([[null], [], [null]]);
+});
+
+it('an installer sends a file for its own job, sees no file of staff and cannot confirm one (0083)', async () => {
+  const { rows } = await as(staff, (tx) =>
+    tx.execute<{ id: string }>(
+      sql`SELECT id FROM installer_job WHERE sow_version IN ('own-approved', 'of-another') ORDER BY sow_version DESC`,
+    ),
+  );
+  const [own = '', foreign = ''] = rows.map((r) => r.id);
+  const file = (ownerId: string, over: object = {}) => ({
+    ...{ id: randomUUID(), clientId, siteId, ownerType: 'installer_job' as const, ownerId, sopFolder: '06' },
+    ...{
+      objectKey: randomUUID(),
+      sha256: 'a'.repeat(64),
+      sizeBytes: 1,
+      mimeType: 'image/jpeg',
+      originalName: 'photo.jpg',
+    },
+    ...{ uploadedBy: installer.id, uploadedVia: 'partner' as const, ...over },
+  });
+  const add = (actor: DbActor, row: ReturnType<typeof file>) =>
+    as(actor, (tx) => tx.insert(storedFile).values(row));
+  const sent = file(own);
+  await add(installer, sent);
+  await add(staff, file(own, { uploadedBy: staff.id, uploadedVia: 'web', originalName: 'internal.pdf' }));
+  await expect(add(installer, file(foreign))).rejects.toThrow();
+  const confirmed = { confirmedBy: installer.id, confirmedAt: new Date() };
+  await expect(add(installer, file(own, confirmed))).rejects.toThrow();
+  await expect(as(installer, (tx) => tx.update(storedFile).set(confirmed))).rejects.toThrow();
+  const seen = async (actor: DbActor) =>
+    (await as(actor, (tx) => tx.select().from(storedFile))).map((f) => f.originalName).sort();
+  expect(await seen(installer)).toEqual(['photo.jpg']);
+  expect(await seen(stranger)).toEqual([]);
+  expect(await seen(staff)).toEqual(['internal.pdf', 'photo.jpg']);
 });
 
 it('an ended account loses its jobs at once', async () => {
