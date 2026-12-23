@@ -614,6 +614,18 @@ a.ocs-source {
   gap: 0 var(--ocs-space-3);
   color: var(--ocs-ink-muted);
 }
+/* On a screen the small line stays one line, so a row keeps its height; a phone shows all of it. */
+@media (min-width: 801px) {
+  .ocs-work__meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ocs-work__meta > span + span {
+    margin-left: var(--ocs-space-3);
+  }
+}
 .ocs-work__due {
   text-align: right;
   white-space: nowrap;
