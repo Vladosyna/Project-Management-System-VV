@@ -1,6 +1,6 @@
 // D-77: what a shipment holds, store by store, until it is confirmed. Codes come from a scanner (one per line) or are typed;
-// the QR code holds the CPU number, and the factory list gives the serial number of the camera. A code the list does not know
-// yet is saved all the same and gets its serial number when an updated list is loaded. Scan one after another, then save once.
+// the QR code holds the serial number, and the factory list gives the device ID, model and MAC. A code the list does not know
+// yet is saved all the same and gets its device ID when an updated list is loaded. Scan one after another, then save once.
 import { useEffect, useRef, useState } from 'react';
 import { Button, DataTable, Form, FormMessage, StatusChip, TextArea, useI18n } from '@ocs/ui';
 import { QrScanner } from './qr-scanner.tsx';
@@ -42,7 +42,7 @@ function StorePacking({
   const codes = linesOf(text);
   /** What is in the field, in upper case: the scanner asks between two renders. */
   const scanned = useRef(new Set(store.codes.map((c) => c.toUpperCase())));
-  const unknown = read?.filter((r) => !r.sn).length ?? 0;
+  const unknown = read?.filter((r) => !r.deviceId).length ?? 0;
   // The list below follows what is scanned by itself; nothing waits for it, and saving does not need it.
   useEffect(() => {
     let stale = false;
@@ -96,11 +96,11 @@ function StorePacking({
           rows={read}
           rowId={(r) => r.code}
           columns={[
-            { key: 'cpu', label: t('packing.cpu'), phone: 'title', render: (r) => r.cpuCode ?? '—' },
+            { key: 'sn', label: t('packing.sn'), phone: 'title', render: (r) => r.sn ?? '—' },
             {
-              key: 'sn',
-              label: t('packing.sn'),
-              render: (r) => r.sn ?? <StatusChip tone="risk">{t('packing.notLinked')}</StatusChip>,
+              key: 'deviceId',
+              label: t('packing.deviceId'),
+              render: (r) => r.deviceId ?? <StatusChip tone="risk">{t('packing.notLinked')}</StatusChip>,
             },
             { key: 'model', label: t('packing.model'), render: (r) => r.model ?? '—' },
             {

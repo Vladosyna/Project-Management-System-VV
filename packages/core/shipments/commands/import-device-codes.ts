@@ -1,9 +1,9 @@
-// shipments.deviceCode.import — E14 (Vlad's item 5 on #161): import device label codes with their serial numbers, from a
-// factory list (CSV) or typed by hand. Labels and SNs are matched without case. A pair already known is unchanged; a label
-// linked to another SN, an SN linked to another label, or a label equal to another device's SN (and the reverse) is
-// reported and never overwritten (a wrong pair is archived first, later). D-77: the MAC address comes with the list; a list
-// read again adds the MAC that was missing. The label is the CPU number in the QR code. Devices shipped by CPU
-// number only get their serial number here. One audit event for the batch.
+// shipments.deviceCode.import — E14 (Vlad's item 5 on #161): import device IDs with their serial numbers, from a
+// factory list (CSV) or typed by hand.
+// Device IDs and SNs are matched without case. A pair already known is unchanged; a device ID linked to another SN, an SN
+// linked to another device ID, or a device ID equal to another device's SN (and the reverse) is reported and never
+// overwritten (a wrong pair is archived first, later). D-77: the MAC address comes with the list; a list read again adds the MAC
+// that was missing, and devices shipped before get their device ID here. One audit event for the batch.
 import { z } from 'zod';
 import { defineCommand, Forbidden } from '../../kernel/index.ts';
 import { linkWaiting } from '../packing.ts';
@@ -18,7 +18,7 @@ export const importDeviceCodes = defineCommand({
   permission: shipmentsPermissions.importDeviceCodes,
   input: z.object({
     codes: z
-      .array(z.object({ labelCode: code, sn: code, model: code.optional(), mac: code.optional() }))
+      .array(z.object({ deviceId: code, sn: code, model: code.optional(), mac: code.optional() }))
       .min(1)
       .max(5000),
     source: z.enum(['factory_list', 'manual']),
@@ -30,16 +30,16 @@ export const importDeviceCodes = defineCommand({
     const up = (s: string) => s.toUpperCase();
     const known = await codesMatching(
       ctx.tx,
-      i.codes.flatMap((c) => [up(c.labelCode), up(c.sn)]),
+      i.codes.flatMap((c) => [up(c.deviceId), up(c.sn)]),
     );
-    const byLabel = new Map(known.map((k) => [up(k.labelCode), k]));
+    const byId = new Map(known.map((k) => [up(k.deviceId), k]));
     const bySn = new Map(known.map((k) => [up(k.sn), k]));
-    const conflicts: { labelCode: string; sn: string; reason: string }[] = [];
+    const conflicts: { deviceId: string; sn: string; reason: string }[] = [];
     const fresh = new Map<
       string,
-      { labelCode: string; sn: string; model?: string | undefined; mac: string | undefined }
+      { deviceId: string; sn: string; model?: string | undefined; mac: string | undefined }
     >();
-    const taken = new Set<string>(); // labels and SNs of this list's new pairs, upper case
+    const taken = new Set<string>(); // device IDs and SNs of this list's new pairs, upper case
     let unchanged = 0;
     let macsAdded = 0;
     for (const raw of i.codes) {
@@ -48,33 +48,33 @@ export const importDeviceCodes = defineCommand({
         conflicts.push({ ...raw, reason: `not a MAC address: ${raw.mac}` });
         continue;
       }
-      const label = byLabel.get(up(c.labelCode));
+      const pair = byId.get(up(c.deviceId));
       const sn = bySn.get(up(c.sn));
-      if (label && up(label.sn) === up(c.sn)) {
-        if (c.mac && label.mac && c.mac !== label.mac)
-          conflicts.push({ ...c, reason: `MAC is ${label.mac} in the list so far` });
-        else if (c.mac && !label.mac) {
-          await setCodeMac(ctx.tx, label.sn, c.mac);
+      if (pair && up(pair.sn) === up(c.sn)) {
+        if (c.mac && pair.mac && c.mac !== pair.mac)
+          conflicts.push({ ...c, reason: `MAC is ${pair.mac} in the list so far` });
+        else if (c.mac && !pair.mac) {
+          await setCodeMac(ctx.tx, pair.sn, c.mac);
           macsAdded += 1;
         } else unchanged += 1;
-      } else if (label) conflicts.push({ ...c, reason: `label linked to ${label.sn}` });
-      else if (sn) conflicts.push({ ...c, reason: `SN linked to label ${sn.labelCode}` });
-      else if (bySn.has(up(c.labelCode)))
+      } else if (pair) conflicts.push({ ...c, reason: `device ID linked to ${pair.sn}` });
+      else if (sn) conflicts.push({ ...c, reason: `SN linked to device ID ${sn.deviceId}` });
+      else if (bySn.has(up(c.deviceId)))
         conflicts.push({
           ...c,
-          reason: `label is the SN of label ${bySn.get(up(c.labelCode))?.labelCode ?? ''}`,
+          reason: `device ID is the SN of device ID ${bySn.get(up(c.deviceId))?.deviceId ?? ''}`,
         });
-      else if (byLabel.has(up(c.sn)))
-        conflicts.push({ ...c, reason: `SN is the label of ${byLabel.get(up(c.sn))?.sn ?? ''}` });
-      else if (taken.has(up(c.labelCode)) || taken.has(up(c.sn)) || up(c.labelCode) === up(c.sn))
+      else if (byId.has(up(c.sn)))
+        conflicts.push({ ...c, reason: `SN is the device ID of ${byId.get(up(c.sn))?.sn ?? ''}` });
+      else if (taken.has(up(c.deviceId)) || taken.has(up(c.sn)) || up(c.deviceId) === up(c.sn))
         conflicts.push({ ...c, reason: 'twice in this list' });
       else {
-        fresh.set(up(c.labelCode), c);
-        taken.add(up(c.labelCode)).add(up(c.sn));
+        fresh.set(up(c.deviceId), c);
+        taken.add(up(c.deviceId)).add(up(c.sn));
       }
     }
     const rows = [...fresh.values()].map((c) => ({
-      labelCode: c.labelCode,
+      deviceId: c.deviceId,
       sn: c.sn,
       model: c.model ?? null,
       mac: c.mac ?? null,
@@ -91,18 +91,18 @@ export const importDeviceCodes = defineCommand({
         added: rows.length,
         unchanged,
         macsAdded,
-        /** Shipped devices that got their serial number. */
+        /** Shipped devices that got their device ID. */
         linked: linked.length,
-        conflicts: conflicts.map(({ labelCode, sn, reason }) => ({ labelCode, sn, reason })),
+        conflicts: conflicts.map(({ deviceId, sn, reason }) => ({ deviceId, sn, reason })),
       },
       audit: {
         objectType: 'device_code',
-        objectId: rows[0]?.labelCode ?? 'none',
+        objectId: rows[0]?.deviceId ?? 'none',
         clientId: null,
         before: null,
         after: {
           source: i.source,
-          added: rows.map((r) => [r.labelCode, r.sn]),
+          added: rows.map((r) => [r.deviceId, r.sn]),
           macsAdded,
           linked,
           conflicts,

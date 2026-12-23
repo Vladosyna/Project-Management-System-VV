@@ -35,8 +35,8 @@ beforeAll(async () => {
   second = (await store(null, a.clientId, 'Store 2')).id;
   elsewhere = (await store('CLIENTB', '', 'Store 3')).id;
   await load([
-    { labelCode: 'BOX-0001', sn: 'VV-0001', model: 'G6', mac: 'aabb.cc00.0001' },
-    { labelCode: 'BOX-0002', sn: 'VV-0002', model: 'G6' },
+    { deviceId: 'AAAA-0000-0000-0001', sn: 'VV-0001', model: 'G6', mac: 'aabb.cc00.0001' },
+    { deviceId: 'AAAA-0000-0000-0002', sn: 'VV-0002', model: 'G6' },
   ]);
 });
 afterAll(async () => {
@@ -60,29 +60,42 @@ it('confirms with a code of every device; an unknown one is linked when the list
   const { id } = await propose();
   const row = async () => (await t.kernel.read(shipmentList, pm, {})).find((r) => r.id === id);
   await expect(confirm(id)).rejects.toBeInstanceOf(RuleViolation);
-  await set(id, ['BOX-0002']);
-  expect(await set(id, ['BOX-0001', 'CPU:NEW-1', 'BOX-0002'])).toEqual({ devices: 3, notLinked: 1 });
-  expect(await row()).toMatchObject({
-    packing: [{ siteId, codes: expect.arrayContaining(['BOX-0001', 'BOX-0002', 'CPU:NEW-1']) as string[] }],
-    ...{ devices: 3, withoutCode: 0, notLinked: 1, withoutMac: 1 },
+  await set(id, ['AAAA-0000-0000-0002']);
+  expect(await set(id, ['AAAA-0000-0000-0001', 'SN:VV-0077', 'AAAA-0000-0000-0002'])).toEqual({
+    devices: 3,
+    notLinked: 1,
   });
-  expect(await confirm(id)).toEqual({ id, notLinked: ['CPU:NEW-1'], withoutMac: ['VV-0002'] });
-  await expect(set(id, ['BOX-0001'])).rejects.toBeInstanceOf(Conflict);
-  expect(await load([{ labelCode: 'NEW-1', sn: 'VV-0077', model: 'G6' }])).toMatchObject({ linked: 1 });
+  expect(await row()).toMatchObject({
+    packing: [{ siteId, codes: expect.arrayContaining(['VV-0001', 'VV-0002', 'VV-0077']) as string[] }],
+    ...{ devices: 3, withoutCode: 0, notLinked: 1, withoutMac: 2 },
+  });
+  expect(await confirm(id)).toEqual({
+    id,
+    notLinked: ['VV-0077'],
+    withoutMac: expect.arrayContaining(['VV-0002', 'VV-0077']) as string[],
+  });
+  await expect(set(id, ['AAAA-0000-0000-0001'])).rejects.toBeInstanceOf(Conflict);
+  expect(await load([{ deviceId: 'AAAA-0000-0000-0077', sn: 'VV-0077', model: 'G6' }])).toMatchObject({
+    linked: 1,
+  });
   expect(await row()).toMatchObject({ notLinked: 0, withoutMac: 2 });
 });
 
-it('lets spares go without a serial number', async () => {
+it('lets spares go without a serial number or a device ID', async () => {
   const { id } = await propose({ purpose: 'spares' });
   expect(await confirm(id)).toEqual({ id, notLinked: [], withoutMac: [] });
 });
 
 it('refuses a store of another client, or a device already in a shipment, known or not', async () => {
   const { id } = await propose({ items: [{ siteId }, { siteId: second }] });
-  await expect(set(id, ['BOX-0001'], { siteId: elsewhere })).rejects.toMatchObject({ code: 'not_found' });
-  await load([{ labelCode: 'BOX-0003', sn: 'VV-0003' }]);
-  await set(id, ['BOX-0003']);
+  await expect(set(id, ['AAAA-0000-0000-0001'], { siteId: elsewhere })).rejects.toMatchObject({
+    code: 'not_found',
+  });
+  await load([{ deviceId: 'AAAA-0000-0000-0003', sn: 'VV-0003' }]);
+  await set(id, ['AAAA-0000-0000-0003']);
   await expect(set(id, ['VV-0003'], { siteId: second })).rejects.toMatchObject({ code: 'validation_failed' });
-  await set(id, ['BOX-0003', 'NEW-2']);
-  await expect(set(id, ['new-2'], { siteId: second })).rejects.toMatchObject({ code: 'validation_failed' });
+  await set(id, ['AAAA-0000-0000-0003', 'VV-NEW-2']);
+  await expect(set(id, ['vv-new-2'], { siteId: second })).rejects.toMatchObject({
+    code: 'validation_failed',
+  });
 });

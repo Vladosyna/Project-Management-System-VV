@@ -1378,7 +1378,7 @@ export interface ShipmentRow {
 /** D-77: what a scanned or typed code is by the factory list. */
 export interface ReadCode {
   readonly code: string;
-  readonly cpuCode: string | null;
+  readonly deviceId: string | null;
   readonly sn: string | null;
   readonly model: string | null;
   readonly mac: string | null;
@@ -1388,7 +1388,7 @@ export interface FactoryListResult {
   readonly unchanged: number;
   readonly macsAdded: number;
   readonly linked: number;
-  readonly conflicts: readonly { readonly labelCode: string; readonly sn: string; readonly reason: string }[];
+  readonly conflicts: readonly { readonly deviceId: string; readonly sn: string; readonly reason: string }[];
 }
 async function sendCodes<T>(path: string, codes: readonly unknown[], more: object = {}) {
   const res = await fetch(path, {

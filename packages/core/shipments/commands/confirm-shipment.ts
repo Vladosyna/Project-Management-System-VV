@@ -1,6 +1,6 @@
 // shipments.shipment.confirm — E14 AC2 (08-ai-and-mcp): a person confirms a proposed shipment; an AI agent or the
-// system never does. AC1: the declared value (actual sales price) must be set by then. D-77: every device has its CPU
-// number (QR code) or serial number by then; spares may be parts without either. A serial number not linked yet or a missing
+// system never does. AC1: the declared value (actual sales price) must be set by then. D-77: every device has its
+// serial number (QR code) or device ID by then; spares may be parts without either. A device ID not linked yet or a missing
 // MAC is named in the answer and does not hold it.
 import { z } from 'zod';
 import {
@@ -29,10 +29,10 @@ export const confirmShipment = defineCommand({
     if (!current.declaredAmount)
       throw new ValidationFailed([{ path: 'declared', message: 'set the declared value first (E14 AC1)' }]);
     const items = await itemsOf(ctx.tx, [current.id]);
-    if (current.purpose !== 'spares' && (items.length === 0 || items.some((x) => !x.sn && !x.cpuCode)))
+    if (current.purpose !== 'spares' && (items.length === 0 || items.some((x) => !x.sn && !x.deviceId)))
       throw new RuleViolation(
         'D-77',
-        'every device of the shipment needs the code scanned from it, or its serial number',
+        'every device of the shipment needs the serial number scanned from it, or its device ID',
       );
     const devices = await readCodes(
       ctx.tx,
@@ -44,7 +44,7 @@ export const confirmShipment = defineCommand({
     return {
       result: {
         id: current.id,
-        notLinked: items.flatMap((x) => (!x.sn && x.cpuCode ? [x.cpuCode] : [])),
+        notLinked: items.filter((x) => !x.sn !== !x.deviceId).map((x) => x.sn ?? x.deviceId),
         withoutMac: devices.flatMap((d) => (d.sn && !d.mac ? [d.sn] : [])),
       },
       audit: {

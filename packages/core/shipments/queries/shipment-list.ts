@@ -42,18 +42,18 @@ export const shipmentList = defineQuery({
         confirmed: s.confirmedAt !== null,
         proposedVia: s.proposedVia,
         stores: [...new Set(mine.map((i) => i.projectId))].sort(),
-        devices: mine.filter((i) => i.sn ?? i.cpuCode).length,
-        /** D-77: what each store gets, by the code scanned or the serial number; and what is still unknown. */
+        devices: mine.filter((i) => i.sn ?? i.deviceId).length,
+        /** D-77: what each store gets, by serial number or device ID; and what is still unknown. */
         packing: [...new Map(mine.map((i) => [i.siteId, i.projectId]))].map(([siteId, projectId]) => ({
           siteId,
           projectId,
           codes: mine.flatMap((i) => {
-            const code = i.cpuCode ?? i.sn;
+            const code = i.sn ?? i.deviceId;
             return i.siteId === siteId && code ? [code] : [];
           }),
         })),
-        withoutCode: mine.filter((i) => !i.sn && !i.cpuCode).length,
-        notLinked: mine.filter((i) => !i.sn && i.cpuCode).length,
+        withoutCode: mine.filter((i) => !i.sn && !i.deviceId).length,
+        notLinked: mine.filter((i) => !i.sn !== !i.deviceId).length,
         withoutMac: open.has(s.id)
           ? mine.filter((i) => i.sn !== null && !withMac.has(i.sn.toUpperCase())).length
           : 0,
