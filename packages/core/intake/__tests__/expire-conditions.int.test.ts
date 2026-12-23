@@ -59,6 +59,11 @@ beforeAll(async () => {
       ? { code, status: 'provided' }
       : { code, status: 'provided', value: 'in the folder' },
   );
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO auth."user" (id, name, email, kind) VALUES ($1, 'Person 02', 'sales@example.com', 'staff')`,
+    [sales.id],
+  );
   const content = { identification: { projectName: 'Counting', projectType: 'new', salesOwnerId: sales.id } };
   const card = { siteId: siteA, content, items, installsOrConfigures: true, newClientOrPlace: true };
   await t.kernel.execute(saveHandoverCard, sales, card, 'test');
