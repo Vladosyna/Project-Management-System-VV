@@ -8,15 +8,15 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 |---|---|---|---|---|
 | R1 | Shipment without SN / MAC | Block at save | P0 | V1.1 |
 | R2 | Not received 3 days after ETA | In transit and today > ETA + 3, no arrival confirmation (D-34 N3 moves shipments to V1) | P1 | V1 |
-| R3 | Installed, not calibrated after 7 days | Installed, no calibration record | P1 | V1.1 |
+| R3 | Installed, not calibrated after 7 days | Installed on or after 1 Jan 2027, no calibration done; withdrawn once it is (`calibration.config.ts`) | P1 | V1.1 |
 | R4 | Site late against plan | From the working day after the planned installation, while the installation is not recorded; not while R9 asks about the same store | P2 | V1 |
 | R5 | Invoice-ready, no invoice | No invoice 5 working days after acceptance gate | P1 | V1 |
 | R6 | Duplicate SN | Block at save: same SN (any case) in two active records. Not the MAC: it can change on restart (D-29) | P0 | V1 |
 | R7 | Site Information Card missing | Incomplete 10 calendar days after request — step `card_requested`, cleared by `card_complete` (SOP-DEL-04; Vlad 29 Nov) | P1 | V1 |
 | R8 | Installation date not agreed | 20 days before the planned installation, no date agreed with the market (template-configurable; D-44) | P1 | V1 |
 | R9 | Readiness / go-no-go not passed | ≤ configured working days to installation (PMI template: D−2), readiness not confirmed | P0 | V1 |
-| R10 | Calibration without written DPIA | Calibration requested, DPIA evidence missing | P0 | V1.1 |
-| R11 | Calibration access about to expire | < 6 h of 48-hour access left, not done | P1 | V1.1 |
+| R10 | Calibration without written DPIA | Calibration requested, DPIA not approved for the store or its country; OCS then records neither access nor completion (D-34 C2) | P0 | V1.1 |
+| R11 | Calibration access about to expire | < 6 h of the recorded access left (48 h by default), or already ended, not done | P1 | V1.1 |
 | R12 | Quote ≠ design | Quoted sensor count differs from current design | P0 | V1 |
 | R13 | Site in two POs | Same site in more than one open PO for the same part of the work (all, hardware, installation; D-45) | P0 | V1 |
 | R14 | Installed without PO | Installation recorded, no PO linked | P0 | V1 |

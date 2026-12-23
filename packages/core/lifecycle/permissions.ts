@@ -37,6 +37,11 @@ export const lifecyclePermissions = {
     description: "See a store's calibrations and whether its DPIA allows one.",
     roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
   }),
+  calibrationGaps: permission('lifecycle.calibrationGaps.read', {
+    description:
+      'For the hourly alert run: stores not calibrated 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11).',
+    roles: ['system'],
+  }),
 
   publicHolidays: permission('lifecycle.publicHolidays.read', {
     description: 'Public holidays on weekdays in the given countries, for planning installations (E3).',

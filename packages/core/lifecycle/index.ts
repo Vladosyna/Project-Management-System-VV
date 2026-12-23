@@ -35,5 +35,6 @@ export {
   withdrawCalibration,
 } from './commands/calibration.ts';
 export { siteCalibration } from './queries/calibration.ts';
+export { calibrationGaps } from './queries/calibration-gaps.ts';
 export { publicHolidays } from './queries/public-holidays.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';
