@@ -1365,7 +1365,47 @@ export interface ShipmentRow {
   readonly proposedVia: 'web' | 'ai';
   readonly stores: readonly string[];
   readonly devices: number;
+  /** D-77: what each store gets, and what is still unknown. */
+  readonly packing: readonly {
+    readonly siteId: string;
+    readonly projectId: string;
+    readonly sns: readonly string[];
+  }[];
+  readonly withoutSn: number;
+  readonly withoutMac: number;
 }
+/** D-77: what a scanned or typed code is by the factory list. */
+export interface ReadCode {
+  readonly code: string;
+  readonly sn: string;
+  readonly model: string | null;
+  readonly mac: string | null;
+  readonly known: boolean;
+}
+export interface FactoryListResult {
+  readonly added: number;
+  readonly unchanged: number;
+  readonly macsAdded: number;
+  readonly conflicts: readonly { readonly labelCode: string; readonly sn: string; readonly reason: string }[];
+}
+async function sendCodes<T>(path: string, codes: readonly unknown[], more: object = {}) {
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ codes, ...more }),
+  });
+  if (res.status === 403) return 'forbidden' as const;
+  if (res.status === 400 || res.status === 422) return 'invalid' as const;
+  if (!res.ok) throw new Error(`POST ${path} → ${String(res.status)}`);
+  return (await res.json()) as T;
+}
+export const checkCodes = (codes: readonly string[]) =>
+  sendCodes<ReadCode[]>('/api/device-codes/check', codes);
+export const importFactoryList = (codes: readonly object[]) =>
+  sendCodes<FactoryListResult>('/api/device-codes', codes, { source: 'factory_list' });
+export const setShipmentDevices = (id: string, input: Record<string, unknown>) =>
+  send('POST', `/api/shipments/${encodeURIComponent(id)}/devices`, input);
 export async function loadShipments(): Promise<ShipmentRow[] | undefined> {
   const res = await fetch('/api/shipments', { credentials: 'same-origin' });
   if (res.status === 403) return undefined;

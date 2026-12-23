@@ -1,10 +1,13 @@
 // E4 AC2: a device list as people have it — copied from Excel (tabs) or a CSV file (commas or semicolons, RFC 4180 quotes) —
 // into the rows the import takes. The first line names the columns; a column OCS does not know is named, never guessed.
 export type DeviceListRow = Partial<Record<DeviceField, string>> & { sn: string };
-type DeviceField = 'sn' | 'model' | 'mac' | 'firmware' | 'switchName' | 'switchPort' | 'ip' | 'status';
+type DeviceField =
+  'sn' | 'labelCode' | 'model' | 'mac' | 'firmware' | 'switchName' | 'switchPort' | 'ip' | 'status';
 
 const COLUMNS: Record<DeviceField, readonly string[]> = {
   sn: ['sn', 'serial', 'serial number', 'serial no', 's/n', '序列号'],
+  /** The code on the box, in a factory list (D-77). */
+  labelCode: ['code', 'label', 'label code', 'box code', 'qr', 'qr code', '标签', '标签码', '二维码'],
   model: ['model', 'device model', '型号', '设备型号'],
   mac: ['mac', 'mac address', 'mac地址', 'mac 地址'],
   firmware: ['firmware', 'firmware version', '固件', '固件版本'],

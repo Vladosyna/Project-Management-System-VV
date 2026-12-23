@@ -20,9 +20,14 @@ it('CSV with semicolons or commas, quotes and a BOM; Chinese column names', () =
     { sn: 'SN-1', model: 'Model "A"' },
   ]);
 });
+it('a factory list: the code on the box next to the serial number', () => {
+  expect(readDeviceList('QR code\tSN\tMAC\nBOX-1\tSN-1\tAABBCC000001').rows).toEqual([
+    { labelCode: 'BOX-1', sn: 'SN-1', mac: 'AABBCC000001' },
+  ]);
+});
 it('says what is missing instead of guessing', () => {
   expect(readDeviceList('')).toMatchObject({ problem: 'empty' });
   expect(readDeviceList('SN\tModel')).toMatchObject({ problem: 'empty' });
-  expect(readDeviceList('Code\tModel\nX\tModel A')).toMatchObject({ problem: 'no_sn' });
+  expect(readDeviceList('Colour\tModel\nX\tModel A')).toMatchObject({ problem: 'no_sn' });
   expect(readDeviceList('SN\tModel\n\tModel A\nSN-2\tModel A')).toMatchObject({ withoutSn: 1 });
 });

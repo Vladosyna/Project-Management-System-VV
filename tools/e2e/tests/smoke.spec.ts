@@ -1466,7 +1466,32 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await row.getByRole('button', { name: 'Confirm' }).click();
   await row.getByRole('button', { name: 'Arrived today' }).click();
   await expect(row).toContainText('Delivered');
+
+  // D-77: the factory list, then a shipment for an installation: no confirmation without serial numbers.
+  const factory = pm.getByRole('region', { name: 'Factory list' });
+  const table = 'QR code\tSN\tModel\tMAC\nBOX-E2E-1\tSN-E2E-BOX-1\tG6\tAABBCC0000E1';
+  await factory.getByLabel('Rows from Excel, with the header row').fill(table);
+  await factory.getByRole('button', { name: 'Load 1 devices' }).click();
+  await expect(factory.getByText('1 added')).toBeVisible();
+  await form.getByLabel('Store', { exact: true }).selectOption({ label: 'CLIENTA-ES-MAD-001 · Site 001' });
+  await form.getByLabel('AWB', { exact: true }).fill('AWB-E2E-2');
+  await form.getByLabel('Consignee (person receiving it)').fill('Store manager');
+  await form.getByLabel('Declared value (actual sales price)').fill('900.00');
+  await form.getByRole('button', { name: 'Save shipment' }).click();
+  const boxes = pm.getByRole('row', { name: /DHL AWB-E2E-2/ });
+  await expect(boxes).toContainText('Serial numbers missing');
+  await expect(boxes.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await boxes.getByRole('button', { name: 'Devices' }).click();
+  await pm.getByLabel(/^Codes for/).fill('SN:BOX-E2E-1\nSN-E2E-BOX-2');
+  await pm.getByRole('button', { name: 'Check the codes' }).click();
+  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-1/ })).toContainText('AA:BB:CC:00:00:E1');
+  await expect(pm.getByRole('row', { name: /SN-E2E-BOX-2/ })).toContainText('Not in the list');
+  await pm.getByLabel(/I checked them on the boxes/).check();
   await pm.screenshot({ path: 'test-results/shipments-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Save the devices' }).click();
+  await expect(boxes).toContainText('No MAC: 1');
+  await boxes.getByRole('button', { name: 'Confirm' }).click();
+  await expect(boxes.getByRole('button', { name: 'Arrived today' })).toBeVisible();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });

@@ -10,6 +10,7 @@ import {
   FormMessage,
   PageHeader,
   SelectField,
+  StatusChip,
   TextArea,
   TextField,
   useI18n,
@@ -23,6 +24,8 @@ import {
   type ShipmentRow,
   type SiteSummary,
 } from '../api.ts';
+import { FactoryList } from './factory-list.tsx';
+import { ShipmentPacking } from './shipment-packing.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
@@ -38,6 +41,9 @@ const EMPTY = {
   currency: 'EUR',
   sns: '',
 };
+/** D-77: spares may be parts without a serial number; everything else needs one per device to be confirmed. */
+const lacksSn = (r: ShipmentRow) =>
+  !r.confirmed && r.purpose !== 'spares' && (r.withoutSn > 0 || r.devices === 0);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ShipmentsPage() {
@@ -47,6 +53,7 @@ export function ShipmentsPage() {
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [reload, setReload] = useState(0);
+  const [packing, setPacking] = useState('');
   useEffect(() => {
     void loadShipments().then((r) => {
       setRows(r ?? 'forbidden');
@@ -107,6 +114,7 @@ export function ShipmentsPage() {
     if (r === 'ok') setForm(EMPTY);
   };
 
+  const opened = Array.isArray(rows) ? rows.find((r) => r.id === packing && !r.confirmed) : undefined;
   return (
     <>
       <PageHeader eyebrow={`/ ${t('shipments.title')}`} title={t('shipments.title')} />
@@ -143,14 +151,34 @@ export function ShipmentsPage() {
                   <td>
                     {r.stores.join(', ')}
                     {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
+                    {lacksSn(r) ? <StatusChip tone="breach">{t('packing.noSn')}</StatusChip> : null}
+                    {r.withoutMac > 0 ? (
+                      <StatusChip tone="risk">
+                        {t('packing.macMissing', { n: String(r.withoutMac) })}
+                      </StatusChip>
+                    ) : null}
                   </td>
                   <td>{r.declared ? `${r.declared.amount} ${r.declared.currency}` : '—'}</td>
                   <td>{r.consignee}</td>
                   <td>
                     {!r.confirmed ? (
-                      <Button variant="secondary" onClick={() => void run(() => confirmShipment(r.id))}>
-                        {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
-                      </Button>
+                      <>
+                        <Button
+                          variant="quiet"
+                          onClick={() => {
+                            setPacking(packing === r.id ? '' : r.id);
+                          }}
+                        >
+                          {t('packing.open')}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={lacksSn(r)}
+                          onClick={() => void run(() => confirmShipment(r.id))}
+                        >
+                          {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
+                        </Button>
+                      </>
                     ) : r.deliveredOn === null ? (
                       <Button
                         variant="secondary"
@@ -164,6 +192,16 @@ export function ShipmentsPage() {
               ))}
             </tbody>
           </table>
+        ) : null}
+        {opened ? (
+          <ShipmentPacking
+            key={opened.id}
+            shipment={opened}
+            onDone={() => {
+              setPacking('');
+              setReload((n) => n + 1);
+            }}
+          />
         ) : null}
         {outcome ? (
           <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
@@ -205,6 +243,9 @@ export function ShipmentsPage() {
           <TextArea id="sh-sns" label={t('shipments.sns')} value={form.sns} onChange={set('sns')} />
           <Button type="submit">{t('shipments.save')}</Button>
         </Form>
+      </Card>
+      <Card title={t('factoryList.title')} titleId="sh-factory">
+        <FactoryList />
       </Card>
     </>
   );
