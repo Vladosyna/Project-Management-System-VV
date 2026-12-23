@@ -157,6 +157,7 @@ export async function storesOfQuotations(tx: Tx, ids: readonly string[]) {
   return tx
     .select({
       quotationId: clientQuotationSite.quotationId,
+      siteId: site.id,
       projectId: site.projectId,
       name: site.name,
       cityName: site.cityName,

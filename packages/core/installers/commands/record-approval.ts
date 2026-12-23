@@ -26,7 +26,9 @@ export const recordApproval = defineCommand({
   describe: (i) => `Record the CEO's approval of quote ${i.quoteId} for installer job ${i.jobId}`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('installers.approval.record (a person, not an AI agent)');
+      throw new Forbidden(
+        'installers.approval.record (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const job = await lockActiveJob(ctx.tx, i.jobId);
     if (!job) throw new NotFound('installer_job', i.jobId);
     if (await activeApproval(ctx.tx, job.id)) throw new Conflict('this job already has an approved quote');

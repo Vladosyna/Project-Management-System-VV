@@ -8,6 +8,7 @@ import { defineCommand, NotFound, ValidationFailed, type CommandOutcome } from '
 import { alreadyRecorded, type RecordedAs } from '../already-recorded.ts';
 import { workPermissions } from '../permissions.ts';
 import { PROPOSAL_TARGETS, proposalTargets } from '../proposal-targets.ts';
+import { rehearse } from '../rehearse-proposal.ts';
 import { findOpenProposalByKey, insertProposal, siteClient } from '../repository.ts';
 
 /** Same JSON whatever the key order, so the dedupe key does not depend on how the agent wrote it. */
@@ -53,6 +54,7 @@ export const createAiProposal = defineCommand({
     const clientId = await siteClient(ctx.tx, i.siteId);
     if (!clientId) throw new NotFound('site', i.siteId);
     const recorded = await alreadyRecorded(ctx.tx, i.siteId, i.targetCommand, i.input, parsed.data);
+    if (!recorded) await rehearse(ctx, i.siteId, i.targetCommand, parsed.data);
     if (recorded) {
       return {
         result: { proposalId: null, duplicate: false, alreadyRecorded: recorded },

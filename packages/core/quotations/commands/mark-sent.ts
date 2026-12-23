@@ -12,7 +12,9 @@ export const markSent = defineCommand({
   describe: (i) => `Record quotation ${i.quotationId} as sent by a person`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('quotations.quotation.markSent (a person, not an AI agent)');
+      throw new Forbidden(
+        'quotations.quotation.markSent (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const q = await lockQuotation(ctx.tx, i.quotationId);
     if (!q) throw new NotFound('client_quotation', i.quotationId);
     if (q.status === 'sent') throw new Conflict('already recorded as sent');

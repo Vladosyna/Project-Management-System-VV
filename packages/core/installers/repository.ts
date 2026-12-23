@@ -245,6 +245,19 @@ export async function insertSupplierInvoice(tx: Tx, row: typeof supplierInvoice.
     .returning({ id: supplierInvoice.id });
   return done.length > 0;
 }
+/** The store of a job or of an installer invoice: where a proposal about it stands. */
+export async function storeOfInstallerRecord(
+  tx: Tx,
+  i: { readonly jobId?: string; readonly invoiceId?: string },
+): Promise<string | undefined> {
+  if (i.jobId) return (await activeJob(tx, i.jobId))?.siteId;
+  if (!i.invoiceId) return undefined;
+  const rows = await tx
+    .select({ siteId: supplierInvoice.siteId })
+    .from(supplierInvoice)
+    .where(and(eq(supplierInvoice.id, i.invoiceId), isNull(supplierInvoice.archivedAt)));
+  return rows[0]?.siteId;
+}
 export async function lockActiveSupplierInvoice(tx: Tx, id: string) {
   return (
     await tx
