@@ -119,6 +119,7 @@ export function ShipmentsPage() {
                 search={(prev: Record<string, unknown>) =>
                   ({ ...prev, view: v === 'open' ? undefined : v }) as never
                 }
+                activeOptions={{ includeSearch: true, explicitUndefined: true }}
                 aria-current={v === view ? 'page' : undefined}
               >
                 {t(`shipments.view.${v}`)}{' '}
