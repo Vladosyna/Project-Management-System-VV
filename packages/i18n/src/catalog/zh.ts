@@ -89,6 +89,8 @@ export const zh = {
   'proposals.confirm': '待确认的记录',
   'proposals.none': '没有待确认的内容。',
   'proposals.answers': '{n} 条答案',
+  'proposals.selectAll': '全选可在此确认的 {count} 条',
+  'proposals.confirmChosen': '确认所选',
   'proposals.confirmOne': '确认',
   'proposals.forbidden': '你的角色不能确认此项。',
   'proposals.refused': '未确认：请打开其页面查看缺少的内容。',

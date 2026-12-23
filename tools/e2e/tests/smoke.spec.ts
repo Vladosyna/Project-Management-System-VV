@@ -2496,25 +2496,31 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     data: { name: 'E2E inbox agent', days: 1 },
   });
   const { token } = (await made.json()) as { token: string };
-  const call = await director.request.post('/mcp', {
-    headers: { accept: 'application/json, text/event-stream', authorization: `Bearer ${token}`, cookie: '' },
-    data: {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'commercial_record_propose',
-        arguments: {
-          siteId,
-          kind: 'client_po',
-          reference: 'PO-E2E-INBOX',
-          recordDate: '2026-12-01',
-          sourceRef: 'Message 0041',
+  for (const reference of ['PO-E2E-INBOX', 'PO-E2E-BATCH-1', 'PO-E2E-BATCH-2']) {
+    const call = await director.request.post('/mcp', {
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        cookie: '',
+      },
+      data: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'commercial_record_propose',
+          arguments: {
+            siteId,
+            kind: 'client_po',
+            reference,
+            recordDate: '2026-12-01',
+            sourceRef: 'Message 0041',
+          },
         },
       },
-    },
-  });
-  expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+    });
+    expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
+  }
 
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'Decisions' })).toBeVisible();
@@ -2531,6 +2537,17 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.goBack();
   await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
   await expect(row).toBeHidden();
+  // Vlad, 23 Dec: several at once; the title and the menu count them.
+  const waiting = async () =>
+    Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
+  const before = await waiting();
+  expect(before).toBeGreaterThanOrEqual(2);
+  await director.getByRole('checkbox', { name: /PO-E2E-BATCH-1/ }).check();
+  await director.getByRole('checkbox', { name: /PO-E2E-BATCH-2/ }).check();
+  await director.screenshot({ path: 'test-results/records-batch-en.png', fullPage: true });
+  await director.getByRole('button', { name: 'Confirm selected' }).click();
+  await expect(list.getByRole('listitem').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0);
+  await expect.poll(waiting).toBe(before - 2);
   await director
     .getByRole('navigation', { name: 'Decision sections' })
     .getByRole('link', { name: /^Decided/ })

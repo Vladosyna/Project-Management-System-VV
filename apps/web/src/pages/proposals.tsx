@@ -129,6 +129,8 @@ export function ProposalsPage() {
     setVersion((n) => n + 1);
   };
   const [failed, setFailed] = useState<Record<string, MessageKey>>({});
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     void Promise.all([
       loadPart(loadConfirmations(), []),
@@ -159,14 +161,19 @@ export function ProposalsPage() {
     }
     return <Link to={PAGE[r.kind] ?? '/'}>{client(r.clientId)}</Link>;
   };
-  const confirm = async (r: Confirmation) => {
-    const outcome = await confirmPending(r.kind, r.id).catch(() => 'refused' as const);
-    if (outcome === 'ok') setVersion((n) => n + 1);
-    else
-      setFailed((f) => ({
-        ...f,
-        [r.id]: outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused',
-      }));
+  /** One confirmation per record, one after the other: each keeps its own rules and its own line in the audit log. */
+  const confirm = async (list: readonly Confirmation[]) => {
+    setSending(true);
+    const refused: Record<string, MessageKey> = {};
+    for (const r of list) {
+      const outcome = await confirmPending(r.kind, r.id).catch(() => 'refused' as const);
+      if (outcome !== 'ok')
+        refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused';
+    }
+    setFailed(refused);
+    setPicked([]);
+    setSending(false);
+    if (Object.keys(refused).length < list.length) reload();
   };
   const siteOf = new Map(names.sites.map((x) => [x.id, x]));
   const ofClient = (siteId: string | null) =>
@@ -177,6 +184,8 @@ export function ProposalsPage() {
   const records = grouped(Array.isArray(rows) ? rows : []).filter(
     ({ r }) => !clientId || r.clientId === clientId,
   );
+  const here = records.flatMap(({ r }) => (canConfirmHere(r.kind) ? [r] : []));
+  const chosen = here.filter((r) => picked.includes(r.id));
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
   const everyPast: Past[] = [
@@ -259,6 +268,8 @@ export function ProposalsPage() {
       render: (p) => (p.at ? dayLabel(p.at.slice(0, 10), language) : '—'),
     },
   ];
+  /** What waits, whatever the client filter: the same number as in the menu. */
+  const waiting = all.length + grouped(Array.isArray(rows) ? rows : []).length;
   // A number that could not be read is left out, never shown as zero.
   const counts = {
     ai: Array.isArray(open) ? shown.length : null,
@@ -271,7 +282,7 @@ export function ProposalsPage() {
       <PageHeader
         eyebrow={t('proposals.intro')}
         title={t('proposals.title')}
-        {...(Array.isArray(open) ? { count: all.length } : {})}
+        {...(Array.isArray(open) && Array.isArray(rows) ? { count: waiting } : {})}
       />
       <nav className="ocs-tabs" aria-label={t('decisions.tabs')}>
         {TABS.map((x) => (
@@ -337,6 +348,18 @@ export function ProposalsPage() {
           {rows === null ? <p>{t('common.loading')}</p> : null}
           {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
           {Array.isArray(rows) && rows.length === 0 ? <p>{t('proposals.none')}</p> : null}
+          {here.length > 1 ? (
+            <label className="ui-table">
+              <input
+                type="checkbox"
+                checked={chosen.length === here.length}
+                onChange={(e) => {
+                  setPicked(e.currentTarget.checked ? here.map((r) => r.id) : []);
+                }}
+              />{' '}
+              {t('proposals.selectAll', { count: String(here.length) })}
+            </label>
+          ) : null}
           <ul className="ocs-facts ui-table" aria-label={t('proposals.confirm')}>
             {records.map(({ r, n }) => {
               const what = t(`proposals.kind.${r.kind}` as MessageKey);
@@ -344,6 +367,17 @@ export function ProposalsPage() {
               return (
                 <li key={`${r.kind}:${r.id}`}>
                   <span>
+                    {canConfirmHere(r.kind) ? (
+                      <input
+                        type="checkbox"
+                        aria-label={t('table.select', { name: r.label })}
+                        checked={picked.includes(r.id)}
+                        onChange={(e) => {
+                          const on = e.currentTarget.checked;
+                          setPicked((p) => (on ? [...p, r.id] : p.filter((id) => id !== r.id)));
+                        }}
+                      />
+                    ) : null}{' '}
                     {target(r)} — {what}:{' '}
                     {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}
                   </span>
@@ -351,7 +385,8 @@ export function ProposalsPage() {
                     <Button
                       size="sm"
                       aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
-                      onClick={() => void confirm(r)}
+                      disabled={sending}
+                      onClick={() => void confirm([r])}
                     >
                       {t('proposals.confirmOne')}
                     </Button>
@@ -370,6 +405,23 @@ export function ProposalsPage() {
               );
             })}
           </ul>
+          {chosen.length > 0 ? (
+            <div className="ocs-batch ui-table" role="region" aria-label={t('table.selected')}>
+              <strong>{t('table.count', { count: String(chosen.length) })}</strong>
+              <Button size="sm" variant="primary" disabled={sending} onClick={() => void confirm(chosen)}>
+                {t('proposals.confirmChosen')}
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                onClick={() => {
+                  setPicked([]);
+                }}
+              >
+                {t('table.cancel')}
+              </Button>
+            </div>
+          ) : null}
         </Card>
       ) : null}
     </>

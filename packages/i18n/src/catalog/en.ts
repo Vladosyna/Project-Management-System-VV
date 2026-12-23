@@ -88,6 +88,8 @@ export const en = {
   'proposals.confirm': 'Records to confirm',
   'proposals.none': 'Nothing waiting for confirmation.',
   'proposals.answers': '{n} answers',
+  'proposals.selectAll': 'Select all {count} that can be confirmed here',
+  'proposals.confirmChosen': 'Confirm selected',
   'proposals.confirmOne': 'Confirm',
   'proposals.forbidden': 'Your role may not confirm this.',
   'proposals.refused': 'Not confirmed: open its page to see what is missing.',
