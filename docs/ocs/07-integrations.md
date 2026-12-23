@@ -41,7 +41,7 @@ Added in `apps/worker/adapters/<system>/` as soon as the system offers an open A
 |---|---|---|
 | Kingdee | Client PO, invoices, stock | Agent extraction from client mails/portals |
 | DingTalk OA | Payment requests, CEO quote approvals (P-05, P-11) | Reference typed by a person |
-| Carriers (DHL, UPS…) | Shipment status, ETA, customs holds | Agent extraction from carrier mails/tracking pages |
+| Carriers (UPS…) | Shipment status, ETA, customs holds | Agent extraction from carrier mails/tracking pages; DHL has its own job: `apps/worker/src/jobs/dhl-tracking.ts` asks DHL's Shipment Tracking API every 2 hours for up to 20 open shipments, 5 seconds apart (`OCS_DHL_API_KEY`; without it the job is off) |
 | Installer portals | Quotes, schedules, invoices | Agent extraction from installer mails, PDF/XLSX, WhatsApp |
 
 ## Platform ticket centre — read, link, comment (D-65)

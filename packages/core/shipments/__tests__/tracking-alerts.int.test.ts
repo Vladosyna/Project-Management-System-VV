@@ -9,6 +9,7 @@ import { confirmShipment } from '../commands/confirm-shipment.ts';
 import { proposeShipment } from '../commands/propose-shipment.ts';
 import { recordTracking } from '../commands/record-tracking.ts';
 import { alerts } from '../queries/alerts.ts';
+import { tracked } from '../queries/tracked.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const system = systemActor('test');
@@ -49,7 +50,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url, { clock: () => now });
   t.grant(pm, createClient.permission, createSite.permission, proposeShipment.permission);
   t.grant(pm, confirmShipment.permission, confirmArrival.permission);
-  t.grant(system, recordTracking.permission, alerts.permission);
+  t.grant(system, recordTracking.permission, alerts.permission, tracked.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   ({ id: siteA } = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test'));
@@ -90,5 +91,24 @@ describe('shipments', () => {
     await t.kernel.execute(confirmArrival, pm, { shipmentId: id, deliveredOn: '2026-11-27' }, 'test');
     expect(await track('AWB0006', 'in_transit', '2026-11-28T08:00:00Z')).toMatchObject({ applied: false });
     expect(await row(id)).toMatchObject({ status: 'delivered', r2: false });
+  });
+
+  it('"DHL Express" with a spaced number is found by DHL; a new ETA counts without a new event', async () => {
+    const { id } = await propose({ carrier: 'DHL Express', awb: '00 0000 0007', declared: value });
+    await propose({ carrier: 'DHLX', awb: '0000000008' });
+    await t.kernel.execute(confirmShipment, pm, { shipmentId: id }, 'test');
+    expect(await t.kernel.read(tracked, system, { carrier: 'DHL' })).toContain('00 0000 0007');
+    expect(await t.kernel.read(tracked, system, { carrier: 'DHL' })).not.toContain('0000000008');
+    const at = '2026-11-26T08:00:00Z';
+    await track('0000000007', 'in_transit', at, { eta: '2026-12-01' });
+    expect(await track('0000000007', 'in_transit', at, { eta: '2026-12-03' })).toMatchObject({
+      applied: true,
+    });
+    expect(await track('0000000007', 'in_transit', at, { eta: '2026-12-03' })).toMatchObject({
+      applied: false,
+    });
+    expect(await row(id)).toMatchObject({ status: 'in_transit', eta: '2026-12-03' });
+    await track('0000000007', 'delivered', '2026-12-02T08:00:00Z');
+    expect(await t.kernel.read(tracked, system, { carrier: 'DHL' })).not.toContain('00 0000 0007');
   });
 });

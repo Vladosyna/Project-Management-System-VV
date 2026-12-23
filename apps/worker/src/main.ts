@@ -21,6 +21,8 @@ import { runAccessAlertsJob } from './jobs/access-alerts.ts';
 import { runBatchIssueAlertsJob } from './jobs/batch-issue-alerts.ts';
 import { runCalibrationAlertsJob } from './jobs/calibration-alerts.ts';
 import { runStockCheckJob } from './jobs/stock-check.ts';
+import { createDhlTracking } from './adapters/dhl-tracking/index.ts';
+import { dhlTrackingJob } from './jobs/dhl-tracking.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 import { localObjectReader } from './adapters/object-store/local-read.ts';
@@ -83,6 +85,22 @@ const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CEN
           run: async () => {
             const run = await runPlatformTicketsJob(runtime.kernel, center);
             console.log(JSON.stringify({ job: 'platform-tickets', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
+// E14 AC2: DHL status and ETA, every 2 hours, only when the API key is in the secret store.
+const dhlJobs = has('OCS_DHL_API_KEY')
+  ? (() => {
+      const track = dhlTrackingJob(runtime.kernel, createDhlTracking({ apiKey: env('OCS_DHL_API_KEY') }));
+      return [
+        {
+          name: 'dhl-tracking',
+          everyMinutes: 120,
+          run: async () => {
+            console.log(JSON.stringify({ job: 'dhl-tracking', ...(await track()) }));
           },
         },
       ];
@@ -168,6 +186,7 @@ const uploadJobs = driveEnv.every((n) => env(n) !== '')
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [
   ...deviceJobs,
   ...ticketJobs,
+  ...dhlJobs,
   {
     // E2 AC3: hourly is enough for day deadlines; a run finds nothing new until the next expiry.
     name: 'intake-conditions',

@@ -5,6 +5,7 @@ export { proposeShipment } from './commands/propose-shipment.ts';
 export { confirmShipment } from './commands/confirm-shipment.ts';
 export { recordTracking } from './commands/record-tracking.ts';
 export { confirmArrival } from './commands/confirm-arrival.ts';
+export { tracked } from './queries/tracked.ts';
 export { alerts } from './queries/alerts.ts';
 export { importDeviceCodes } from './commands/import-device-codes.ts';
 export { recordMovement } from './commands/record-movement.ts';

@@ -234,6 +234,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `shipments.shipment.setDevices` | Set the devices of a shipment, one list for all its stores or the list of one store, before or after its confirmation, from scanned serial numbers matched with the factory list (D-77, D-80, D-81). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `shipments.shipment.setStores` | Set the stores a shipment serves, until it is confirmed (E14 AC1, D-81). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `shipments.shipmentList.read` | The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `shipments.tracked.read` | For the tracking job: the open shipments of a carrier it asks for (E14 AC2). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `tickets.message.claim` | Take the next ticket comment to send, once (system only, D-65 (3)) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `tickets.message.finish` | Record whether a ticket comment arrived; a person settles an unclear one (D-65 (3)) | ✓ | ✓ |  |  |  |  |  |  |  |  |  | ✓ |
 | `tickets.message.list` | The comments OCS sent to a ticket and who wrote them (staff, D-65 (3)) | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
