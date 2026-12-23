@@ -23,6 +23,8 @@ export type { Column } from './components/data-table.tsx';
 export { FilterBar } from './components/filter-bar.tsx';
 export { GateTrack } from './components/gate-track.tsx';
 export type { GateMark, GateState } from './components/gate-track.tsx';
+export { ShareBar } from './components/share-bar.tsx';
+export type { Share } from './components/share-bar.tsx';
 export { Icon } from './components/icon.tsx';
 export type { IconName } from './components/icon.tsx';
 export { AppShell } from './components/app-shell.tsx';

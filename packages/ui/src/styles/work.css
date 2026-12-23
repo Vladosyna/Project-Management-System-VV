@@ -1235,3 +1235,42 @@ a.ocs-source {
     break-after: avoid;
   }
 }
+
+/* ShareBar: one blue, darker is further. */
+.ocs-share {
+  display: flex;
+  height: 12px;
+  min-width: 80px;
+}
+.ocs-share__part {
+  box-sizing: border-box;
+  min-width: 2px;
+}
+.ocs-share__part--done {
+  background: var(--ocs-navy);
+}
+.ocs-share__part--next {
+  background: var(--ocs-brand);
+}
+.ocs-share__part--early {
+  background: var(--ocs-on-navy-accent);
+}
+.ocs-share__part--none {
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-control-border);
+}
+.ocs-share__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.ocs-share__key {
+  box-sizing: border-box;
+  display: inline-block;
+  height: 12px;
+  margin-inline-end: 4px;
+  width: 12px;
+}
