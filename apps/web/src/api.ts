@@ -932,6 +932,7 @@ export interface HandoverCardView {
       projectType?: CardType;
       clientLegalEntity?: string;
       siteAddresses?: string;
+      salesOwnerId?: string;
     };
   };
   readonly items: readonly {
@@ -1722,6 +1723,17 @@ export async function savePmBulk(
   });
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }
+
+/** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
+export interface RestrictedNote {
+  readonly id: string;
+  readonly itemCode: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | null;
+  readonly body: string;
+  readonly author: string | null;
+  readonly createdAt: string;
+}
+export const loadRestrictedNotes = (siteId: string) =>
+  getOrForbidden<RestrictedNote[]>(`/api/sites/${encodeURIComponent(siteId)}/restricted-notes`);
 
 /** E1: adds a client or a store and returns its id; 'conflict' = the code or the store is there already. */
 export async function createRecord(

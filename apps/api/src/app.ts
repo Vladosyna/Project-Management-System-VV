@@ -25,6 +25,9 @@ import {
   intakeRegister,
   saveHandoverCard,
   submitHandoverCard,
+  addRestrictedNote,
+  archiveRestrictedNote,
+  restrictedNotes,
 } from '@ocs/core/intake';
 import {
   checkDeviceImport,
@@ -1057,6 +1060,24 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(handoverCardView, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
   // D-71: whether the store's market uses the handover at all.
+  // E2 AC7, D-28: restricted notes, for the project's four readers; PostgreSQL decides who.
+  api.get('/sites/:siteId/restricted-notes', async (c) =>
+    c.json(await rt.kernel.read(restrictedNotes, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/restricted-notes', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(addRestrictedNote, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/restricted-notes/:noteId/archive', async (c) =>
+    c.json(
+      await rt.kernel.execute(
+        archiveRestrictedNote,
+        c.get('actor'),
+        { noteId: c.req.param('noteId') },
+        'web',
+      ),
+    ),
+  );
   api.get('/sites/:siteId/handover-needed', async (c) =>
     c.json(await rt.kernel.read(handoverNeeded, c.get('actor'), { siteId: c.req.param('siteId') })),
   );

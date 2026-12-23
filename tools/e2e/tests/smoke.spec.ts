@@ -410,6 +410,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(sales.getByText(/^No Handover Card yet/)).toBeVisible();
   await sales.getByLabel('Project name').fill('Mall A counting');
   await sales.getByLabel('Project type').selectOption('new');
+  await sales.getByLabel('Sales owner').selectOption({ label: 'Person 04' });
   // N/A without a reason is refused (Annex B: blanks are not accepted).
   await sales.getByLabel('State A1').selectOption('na');
   await sales.getByRole('button', { name: 'Save draft' }).click();
@@ -418,6 +419,10 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await sales.getByLabel(/^Summary, folder link or N\/A reason A1$/).fill('Signed PO in the folder');
   await sales.getByRole('button', { name: 'Save draft' }).click();
   await expect(sales.getByText(/^Still missing before submission: A2, A3/)).toBeVisible();
+  // D-28: now the Sales owner of the project, they see and write its restricted notes.
+  await sales.getByLabel('Restricted note', { exact: true }).fill('Promised a second visit at no cost');
+  await sales.getByRole('button', { name: 'Save restricted note' }).click();
+  await expect(sales.getByRole('listitem').getByText('Promised a second visit at no cost')).toBeVisible();
   // Everything else provided; group F only as "recorded in the restricted notes".
   for (const select of await sales.getByLabel(/^State [A-G][1-9]$/).all()) {
     if ((await select.inputValue()) === 'none') await select.selectOption('provided');
@@ -442,6 +447,11 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   await expect(sales.getByRole('row', { name: /^A1 .*Provided Signed PO in the folder$/ })).toBeVisible();
   await expect(sales.getByRole('button', { name: 'Record decision' })).toHaveCount(0);
   await sales.screenshot({ path: 'test-results/intake-submitted-en.png', fullPage: true });
+  // Another salesperson sees the card, never the notes.
+  const other = await join(browser, page, 'sales69.e2e@example.com', 'Person 69', ['sales']);
+  await other.goto(sales.url());
+  await expect(other.getByText(/^Status: Submitted — under review/)).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Restricted notes' })).toHaveCount(0);
 });
 
 test('the Delivery Director decides on the submitted card: a blocking item is refused as a condition (E2 AC2, SOP-DEL-01 §8)', async ({

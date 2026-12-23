@@ -532,6 +532,17 @@ export const en = {
   'intake.state.none': 'Not covered',
   'intake.state.provided': 'Provided',
   'intake.state.na': 'N/A',
+  'intake.salesOwner': 'Sales owner',
+  'restrictedNotes.title': 'Restricted notes',
+  'restrictedNotes.intro':
+    'Verbal commitments, concessions, relationships and history. Only the Sales owner, the project manager, the Delivery Director and the sponsor see this. Never copy it into the card or a comment.',
+  'restrictedNotes.none': 'No restricted note yet.',
+  'restrictedNotes.archive': 'Archive note',
+  'restrictedNotes.item': 'What it records',
+  'restrictedNotes.body': 'Restricted note',
+  'restrictedNotes.save': 'Save restricted note',
+  'restrictedNotes.failed': 'Not saved. Try again.',
+
   'cardLists.legalEntity': 'Client (legal entity)',
   'cardLists.addresses': 'Site addresses',
   'cardLists.people': 'Who is who',
