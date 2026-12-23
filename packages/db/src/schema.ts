@@ -1165,6 +1165,8 @@ export const shipmentItem = pgTable('shipment_item', {
   shipmentId: uuid('shipment_id').notNull(),
   siteId: uuid('site_id').notNull(),
   sn: text('sn'),
+  /** 0075 (D-77): the device ID of the platform, linked by the list that pairs it with the SN. */
+  deviceId: text('device_id'),
   model: text('model'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -1172,9 +1174,12 @@ export const shipmentItem = pgTable('shipment_item', {
 
 /** E14 (0034): the code printed on a sensor or its box, mapped to the SN the device reports. Internal only. */
 export const deviceCode = pgTable('device_code', {
-  labelCode: text('label_code').notNull(),
+  /** D-77: the device ID of the platform; the column keeps the name of 0034. */
+  deviceId: text('label_code').notNull(),
   sn: text('sn').notNull(),
   model: text('model'),
+  /** 0075 (D-77): from the factory list, as AA:BB:CC:DD:EE:FF. */
+  mac: text('mac'),
   source: text('source', { enum: ['factory_list', 'manual', 'scan'] }).notNull(),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
