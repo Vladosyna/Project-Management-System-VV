@@ -1269,6 +1269,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/quotation-settings', heading: 'Admin' },
   { path: '/cases', heading: 'Cases' },
   { path: '/live-changes', heading: 'Changes to live devices' },
+  { path: '/team-figures', heading: 'Team figures' },
   { path: '/knowledge', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/installer-stock', heading: 'Installer stock' },
@@ -1801,6 +1802,12 @@ test('every built screen opens and shows its title', async ({ page }) => {
     await page.goto(screen.path);
     await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
   }
+  // case-rules "Metrics": this week's cases of the tests above are counted; one row per team.
+  await page.goto('/cases');
+  await page.getByRole('link', { name: 'Team figures' }).click();
+  await expect(page.getByRole('row', { name: /^Opened [1-9]/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Algorithms \d+ / })).toBeVisible();
+  await page.screenshot({ path: 'test-results/team-figures-en.png', fullPage: true });
 });
 
 test('the side navigation is one flat list of areas, no folding sections (interface revision, Vlad 21 Dec)', async ({

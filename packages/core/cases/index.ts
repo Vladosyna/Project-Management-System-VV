@@ -19,3 +19,4 @@ export { clientCases } from './queries/client-cases.ts';
 export { clientDraft } from './queries/client-draft.ts';
 export { caseAlerts, type CaseAlert } from './queries/case-alerts.ts';
 export { caseList } from './queries/case-list.ts';
+export { teamFigures } from './queries/team-figures.ts';

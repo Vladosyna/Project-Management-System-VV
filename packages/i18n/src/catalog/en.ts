@@ -1674,6 +1674,27 @@ export const en = {
   'files.outcome.invalid':
     'Not accepted: check the file type (PDF, Office, image, DWG, zip; up to 100 MB) or whether it is confirmed first.',
   'files.outcome.failed': 'Something went wrong. Try again.',
+  'teamFigures.title': 'Team figures',
+  'teamFigures.intro':
+    'One week of the cases and of the work items of each team. Working days, China calendar. No names.',
+  'teamFigures.items': 'Work items by team',
+  'teamFigures.added': 'New',
+  'teamFigures.done': 'Done',
+  'teamFigures.eta': 'Days to first ETA',
+  'teamFigures.etaValue': '{days} ({late} of {count} later than 2 days)',
+  'teamFigures.onTime': 'On time',
+  'teamFigures.of': '{n} of {total}',
+  'teamFigures.slips': 'ETA moved later',
+  'teamFigures.onTimeNote':
+    'On time means done by the first date the team gave. An item without an ETA is counted as done only.',
+  'teamFigures.cases': 'Cases',
+  'teamFigures.opened': 'Opened',
+  'teamFigures.complete': 'Complete when opened',
+  'teamFigures.completeNote': 'Store, device, version, time window and evidence were all there.',
+  'teamFigures.answer': 'Days to our first answer',
+  'teamFigures.answerNote': 'The first message the client could see, for the cases answered this week.',
+  'teamFigures.reopened': 'Resolved / opened again',
+  'teamFigures.noAccess': 'Your role cannot see these figures.',
   'weeklyReport.title': 'Weekly report',
   'nav.weeklyReport': 'Weekly report',
   'weeklyReport.intro':

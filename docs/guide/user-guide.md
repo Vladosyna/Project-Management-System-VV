@@ -138,6 +138,11 @@ The page comes first; **Menu** at the top opens the menu. A wide table scrolls i
 ### When something cannot be loaded
 A page that could not load everything says so in red and offers **Try again**. An empty list without that message really is empty.
 
+### Team figures — from **Cases** → **Team figures**
+One **Week** (Monday to Sunday, China time; this week and the 7 before) in figures, per team and never per person, for everybody on the staff. Days are working days of the China calendar.
+- **Work items by team**: **New**; **Days to first ETA** (the middle value, and how many took longer than 2 days); **ETA moved later**; **Done**; **On time** = done by the *first* date the team gave, so moving the ETA does not help. An item done without an ETA counts only as done.
+- **Cases**: **Opened**; **Complete when opened** (store, device, version, time window and evidence); **Days to our first answer** the client could see; **Resolved / opened again**.
+
 ### Changes to live devices (R22) — from **Cases** → **Changes to live devices**
 
 For firmware, settings, remote commands and swaps on devices already working at a store (Change-management SOP). **Plan a change**: what changes and why, the stores (find them by name or project ID), the planned day, the owner, where it was tested, and how to undo it. Each change then asks for its next step: **Record notice** (client told, approved, or the contract leaves it to us, with where that is written; you tell the client yourself, OCS sends nothing), **Record as made**, **Record outcome** with the on-site check or platform log. Without the notice OCS refuses to record a change as made. Stores planned together go through the steps together. **Withdraw** takes back a plan that is not made yet; write the reason in the same form.

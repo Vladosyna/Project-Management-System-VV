@@ -18,14 +18,16 @@ import {
   isNull,
   or,
   site,
+  sql,
   supportCase,
   workItem,
   workItemEta,
   type Tx,
   WORK_ITEM_STATUSES,
+  WORK_ITEM_TEAMS,
 } from '@ocs/db';
 
-export { CASE_TYPES };
+export { CASE_TYPES, WORK_ITEM_TEAMS };
 export type CaseRow = typeof supportCase.$inferSelect;
 export const caseNumber = (n: number) => `CS-${String(n).padStart(4, '0')}`;
 
@@ -321,4 +323,67 @@ export async function casesForAlerts(tx: Tx, closedSince: Date) {
       ),
     );
   return { cases, items, etas, accepted, updates };
+}
+
+/** case-rules "Metrics": what one week's figures are counted from. When an item was done and a case moved: the audit log. */
+export async function figuresData(tx: Tx, week: { readonly from: Date; readonly to: Date }) {
+  const inWeek = sql`${auditEvent.at} >= ${week.from} AND ${auditEvent.at} < ${week.to}`;
+  const items = await tx
+    .select({ id: workItem.id, team: workItem.team, createdAt: workItem.createdAt })
+    .from(workItem)
+    .where(and(isNull(workItem.archivedAt), sql`${workItem.createdAt} < ${week.to}`));
+  const etas = await tx
+    .select({ workItemId: workItemEta.workItemId, eta: workItemEta.eta, setAt: workItemEta.setAt })
+    .from(workItemEta)
+    .where(sql`${workItemEta.setAt} < ${week.to}`)
+    .orderBy(asc(workItemEta.setAt));
+  const log = await tx
+    .select({
+      id: auditEvent.objectId,
+      at: auditEvent.at,
+      command: auditEvent.command,
+      before: auditEvent.before,
+      after: auditEvent.after,
+    })
+    .from(auditEvent)
+    .where(
+      and(
+        inWeek,
+        inArray(auditEvent.command, ['cases.workItemStatus.set', 'cases.caseStatus.set', 'cases.case.open']),
+      ),
+    );
+  const cases = await tx
+    .select({ id: supportCase.id, createdAt: supportCase.createdAt })
+    .from(supportCase)
+    .where(and(isNull(supportCase.archivedAt), sql`${supportCase.createdAt} < ${week.to}`));
+  const answers = await tx
+    .select({ caseId: caseComment.caseId, at: caseComment.publishedAt })
+    .from(caseComment)
+    .where(
+      and(
+        eq(caseComment.authorKind, 'staff'),
+        eq(caseComment.audience, 'client'),
+        isNotNull(caseComment.publishedAt),
+        isNull(caseComment.archivedAt),
+      ),
+    )
+    .orderBy(asc(caseComment.publishedAt));
+  const status = (v: unknown) => (v as { status?: string } | null)?.status ?? '';
+  return {
+    items,
+    etas,
+    cases,
+    answers,
+    done: log.filter((l) => l.command === 'cases.workItemStatus.set' && status(l.after) === 'done'),
+    moves: log
+      .filter((l) => l.command === 'cases.caseStatus.set')
+      .map((l) => ({ from: status(l.before), to: status(l.after) })),
+    /** The case as it was opened: facts added later do not count. */
+    opened: log
+      .filter((l) => l.command === 'cases.case.open')
+      .map((l) => {
+        const facts = l.after as CaseRow & { devices?: readonly string[] };
+        return { id: l.id, facts, devices: facts.devices?.length ?? 0 };
+      }),
+  };
 }

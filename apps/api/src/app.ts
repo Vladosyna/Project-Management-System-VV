@@ -85,6 +85,7 @@ import {
   addCaseComment,
   caseDetail,
   caseList,
+  teamFigures,
   addWorkItem,
   caseThread,
   clientDraft,
@@ -623,6 +624,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
     return c.json(await rt.kernel.execute(assignPartner, c.get('actor'), input, 'web'), 201);
   });
+  api.get('/team-figures', async (c) =>
+    c.json(await rt.kernel.read(teamFigures, c.get('actor'), { weekStart: c.req.query('weekStart') })),
+  );
   api.get('/cases', async (c) => c.json(await rt.kernel.read(caseList, c.get('actor'), {})));
   api.post('/cases', async (c) =>
     c.json(
