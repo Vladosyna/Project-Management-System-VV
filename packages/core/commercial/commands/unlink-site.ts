@@ -13,7 +13,9 @@ export const unlinkSite = defineCommand({
   handle: async (ctx, i) => {
     // As linking: a person only — taking a store off changes R5, R13 and R14 just as much (review of #196).
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('commercial.record.unlinkSite (a person, not an AI agent)');
+      throw new Forbidden(
+        'commercial.record.unlinkSite (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const record = await lockActiveRecord(ctx.tx, i.recordId);
     if (!record) throw new NotFound('commercial_record', i.recordId);
     if ((await archiveLink(ctx.tx, record.id, i.siteId, ctx.now)) === 0)

@@ -12,7 +12,9 @@ export const requestSupplierPayment = defineCommand({
   describe: (i) => `Record the payment request ${i.paymentRef} for installer invoice ${i.invoiceId}`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('installers.supplierInvoice.requestPayment (a person, not an AI agent)');
+      throw new Forbidden(
+        'installers.supplierInvoice.requestPayment (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const inv = await lockActiveSupplierInvoice(ctx.tx, i.invoiceId);
     if (!inv) throw new NotFound('supplier_invoice', i.invoiceId);
     if (inv.status !== 'checked')

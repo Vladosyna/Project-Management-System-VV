@@ -8,6 +8,7 @@ import {
   loadInstallerPartners,
   loadPortfolio,
   loadCommercial,
+  loadInstallerJobs,
   loadStaff,
   loadTickets,
   type AiProposal,
@@ -15,6 +16,7 @@ import {
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
+import { loadQuotations } from '../quotations-api.ts';
 import { sourceIcon } from '../work-row.tsx';
 
 type Fields = Record<string, unknown>;
@@ -52,6 +54,23 @@ const FIELDS = [
   'ticketId',
   'recordId',
   'siteIds',
+  'quotationId',
+  'jobId',
+  'quoteId',
+  'invoiceId',
+  'approvalRef',
+  'approvedOn',
+  'singleQuoteReason',
+  'outcome',
+  'note',
+  'paymentRef',
+  'letterRef',
+  'poDue',
+  'kind',
+  'amount',
+  'currency',
+  'fxRate',
+  'fxDate',
   'team',
   'sn',
   'mac',
@@ -66,16 +85,20 @@ export type Decision =
 export type DecisionOutcome = 'ok' | 'forbidden' | 'invalid' | 'conflict' | 'failed';
 const REASONS = ['recorded', 'wrongStore', 'outdated'] as const;
 
+const ids = (joined: string) => joined.split(',').filter(Boolean);
+
 /** Names for the ids in proposals, read only when there is something to show. */
 export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<string, string> {
   const { t } = useI18n();
   const needed = list.length > 0;
-  /** The stores whose commercial records a proposal names. */
-  const recordStores = [
-    ...new Set(list.flatMap((p) => (p.input.recordId !== undefined && p.siteId ? [p.siteId] : []))),
-  ]
-    .sort()
-    .join();
+  /** The stores whose commercial records, or installer jobs and invoices, a proposal names. */
+  const storesWith = (keys: readonly string[]) =>
+    [...new Set(list.flatMap((p) => (p.siteId && keys.some((k) => k in p.input) ? [p.siteId] : [])))]
+      .sort()
+      .join();
+  const recordStores = storesWith(['recordId']);
+  const jobStores = storesWith(['jobId', 'invoiceId']);
+  const quoted = list.some((p) => 'quotationId' in p.input);
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     if (!needed) return;
@@ -84,13 +107,11 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
       loadPart(loadPortfolio(), { clients: [], sites: [] }),
       loadPart(loadInstallerPartners(), []),
       loadPart(loadTickets(), null),
-      Promise.all(
-        recordStores
-          .split(',')
-          .filter(Boolean)
-          .map((id) => loadPart(loadCommercial(id), [])),
-      ),
-    ]).then(([staff, p, partners, tickets, records]) => {
+      Promise.all(ids(recordStores).map((id) => loadPart(loadCommercial(id), []))),
+      Promise.all(ids(jobStores).map((id) => loadPart(loadInstallerJobs(id), []))),
+      quoted ? loadPart(loadQuotations(), []) : null,
+    ]).then(([staff, p, partners, tickets, records, jobs, quotations]) => {
+      const work = jobs.flatMap((j) => j.value);
       setNames(
         new Map([
           ...staff.value.map((x) => [x.id, x.name] as const),
@@ -101,10 +122,22 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
           ...records
             .flatMap((r) => r.value)
             .map((x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const),
+          ...work.map(
+            (j) => [j.id, `${t(`installers.scope.${j.scope}`)}, ${String(j.sensorCount)}`] as const,
+          ),
+          ...work.flatMap((j) => [
+            ...j.quotes.map((q) => [q.id, `${q.installer}, ${q.amount} ${q.currency}`] as const),
+            ...j.invoices.map(
+              (v) => [v.id, `${v.reference}, ${v.installer}, ${v.amount} ${v.currency}`] as const,
+            ),
+          ]),
+          ...(Array.isArray(quotations?.value) ? quotations.value : []).map(
+            (q) => [q.id, `${q.number}, ${q.total} ${q.currency}`] as const,
+          ),
         ]),
       );
     });
-  }, [needed, recordStores, t]);
+  }, [needed, recordStores, jobStores, quoted, t]);
   return names;
 }
 

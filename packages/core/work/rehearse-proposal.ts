@@ -1,0 +1,46 @@
+// D-58: a person only sees proposals that can be accepted. The target command is tried out as the person would run it, in a
+// savepoint that is always rolled back: nothing is written, no event leaves, and a refusal by one of its rules reaches the
+// agent with its clause. The target also says which client and store it is about: the proposal must stand there.
+import { storeOfInstallerRecord } from '../installers/index.ts';
+import { ValidationFailed, type CommandContext } from '../kernel/index.ts';
+import { storesOfQuotations } from '../quotations/index.ts';
+import { proposalTargets, REHEARSED, type ProposalTarget } from './proposal-targets.ts';
+
+class Undo extends Error {}
+interface About {
+  readonly jobId?: string;
+  readonly invoiceId?: string;
+  readonly quotationId?: string;
+}
+
+/** Whether the job, invoice or quotation of the input belongs to this store; an input that names its store does. */
+async function standsOn(tx: CommandContext['tx'], siteId: string, about: About): Promise<boolean> {
+  if (about.jobId ?? about.invoiceId) return (await storeOfInstallerRecord(tx, about)) === siteId;
+  if (!about.quotationId) return true;
+  return (await storesOfQuotations(tx, [about.quotationId])).some((s) => s.siteId === siteId);
+}
+
+export async function rehearse(
+  ctx: CommandContext,
+  siteId: string,
+  target: ProposalTarget,
+  input: unknown,
+): Promise<void> {
+  if (!REHEARSED.has(target)) return;
+  const person = structuredClone(ctx.actor) as { via?: string } & typeof ctx.actor;
+  delete person.via;
+  const handle = proposalTargets[target].handle as (c: CommandContext, i: unknown) => Promise<unknown>;
+  await ctx.tx
+    .transaction(async (tx) => {
+      await handle(
+        { tx, actor: person, now: ctx.now, newId: () => ctx.newId(), emit: () => undefined },
+        input,
+      );
+      throw new Undo();
+    })
+    .catch((e: unknown) => {
+      if (!(e instanceof Undo)) throw e;
+    });
+  if (!(await standsOn(ctx.tx, siteId, input as About)))
+    throw new ValidationFailed([{ path: 'siteId', message: 'propose it on the store this record is about' }]);
+}

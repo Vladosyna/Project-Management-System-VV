@@ -6,6 +6,7 @@ export { savePrice } from './commands/save-price.ts';
 export { draftQuotation } from './commands/draft-quotation.ts';
 export { archiveQuotation } from './commands/archive-quotation.ts';
 export { markSent } from './commands/mark-sent.ts';
+export { storesOfQuotations } from './repository.ts';
 /** R12 (installers): the sensors of each store's active proposal. */
 export { designSensors, plannedLines } from './queries/design-sensors.ts';
 export { quotationSettings } from './queries/quotation-settings.ts';

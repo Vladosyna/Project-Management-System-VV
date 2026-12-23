@@ -1,11 +1,17 @@
 // D-58 option (b) + Vlad, 8 Dec: the commands an open proposal may run once a person accepts it. Each one keeps its own
 // input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
 import { addCaseComment, openCase } from '../cases/index.ts';
-import { linkSites } from '../commercial/index.ts';
+import { linkSites, requestPoException, unlinkSite } from '../commercial/index.ts';
 import { recordFirmwareIssue, registerDevice } from '../devices/index.ts';
 import { addField, setUpField } from '../forms/index.ts';
-import { createJob } from '../installers/index.ts';
-import { saveProposal } from '../quotations/index.ts';
+import {
+  checkSupplierInvoice,
+  createJob,
+  recordApproval,
+  recordChange,
+  requestSupplierPayment,
+} from '../installers/index.ts';
+import { markSent, saveProposal } from '../quotations/index.ts';
 import { linkTicket } from '../tickets/index.ts';
 import { createAction } from './commands/create-action.ts';
 
@@ -21,9 +27,26 @@ export const proposalTargets = {
   'forms.field.setUp': setUpField,
   'forms.field.add': addField,
   'commercial.record.linkSites': linkSites,
+  'commercial.record.unlinkSite': unlinkSite,
+  'commercial.poException.request': requestPoException,
+  'quotations.quotation.markSent': markSent,
+  'installers.change.record': recordChange,
+  'installers.approval.record': recordApproval,
+  'installers.supplierInvoice.check': checkSupplierInvoice,
+  'installers.supplierInvoice.requestPayment': requestSupplierPayment,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
+/** Tried out when proposed (rehearse-proposal.ts): their rules refuse at once what no person could accept. */
+export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
+  'commercial.record.unlinkSite',
+  'commercial.poException.request',
+  'quotations.quotation.markSent',
+  'installers.change.record',
+  'installers.approval.record',
+  'installers.supplierInvoice.check',
+  'installers.supplierInvoice.requestPayment',
+]);
 export const isProposalTarget = (command: string): command is ProposalTarget =>
   Object.hasOwn(proposalTargets, command);
 export const PROPOSAL_TARGETS = Object.keys(proposalTargets) as [ProposalTarget, ...ProposalTarget[]];

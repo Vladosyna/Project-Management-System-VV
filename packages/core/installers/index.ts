@@ -19,7 +19,7 @@ export { proposeDocument } from './commands/propose-document.ts';
 export { confirmDocument } from './commands/confirm-document.ts';
 export { recordStock } from './commands/record-stock.ts';
 /** D-59: read by the stock check (lifecycle). */
-export { openInstallers, stockTotals } from './repository.ts';
+export { openInstallers, stockTotals, storeOfInstallerRecord } from './repository.ts';
 export { stock } from './queries/stock.ts';
 export { archiveChange, decideChange, recordChange } from './commands/installer-change.ts';
 export { siteChanges } from './queries/site-changes.ts';

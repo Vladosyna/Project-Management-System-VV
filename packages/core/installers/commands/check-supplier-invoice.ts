@@ -26,7 +26,9 @@ export const checkSupplierInvoice = defineCommand({
   describe: (i) => `Mark installer invoice ${i.invoiceId} as ${i.outcome}`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('installers.supplierInvoice.check (a person, not an AI agent)');
+      throw new Forbidden(
+        'installers.supplierInvoice.check (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const inv = await lockActiveSupplierInvoice(ctx.tx, i.invoiceId);
     if (!inv) throw new NotFound('supplier_invoice', i.invoiceId);
     if (!inv.confirmedAt)
