@@ -45,6 +45,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | installer / supplier quote | `installers_quote_propose` | money |
 | shipment (carrier, AWB, devices) | `shipments_shipment_propose` | `purpose` = `spares` or `replacement` when the message says so; spares never in the installation's shipment |
 | problem, defect, request | `cases_case_open` | internal until delivery opens it to the client |
+| an update to the client on a case | `cases_clientDraft_read` | only what is published to the client; give the text to the person, who sends it from the own mailbox; never say it was sent |
 | what R&D needs to know about a case | `cases_caseFacts_save`, then `cases_workItem_add` | the case detail lists `missingFacts`; never fill them with a guess; ask the person |
 | status note, meeting note, history | `work_comment_add` on the store | with the source (file, date) |
 | something someone must do | `work_action_create` | one owner, one date |
@@ -72,6 +73,7 @@ Each person's agent may load that person's knowledge base (KB) into OCS. The imp
 | steps of a store whose market has the handover off | `lifecycle_step_record` from `readiness_confirmed` on; `lifecycle_siteLifecycle_read` lists the `optionalSteps` | the card steps are not needed there (D-74): never record a card that does not exist, and no `withEarlier` to get past a step |
 | installation date or window | `lifecycle_installation_plan` | a date is a change: show it and wait for the person's OK |
 | installer quote or invoice for one market, several stores | `installers_document_propose` | money; lines per store or common (D-66) |
+| what an installer needs to know about a store | `installers_siteSheet_read` | read only; no price, installer name or contact person; a person sends it |
 | extra day, cancelled visit or other work an installer bills outside its approved quote | `installers_change_record` | money; with the reason and `sourceRef`; a director decides who pays, never you |
 | device serial numbers, box codes | `devices_device_register`, `shipments_deviceCode_import` | never invent an SN |
 | known problem of a firmware version, or of a batch by serial number | `devices_firmwareIssue_record` (`firmware`, or `snPrefix` = how the SNs of the batch start) | only from R&D or a release note, name it in `source`; the PMs of stores with such devices get an action (R47) |

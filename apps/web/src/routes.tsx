@@ -34,6 +34,7 @@ import { WeeklyReportPage } from './pages/weekly-report.tsx';
 import { CountryCompliancePage } from './pages/country-compliance.tsx';
 import { ClientQuotationDocumentPage } from './pages/client-quotation-document.tsx';
 import { ClientQuotationsPage } from './pages/client-quotations.tsx';
+import { InstallerPageScreen } from './pages/installer-page.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
@@ -227,6 +228,16 @@ const quotationRoute = createRoute({
   },
 });
 
+/** E12 AC2: the installer's site page as a document. */
+const installerPageRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/installer-page/$siteId',
+  component: function InstallerPageRoute() {
+    const id = installerPageRoute.useParams({ select: (p: { siteId: string }) => p.siteId });
+    return <InstallerPageScreen siteId={id} />;
+  },
+});
+
 const submissionRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/submissions/$requestId/$revision',
@@ -246,6 +257,8 @@ const routeTree = rootRoute.addChildren([
     siteTabRoute,
     deviceRoute,
     quotationRoute,
+    installerPageRoute,
+
     submissionRoute,
     ...screenRoutes,
     ...notYetRoutes,
