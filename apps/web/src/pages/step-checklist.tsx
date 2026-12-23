@@ -1,5 +1,6 @@
 // D-70: beside a step the client confirms, what the store's checklist says: how many items are settled and which are open.
 // Once all are settled the checklist can stand as the proof.
+import { Link } from '@tanstack/react-router';
 import { Button, useI18n } from '@ocs/ui';
 import type { StepChecklist } from '../api.ts';
 
@@ -10,7 +11,11 @@ export function StepChecklistNote(props: {
 }) {
   const { t, language } = useI18n();
   const c = props.checklist;
-  const link = <a href={`/sites/${props.siteId}/forms`}>{t('lifecycle.checklist.open')}</a>;
+  const link = (
+    <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'forms' }}>
+      {t('lifecycle.checklist.open')}
+    </Link>
+  );
   if (!c)
     return (
       <p>

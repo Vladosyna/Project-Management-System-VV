@@ -17,7 +17,7 @@ import {
   useI18n,
 } from '@ocs/ui';
 import { addDeviceRecord, loadDeviceLog, takeBackDeviceRecord, type DeviceLog } from '../api.ts';
-import { withBase } from '../base-path.ts';
+import { pageHref } from '../base-path.ts';
 import { DeviceRecordFiles } from './device-record-files.tsx';
 
 const KINDS = ['calibration', 'accuracy', 'observation'] as const;
@@ -210,5 +210,5 @@ export function DeviceLogPage({ siteId, sn, canWrite }: { siteId: string; sn: st
 
 /** The device's serial number as a link to its page. */
 export function DeviceLink({ siteId, sn }: { siteId: string; sn: string }) {
-  return <a href={withBase(`/sites/${siteId}/devices/${encodeURIComponent(sn)}`)}>{sn}</a>;
+  return <a href={pageHref(`/sites/${siteId}/devices/${encodeURIComponent(sn)}`)}>{sn}</a>;
 }

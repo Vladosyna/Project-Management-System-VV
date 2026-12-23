@@ -11,6 +11,7 @@ import {
   type MarketLinks,
 } from '../market-links.ts';
 import { MarketWorkbook } from './market-workbook.tsx';
+import { withBase } from '../base-path.ts';
 
 export function MarketLinkCard(props: {
   clientId: string;
@@ -127,7 +128,7 @@ export function MarketLinkCard(props: {
         </Form>
       ) : null}
       <p>
-        <a href={`/api/clients/${clientId}/markets/${countryCode}/forms.xlsx`} download>
+        <a href={withBase(`/api/clients/${clientId}/markets/${countryCode}/forms.xlsx`)} download>
           {t('marketLink.workbook')}
         </a>{' '}
         {t('marketLink.workbookHint')}

@@ -1,11 +1,19 @@
 // shipments.shipment.setDevices — D-77: what one store gets in a shipment that is not confirmed yet, from the QR codes
 // scanned or typed in. The code is the serial number; the factory list gives the device ID and model. A code nobody knows yet
 // is saved all the same and gets its device ID with the next list. The list replaces the store's earlier one (archived).
+// A store that is not in the shipment yet joins it with its codes; an empty list takes the store out, never the last one.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, RuleViolation, ValidationFailed } from '../../kernel/index.ts';
 import { readCodes } from '../packing.ts';
 import { shipmentsPermissions } from '../permissions.ts';
-import { activeSites, archiveItemsOfSite, insertItems, lockShipment, shippedDevices } from '../repository.ts';
+import {
+  activeSites,
+  archiveItemsOfSite,
+  insertItems,
+  itemsOf,
+  lockShipment,
+  shippedDevices,
+} from '../repository.ts';
 
 export const setShipmentDevices = defineCommand({
   name: 'shipments.shipment.setDevices',
@@ -13,7 +21,7 @@ export const setShipmentDevices = defineCommand({
   input: z.object({
     shipmentId: z.uuid(),
     siteId: z.uuid(),
-    codes: z.array(z.string().trim().min(1).max(500)).min(1).max(500),
+    codes: z.array(z.string().trim().min(1).max(500)).max(500),
   }),
   describe: (i) => `Set ${String(i.codes.length)} device(s) of shipment ${i.shipmentId}`,
   handle: async (ctx, i) => {
@@ -22,6 +30,12 @@ export const setShipmentDevices = defineCommand({
     if (current.confirmedAt) throw new Conflict('this shipment is already confirmed');
     const store = (await activeSites(ctx.tx, [i.siteId]))[0];
     if (store?.clientId !== current.clientId) throw new NotFound('site of this client', i.siteId);
+    if (i.codes.length === 0) {
+      const stores = new Set((await itemsOf(ctx.tx, [current.id])).map((x) => x.siteId));
+      if (!stores.has(i.siteId)) throw new NotFound('store of this shipment', i.siteId);
+      if (stores.size === 1)
+        throw new RuleViolation('E14 AC1', 'a shipment serves at least one store; name another one first');
+    }
     const read = await readCodes(ctx.tx, i.codes);
     // One device is in one shipment (0034, 0075): said by name instead of a database error.
     const taken = (
@@ -48,7 +62,7 @@ export const setShipmentDevices = defineCommand({
       createdAt: ctx.now,
     }));
     const before = await archiveItemsOfSite(ctx.tx, current.id, i.siteId, ctx.now);
-    await insertItems(ctx.tx, rows);
+    if (rows.length > 0) await insertItems(ctx.tx, rows);
     ctx.emit(
       'shipments.shipment.devicesSet',
       { shipmentId: current.id, siteId: i.siteId, devices: rows.length },

@@ -26,6 +26,13 @@ describe('base path', () => {
     expect(withBase('/apis')).toBe('/apis');
   });
 
+  it('gives a page its address under the base; withBase is for the API only', async () => {
+    const under = await load('/ocs/');
+    expect(under.pageHref('/cases?case=1')).toBe('/ocs/cases?case=1');
+    expect(under.withBase('/sites/1/forms')).toBe('/sites/1/forms');
+    expect((await load('/')).pageHref('/cases')).toBe('/cases');
+  });
+
   it('leaves every path unchanged at the root', async () => {
     const { withBase } = await load('/');
     expect(withBase('/api/auth')).toBe('/api/auth');
