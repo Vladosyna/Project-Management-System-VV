@@ -1,4 +1,4 @@
-// 0065 (D-58: I1, I3, I6, I8, I12) 0066 (D-59 installer stock) and 0068 (I2) — row-level security: staff only, for every table; and the checks that keep a register
+// 0065 (D-58: I1, I3, I6, I8, I12) 0066 (D-59 installer stock) 0068 (I2) and 0069 (calibration) — row-level security: staff only, for every table; and the checks that keep a register
 // honest. Anonymised data, invented figures.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
@@ -51,6 +51,12 @@ const cases = [
     db.installerChange,
     { ...change, amount: '100', eurAmount: '100', recordedVia: 'web', recordedBy: by },
     [{ amount: '0' }, { reason: ' ' }, { status: 'refused' }, decided('approved')],
+  ],
+  [
+    db.calibration,
+    { ...store, requestedOn: '2026-12-01', requestRef: 'Message 0001', requestedBy: by },
+    // One running calibration per store; access ends after it opens; done only with access and a result.
+    [{}, { accessFrom: at, accessUntil: at }, { doneOn: '2026-12-02', doneBy: by, result: 'OK' }],
   ],
 ] as const;
 
