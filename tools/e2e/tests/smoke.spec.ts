@@ -2035,7 +2035,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   );
   await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
 
-  // D-76: from the serial number to the page of the device; an entry of its log with a photo.
+  // D-76: from the serial number to the page of the device; an entry of its log.
   const technical = new URL(pm.url()).pathname;
   await accuracy.getByRole('link', { name: 'SN-E2E-AI-2' }).click();
   const log = pm.getByRole('region', { name: 'Device log' });
@@ -2043,14 +2043,6 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await log.getByLabel('What was done and the result').fill('Angle set to 30 degrees');
   await log.getByRole('button', { name: 'Add to the log' }).click();
   await expect(log.getByText('Angle set to 30 degrees')).toBeVisible();
-  const PNG =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  await log.getByLabel('Add photos or files').setInputFiles({
-    name: 'angle.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(PNG, 'base64'),
-  });
-  await expect(log.getByRole('img', { name: 'angle.png' })).toBeVisible();
   await expect(pm.getByRole('region', { name: 'Accuracy tests' })).toContainText('Below the threshold');
   await pm.screenshot({ path: 'test-results/device-log-en.png', fullPage: true });
   await pm.goto(technical);

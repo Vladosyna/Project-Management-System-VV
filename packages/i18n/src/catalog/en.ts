@@ -1370,7 +1370,6 @@ export const en = {
   'deviceLog.at': 'When (your time)',
   'deviceLog.note': 'What was done and the result',
   'deviceLog.add': 'Add to the log',
-  'deviceLog.attach': 'Add photos or files',
   'deviceLog.none': 'Nothing is recorded for this device yet.',
   'deviceLog.noTests': 'No accuracy test is recorded for this device.',
   'deviceLog.outcome.ok': 'Saved.',
