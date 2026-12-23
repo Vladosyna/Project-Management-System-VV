@@ -99,6 +99,9 @@ A mall is **one project** with one Project ID. The shops, areas and entrances in
 
 Under **Installation**, below the points, open **Zones inside the site**: choose *Store or area* or *Entrance or gate*, type the name → **Add the zone**. Then choose the **Zone** in each installation point, so the camera linked there belongs to that place. A zone you add shows **Not on the platform yet**; when the platform lists a zone of the same kind and name, OCS takes it over. **Take out** removes a zone added by mistake, as long as no point uses it.
 
+### Installers' own accounts (not open yet)
+**Admin → Partners → Invite a person of an installer**: choose the company, type the e-mail → **Create the invitation**; you pass the link on. The person sets a password and a second factor and then sees one page: the jobs of that company with the store, the statement of work, the date and the status. No other company, client, price or internal note. A job appears once the company was chosen or was sent the statement of work. Until the security review opens this access, OCS creates no invitation.
+
 ### Which camera is at which point
 Under **Installation** press **Link device** at the point, then **Scan with the camera** or type the serial number under **Code on the device** → **Save**. A camera from a shipment for several stores joins this store's device list at that moment; nobody has to register it first. OCS refuses a camera that is already installed elsewhere or is a different model than planned.
 

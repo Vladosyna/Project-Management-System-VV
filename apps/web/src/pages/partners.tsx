@@ -2,6 +2,7 @@
 // knows them by. A client never sees a real name; a letter, once given, does not change.
 import { useEffect, useState } from 'react';
 import { Button, Card, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { PartnerInvite } from './partner-invite.tsx';
 import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type Partner } from '../api.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
@@ -112,6 +113,7 @@ export function PartnersCard() {
           {t('partners.saveAssign')}
         </Button>
       </Form>
+      <PartnerInvite partners={list} />
       <h3>{t('partners.speak')}</h3>
       <Form
         onSubmit={async () => {
