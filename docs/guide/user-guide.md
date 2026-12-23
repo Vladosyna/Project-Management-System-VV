@@ -152,7 +152,7 @@ Installer jobs of the project (staff only), each with its quotes **cheapest firs
 **Changes outside the quote** (I2), at the end of the tab: an extra day, an extra visit, a cancellation or other work the installer bills on top of its approved quote. **Record a change** takes the installer, what is billed, what caused it, the amount and date. A director or the sponsor then picks **Who pays** (Vionvision, the client, the installer), writes the **Decision note** and presses **Approve** or **Refuse**; while nobody has decided, **Take back** withdraws a wrong entry with the same note as its reason. Approved changes add up per payer. The approved quote and the invoice check stay as they are.
 
 ### On a phone or in a narrow window
-The page comes first; **Menu** at the top opens the menu. A wide table scrolls inside its own card.
+The page comes first; **Menu** at the top opens the menu. A wide table scrolls inside its own card. In **Projects** each store takes a few lines: name, Project ID, planned installation and next step. The number on the bell is what is late for you; it opens **Today**.
 
 ### When something cannot be loaded
 A page that could not load everything says so in red and offers **Try again**. An empty list without that message really is empty.
