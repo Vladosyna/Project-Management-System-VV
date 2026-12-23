@@ -1369,23 +1369,25 @@ export interface ShipmentRow {
   readonly packing: readonly {
     readonly siteId: string;
     readonly projectId: string;
-    readonly sns: readonly string[];
+    readonly codes: readonly string[];
   }[];
-  readonly withoutSn: number;
+  readonly withoutCode: number;
+  readonly notLinked: number;
   readonly withoutMac: number;
 }
 /** D-77: what a scanned or typed code is by the factory list. */
 export interface ReadCode {
   readonly code: string;
-  readonly sn: string;
+  readonly cpuCode: string | null;
+  readonly sn: string | null;
   readonly model: string | null;
   readonly mac: string | null;
-  readonly known: boolean;
 }
 export interface FactoryListResult {
   readonly added: number;
   readonly unchanged: number;
   readonly macsAdded: number;
+  readonly linked: number;
   readonly conflicts: readonly { readonly labelCode: string; readonly sn: string; readonly reason: string }[];
 }
 async function sendCodes<T>(path: string, codes: readonly unknown[], more: object = {}) {

@@ -1,5 +1,5 @@
-// D-77: the factory list, which says what serial number, model and MAC stand behind the QR code on a box. Pasted from Excel
-// or opened as CSV. Without a column for the code, the QR code is taken as the serial number itself.
+// D-77: the factory list, which says what serial number, model and MAC belong to the CPU number in a QR code. Pasted from
+// Excel or opened as CSV. Devices shipped by CPU number only get their serial number from it.
 import { useState } from 'react';
 import { Button, Form, FormMessage, TextArea, useI18n } from '@ocs/ui';
 import { importFactoryList, type FactoryListResult } from '../api.ts';
@@ -14,13 +14,19 @@ export function FactoryList() {
     setText(value);
     setResult(null);
   };
+  const codes = list.rows.flatMap((r) =>
+    r.labelCode
+      ? [
+          {
+            labelCode: r.labelCode,
+            sn: r.sn,
+            ...(r.model ? { model: r.model } : {}),
+            ...(r.mac ? { mac: r.mac } : {}),
+          },
+        ]
+      : [],
+  );
   const save = async () => {
-    const codes = list.rows.map((r) => ({
-      labelCode: r.labelCode ?? r.sn,
-      sn: r.sn,
-      ...(r.model ? { model: r.model } : {}),
-      ...(r.mac ? { mac: r.mac } : {}),
-    }));
     setResult(await importFactoryList(codes).catch(() => 'failed' as const));
   };
   return (
@@ -47,6 +53,11 @@ export function FactoryList() {
       {text.trim() !== '' && list.problem ? (
         <FormMessage tone="error">{t(`deviceImport.${list.problem}`)}</FormMessage>
       ) : null}
+      {list.rows.length > codes.length ? (
+        <FormMessage tone="error">
+          {t('factoryList.noCpu', { n: String(list.rows.length - codes.length) })}
+        </FormMessage>
+      ) : null}
       {typeof result === 'string' ? (
         <FormMessage tone="error">{t(`packing.outcome.${result}`)}</FormMessage>
       ) : null}
@@ -55,6 +66,7 @@ export function FactoryList() {
           {t('factoryList.done', {
             added: String(result.added),
             unchanged: String(result.unchanged),
+            linked: String(result.linked),
             macs: String(result.macsAdded),
             refused: String(result.conflicts.length),
           })}
@@ -66,8 +78,8 @@ export function FactoryList() {
         </FormMessage>
       ) : null}
       <div>
-        <Button type="submit" disabled={list.rows.length === 0}>
-          {t('factoryList.save', { n: String(list.rows.length) })}
+        <Button type="submit" disabled={codes.length === 0}>
+          {t('factoryList.save', { n: String(codes.length) })}
         </Button>
       </div>
     </Form>

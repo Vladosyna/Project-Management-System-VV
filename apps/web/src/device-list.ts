@@ -6,8 +6,20 @@ type DeviceField =
 
 const COLUMNS: Record<DeviceField, readonly string[]> = {
   sn: ['sn', 'serial', 'serial number', 'serial no', 's/n', '序列号'],
-  /** The code on the box, in a factory list (D-77). */
-  labelCode: ['code', 'label', 'label code', 'box code', 'qr', 'qr code', '标签', '标签码', '二维码'],
+  /** The CPU number in the QR code, in a factory list (D-77). */
+  labelCode: [
+    'cpu',
+    'cpu id',
+    'cpu no',
+    'cpu number',
+    'cpu sn',
+    'qr',
+    'qr code',
+    'cpu号',
+    'cpu编号',
+    'cpu序列号',
+    '二维码',
+  ],
   model: ['model', 'device model', '型号', '设备型号'],
   mac: ['mac', 'mac address', 'mac地址', 'mac 地址'],
   firmware: ['firmware', 'firmware version', '固件', '固件版本'],

@@ -41,9 +41,9 @@ const EMPTY = {
   currency: 'EUR',
   sns: '',
 };
-/** D-77: spares may be parts without a serial number; everything else needs one per device to be confirmed. */
-const lacksSn = (r: ShipmentRow) =>
-  !r.confirmed && r.purpose !== 'spares' && (r.withoutSn > 0 || r.devices === 0);
+/** D-77: spares may be parts without a code; everything else needs one per device to be confirmed. */
+const lacksCode = (r: ShipmentRow) =>
+  !r.confirmed && r.purpose !== 'spares' && (r.withoutCode > 0 || r.devices === 0);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ShipmentsPage() {
@@ -151,7 +151,12 @@ export function ShipmentsPage() {
                   <td>
                     {r.stores.join(', ')}
                     {r.devices > 0 ? ` · ${t('shipments.devices', { n: String(r.devices) })}` : ''}
-                    {lacksSn(r) ? <StatusChip tone="breach">{t('packing.noSn')}</StatusChip> : null}
+                    {lacksCode(r) ? <StatusChip tone="breach">{t('packing.noCode')}</StatusChip> : null}
+                    {r.notLinked > 0 ? (
+                      <StatusChip tone="risk">
+                        {t('packing.snMissing', { n: String(r.notLinked) })}
+                      </StatusChip>
+                    ) : null}
                     {r.withoutMac > 0 ? (
                       <StatusChip tone="risk">
                         {t('packing.macMissing', { n: String(r.withoutMac) })}
@@ -173,7 +178,7 @@ export function ShipmentsPage() {
                         </Button>
                         <Button
                           variant="secondary"
-                          disabled={lacksSn(r)}
+                          disabled={lacksCode(r)}
                           onClick={() => void run(() => confirmShipment(r.id))}
                         >
                           {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
