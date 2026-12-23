@@ -773,6 +773,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
     .click();
   const block = pm.getByRole('region', { name: 'Installation plan' });
   await expect(block.getByText('No installation plan recorded yet.')).toBeVisible();
+  await block.getByRole('button', { name: 'Build the installation plan' }).click();
   await block.getByLabel('Proposal reference').fill('PRO-E2E-1');
   await block.getByLabel('Sensor G6, white').fill('6');
   await block.getByLabel('C-Box').fill('1');
@@ -785,6 +786,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
     ),
   ).toBeVisible();
   // An edit starts from the active version.
+  await block.getByRole('button', { name: 'Edit the installation plan' }).click();
   await expect(block.getByLabel('Sensor G6, white')).toHaveValue('6');
   await block.getByLabel('Sensor G6, white').fill('8');
   await block.getByLabel('Bracket, black').fill('2');
@@ -2273,14 +2275,17 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   // D-34 C2: the DPIA of the country is approved (test above): asked for, access opened, done.
   const calibration = pm.getByRole('region', { name: 'Calibration' });
   await expect(calibration.getByText('DPIA approved')).toBeVisible();
+  await calibration.getByRole('button', { name: 'Ask for calibration' }).click();
   await calibration.getByLabel('Asked for on').fill('2026-01-09');
   await calibration.getByLabel('Message it was asked in').fill('Message 0003');
   await calibration.getByRole('button', { name: 'Record request' }).click();
   await expect(
     calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\. No access yet\./),
   ).toBeVisible();
+  await calibration.getByRole('button', { name: 'Open the access' }).click();
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();
+  await calibration.getByRole('button', { name: 'Record the result' }).click();
   await calibration.getByLabel('Calibrated on').fill('2026-01-10');
   await calibration.getByLabel('Result').fill('Counts match the video');
   await calibration.getByRole('button', { name: 'Record calibration' }).click();
