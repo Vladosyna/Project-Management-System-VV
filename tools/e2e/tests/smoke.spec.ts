@@ -2291,7 +2291,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await calibration.getByRole('button', { name: 'Open the access' }).click();
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();
-  await calibration.getByRole('button', { name: 'Record the result' }).click();
+  await calibration.getByRole('button', { name: 'Calibration is done' }).click();
   await calibration.getByLabel('Calibrated on').fill('2026-01-10');
   await calibration.getByLabel('Result').fill('Counts match the video');
   await calibration.getByRole('button', { name: 'Record calibration' }).click();
