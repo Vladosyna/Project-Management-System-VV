@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgrammeTrackerRow } from '../api.ts';
-import { gateMarks, inView, storeCounts, viewCounts, type ViewFacts } from '../project-views.ts';
+import {
+  gateMarks,
+  inView,
+  quotedWithoutDate,
+  storeCounts,
+  viewCounts,
+  type ViewFacts,
+} from '../project-views.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { withParams } from '../use-address.ts';
 
@@ -98,4 +105,26 @@ it('a near date has a weekday and no year; a far one names the year', () => {
   expect(dayLabel('2027-01-12', 'en', today)).toBe('Tue 12 Jan');
   expect(dayLabel('2027-09-14', 'en', today)).toBe('Tue 14 Sept 2027');
   expect(countryName('ES', 'en')).toBe('Spain');
+});
+
+it('names the stores that are quoted or ordered and have no installation date', () => {
+  const money = (siteId: string, quoteCount: number, poCount: number) => ({ siteId, quoteCount, poCount });
+  const rows = [
+    row('1'),
+    row('2'),
+    row('3', { plannedInstallationDate: '2027-01-12' }),
+    row('4', { status: 'on_hold' }),
+    row('5'),
+  ];
+  const quoted = quotedWithoutDate(rows, [
+    money('1', 1, 0),
+    money('2', 1, 1),
+    money('3', 1, 1),
+    money('4', 1, 1),
+    money('5', 0, 0),
+  ]);
+  expect([...quoted]).toEqual([
+    ['1', false],
+    ['2', true],
+  ]);
 });
