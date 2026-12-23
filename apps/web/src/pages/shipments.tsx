@@ -134,6 +134,19 @@ export function ShipmentsPage() {
                   <td>
                     {r.carrier} {r.awb}
                     {r.purpose === 'installation' ? '' : ` · ${t(`shipments.purpose.${r.purpose}`)}`}
+                    {/* In the first column: on a phone the last one is off the screen, and devices are scanned with a phone. */}
+                    {!r.confirmed ? (
+                      <div>
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setPacking(packing === r.id ? '' : r.id);
+                          }}
+                        >
+                          {t('packing.open')}
+                        </Button>
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     {t(`shipments.status.${r.status}`)}
@@ -161,23 +174,13 @@ export function ShipmentsPage() {
                   <td>{r.consignee}</td>
                   <td>
                     {!r.confirmed ? (
-                      <>
-                        <Button
-                          variant="quiet"
-                          onClick={() => {
-                            setPacking(packing === r.id ? '' : r.id);
-                          }}
-                        >
-                          {t('packing.open')}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          disabled={lacksCode(r)}
-                          onClick={() => void run(() => confirmShipment(r.id))}
-                        >
-                          {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
-                        </Button>
-                      </>
+                      <Button
+                        variant="secondary"
+                        disabled={lacksCode(r)}
+                        onClick={() => void run(() => confirmShipment(r.id))}
+                      >
+                        {r.proposedVia === 'ai' ? t('shipments.confirmAi') : t('shipments.confirm')}
+                      </Button>
                     ) : r.deliveredOn === null ? (
                       <Button
                         variant="secondary"
