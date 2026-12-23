@@ -4,10 +4,18 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aClientActor, aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
-import { Conflict, Forbidden, NotFound, openTestKernel, type TestKernel } from '../../kernel/index.ts';
+import {
+  Conflict,
+  Forbidden,
+  NotFound,
+  openTestKernel,
+  ValidationFailed,
+  type TestKernel,
+} from '../../kernel/index.ts';
 import { assignPartner } from '../commands/assign-partner.ts';
 import { createClient } from '../commands/create-client.ts';
 import { createPartner } from '../commands/create-partner.ts';
+import { setPartnerLanguages } from '../commands/set-partner-languages.ts';
 import { partnerLabels } from '../queries/partner-labels.ts';
 import { partnerList } from '../queries/partner-list.ts';
 
@@ -27,7 +35,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(director, createClient.permission, createPartner.permission, assignPartner.permission);
-  t.grant(director, partnerLabels.permission, partnerList.permission);
+  t.grant(director, partnerLabels.permission, partnerList.permission, setPartnerLanguages.permission);
   clientA = (
     await t.kernel.execute(createClient, director, { shortCode: 'CLIENTA', name: 'Client A' }, 'test')
   ).id;
@@ -94,5 +102,18 @@ describe('partners (E1 AC4)', () => {
         { clientId: clientB, label: 'Partner B' },
       ],
     });
+  });
+
+  it('languages are recorded in one order, once each, audited with what stood before (D-58, I5)', async () => {
+    const partnerId = partners[0] ?? '';
+    const set = (languages: string[]) =>
+      t.kernel.execute(setPartnerLanguages, director, { partnerId, languages }, 'test');
+    expect((await set(['ja', 'EN', 'en'])).languages).toEqual(['en', 'ja']);
+    await expect(set(['Japanese'])).rejects.toBeInstanceOf(ValidationFailed);
+    await expect(set([])).rejects.toBeInstanceOf(ValidationFailed);
+    const list = await t.kernel.read(partnerList, director, {});
+    expect(list.find((p) => p.id === partnerId)?.languages).toEqual(['en', 'ja']);
+    expect(list.find((p) => p.id === partners[1])?.languages).toBeNull();
+    expect(await countRows(testDb.url, `audit_event WHERE command = $1`, [setPartnerLanguages.name])).toBe(1);
   });
 });
