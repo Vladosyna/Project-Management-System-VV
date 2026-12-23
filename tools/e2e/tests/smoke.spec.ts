@@ -2421,7 +2421,8 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(device).not.toContainText('Image turned by 180°');
   // R22: a change to live devices waits for the client's notice, is made, then checked.
   await pm.goto('/live-changes');
-  const form = pm.getByRole('region', { name: 'Plan a change' });
+  await pm.getByRole('button', { name: 'Plan a change' }).click();
+  const form = pm.getByRole('complementary', { name: 'Plan a change' });
   await form.getByLabel('What will change and why').fill('Firmware 2');
   await form.getByLabel('Find stores (name or project ID)').fill('CLIENTA-ES-MAD-001');
   await form.getByRole('checkbox', { name: /^CLIENTA-ES-MAD-001/ }).check();

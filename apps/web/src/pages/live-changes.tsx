@@ -27,6 +27,7 @@ import {
 } from '../api.ts';
 import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
+import { WithPanel } from '../with-panel.tsx';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { dayLabel } from '../dates.ts';
 
@@ -122,6 +123,7 @@ export function LiveChangesPage() {
   const [filter, setFilter] = useState('');
   const [siteIds, setSiteIds] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = () => {
     setVersion((n) => n + 1);
@@ -149,6 +151,7 @@ export function LiveChangesPage() {
     if (!(await run('plan', { ...form, siteIds }))) return;
     setForm(EMPTY);
     setSiteIds([]);
+    setOpen(false);
   };
   const set = (key: keyof typeof EMPTY) => (e: { currentTarget: { value: string } }) => {
     setForm({ ...form, [key]: e.currentTarget.value });
@@ -174,7 +177,22 @@ export function LiveChangesPage() {
   }));
   return (
     <>
-      <PageHeader eyebrow={t('nav.cases')} title={t('liveChanges.title')} />
+      <PageHeader
+        eyebrow={t('nav.cases')}
+        title={t('liveChanges.title')}
+        actions={
+          Array.isArray(rows) ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setOpen(true);
+              }}
+            >
+              {t('liveChanges.plan')}
+            </Button>
+          ) : null
+        }
+      />
       <SectionTabs tabs={CASE_TABS} section="cases" />
       <p>{t('liveChanges.intro')}</p>
       {outcome ? (
@@ -185,51 +203,13 @@ export function LiveChangesPage() {
       {rows === null ? <p>{t('common.loading')}</p> : null}
       {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {rows === 'forbidden' ? <p>{t('liveChanges.noAccess')}</p> : null}
-      {Array.isArray(rows) && rows.length === 0 ? <p>{t('liveChanges.none')}</p> : null}
-      {parts.map(({ key, stores }) => {
-        const c = stores[0];
-        if (!c) return null;
-        const title = `${dayLabel(c.plannedOn, language)} · ${t(`liveChanges.kind.${c.kind}`)}: ${c.description}`;
-        return (
-          <Card key={key} title={title} titleId={`lc-${key}`}>
-            <p>
-              <StatusChip tone={c.outcome && c.outcome !== 'succeeded' ? 'breach' : TONE[c.next]}>
-                {c.outcome ? t(`liveChanges.confirm.${c.outcome}`) : t(`liveChanges.next.${c.next}`)}
-              </StatusChip>{' '}
-              {stores.map((s, n) => (
-                <span key={s.id}>
-                  {n > 0 ? ', ' : ''}
-                  <Link to="/sites/$siteId" params={{ siteId: s.siteId }}>
-                    {s.projectId}
-                  </Link>
-                </span>
-              ))}
-            </p>
-            <p>
-              {t('liveChanges.before', {
-                owner: c.owner ?? '—',
-                signOff: c.signOffRef,
-                rollback: c.rollbackPlan,
-              })}
-            </p>
-            {c.noticeKind ? (
-              <p>
-                {t(`liveChanges.notice.${c.noticeKind}`)}: <Day on={c.noticeOn} />, {c.noticeRef}
-              </p>
-            ) : null}
-            {c.executedOn ? (
-              <p>
-                {t('liveChanges.madeOn', { date: dayLabel(c.executedOn, language) })} {c.outcomeRef}
-              </p>
-            ) : null}
-            {c.next === 'none' ? null : (
-              <NextStep id={`lc-${key}`} next={c.next} ids={stores.map((s) => s.id)} run={run} />
-            )}
-          </Card>
-        );
-      })}
-      {Array.isArray(rows) ? (
-        <Card title={t('liveChanges.plan')} titleId="lc-plan">
+      <WithPanel
+        open={open}
+        title={t('liveChanges.plan')}
+        onClose={() => {
+          setOpen(false);
+        }}
+        panel={
           <Form onSubmit={plan}>
             <SelectField
               id="lc-kind"
@@ -272,8 +252,52 @@ export function LiveChangesPage() {
               {t('liveChanges.savePlan')}
             </Button>
           </Form>
-        </Card>
-      ) : null}
+        }
+      >
+        {Array.isArray(rows) && rows.length === 0 ? <p>{t('liveChanges.none')}</p> : null}
+        {parts.map(({ key, stores }) => {
+          const c = stores[0];
+          if (!c) return null;
+          const title = `${dayLabel(c.plannedOn, language)} · ${t(`liveChanges.kind.${c.kind}`)}: ${c.description}`;
+          return (
+            <Card key={key} title={title} titleId={`lc-${key}`}>
+              <p>
+                <StatusChip tone={c.outcome && c.outcome !== 'succeeded' ? 'breach' : TONE[c.next]}>
+                  {c.outcome ? t(`liveChanges.confirm.${c.outcome}`) : t(`liveChanges.next.${c.next}`)}
+                </StatusChip>{' '}
+                {stores.map((s, n) => (
+                  <span key={s.id}>
+                    {n > 0 ? ', ' : ''}
+                    <Link to="/sites/$siteId" params={{ siteId: s.siteId }}>
+                      {s.projectId}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+              <p>
+                {t('liveChanges.before', {
+                  owner: c.owner ?? '—',
+                  signOff: c.signOffRef,
+                  rollback: c.rollbackPlan,
+                })}
+              </p>
+              {c.noticeKind ? (
+                <p>
+                  {t(`liveChanges.notice.${c.noticeKind}`)}: <Day on={c.noticeOn} />, {c.noticeRef}
+                </p>
+              ) : null}
+              {c.executedOn ? (
+                <p>
+                  {t('liveChanges.madeOn', { date: dayLabel(c.executedOn, language) })} {c.outcomeRef}
+                </p>
+              ) : null}
+              {c.next === 'none' ? null : (
+                <NextStep id={`lc-${key}`} next={c.next} ids={stores.map((s) => s.id)} run={run} />
+              )}
+            </Card>
+          );
+        })}
+      </WithPanel>
     </>
   );
 }
