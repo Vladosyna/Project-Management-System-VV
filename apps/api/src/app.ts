@@ -139,6 +139,8 @@ import {
   requestSupplierPayment,
   setJobStatus,
   siteJobs,
+  recordStock,
+  stock,
 } from '@ocs/core/installers';
 import {
   changeStandard,
@@ -1246,6 +1248,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Vlad (22 Dec): one PM for all the stores shown on the Projects page.
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
+  );
+  // D-59: the installers' own stock.
+  api.get('/installer-stock', async (c) => c.json(await rt.kernel.read(stock, c.get('actor'), {})));
+  api.post('/installer-stock', async (c) =>
+    c.json(await rt.kernel.execute(recordStock, c.get('actor'), await c.req.json(), 'web'), 201),
   );
   // I12 (D-58): questions somebody has to decide.
   api.get('/decisions', async (c) => c.json(await rt.kernel.read(decisions, c.get('actor'), {})));

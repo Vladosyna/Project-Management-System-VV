@@ -80,5 +80,14 @@ export const installersPermissions = {
       "D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42.",
     roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
   }),
+  recordStock: permission('installers.stock.record', {
+    description:
+      "D-59: record a movement of an installer's own stock: on its way, received, used for a store, or a count corrected with its reason. Append-only.",
+    roles: ['director', 'pm'],
+  }),
+  stock: permission('installers.stock.read', {
+    description: 'D-59: what each installer holds and has on its way, per item, and the latest entries.',
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
