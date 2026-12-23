@@ -1,7 +1,7 @@
 // UX audit (22 Dec), step 1: the questions a PM asks of the store list, each as a view with its count. An installed or
 // accepted store no longer waits for a date or a PO.
 import type { GateMark } from '@ocs/ui';
-import type { ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
+import type { CommercialPortfolioRow, ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
 export const PROJECT_VIEWS = [
   'all',
@@ -93,3 +93,20 @@ export function storeGates(
     ...(g.doneOn ? { note: day(g.doneOn) } : {}),
   }));
 }
+
+/** Quoted against the plan (visual audit, step 4): open stores with a quotation or a PO and no installation date; true = ordered. */
+export const quotedWithoutDate = (
+  rows: readonly ProgrammeTrackerRow[],
+  money: readonly Pick<CommercialPortfolioRow, 'siteId' | 'quoteCount' | 'poCount'>[],
+): ReadonlyMap<string, boolean> => {
+  const undated = new Set(
+    rows
+      .filter((r) => r.status === 'open' && !isDone(r) && r.plannedInstallationDate === null)
+      .map((r) => r.siteId),
+  );
+  return new Map(
+    money
+      .filter((m) => undated.has(m.siteId) && (m.quoteCount > 0 || m.poCount > 0))
+      .map((m) => [m.siteId, m.poCount > 0]),
+  );
+};

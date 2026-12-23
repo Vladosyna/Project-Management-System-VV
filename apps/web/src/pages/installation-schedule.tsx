@@ -25,6 +25,7 @@ import {
   type Column,
 } from '@ocs/ui';
 import {
+  loadCommercialPortfolio,
   loadInstallationSchedules,
   loadPortfolio,
   loadProgrammeTracker,
@@ -33,7 +34,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
-import { isDone } from '../project-views.ts';
+import { isDone, quotedWithoutDate } from '../project-views.ts';
 import { loadPart } from '../load-part.ts';
 import { addDays, BOARD_DAYS, isDate, marketRows, mondayOf } from '../schedule-board.ts';
 import { useAddress } from '../use-address.ts';
@@ -58,6 +59,8 @@ type ScheduleData = Awaited<ReturnType<typeof loadInstallationSchedules>> & {
   atRisk: ReadonlySet<string>;
   /** Open stores that are not installed yet. */
   waiting: ReadonlySet<string>;
+  /** Not installed, no date, yet quoted or ordered (true); empty when the role may not see commercial data. */
+  quoted: ReadonlyMap<string, boolean>;
 };
 const TONE = { confirmed: 'ok', tentative: 'progress', unscheduled: 'wait', blocked: 'breach' } as const;
 
@@ -87,8 +90,9 @@ export function InstallationSchedulePage() {
       loadInstallationSchedules(),
       loadPortfolio(),
       loadPart(loadProgrammeTracker(), []),
+      loadPart(loadCommercialPortfolio(), []),
     ]).then(
-      ([schedule, portfolio, tracker]) => {
+      ([schedule, portfolio, tracker, commercial]) => {
         const ids = (keep: (r: ProgrammeTrackerRow) => boolean) =>
           new Set(tracker.value.filter(keep).map((r) => r.siteId));
         if (active)
@@ -98,6 +102,7 @@ export function InstallationSchedulePage() {
             complete: ids((r) => r.stage === 'card_complete'),
             atRisk: ids((r) => r.readinessAtRisk),
             waiting: ids((r) => r.status === 'open' && !isDone(r)),
+            quoted: quotedWithoutDate(tracker.value, commercial.value),
           });
       },
       () => {
@@ -119,6 +124,16 @@ export function InstallationSchedulePage() {
     label: `${site.projectId} · ${site.name}`,
   }));
   const byMarket = rows.filter((row) => !market || row.countryCode === market);
+  // Ready stores have their own card; here are those with a quotation or order that still wait for something else.
+  const quoted = (data?.sites ?? [])
+    .filter(
+      (s) =>
+        data?.quoted.has(s.id) &&
+        !data.complete.has(s.id) &&
+        !withSchedule.has(s.id) &&
+        (!market || s.countryCode === market),
+    )
+    .sort((a, b) => Number(data?.quoted.get(b.id)) - Number(data?.quoted.get(a.id)));
   const followUps = byMarket.filter((row) => row.status === 'blocked' || row.status === 'unscheduled');
   const term = query.trim().toLocaleLowerCase();
   const displayed = byMarket
@@ -438,6 +453,24 @@ export function InstallationSchedulePage() {
                     </Button>
                   ))}
                 </div>
+              </Card>
+            ) : null}
+            {quoted.length ? (
+              <Card title={t('schedule.quoted')} titleId="schedule-quoted" aside={t('schedule.quotedNote')}>
+                <ul className="ocs-facts ui-table">
+                  {quoted.map((site) => (
+                    <li key={site.id}>
+                      <Link to="/sites/$siteId/$tab" params={{ siteId: site.id, tab: 'lifecycle' }}>
+                        {site.name}
+                      </Link>
+                      <span>
+                        {countryName(site.countryCode, language)}
+                        {' · '}
+                        {t(data.quoted.get(site.id) ? 'schedule.ordered' : 'schedule.quotedOnly')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </Card>
             ) : null}
             {followUps.length ? (
