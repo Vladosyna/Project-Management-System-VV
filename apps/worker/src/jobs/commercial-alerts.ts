@@ -10,7 +10,7 @@ import { poOverrun, poOverrunRule, storeAmounts } from '@ocs/core/quotations';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
 
 export const gapRef = (
-  rule: 'R5' | 'R13' | 'R14' | 'R24' | 'R25' | 'R26' | 'R27' | 'R40' | 'R41',
+  rule: 'R5' | 'R13' | 'R14' | 'R24' | 'R25' | 'R26' | 'R27' | 'R40' | 'R41' | 'R46',
   siteId: string,
   ownerId?: string,
 ) => (ownerId ? `${rule}:${siteId}:${ownerId}` : `${rule}:${siteId}`);
@@ -19,6 +19,7 @@ const TITLE = {
   R5: 'accepted 5 working days ago without a client invoice — record the invoice (R5)',
   R13: 'in more than one open client PO — keep one, archive the others (R13)',
   R14: 'installed without a client PO — record the PO (R14)',
+  R46: 'the client PO promised by the letter of commitment is late — get it (R46)',
   R24: 'installed without an approved DPIA — calibration stays blocked (R24)',
   R25: 'installer invoice recorded without a client PO — get the PO before paying (R25)',
   R26: 'project without an owner — assign a PM (R26)',
@@ -27,8 +28,26 @@ const TITLE = {
 } as const;
 
 /** domain/rules.md levels; the due date follows from the level (D-38). */
-const LEVEL = { R5: 'P1', R13: 'P0', R14: 'P0', R24: 'P0', R25: 'P0', R27: 'P0', R40: 'P1' } as const;
-const FLAG = { R5: 'r5', R13: 'r13', R14: 'r14', R24: 'r24', R25: 'r25', R27: 'r27', R40: 'r40' } as const;
+const LEVEL = {
+  R5: 'P1',
+  R13: 'P0',
+  R14: 'P0',
+  R24: 'P0',
+  R25: 'P0',
+  R27: 'P0',
+  R40: 'P1',
+  R46: 'P0',
+} as const;
+const FLAG = {
+  R5: 'r5',
+  R13: 'r13',
+  R14: 'r14',
+  R24: 'r24',
+  R25: 'r25',
+  R27: 'r27',
+  R40: 'r40',
+  R46: 'r46',
+} as const;
 
 export async function runCommercialAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('commercial-alerts');
@@ -36,7 +55,7 @@ export async function runCommercialAlertsJob(kernel: Pick<Kernel, 'execute' | 'r
   const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1'; ownerId?: string }[] = [];
   const clear: string[] = [];
   for (const s of sites) {
-    for (const rule of ['R14', 'R24', 'R25', 'R5', 'R27', 'R13', 'R40'] as const) {
+    for (const rule of ['R14', 'R24', 'R25', 'R5', 'R27', 'R13', 'R40', 'R46'] as const) {
       const ref = gapRef(rule, s.siteId);
       if (s[FLAG[rule]])
         raise.push({ siteId: s.siteId, ref, title: `${s.projectId}: ${TITLE[rule]}`, level: LEVEL[rule] });

@@ -12,6 +12,7 @@ import {
   installerDocumentSite,
   installerJob,
   isNull,
+  poException,
   priceProposal,
   staffLeaver,
   supplierInvoice,
@@ -172,8 +173,18 @@ export async function commercialGaps(tx: Tx, acceptedStep: string) {
     .select({ recordId: commercialRecordSite.recordId, siteId: commercialRecordSite.siteId })
     .from(commercialRecordSite)
     .where(isNull(commercialRecordSite.archivedAt));
+  const letters = await tx
+    .select({
+      siteId: poException.siteId,
+      poDue: poException.poDue,
+      approved: sql<boolean>`${poException.approvedAt} IS NOT NULL`,
+    })
+    .from(poException)
+    .where(isNull(poException.archivedAt));
   return {
     sites,
+    /** I3 (R14, R46): the letter of commitment of a store, approved or not. */
+    letters: new Map(letters.map((l) => [l.siteId, l])),
     installed: new Set(installed.map((r) => r.siteId)),
     acceptedOn: new Map(accepted.map((r) => [r.siteId, r.doneOn])),
     records,
@@ -448,4 +459,29 @@ export async function quoteNumberTaken(tx: Tx, clientId: string, reference: stri
       ),
     );
   return rows.length > 0;
+}
+
+/** I3: the store's letter of commitment in force or waiting, locked. */
+export async function activePoException(tx: Tx, siteId: string) {
+  const active = and(eq(poException.siteId, siteId), isNull(poException.archivedAt));
+  return (await tx.select().from(poException).where(active).for('update'))[0];
+}
+export async function insertPoException(tx: Tx, row: typeof poException.$inferInsert) {
+  await tx.insert(poException).values(row);
+}
+export async function updatePoException(tx: Tx, id: string, set: Partial<typeof poException.$inferInsert>) {
+  await tx.update(poException).set(set).where(eq(poException.id, id));
+}
+/** I3: read-only, for the store page. */
+export async function poExceptionOf(tx: Tx, siteId: string) {
+  return (
+    await tx
+      .select({
+        letterRef: poException.letterRef,
+        poDue: poException.poDue,
+        approvedAt: poException.approvedAt,
+      })
+      .from(poException)
+      .where(and(eq(poException.siteId, siteId), isNull(poException.archivedAt)))
+  )[0];
 }
