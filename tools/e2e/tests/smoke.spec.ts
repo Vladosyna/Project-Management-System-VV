@@ -1474,6 +1474,29 @@ test('Installer stock: received goods are on hand, more than that cannot be used
   await pm.screenshot({ path: 'test-results/installer-stock-en.png', fullPage: true });
 });
 
+test('Admin → Client systems: a role is recorded, a password is refused, the role is given back (I6)', async ({
+  page,
+}) => {
+  await signInWithPassword(page);
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Client systems' }).click();
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await page.getByLabel('System', { exact: true }).fill('Client portal');
+  await page.getByLabel('Role in the system').fill('Editor');
+  await page.getByLabel('Who holds it').selectOption({ index: 1 });
+  await page.getByLabel('Granted on').fill('2026-01-10');
+  await page.getByLabel('Note (never a password)').fill('password: 123');
+  await page.getByRole('button', { name: 'Record role' }).click();
+  await expect(page.getByText('no passwords or tokens')).toBeVisible();
+  await page.getByLabel('Note (never a password)').fill('');
+  await page.getByRole('button', { name: 'Record role' }).click();
+  const row = page.getByRole('row', { name: /CLIENTA · Client portal Editor/ });
+  await expect(row).toContainText('Held');
+  await page.screenshot({ path: 'test-results/client-systems-en.png', fullPage: true });
+  await row.getByRole('button', { name: 'Given back today' }).click();
+  await expect(row).toContainText('Given back');
+});
+
 test('Today: my work, the team and the blockers are tabs of one screen (Vlad, 22 Dec)', async ({ page }) => {
   await signInWithPassword(page);
   const main = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' });
