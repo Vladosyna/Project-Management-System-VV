@@ -30,10 +30,14 @@ import {
   restrictedNotes,
 } from '@ocs/core/intake';
 import {
-  checkDeviceImport,
-  importDevices,
+  accuracy,
+  archiveTest,
+  recordAccuracyTest,
   recordFirmwareIssue,
   registerDevice,
+  setAccuracyThreshold,
+  checkDeviceImport,
+  importDevices,
   setVersions,
   siteDevices,
 } from '@ocs/core/devices';
@@ -904,6 +908,22 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // E4: the project's devices, platform status and the gate each channel counts (site page, Devices).
   api.get('/sites/:siteId/devices', async (c) =>
     c.json(await rt.kernel.read(siteDevices, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+
+  // I8 (D-58): accuracy tests of a store and what its client accepts.
+  api.get('/sites/:siteId/accuracy', async (c) =>
+    c.json(await rt.kernel.read(accuracy, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/accuracy', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(recordAccuracyTest, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/accuracy-tests/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), testId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(archiveTest, c.get('actor'), input, 'web'));
+  });
+  api.post('/accuracy-thresholds', async (c) =>
+    c.json(await rt.kernel.execute(setAccuracyThreshold, c.get('actor'), await c.req.json(), 'web'), 201),
   );
 
   // E4 AC2: a device list, first the dry run, then the import.

@@ -1799,6 +1799,42 @@ export const recordSystemAccess = (input: Record<string, unknown>) =>
 export const changeSystemAccess = (id: string, what: 'extend' | 'revoke', input: Record<string, unknown>) =>
   send('POST', `/api/system-access/${encodeURIComponent(id)}/${what}`, input);
 
+type AccuracyMetric = 'people_in' | 'people_out' | 'gender' | 'age' | 'queue' | 'engagement';
+/** I8: a store's accuracy tests and what its client accepts. */
+export interface SiteAccuracy {
+  readonly clientId: string;
+  readonly thresholds: readonly {
+    readonly metric: AccuracyMetric;
+    readonly minPercent: number;
+    readonly sourceRef: string | null;
+  }[];
+  readonly tests: readonly {
+    readonly id: string;
+    readonly sn: string;
+    readonly metric: AccuracyMetric;
+    readonly windowFrom: string;
+    readonly windowTo: string;
+    readonly systemCount: number;
+    readonly manualCount: number;
+    readonly percent: number;
+    readonly verdict: 'passed' | 'failed' | null;
+  }[];
+}
+export async function loadAccuracy(siteId: string): Promise<SiteAccuracy | 'forbidden'> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/accuracy`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET accuracy → ${String(res.status)}`);
+  return (await res.json()) as SiteAccuracy;
+}
+export const recordAccuracyTest = (siteId: string, input: Record<string, unknown>) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy`, input);
+export const archiveAccuracyTest = (id: string, reason: string) =>
+  send('POST', `/api/accuracy-tests/${encodeURIComponent(id)}/archive`, { reason });
+export const setAccuracyThreshold = (input: Record<string, unknown>) =>
+  send('POST', '/api/accuracy-thresholds', input);
+
 /** E2 AC7, D-28: undefined for everybody but the project's Sales owner, PM, a director and the sponsor. */
 export interface RestrictedNote {
   readonly id: string;
