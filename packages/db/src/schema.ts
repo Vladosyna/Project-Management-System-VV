@@ -981,6 +981,7 @@ export const FILE_OWNER_TYPES = [
   'drawing',
   'other',
   'installer_document',
+  'device_record',
 ] as const;
 
 /**
@@ -1657,6 +1658,21 @@ export const calibration = pgTable('calibration', {
   doneOn: date('done_on', { mode: 'string' }),
   result: text('result'),
   doneBy: uuid('done_by'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** D-76 (0074): one entry of a device's log, by SN; its photos and files are stored files of the entry. Internal only. */
+export const DEVICE_RECORD_KINDS = ['calibration', 'accuracy', 'observation'] as const;
+export const deviceRecord = pgTable('device_record', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  sn: text('sn').notNull(),
+  kind: text('kind', { enum: DEVICE_RECORD_KINDS }).notNull(),
+  happenedAt: timestamp('happened_at', { withTimezone: true }).notNull(),
+  note: text('note').notNull(),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
