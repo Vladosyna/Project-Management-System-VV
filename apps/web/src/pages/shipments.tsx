@@ -170,6 +170,11 @@ export function ShipmentsPage() {
                   <td>
                     {t(`shipments.status.${r.status}`)}
                     {r.customsIssue ? ` — ${r.customsIssue}` : ''}
+                    {r.trackedAt ? (
+                      <div className="ui-caption ocs-muted">
+                        {t('shipments.tracked', { at: r.trackedAt.slice(0, 16).replace('T', ' ') })}
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     {r.deliveredOn ? t('shipments.deliveredOn', { date: r.deliveredOn }) : (r.eta ?? '—')}

@@ -2251,6 +2251,7 @@ export const en = {
   'shipments.col.declared': 'Declared value',
   'shipments.col.consignee': 'Consignee',
   'shipments.col.next': 'Next step',
+  'shipments.tracked': 'From the carrier, {at} UTC',
   'shipments.status.planned': 'Planned',
   'shipments.status.in_transit': 'In transit',
   'shipments.status.customs_hold': 'Held in customs',

@@ -36,6 +36,10 @@ export const shipmentsPermissions = {
       'Confirm that a shipment arrived, with the day (a person only); clears R2 and is not overwritten by carrier updates.',
     roles: ['director', 'pm'],
   }),
+  tracked: permission('shipments.tracked.read', {
+    description: 'For the tracking job: the open shipments of a carrier it asks for (E14 AC2).',
+    roles: ['system'],
+  }),
   alerts: permission('shipments.alerts.read', {
     description:
       'For the hourly alert run: confirmed shipments not received 3 days after the ETA (R2) or held in customs (R28), with the stores they serve.',

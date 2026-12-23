@@ -2205,6 +2205,7 @@ export const zh = {
   'shipments.col.declared': '申报价值',
   'shipments.col.consignee': '收货人',
   'shipments.col.next': '下一步',
+  'shipments.tracked': '承运商更新，{at} UTC',
   'shipments.status.planned': '计划中',
   'shipments.status.in_transit': '运输中',
   'shipments.status.customs_hold': '海关扣留',

@@ -26,9 +26,12 @@ export const recordTracking = defineCommand({
     const current = await lockShipment(ctx.tx, { carrier: i.carrier, awb: i.awb });
     if (!current) throw new NotFound('shipment', `${i.carrier}:${i.awb}`);
     const at = i.at ? new Date(i.at) : ctx.now;
+    // The carrier may move the ETA without a new event.
+    const same = i.status === current.status && (i.eta ?? current.eta) === current.eta;
+    const last = current.statusSource === 'tracking' ? current.statusAt : null;
     const stale =
-      current.sourceRef === i.key ||
-      (current.statusSource === 'tracking' && current.statusAt !== null && at <= current.statusAt) ||
+      (same && (current.sourceRef === i.key || (last !== null && i.at === null))) ||
+      (last !== null && (at < last || (same && at <= last))) ||
       (current.status === 'delivered' && current.statusSource === 'manual');
     const audit = { objectType: 'shipment', objectId: current.id, clientId: current.clientId };
     if (stale)

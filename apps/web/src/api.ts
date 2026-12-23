@@ -1418,6 +1418,8 @@ export interface ShipmentRow {
   readonly eta: string | null;
   readonly deliveredOn: string | null;
   readonly customsIssue: string | null;
+  /** When the carrier's tracking last moved it; null while the status is not from the carrier. */
+  readonly trackedAt: string | null;
   readonly declared: { readonly amount: string; readonly currency: string } | null;
   readonly consignee: string;
   readonly confirmed: boolean;

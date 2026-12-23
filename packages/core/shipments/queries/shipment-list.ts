@@ -35,6 +35,8 @@ export const shipmentList = defineQuery({
         purpose: s.purpose,
         status: s.status,
         eta: s.eta,
+        /** E14 AC2: the carrier's latest event, when the status comes from its tracking. */
+        trackedAt: s.statusSource === 'tracking' ? s.statusAt : null,
         deliveredOn: s.deliveredOn,
         customsIssue: s.customsIssue,
         declared: s.declaredAmount ? { amount: s.declaredAmount, currency: s.declaredCurrency } : null,

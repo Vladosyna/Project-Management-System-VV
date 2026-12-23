@@ -86,13 +86,36 @@ const storeOf = sql<string | null>`coalesce(${shipmentItem.siteId}, ${lastMoveme
   (select d.site_id from device d where upper(d.sn) = upper(${shipmentItem.sn}) and d.client_id = ${shipmentItem.clientId}
     and d.archived_at is null limit 1))`;
 
-/** One active shipment, by id or by carrier + AWB (unique while active), locked for the update. */
+/** "DHL Express" is a shipment with DHL: the name is the carrier's, or starts with it. */
+const isWith = (carrier: string) =>
+  sql`(upper(btrim(${shipment.carrier})) || ' ') like upper(${carrier}) || ' %'`;
+/** E14 AC2: AWBs of a carrier that are not delivered, returned or lost yet, created since a day. */
+export async function openShipmentsOf(tx: Tx, carrier: string, since: Date) {
+  return tx
+    .select({ awb: shipment.awb })
+    .from(shipment)
+    .where(
+      and(
+        isNull(shipment.archivedAt),
+        isWith(carrier),
+        inArray(shipment.status, ['planned', 'in_transit', 'customs_hold']),
+        sql`${shipment.createdAt} >= ${since.toISOString()}`,
+      ),
+    )
+    .orderBy(sql`${shipment.awb} collate "C"`);
+}
+/** One active shipment, by id or by carrier + AWB (without its spaces), locked for the update. */
 export async function lockShipment(
   tx: Tx,
   key: { id: string } | { carrier: string; awb: string },
 ): Promise<ShipmentRow | undefined> {
   const where =
-    'id' in key ? eq(shipment.id, key.id) : and(eq(shipment.carrier, key.carrier), eq(shipment.awb, key.awb));
+    'id' in key
+      ? eq(shipment.id, key.id)
+      : and(
+          isWith(key.carrier),
+          sql`regexp_replace(${shipment.awb}, '\\s', '', 'g') = ${key.awb.replace(/\s/g, '')}`,
+        );
   return (
     await tx
       .select()
