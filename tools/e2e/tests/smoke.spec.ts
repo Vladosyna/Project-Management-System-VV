@@ -1828,11 +1828,25 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Client overview' })).toBeVisible();
   await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
-  for (const name of ['Where each store stands', 'Needs attention', 'Open tickets'])
-    await expect(page.getByRole('region', { name })).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Where each store stands' }).getByText(/CLIENTA-ES-MAD-001/),
-  ).toBeVisible();
+  const sheet = page.getByRole('article', { name: 'Store installations' });
+  for (const name of ['By country', 'Where each store stands', 'Needs attention', 'Open tickets'])
+    await expect(sheet.getByRole('region', { name })).toBeVisible();
+  await expect(sheet.getByRole('region', { name: 'By country' }).getByText('Spain')).toBeVisible();
+  await expect(sheet.getByText(/CLIENTA-/)).toHaveCount(0);
+  // On paper there is no word of the app: the sheet is all that is left.
+  await page.emulateMedia({ media: 'print' });
+  await expect(sheet).toBeVisible();
+  for (const name of ['Client overview', 'Before you send it'])
+    await expect(page.getByRole('heading', { name })).toBeHidden();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByLabel('Client', { exact: true })).toBeHidden();
+  await page.pdf({
+    path: 'test-results/client-overview.pdf',
+    format: 'A4',
+    margin: { top: '15mm', bottom: '15mm', left: '15mm', right: '15mm' },
+  });
+  await page.emulateMedia({ media: null });
   await page.screenshot({ path: 'test-results/client-overview-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '客户概览' })).toBeVisible();
