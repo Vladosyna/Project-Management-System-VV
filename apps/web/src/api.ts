@@ -1837,6 +1837,8 @@ export interface UserWithRoles {
   readonly roles: string[];
   readonly archived: boolean;
   readonly mfaEnabled: boolean;
+  /** The installer company of a partner user (D-83). */
+  readonly company: string | null;
 }
 
 export function loadUsers(): Promise<UserWithRoles[]> {
