@@ -1,8 +1,8 @@
-// identity.user.resetAccess — an admin issues a one-time link for a staff user who cannot sign in (Vlad, 8 Dec: no
+// identity.user.resetAccess — an admin issues a one-time link for a staff user, or a person of an installer (D-83), who cannot sign in (Vlad, 8 Dec: no
 // self-service reset; D-73: OCS e-mails the link when mail is set up). The link is an invitation with no roles for the existing account: accepting
 // it sets a new password, removes the MFA factor and ends all sessions; the roles stay as they are.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
 import { newInvitationToken } from '../invitation-token.ts';
 import { identityPermissions } from '../permissions.ts';
 import { findOpenInvitationForEmail, findUser, insertInvitation } from '../repository.ts';
@@ -16,9 +16,14 @@ export const resetAccess = defineCommand({
   handle: async (ctx, i) => {
     const user = await findUser(ctx.tx, i.userId);
     if (!user) throw new NotFound('user', i.userId);
-    if (user.kind !== 'staff' || user.archivedAt) {
+    if (user.kind === 'partner' && ctx.actor.via !== undefined)
+      throw new Forbidden('identity.user.resetAccess of an installer (a person, not an AI agent)');
+    if ((user.kind !== 'staff' && user.kind !== 'partner') || user.archivedAt) {
       throw new ValidationFailed([
-        { path: 'userId', message: 'Only active staff users get a reset link here' },
+        {
+          path: 'userId',
+          message: 'Only active users of Vionvision or of an installer get a reset link here',
+        },
       ]);
     }
     if (user.id === ctx.actor.id) {
@@ -33,7 +38,7 @@ export const resetAccess = defineCommand({
     await insertInvitation(ctx.tx, {
       id,
       email: user.email.toLowerCase(),
-      kind: 'staff',
+      kind: user.kind,
       roles: [],
       tokenHash,
       invitedBy: ctx.actor.id,

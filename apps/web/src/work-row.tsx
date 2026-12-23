@@ -26,7 +26,11 @@ export function useWorkRow(onDone: (id: string) => void) {
   const due = (date: string | null) => {
     if (date === null) return t('today.noDue');
     const late = Math.round((Date.parse(today) - Date.parse(date)) / DAY_MS);
-    return late > 0 ? t('today.late', { days: String(late) }) : dayLabel(date, language);
+    return late === 1
+      ? t('today.lateOne')
+      : late > 0
+        ? t('today.late', { days: String(late) })
+        : dayLabel(date, language);
   };
   const state = (x: WorkItem): Pick<WorkRow, 'tone' | 'state'> => {
     if (x.overdue) return { tone: 'breach', state: t('status.breach') };
@@ -48,7 +52,7 @@ export function useWorkRow(onDone: (id: string) => void) {
         </Link>
       ) : x.kind === 'store' ? (
         <Link to="/sites/$siteId/$tab" params={{ siteId: x.id, tab: 'lifecycle' }}>
-          {t('today.confirmReadiness', { store: x.title })}
+          {t(x.overdue ? 'today.newDate' : 'today.confirmReadiness', { store: x.title })}
         </Link>
       ) : (
         x.title

@@ -209,14 +209,19 @@ export async function countActiveRole(tx: Tx, role: Role): Promise<number> {
   return rows[0]?.n ?? 0;
 }
 
-export async function listUsers(tx: Tx): Promise<(UserRow & { roles: Role[] })[]> {
+export async function listUsers(tx: Tx): Promise<(UserRow & { roles: Role[]; company: string | null })[]> {
   const users = await tx.select(userColumns).from(authUser).orderBy(authUser.name);
   const grants = await tx
     .select({ userId: userRole.userId, role: userRole.role })
     .from(userRole)
     .where(isNull(userRole.revokedAt));
+  const companies = await tx
+    .select({ userId: partnerUser.userId, name: partner.realName })
+    .from(partnerUser)
+    .innerJoin(partner, eq(partner.id, partnerUser.partnerId));
   return users.map((u) => ({
     ...u,
+    company: companies.find((c) => c.userId === u.id)?.name ?? null,
     roles: grants
       .filter((g) => g.userId === u.id)
       .map((g) => g.role as Role)

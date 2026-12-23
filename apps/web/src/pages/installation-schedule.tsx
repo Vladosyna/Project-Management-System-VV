@@ -33,10 +33,11 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
+import { isDone } from '../project-views.ts';
 import { loadPart } from '../load-part.ts';
 import { addDays, BOARD_DAYS, isDate, marketRows, mondayOf } from '../schedule-board.ts';
 import { useAddress } from '../use-address.ts';
-import { BoardHolidays, DayWarning } from './schedule-holidays.tsx';
+import { BoardHolidays, DayWarning, useHolidays } from './schedule-holidays.tsx';
 
 const blank: InstallationScheduleInput = {
   siteId: '',
@@ -55,6 +56,8 @@ type ScheduleData = Awaited<ReturnType<typeof loadInstallationSchedules>> & {
   /** Stores with a complete card; empty when the role may not see the tracker. */
   complete: ReadonlySet<string>;
   atRisk: ReadonlySet<string>;
+  /** Open stores that are not installed yet. */
+  waiting: ReadonlySet<string>;
 };
 const TONE = { confirmed: 'ok', tentative: 'progress', unscheduled: 'wait', blocked: 'breach' } as const;
 
@@ -94,6 +97,7 @@ export function InstallationSchedulePage() {
             sites: portfolio.sites.filter((s) => (s.status ?? 'open') === 'open'),
             complete: ids((r) => r.stage === 'card_complete'),
             atRisk: ids((r) => r.readinessAtRisk),
+            waiting: ids((r) => r.status === 'open' && !isDone(r)),
           });
       },
       () => {
@@ -195,7 +199,10 @@ export function InstallationSchedulePage() {
     ) : null;
 
   const planned = byMarket.filter((row) => row.status === 'confirmed' || row.status === 'tentative');
-  const board = marketRows(byMarket, start, data?.atRisk ?? new Set());
+  const free = useHolidays(market ? [market] : countries, start, BOARD_DAYS);
+  const board = marketRows(byMarket, start, data?.atRisk ?? new Set(), free.holidays);
+  // A date that is gone stays in sight, whatever weeks are on the screen (visual audit, 23 Dec, item 5).
+  const passed = planned.filter((r) => r.date !== null && r.date < today && data?.waiting.has(r.siteId));
   const ready = (data?.sites ?? []).filter(
     (site) =>
       data?.complete.has(site.id) &&
@@ -334,6 +341,21 @@ export function InstallationSchedulePage() {
                 {t(`schedule.outcome.${outcome}`)}
               </FormMessage>
             ) : null}
+            {passed.length ? (
+              <div className="ocs-form-message ocs-form-message--error">
+                {t('schedule.passed')}
+                <ul className="ocs-board__list">
+                  {passed.map((r) => (
+                    <li key={r.siteId}>
+                      <Link to="/sites/$siteId" params={{ siteId: r.siteId }}>
+                        {r.name}
+                      </Link>
+                      , {dayLabel(r.date ?? '', language)} {editButton(r)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {list ? (
               <>
                 <div className="ocs-schedule-fields">
@@ -380,9 +402,15 @@ export function InstallationSchedulePage() {
                   key: m.country,
                   market: countryName(m.country, language),
                   crew: m.installers.join(', ') || t('schedule.noInstaller'),
+                  holidays: m.holidays,
                   jobs: m.jobs.map(({ status: s, ...job }) => ({
                     ...job,
-                    note: s === 'atRisk' ? t('store.block.atRisk') : label(s),
+                    note:
+                      s === 'atRisk'
+                        ? t('store.block.atRisk')
+                        : s === 'holiday'
+                          ? t('schedule.onHolidayShort')
+                          : label(s),
                   })),
                 }))}
                 onOpen={(siteId) => {
@@ -393,9 +421,7 @@ export function InstallationSchedulePage() {
             ) : (
               <p>{t('schedule.boardEmpty')}</p>
             )}
-            {list ? null : (
-              <BoardHolidays countries={market ? [market] : countries} from={start} days={BOARD_DAYS} />
-            )}
+            {list ? null : <BoardHolidays {...free} />}
             {ready.length ? (
               <Card title={t('schedule.ready')} titleId="schedule-ready" aside={t('schedule.readyNote')}>
                 <div className="ocs-row">
