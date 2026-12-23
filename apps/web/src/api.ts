@@ -858,6 +858,33 @@ export const settleCrew = (
     input,
   );
 
+/** PC AC4: what the installer sent for one own job; `open` is false while the server takes no files. */
+export interface PartnerFiles {
+  readonly files: readonly { readonly id: string; readonly name: string; readonly confirmed: boolean }[];
+  readonly open: boolean;
+}
+const partnerFilesPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/files`;
+export const loadPartnerFiles = (jobId: string) => getOrForbidden<PartnerFiles>(partnerFilesPath(jobId));
+const VISIT_FILE_OUTCOME = {
+  201: 'ok',
+  409: 'again',
+  413: 'too_big',
+  415: 'type',
+  422: 'virus',
+  503: 'off',
+} as const;
+export type VisitFileOutcome = (typeof VISIT_FILE_OUTCOME)[keyof typeof VISIT_FILE_OUTCOME] | 'failed';
+export async function sendVisitFile(jobId: string, file: File): Promise<VisitFileOutcome> {
+  const body = new FormData();
+  body.set('file', file);
+  const res = await fetch(partnerFilesPath(jobId), { method: 'POST', credentials: 'same-origin', body });
+  return res.status in VISIT_FILE_OUTCOME
+    ? VISIT_FILE_OUTCOME[res.status as keyof typeof VISIT_FILE_OUTCOME]
+    : 'failed';
+}
+export const takeBackVisitFile = (jobId: string, fileId: string) =>
+  send('POST', `${partnerFilesPath(jobId)}/${encodeURIComponent(fileId)}/take-back`, {});
+
 /** PC AC1: 'closed' while external access waits for its security review. */
 export async function invitePartnerUser(
   partnerId: string,

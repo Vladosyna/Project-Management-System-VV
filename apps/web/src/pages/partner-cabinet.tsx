@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AuthLayout, Button, Card, DataTable, FormMessage, PublicPage, useI18n } from '@ocs/ui';
 import { loadPartnerJobs, type PartnerJob } from '../api.ts';
 import { CabinetCrew } from './cabinet-crew.tsx';
+import { CabinetFiles } from './cabinet-files.tsx';
 import { CabinetPoints } from './cabinet-points.tsx';
 import { UserMenu } from '../user-menu.tsx';
 
@@ -95,6 +96,7 @@ export function PartnerCabinet({ name }: { name: string }) {
           }}
         />
       ) : null}
+      {openJob ? <CabinetFiles key={`files-${openJob.id}`} job={openJob} /> : null}
       <p data-testid="signed-in-user">{t('cabinet.signedInAs', { name })}</p>
       <div className="ocs-schedule-fields">
         <UserMenu external />
