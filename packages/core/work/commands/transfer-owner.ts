@@ -16,7 +16,10 @@ export const transferOwner = defineCommand({
   input: z.object({ fromUserId: z.uuid(), toUserId: z.uuid().optional() }),
   describe: (i) => `Move what ${i.fromUserId} owns to ${i.toUserId ?? 'the successor'}`,
   handle: async (ctx, i) => {
-    if (ctx.actor.via !== undefined) throw new Forbidden('work.owner.transfer (a person, not an AI agent)');
+    if (ctx.actor.via !== undefined)
+      throw new Forbidden(
+        'work.owner.transfer (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const leaver = await lockActiveLeaver(ctx.tx, i.fromUserId);
     if (!leaver) throw new RuleViolation(CITE, 'flag the person as leaving first');
     const to = i.toUserId ?? leaver.successorId;

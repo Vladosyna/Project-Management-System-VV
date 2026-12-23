@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { defineCommand, NotFound, ValidationFailed, type CommandOutcome } from '../../kernel/index.ts';
 import { alreadyRecorded, type RecordedAs } from '../already-recorded.ts';
 import { workPermissions } from '../permissions.ts';
-import { PROPOSAL_TARGETS, proposalTargets } from '../proposal-targets.ts';
+import { PROPOSAL_TARGETS, proposalTargets, WITHOUT_STORE } from '../proposal-targets.ts';
 import { rehearse } from '../rehearse-proposal.ts';
 import { findOpenProposalByKey, insertProposal, siteClient } from '../repository.ts';
 
@@ -26,7 +26,8 @@ export const createAiProposal = defineCommand({
   name: 'work.proposal.create',
   permission: workPermissions.createProposal,
   input: z.object({
-    siteId: z.uuid(),
+    /** The store it is about. Left out only for what is about no single store, such as a list of device codes. */
+    siteId: z.uuid().optional(),
     targetCommand: z.enum(PROPOSAL_TARGETS),
     input: z.record(z.string(), z.unknown()),
     source: z.object({
@@ -35,13 +36,22 @@ export const createAiProposal = defineCommand({
       label: z.string().trim().min(1).max(200).optional(),
     }),
   }),
-  describe: (i) => `Propose ${i.targetCommand} on store ${i.siteId} (${i.source.kind})`,
+  describe: (i) => `Propose ${i.targetCommand} ${i.siteId ? `on store ${i.siteId} ` : ''}(${i.source.kind})`,
   handle: async (
     ctx,
     i,
   ): Promise<
     CommandOutcome<{ proposalId: string | null; duplicate: boolean; alreadyRecorded: RecordedAs | null }>
   > => {
+    const { siteId } = i;
+    if ((siteId === undefined) !== WITHOUT_STORE.has(i.targetCommand))
+      throw new ValidationFailed([
+        {
+          path: 'siteId',
+          message:
+            siteId === undefined ? 'name the store it is about' : 'leave out: this is about no single store',
+        },
+      ]);
     const parsed = proposalTargets[i.targetCommand].input.safeParse(i.input);
     if (!parsed.success) {
       throw new ValidationFailed(
@@ -51,10 +61,13 @@ export const createAiProposal = defineCommand({
     // The person sees the store of the proposal: the command inside it may not name another one.
     if (i.input.siteId !== undefined && i.input.siteId !== i.siteId)
       throw new ValidationFailed([{ path: 'input.siteId', message: 'must be the store of the proposal' }]);
-    const clientId = await siteClient(ctx.tx, i.siteId);
-    if (!clientId) throw new NotFound('site', i.siteId);
-    const recorded = await alreadyRecorded(ctx.tx, i.siteId, i.targetCommand, i.input, parsed.data);
-    if (!recorded) await rehearse(ctx, i.siteId, i.targetCommand, parsed.data);
+    const clientId =
+      (siteId === undefined
+        ? (parsed.data as { clientId?: string }).clientId
+        : await siteClient(ctx.tx, siteId)) ?? null;
+    if (siteId !== undefined && !clientId) throw new NotFound('site', siteId);
+    const recorded = await alreadyRecorded(ctx.tx, siteId, i.targetCommand, i.input, parsed.data);
+    if (!recorded) await rehearse(ctx, siteId, i.targetCommand, parsed.data);
     if (recorded) {
       return {
         result: { proposalId: null, duplicate: false, alreadyRecorded: recorded },
@@ -68,14 +81,14 @@ export const createAiProposal = defineCommand({
       };
     }
     const digest = createHash('sha256').update(stable(i.input)).digest('hex').slice(0, 32);
-    const dedupeKey = `${i.source.ref}|${i.targetCommand}|${i.siteId}|${digest}`;
+    const dedupeKey = `${i.source.ref}|${i.targetCommand}|${siteId ?? 'none'}|${digest}`;
     const existing = await findOpenProposalByKey(ctx.tx, dedupeKey);
     const id = existing?.id ?? ctx.newId();
     if (!existing) {
       await insertProposal(ctx.tx, {
         id,
         clientId,
-        siteId: i.siteId,
+        siteId: siteId ?? null,
         targetCommand: i.targetCommand,
         input: i.input,
         sourceKind: i.source.kind,
@@ -86,7 +99,7 @@ export const createAiProposal = defineCommand({
         proposedBy: ctx.actor.id,
         proposedAt: ctx.now,
       });
-      ctx.emit('work.proposal.created', { proposalId: id, siteId: i.siteId }, clientId);
+      ctx.emit('work.proposal.created', { proposalId: id, siteId: siteId ?? null }, clientId);
     }
     return {
       result: { proposalId: id, duplicate: existing !== undefined, alreadyRecorded: null },

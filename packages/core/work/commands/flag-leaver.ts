@@ -20,7 +20,10 @@ export const flagLeaver = defineCommand({
   }),
   describe: (i) => `Flag ${i.userId} as leaving on ${i.leftOn}`,
   handle: async (ctx, i) => {
-    if (ctx.actor.via !== undefined) throw new Forbidden('work.leaver.flag (a person, not an AI agent)');
+    if (ctx.actor.via !== undefined)
+      throw new Forbidden(
+        'work.leaver.flag (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     const known = await activeStaffAmong(ctx.tx, [i.userId, ...(i.successorId ? [i.successorId] : [])]);
     if (!known.has(i.userId)) throw new NotFound('user', i.userId);
     if (i.successorId) {

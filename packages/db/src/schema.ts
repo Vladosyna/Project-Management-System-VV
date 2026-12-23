@@ -1365,7 +1365,8 @@ export const feedClientHide = pgTable('feed_client_hide', {
 export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat'] as const;
 export const aiProposal = pgTable('ai_proposal', {
   id: uuid('id').primaryKey(),
-  clientId: uuid('client_id').notNull(),
+  /** Null (0077): about no client, such as a list of device codes. */
+  clientId: uuid('client_id'),
   siteId: uuid('site_id'),
   /** 0076: any command name; the ones that may run are listed in core/work/proposal-targets.ts. */
   targetCommand: text('target_command').notNull(),

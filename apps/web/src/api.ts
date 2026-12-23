@@ -385,6 +385,7 @@ type WriteOutcome = 'ok' | 'forbidden' | 'invalid';
 /** D-58: an open AI proposal on a store. */
 export interface AiProposal {
   readonly id: string;
+  readonly clientId: string | null;
   readonly siteId: string | null;
   readonly projectId: string | null;
   readonly targetCommand: string;

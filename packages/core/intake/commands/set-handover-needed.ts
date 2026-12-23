@@ -19,7 +19,9 @@ export const setHandoverNeeded = defineCommand({
     `Switch the handover ${i.needed ? 'on' : 'off'} for client ${i.clientId} in ${i.countryCode}`,
   handle: async (ctx, i) => {
     if (ctx.actor.via !== undefined)
-      throw new Forbidden('intake.handover.setNeeded (a person, not an AI agent)');
+      throw new Forbidden(
+        'intake.handover.setNeeded (an AI agent proposes it with work.proposal.create; a person accepts)',
+      );
     if (!(await hasStoreIn(ctx.tx, i.clientId, i.countryCode)))
       throw new NotFound('market', `${i.clientId} ${i.countryCode}`);
     const off = await handoverOffFor(ctx.tx, i.clientId, i.countryCode);

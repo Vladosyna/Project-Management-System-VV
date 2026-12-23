@@ -83,15 +83,17 @@ export const decideAiProposal = defineCommand({
     );
     // Only a system run may skip its audit (kernel); a person's accepted proposal always leaves a record.
     if (outcome.audit === null) throw new Error(`${p.targetCommand}: a proposal must produce a record`);
+    // A whole list (device codes) is no single record: the proposal then stands for its result.
+    const resultId = z.uuid().safeParse(outcome.audit.objectId).success ? outcome.audit.objectId : p.id;
     const status = i.decision === 'edit' ? ('edited' as const) : ('accepted' as const);
     await markProposal(ctx.tx, p.id, {
       status,
       decidedBy: ctx.actor.id,
       decidedAt: ctx.now,
-      resultId: outcome.audit.objectId,
+      resultId,
     });
     return {
-      result: { status, resultId: outcome.audit.objectId },
+      result: { status, resultId },
       audit: {
         ...audit,
         after: {

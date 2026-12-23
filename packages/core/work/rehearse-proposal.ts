@@ -28,7 +28,7 @@ async function standsOn(tx: CommandContext['tx'], siteId: string, about: About):
 
 export async function rehearse(
   ctx: CommandContext,
-  siteId: string,
+  siteId: string | undefined,
   target: ProposalTarget,
   input: unknown,
 ): Promise<void> {
@@ -47,6 +47,6 @@ export async function rehearse(
     .catch((e: unknown) => {
       if (!(e instanceof Undo)) throw e;
     });
-  if (!(await standsOn(ctx.tx, siteId, input as About)))
+  if (siteId !== undefined && !(await standsOn(ctx.tx, siteId, input as About)))
     throw new ValidationFailed([{ path: 'siteId', message: 'propose it on the store this record is about' }]);
 }
