@@ -1,18 +1,8 @@
 // /commercial — E13 overview (Vlad 26 Nov; D-69): how far the money has come, by market and by store, and what does not add
 // up. Confirmed records only, in EUR; each Project ID opens that project's Commercial tab. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import {
-  Card,
-  DataTable,
-  FilterBar,
-  LoadFailed,
-  PageHeader,
-  ShareBar,
-  StatusChip,
-  useI18n,
-  type StatusTone,
-} from '@ocs/ui';
+import { useEffect, useState } from 'react';
+import { Card, DataTable, FilterBar, LoadFailed, PageHeader, ShareBar, StatusChip, useI18n } from '@ocs/ui';
 import {
   loadCommercialPortfolio,
   loadPortfolio,
@@ -30,13 +20,6 @@ type Row = CommercialPortfolioRow & Pick<SiteSummary, 'countryCode' | 'clientId'
 interface Data {
   readonly rows: readonly Row[];
   readonly clients: readonly ClientSummary[];
-}
-interface Finding {
-  readonly id: string;
-  readonly tone: StatusTone;
-  readonly what: string;
-  readonly row: Row;
-  readonly detail: ReactNode;
 }
 
 async function load(): Promise<Data | 'forbidden'> {
@@ -99,7 +82,7 @@ export function CommercialPage() {
       },
     ] as const;
   };
-  const findings: Finding[] = [
+  const findings = [
     ...rows.flatMap((r) =>
       r.poExceeded.map((m) => ({
         id: `${r.siteId}-${m.po}-${m.quoted}`,
