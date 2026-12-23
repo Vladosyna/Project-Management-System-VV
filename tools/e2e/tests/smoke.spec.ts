@@ -1996,6 +1996,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(points.getByText(/Thu 21 Jan/)).toBeVisible();
   // D-82: a store inside a mall is a zone; the points name it.
   await points.getByText('Zones inside the site: 0').click();
+  await points.getByRole('button', { name: 'Add zones' }).click();
   await points.getByLabel('Name of the zone').fill('Shop 12');
   await points.getByRole('button', { name: 'Add the zone' }).click();
   await expect(points.getByText('Not on the platform yet')).toBeVisible();
@@ -2195,7 +2196,8 @@ test('Market input: a director opens the form for a store and edits an answer in
   await director.getByLabel('Reason', { exact: true }).fill('Issued as a test');
   await director.getByRole('button', { name: 'Revoke now' }).click();
   await expect(director.getByRole('button', { name: 'Issue the link' })).toBeVisible();
-  await director.getByLabel('Open a form').selectOption({ label: 'Vionvision Market Input v2' });
+  await director.getByRole('button', { name: 'Open a form' }).click();
+  await director.getByLabel('Form', { exact: true }).selectOption({ label: 'Vionvision Market Input v2' });
   await director.getByRole('button', { name: 'Open form' }).click();
   const storeId = director.getByLabel(/^Store ID/);
   await expect(storeId).toHaveValue('');
