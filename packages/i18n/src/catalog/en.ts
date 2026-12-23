@@ -1580,7 +1580,7 @@ export const en = {
   'calibration.ref': 'Message it was asked in',
   'calibration.request.open': 'Ask for calibration',
   'calibration.access.open': 'Open the access',
-  'calibration.complete.open': 'Record the result',
+  'calibration.complete.open': 'Calibration is done',
   'calibration.withdraw.open': 'Withdraw the request',
   'calibration.request': 'Record request',
   'calibration.from': 'Access opens (your time)',
