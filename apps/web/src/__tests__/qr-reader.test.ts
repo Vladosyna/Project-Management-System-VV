@@ -17,10 +17,10 @@ function draw(text: string) {
   return { pixels, side };
 }
 
-it('reads the CPU number from a QR code', async () => {
+it('reads the serial number from a QR code', async () => {
   const read = await loadQrReader();
-  const { pixels, side } = draw('CPU-TEST-0001');
-  expect(read(pixels, side, side)).toBe('CPU-TEST-0001');
+  const { pixels, side } = draw('SN-TEST-0001');
+  expect(read(pixels, side, side)).toBe('SN-TEST-0001');
 });
 it('a picture without a code gives nothing', async () => {
   const read = await loadQrReader();
