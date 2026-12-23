@@ -78,6 +78,7 @@ import {
 import { linkTicket, ticketList, unlinkTicket } from '@ocs/core/tickets';
 import { confirmArrival, confirmShipment, proposeShipment, shipmentList } from '@ocs/core/shipments';
 import {
+  approvePoException,
   archiveRecord,
   confirmCountry,
   confirmRecord,
@@ -85,10 +86,13 @@ import {
   proposeCountry,
   linkSites,
   unlinkSite,
+  poExceptionQuery,
   portfolio as commercialPortfolio,
   proposeRecord,
+  requestPoException,
   siteCommercial,
   weeklyChanges,
+  withdrawPoException,
 } from '@ocs/core/commercial';
 import {
   createTemplate,
@@ -708,6 +712,23 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // E13 (D-34 N2): commercial records of a site — PO, DPIA, invoice, price list; original currency + EUR.
   api.get('/commercial', async (c) => c.json(await rt.kernel.read(commercialPortfolio, c.get('actor'), {})));
+  // I3 (D-58): a letter of commitment instead of the client PO, accepted by the sponsor.
+  api.get('/sites/:siteId/po-letter', async (c) =>
+    c.json(await rt.kernel.read(poExceptionQuery, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/sites/:siteId/po-letter/request', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(requestPoException, c.get('actor'), input, 'web'), 201);
+  });
+  api.post('/sites/:siteId/po-letter/approve', async (c) =>
+    c.json(
+      await rt.kernel.execute(approvePoException, c.get('actor'), { siteId: c.req.param('siteId') }, 'web'),
+    ),
+  );
+  api.post('/sites/:siteId/po-letter/withdraw', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(withdrawPoException, c.get('actor'), input, 'web'));
+  });
   api.get('/sites/:siteId/commercial', async (c) =>
     c.json(await rt.kernel.read(siteCommercial, c.get('actor'), { siteId: c.req.param('siteId') })),
   );

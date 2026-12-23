@@ -45,6 +45,7 @@ const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 /** Where each kind lives: a store tab when the record has a store, otherwise a list page. */
 const STORE_TAB: Record<string, string> = {
   commercial: 'commercial',
+  poLetter: 'commercial',
   supplierInvoice: 'technical',
   file: 'files',
   formAnswer: 'forms',
@@ -354,7 +355,7 @@ export function ProposalsPage() {
                     >
                       {t('proposals.confirmOne')}
                     </Button>
-                  ) : r.kind === 'formReview' ? null : r.kind === 'marketStore' ? (
+                  ) : r.kind === 'formReview' || r.kind === 'poLetter' ? null : r.kind === 'marketStore' ? (
                     <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
                   ) : (
                     <ProposalReview

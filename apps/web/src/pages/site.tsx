@@ -50,6 +50,7 @@ import { SiteForms } from './site-forms.tsx';
 import { MarketLinkCard } from './market-link.tsx';
 import { SiteNotes } from './site-notes.tsx';
 import { SiteTickets } from './site-tickets.tsx';
+import { SitePoLetter } from './site-po-letter.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
@@ -322,6 +323,11 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'commercial' ? (
           <Card title={t('site.tab.commercial')} titleId="site-commercial">
             <SiteCommercial siteId={props.siteId} />
+          </Card>
+        ) : null}
+        {tab === 'commercial' ? (
+          <Card title={t('poLetter.title')} titleId="site-po-letter">
+            <SitePoLetter siteId={props.siteId} roles={props.roles} />
           </Card>
         ) : null}
         {tab === 'technical' ? (
