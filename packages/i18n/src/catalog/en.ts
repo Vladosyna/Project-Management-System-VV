@@ -1636,6 +1636,7 @@ export const en = {
   'devices.col.sn': 'Serial',
   'devices.col.model': 'Model',
   'devices.col.platform': 'Platform',
+  'devices.since': 'since {at}',
   'devices.col.offlineSince': 'Offline since (UTC)',
   'devices.col.gates': 'Channels → gates',
   'devices.col.registered': 'Registered by SN',

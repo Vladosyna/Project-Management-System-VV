@@ -1602,6 +1602,7 @@ export const zh = {
   'devices.col.sn': '序列号',
   'devices.col.model': '型号',
   'devices.col.platform': '平台状态',
+  'devices.since': '自 {at} 起',
   'devices.col.offlineSince': '离线起始（UTC）',
   'devices.col.gates': '通道 → 出入口',
   'devices.col.registered': '按序列号登记',

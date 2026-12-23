@@ -20,6 +20,13 @@ export function dayLabel(date: string, language: Language, today = new Date()): 
     .replace(',', '');
 }
 
+/** A moment, to the minute, in the time of the person who reads it. */
+export function momentLabel(iso: string, language: Language): string {
+  const at = new Date(iso);
+  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString();
+  return `${dayLabel(local.slice(0, 10), language)} ${local.slice(11, 16)}`;
+}
+
 /** The country's name in the language of the screen; the code itself when it is not known. */
 export function countryName(code: string, language: Language): string {
   return new Intl.DisplayNames([language === 'zh' ? 'zh-CN' : 'en'], { type: 'region' }).of(code) ?? code;
