@@ -1,5 +1,6 @@
-// 0065 (D-58: I1, I3, I6, I8, I12) 0066 (D-59 installer stock) 0068 (I2) 0069 (calibration) and 0070 (R22) — row-level security: staff only, for every table; and the checks that keep a register
-// honest. Anonymised data, invented figures.
+// 0065 (D-58: I1, I3, I6, I8, I12), 0066 (D-59 installer stock), 0068 (I2), 0069 (calibration), 0070 (R22) and 0071
+// (capability matrix) — row-level security: staff only, for every table; and the checks that keep a register honest.
+// Anonymised data, invented figures.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '@ocs/testing';
@@ -73,6 +74,20 @@ const cases = [
     },
     // R22: not made without the client's notice, nor before it; no outcome before it is made.
     [{ executedOn: '2026-12-10' }, { noticeKind: 'notice' }, { outcome: 'succeeded', outcomeRef: 'Log' }],
+  ],
+  [
+    db.capability,
+    {
+      feature: 'Age groups',
+      model: 'G5',
+      status: 'available',
+      evidence: 'Test 0001',
+      ownerId: by,
+      answeredOn: '2026-12-01',
+      recordedBy: by,
+    },
+    // R21: one answer in force per question, whatever the case; and never without evidence.
+    [{}, { feature: 'AGE groups', status: 'not_possible' }, { firmware: '2', evidence: ' ' }],
   ],
 ] as const;
 
