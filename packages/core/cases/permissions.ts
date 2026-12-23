@@ -90,5 +90,10 @@ export const casesPermissions = {
       'The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6).',
     roles: [...STAFF],
   }),
+  teamFigures: permission('cases.teamFigures.read', {
+    description:
+      'One week in figures (staff), per team and never per person: work items added and done, time to the first ETA, on time, ETA slips; cases opened, complete at opening, first answer, reopened (case-rules Metrics).',
+    roles: [...STAFF],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

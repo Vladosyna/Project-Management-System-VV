@@ -28,4 +28,4 @@ Work item: Open → Accepted → In progress → In review / test → Done; side
 | Client update rhythm | P0 daily, P1 twice a week, P2 weekly |
 | Closing | Root cause, category, fix type (release / configuration / on site / client side / no change); linked change; updates the capability matrix |
 | Platform tickets | Tickets of the platform team's European centre are read into OCS and linked by a person to a client and its projects (D-65). A ticket does not become a case by itself; contract `integrations/platform-tickets-api.md` |
-| Metrics | Time to first response, time to ETA, on-time rate, ETA slips, reopen rate, complete-information rate, contradictions — weekly per team |
+| Metrics | Time to first response, time to ETA, on-time rate, ETA slips, reopen rate, complete-information rate, contradictions — weekly per team. Read by `cases.teamFigures.read` since 23 Dec; contradictions are not counted there (R21 refuses them at save) |
