@@ -66,18 +66,32 @@ test('an installer signs in and sees the own jobs only, on every address', async
   await expect(page.getByText('Cabinet store 1', { exact: false })).toBeVisible();
   await expect(page.getByText('Cabinet store 2', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
-  // One code after another: the next point opens by itself.
   await page.getByRole('button', { name: 'Cabinet store 1', exact: false }).click();
+  // PC AC2: who comes to the store.
+  await page.getByLabel('First name').fill('Crew');
+  await page.getByLabel('Last name').fill('Member 01');
+  await page.getByLabel('Mobile phone').fill('+351 900 000 001');
+  await page.getByRole('button', { name: 'Send the list' }).click();
+  await expect(page.getByText('Sent. The project manager confirms it.')).toBeVisible();
+  // One code after another: the next point opens by itself.
   for (const n of ['1', '2']) {
     await expect(page.getByRole('heading', { name: `Now point ${n}: Door ${n}` })).toBeVisible();
     await page.getByLabel('Code on the device').fill(`SN:CABINET-E2E-${n}`);
     await page.getByRole('button', { name: 'Save' }).click();
   }
   await expect(page.getByText('Every point has its camera.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Waits for confirmation')).toHaveCount(2);
+  await expect(page.getByText('Waits for confirmation')).toHaveCount(3); // two cameras and the crew
   await expect
     .poll(async () => (await rt.kernel.read(installerReadings, director, { siteId: store })).readings.length)
     .toBe(2);
+  // PC AC4: a photo of the visit; one that is no photo is refused.
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+  await page.getByLabel('Choose photos or files').setInputFiles([
+    { name: 'camera-1.jpg', mimeType: 'image/jpeg', buffer: jpg },
+    { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no photo') },
+  ]);
+  await expect(page.getByText('notes.jpg: this file type is not accepted.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take back: camera-1.jpg' })).toBeVisible();
   await page.screenshot({ path: 'test-results/partner-cabinet.png', fullPage: true });
   await page.goto('/projects');
   await expect(page.getByRole('heading', { name: 'Your installation jobs' })).toBeVisible();
@@ -95,7 +109,15 @@ test('the PM confirms the whole visit with one button', async ({ page }) => {
   await page.goto(`/sites/${store}/installation`);
   await expect(page.getByRole('heading', { name: 'Scanned by the installer: 2' })).toBeVisible();
   await page.screenshot({ path: 'test-results/pm-readings.png', fullPage: true });
+  await expect(page.getByText('Crew Member 01 · +351 900 000 001')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm the crew' }).click();
+  await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Confirm all (2)' }).click();
   await expect(page.getByText('Confirmed: 2.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'CABINET-E2E-2', exact: false })).toBeVisible();
+  await page.goto(`/sites/${store}/files`);
+  const confirm = page.getByRole('row', { name: /camera-1\.jpg/ }).getByRole('button', { name: 'Confirm' });
+  await confirm.click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /camera-1\.jpg/ })).toBeVisible();
 });

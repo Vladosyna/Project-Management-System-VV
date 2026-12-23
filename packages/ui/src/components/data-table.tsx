@@ -12,11 +12,24 @@ export interface Column<R> {
   readonly sortValue?: (row: R) => string | number;
   readonly align?: 'end';
   readonly phone?: 'title' | 'hide';
+  /** Long text ends in dots instead of widening the table; the whole of it shows on hover. */
+  readonly clip?: true;
+  /** Left out when the window is narrow: 3 below 1600px, 2 below 1440px. A phone shows every column. */
+  readonly priority?: 2 | 3;
 }
 interface Sort {
   readonly key: string;
   readonly dir: 'asc' | 'desc';
 }
+
+const cellClass = <R,>(c: Column<R>) =>
+  [
+    c.align === 'end' ? 'ocs-end' : '',
+    c.clip ? 'ocs-clip' : '',
+    c.priority ? `ocs-priority-${String(c.priority)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined;
 
 export function DataTable<R>(props: {
   caption: string;
@@ -98,7 +111,14 @@ export function DataTable<R>(props: {
             key={c.key}
             data-label={c.label}
             data-phone={c.phone}
-            className={c.align === 'end' ? 'ocs-end' : undefined}
+            className={cellClass(c)}
+            onMouseEnter={
+              c.clip
+                ? (e) => {
+                    e.currentTarget.title = e.currentTarget.textContent;
+                  }
+                : undefined
+            }
           >
             {c.render(r)}
           </td>
@@ -132,7 +152,7 @@ export function DataTable<R>(props: {
                 <th
                   key={c.key}
                   scope="col"
-                  className={c.align === 'end' ? 'ocs-end' : undefined}
+                  className={cellClass(c)}
                   aria-sort={
                     sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
                   }

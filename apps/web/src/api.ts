@@ -820,6 +820,71 @@ export async function refuseReading(siteId: string, readingId: string, reason: s
   return outcome === 'ok' ? 'refused' : outcome === 'forbidden' ? 'forbidden' : 'failed';
 }
 
+/** PC AC2 (D-50): the people an installer sends to a job. */
+export interface CrewMember {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly phone: string;
+  readonly vehicle: string | null;
+}
+export interface Crew {
+  readonly id: string;
+  readonly members: readonly CrewMember[];
+  readonly state: 'waiting' | 'confirmed' | 'refused';
+  readonly reason: string | null;
+}
+export interface SiteCrew extends Crew {
+  readonly jobId: string;
+  readonly installer: string;
+  readonly scheduledOn: string | null;
+}
+const partnerCrewPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/crew`;
+export const loadPartnerCrew = (jobId: string) =>
+  getOrForbidden<{ readonly crew: Crew | null }>(partnerCrewPath(jobId));
+export const sendCrew = (jobId: string, members: readonly CrewMember[]) =>
+  send('POST', partnerCrewPath(jobId), { members });
+export const loadSiteCrews = (siteId: string) =>
+  getOrForbidden<{ readonly crews: readonly SiteCrew[] }>(
+    `/api/sites/${encodeURIComponent(siteId)}/installer-crews`,
+  );
+export const settleCrew = (
+  jobId: string,
+  crewId: string,
+  input: { outcome: 'confirmed' | 'refused'; reason?: string },
+) =>
+  send(
+    'POST',
+    `/api/installer-jobs/${encodeURIComponent(jobId)}/crew/${encodeURIComponent(crewId)}/settle`,
+    input,
+  );
+
+/** PC AC4: what the installer sent for one own job; `open` is false while the server takes no files. */
+export interface PartnerFiles {
+  readonly files: readonly { readonly id: string; readonly name: string; readonly confirmed: boolean }[];
+  readonly open: boolean;
+}
+const partnerFilesPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/files`;
+export const loadPartnerFiles = (jobId: string) => getOrForbidden<PartnerFiles>(partnerFilesPath(jobId));
+const VISIT_FILE_OUTCOME = {
+  201: 'ok',
+  409: 'again',
+  413: 'too_big',
+  415: 'type',
+  422: 'virus',
+  503: 'off',
+} as const;
+export type VisitFileOutcome = (typeof VISIT_FILE_OUTCOME)[keyof typeof VISIT_FILE_OUTCOME] | 'failed';
+export async function sendVisitFile(jobId: string, file: File): Promise<VisitFileOutcome> {
+  const body = new FormData();
+  body.set('file', file);
+  const res = await fetch(partnerFilesPath(jobId), { method: 'POST', credentials: 'same-origin', body });
+  return res.status in VISIT_FILE_OUTCOME
+    ? VISIT_FILE_OUTCOME[res.status as keyof typeof VISIT_FILE_OUTCOME]
+    : 'failed';
+}
+export const takeBackVisitFile = (jobId: string, fileId: string) =>
+  send('POST', `${partnerFilesPath(jobId)}/${encodeURIComponent(fileId)}/take-back`, {});
+
 /** PC AC1: 'closed' while external access waits for its security review. */
 export async function invitePartnerUser(
   partnerId: string,
@@ -998,6 +1063,8 @@ export interface ProgrammeTrackerRow {
   readonly workingDaysToInstallation: number | null;
   readonly readinessAtRisk: boolean;
   readonly status: StoreStatus;
+  /** The date each step was done, by step (SOP-DEL-04 §1). */
+  readonly stepDates?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -1772,6 +1839,8 @@ export interface UserWithRoles {
   readonly roles: string[];
   readonly archived: boolean;
   readonly mfaEnabled: boolean;
+  /** The installer company of a partner user (D-83). */
+  readonly company: string | null;
 }
 
 export function loadUsers(): Promise<UserWithRoles[]> {

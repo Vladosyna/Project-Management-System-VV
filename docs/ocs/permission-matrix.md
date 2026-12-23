@@ -123,19 +123,23 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `identity.user.endAccess` | End the access of a person at once, with a reason: sign-in, open sessions, AI agents and tokens. The account and its roles stay on record; never oneself, never the last admin (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.invite` | Invite a new staff user by link | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.read` | See the user list with roles and MFA status | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
-| `identity.user.resetAccess` | Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
+| `identity.user.resetAccess` | Issue a one-time link with which a staff user or a person of an installer (D-83) sets a new password; their MFA and sessions are reset (Vlad, 8 Dec) |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `identity.user.restoreAccess` | Give a person whose access ended the same account and roles back, with a reason (ADR-002 §5). |  |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `installers.approval.record` | Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.change.archive` | I2: take back a change nobody has decided yet, with the reason. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.change.decide` | I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `installers.change.record` | I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.changes.read` | I2: a store's changes outside the installers' quotes, the decisions and the cost per payer. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.crew.name` | An installer names the people it sends to its own job (PC AC2). A person only. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `installers.crew.settle` | Confirm the crew an installer named, or refuse it with a reason (D-50). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.document.propose` | D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.job.create` | Create an installer job on a site: installer, scope (partial/full on-site), number of sensors, SOW version; the installer's real name stays internal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.job.setStatus` | Move an installer job on: scheduled (with date), done, attended but site not ready, or cancelled, with an outcome note. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.marketCosts.read` | D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.partnerCrew.read` | An installer sees the crew it named for its own job and whether it is confirmed. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `installers.partnerFiles.read` | An installer sees the photos and papers its company sent for its own job (PC AC4). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partnerJobs.read` | An installer sees its own jobs: store, statement of work sent, date and status; no client, price or note, never the job of another company (PC AC1). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partnerPoints.read` | An installer sees the camera points of its own job and what became of its readings there. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partners.read` | Installer companies (partners) with their internal names and country, for choosing an installer on a job or quote. Staff only; never shown to clients. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
@@ -144,6 +148,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.quote.propose` | Record an installer's price proposal for a job: line items per unit, hour, travel and extras, currency and EUR, validity and source (mail, PDF, Excel, WhatsApp). From an AI agent it stays a proposal until a PM confirms it. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.quoteChecks.read` | For the hourly alert run: every active site with an installer job, flagged when a confirmed quote of a job still being quoted is, per sensor, more than 20 % above the average of the other confirmed quotes of the same country and scope — labour or total (R29, D-44). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `installers.site.read` | Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
+| `installers.siteCrews.read` | See the crews named for the installer jobs of a store: names, phones, vehicles. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `installers.siteSheet.read` | The site page of an installer's scope of work: the store, planned devices, site answers from the Market Input, readiness items and the job. No price, no installer name, no contact person. A person sends it. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.stock.read` | D-59: what each installer holds and has on its way, per item, and the latest entries. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.stock.record` | D-59: record a movement of an installer's own stock: on its way, received, used for a store, or a count corrected with its reason. Append-only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
@@ -153,6 +158,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.supplierInvoice.requestPayment` | Record the payment request of a checked installer invoice with its DingTalk OA reference (E12 AC7). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |
 | `installers.terms.read` | I1: each installer's terms and its open confirmed invoices against the credit limit and the payment days. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `installers.terms.record` | I1: record the terms agreed with an installer (credit limit, payment days, advance, cancellation, standby), with the source; the terms before are archived. | ✓ |  |  |  | ✓ |  |  |  |  |  |  |  |
+| `installers.visitFile.send` | An installer sends a photo or paper of the visit; a person confirms it (D-46). |  |  |  |  |  |  |  |  |  | ✓ |  |  |
+| `installers.visitFile.takeBack` | An installer takes back a file it sent, until it is confirmed. |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `intake.conditionalStart.authorise` | Authorise Delivery to start before acceptance, naming the missing items and a deadline (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `intake.conditions.expire` | Mark intake conditions past their deadline as expired, for the alert to Sales owner and Delivery Director (E2 AC3) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `intake.dispute.decide` | Decide an intake dispute: uphold the return, or overturn it so the Delivery Director reviews the card again (SOP-DEL-01 §9) |  |  |  |  |  |  | ✓ |  |  |  |  |  |
