@@ -709,6 +709,8 @@ export const en = {
   'intake.restricted': 'Recorded in the restricted notes (text never on the card)',
   'intake.gaps': 'Still missing before submission: {codes}',
   'intake.ready': 'Nothing missing: the card can be submitted.',
+  'intake.write': 'Fill in the card',
+  'intake.read': 'Read the card',
   'intake.save': 'Save draft',
   'intake.submit': 'Submit for intake review',
   'intake.outcome.ok': 'Saved.',

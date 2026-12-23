@@ -61,6 +61,8 @@ export function SiteIntake(props: {
   const [flags, setFlags] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, Row>>(rowsOf(null));
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** The card is read first; its form opens on request (D-69). */
+  const [writing, setWriting] = useState(false);
 
   useEffect(() => {
     Promise.all([loadHandoverCard(props.siteId), loadHandoverNeeded(props.siteId)]).then(
@@ -159,6 +161,30 @@ export function SiteIntake(props: {
         </p>
       ) : null}
       {editable ? (
+        <div className="ocs-row">
+          <Button
+            variant={card?.gaps.length === 0 ? 'secondary' : 'primary'}
+            aria-expanded={writing}
+            onClick={() => {
+              setWriting(!writing);
+            }}
+          >
+            {t(writing ? 'intake.read' : 'intake.write')}
+          </Button>
+          {card?.status === 'draft' ? (
+            <Button
+              variant={card.gaps.length === 0 ? 'primary' : 'secondary'}
+              onClick={() => void run('handover-card/submit', {})}
+            >
+              {t('intake.submit')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {outcome ? (
+        <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`intake.outcome.${outcome}`)}</FormMessage>
+      ) : null}
+      {editable && writing ? (
         <Form onSubmit={save}>
           <TextField
             id="intake-name"
@@ -250,12 +276,11 @@ export function SiteIntake(props: {
                     <td>
                       {restricted ? (
                         t('intake.restricted')
-                      ) : (
+                      ) : r.state === 'none' ? null : (
                         <TextField
                           id={`intake-${code}-text`}
                           label={`${t('intake.col.detail')} ${code}`}
                           value={r.text}
-                          disabled={r.state === 'none'}
                           onChange={(e) => {
                             set({ text: e.currentTarget.value });
                           }}
@@ -269,21 +294,11 @@ export function SiteIntake(props: {
           </table>
           <CardLists lists={lists} onChange={setLists} />
           <div>
-            <Button type="submit">{t('intake.save')}</Button>{' '}
-            {card?.status === 'draft' ? (
-              <Button type="button" onClick={() => void run('handover-card/submit', {})}>
-                {t('intake.submit')}
-              </Button>
-            ) : null}
+            <Button type="submit">{t('intake.save')}</Button>
           </div>
-          {outcome ? (
-            <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
-              {t(`intake.outcome.${outcome}`)}
-            </FormMessage>
-          ) : null}
         </Form>
       ) : null}
-      {card && !editable ? <CardItems card={card} /> : null}
+      {card && !(editable && writing) ? <CardItems card={card} /> : null}
       {card && (card.conditionalStart || props.roles.includes('sponsor')) ? (
         <ConditionalStart
           siteId={props.siteId}
