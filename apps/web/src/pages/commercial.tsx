@@ -280,13 +280,11 @@ export function CommercialPage() {
               {
                 key: 'dpia',
                 label: t('commercial.kind.dpia'),
-                priority: 2,
                 render: (r) => agreement(r.dpia),
               },
               {
                 key: 'lpa',
                 label: t('countryCompliance.kind.lpa'),
-                priority: 2,
                 render: (r) => agreement(r.lpa),
               },
               {
