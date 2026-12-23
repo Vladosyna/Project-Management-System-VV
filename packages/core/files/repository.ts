@@ -225,3 +225,19 @@ export async function filesOfForm(tx: Tx, requestId: string) {
     confirmed: f.confirmedAt !== null,
   }));
 }
+
+/** PC AC4: the active files installers sent for one job, newest first. */
+export function visitFilesOfJob(tx: Tx, jobId: string) {
+  return tx
+    .select()
+    .from(storedFile)
+    .where(
+      and(
+        eq(storedFile.ownerType, 'installer_job'),
+        eq(storedFile.ownerId, jobId),
+        eq(storedFile.uploadedVia, 'partner'),
+        isNull(storedFile.archivedAt),
+      ),
+    )
+    .orderBy(desc(storedFile.createdAt), storedFile.id);
+}

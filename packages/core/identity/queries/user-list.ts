@@ -14,6 +14,8 @@ export const userList = defineQuery({
       name: u.name,
       email: u.email,
       kind: u.kind,
+      /** The installer company of a partner user (D-83); staff only see this list. */
+      company: u.company,
       roles: u.roles,
       archived: u.archivedAt !== null,
       mfaEnabled: u.twoFactorEnabled === true,

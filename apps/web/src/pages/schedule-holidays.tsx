@@ -28,9 +28,9 @@ export function useHolidays(countries: readonly string[], from: string, days: nu
   return data;
 }
 
-export function BoardHolidays(props: { countries: readonly string[]; from: string; days: number }) {
+export function BoardHolidays(props: PublicHolidays) {
   const { t, language } = useI18n();
-  const { holidays, withoutCalendar } = useHolidays(props.countries, props.from, props.days);
+  const { holidays, withoutCalendar } = props;
   const names = (codes: readonly string[]) => codes.map((c) => countryName(c, language)).join(', ');
   const dates = [...new Set(holidays.map((h) => h.date))];
   return (

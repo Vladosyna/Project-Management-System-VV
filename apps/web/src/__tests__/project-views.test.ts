@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgrammeTrackerRow } from '../api.ts';
-import { gateMarks, inView, viewCounts, type ViewFacts } from '../project-views.ts';
+import { gateMarks, inView, storeCounts, viewCounts, type ViewFacts } from '../project-views.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { withParams } from '../use-address.ts';
 
@@ -40,12 +40,28 @@ describe('project views', () => {
       all: 3,
       soon: 1,
       atRisk: 1,
+      passed: 0,
       noDate: 1,
       noPm: 2,
       noStep: 2,
       noPo: 2,
       paused: 1,
     });
+  });
+
+  it('counts every store in work once, and a date that is gone apart', () => {
+    const rows = [
+      row('1', { plannedInstallationDate: '2026-12-21' }),
+      row('2', { plannedInstallationDate: '2026-12-22' }),
+      row('3'),
+      row('4', { stage: 'installed', plannedInstallationDate: '2026-12-01' }),
+      row('5', { stage: 'accepted' }),
+      row('6', { status: 'closed', plannedInstallationDate: '2026-12-01' }),
+    ];
+    const n = storeCounts(rows, facts.today);
+    expect(n).toEqual({ all: 5, installed: 2, passed: 1, undated: 1, dated: 1 });
+    expect(rows.filter((r) => inView(r, 'passed', facts)).map((r) => r.siteId)).toEqual(['1']);
+    expect(rows.filter((r) => inView(r, 'noDate', facts))).toHaveLength(n.undated);
   });
 
   it('an installed store waits for neither a date nor a PO', () => {
@@ -58,7 +74,7 @@ describe('project views', () => {
     const views = viewCounts([], { ...facts, pmOf: undefined, hasStep: undefined, hasPo: undefined }).map(
       (v) => v.view,
     );
-    expect(views).toEqual(['all', 'soon', 'atRisk', 'noDate', 'paused']);
+    expect(views).toEqual(['all', 'soon', 'atRisk', 'passed', 'noDate', 'paused']);
   });
 
   it('shows gates as passed, current and to do; the current one at risk when readiness is late', () => {

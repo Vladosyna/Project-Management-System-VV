@@ -21,7 +21,7 @@ export const identityPermissions = {
   }),
   resetAccess: permission('identity.user.resetAccess', {
     description:
-      'Issue a one-time link with which a staff user sets a new password; their MFA and sessions are reset (Vlad, 8 Dec)',
+      'Issue a one-time link with which a staff user or a person of an installer (D-83) sets a new password; their MFA and sessions are reset (Vlad, 8 Dec)',
     roles: ['admin'],
   }),
   archiveUser: permission('identity.user.archive', {

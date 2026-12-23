@@ -67,11 +67,60 @@ function Access(props: { user: UserWithRoles; onSaved: () => void }) {
   );
 }
 
+/** A one-time link for somebody who cannot sign in: staff, or a person of an installer (D-83). */
+function Reset(props: { user: UserWithRoles }) {
+  const { t } = useI18n();
+  const [reset, setReset] = useState<IssuedLink | 'failed' | null>(null);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label={`${t('users.reset')}: ${props.user.name}`}
+        onClick={() => {
+          void resetUserAccess(props.user.id).then((r) => {
+            setReset(r ?? 'failed');
+          });
+        }}
+      >
+        {t('users.reset')}
+      </Button>
+      {reset === 'failed' ? <FormMessage tone="error">{t('users.resetFailed')}</FormMessage> : null}
+      {reset && reset !== 'failed' ? (
+        <div>
+          <div className="ocs-board__meta">{t(reset.emailed ? 'users.linkEmailed' : 'users.resetLink')}</div>
+          <div className="ocs-secret" data-testid="reset-link">
+            {reset.link}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** D-83: the people of installer companies. They hold no staff role; access is reset and ended as for staff. */
+function InstallerPeople(props: { users: readonly UserWithRoles[]; onSaved: () => void }) {
+  const { t } = useI18n();
+  if (props.users.length === 0) return null;
+  return (
+    <>
+      <h3>{t('users.installers')}</h3>
+      <ul className="ocs-board__list">
+        {props.users.map((u) => (
+          <li key={u.id}>
+            {`${u.name} · ${u.company ?? '—'} · ${u.email}`} <Reset user={u} />
+            <Access user={u} onSaved={props.onSaved} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
   const { t } = useI18n();
   const [roles, setRoles] = useState<string[]>(props.user.roles);
   const [error, setError] = useState(false);
-  const [reset, setReset] = useState<IssuedLink | 'failed' | null>(null);
   const changed = [...roles].sort().join() !== [...props.user.roles].sort().join();
   return (
     <tr>
@@ -114,30 +163,8 @@ function UserRow(props: { user: UserWithRoles; onSaved: () => void }) {
         >
           {t('users.save')}
         </Button>{' '}
-        <Button
-          type="button"
-          variant="secondary"
-          aria-label={`${t('users.reset')}: ${props.user.name}`}
-          onClick={() => {
-            void resetUserAccess(props.user.id).then((r) => {
-              setReset(r ?? 'failed');
-            });
-          }}
-        >
-          {t('users.reset')}
-        </Button>
+        <Reset user={props.user} />
         <Access user={props.user} onSaved={props.onSaved} />
-        {reset === 'failed' ? <FormMessage tone="error">{t('users.resetFailed')}</FormMessage> : null}
-        {reset && reset !== 'failed' ? (
-          <div>
-            <div className="ocs-board__meta">
-              {t(reset.emailed ? 'users.linkEmailed' : 'users.resetLink')}
-            </div>
-            <div className="ocs-secret" data-testid="reset-link">
-              {reset.link}
-            </div>
-          </div>
-        ) : null}
       </td>
     </tr>
   );
@@ -220,7 +247,7 @@ export function UserRoles() {
       setUsers('failed');
     });
   }, [version]);
-  const ended = Array.isArray(users) ? users.filter((u) => u.kind === 'staff' && u.archived) : [];
+  const ended = Array.isArray(users) ? users.filter((u) => u.kind !== 'client' && u.archived) : [];
   return (
     <Card title={t('users.title')} titleId="admin-users">
       <p>{t('users.intro')}</p>
@@ -254,6 +281,12 @@ export function UserRoles() {
           </tbody>
         </table>
       ) : null}
+      <InstallerPeople
+        users={Array.isArray(users) ? users.filter((u) => u.kind === 'partner' && !u.archived) : []}
+        onSaved={() => {
+          setVersion((v) => v + 1);
+        }}
+      />
       {ended.length > 0 ? (
         <>
           <h3>{t('users.ended')}</h3>

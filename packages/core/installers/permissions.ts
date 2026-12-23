@@ -137,5 +137,33 @@ export const installersPermissions = {
       'An installer records the label of the camera it put at a point of its own job; nothing is installed until the PM confirms (D-81).',
     roles: ['partner'],
   }),
+  nameCrew: permission('installers.crew.name', {
+    description: 'An installer names the people it sends to its own job (PC AC2). A person only.',
+    roles: ['partner'],
+  }),
+  partnerCrew: permission('installers.partnerCrew.read', {
+    description: 'An installer sees the crew it named for its own job and whether it is confirmed.',
+    roles: ['partner'],
+  }),
+  settleCrew: permission('installers.crew.settle', {
+    description: 'Confirm the crew an installer named, or refuse it with a reason (D-50). A person only.',
+    roles: ['director', 'pm'],
+  }),
+  siteCrews: permission('installers.siteCrews.read', {
+    description: 'See the crews named for the installer jobs of a store: names, phones, vehicles.',
+    roles: ['director', 'pm'],
+  }),
+  partnerFiles: permission('installers.partnerFiles.read', {
+    description: 'An installer sees the photos and papers its company sent for its own job (PC AC4).',
+    roles: ['partner'],
+  }),
+  sendVisitFile: permission('installers.visitFile.send', {
+    description: 'An installer sends a photo or paper of the visit; a person confirms it (D-46).',
+    roles: ['partner'],
+  }),
+  takeBackVisitFile: permission('installers.visitFile.takeBack', {
+    description: 'An installer takes back a file it sent, until it is confirmed.',
+    roles: ['partner'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

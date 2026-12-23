@@ -17,24 +17,31 @@ export interface OutsideFile {
   readonly originalName: string;
 }
 
-export async function addOutsideFile(ctx: CommandContext, file: OutsideFile) {
+type Arrived = Omit<OutsideFile, 'requestId' | 'fieldId'> & {
+  readonly fieldId?: string;
+  readonly ownerType: 'form_request' | 'installer_job';
+  readonly ownerId: string;
+  readonly uploadedVia: 'market_link' | 'partner';
+};
+
+async function keep(ctx: CommandContext, file: Arrived) {
   if (!(filePolicy.mimeTypes as readonly string[]).includes(file.mimeType))
     throw new RuleViolation(filePolicy.cite, `file type ${file.mimeType} is not accepted`);
   if (await fileWithObjectKey(ctx.tx, file.objectKey))
     throw new Conflict('this stored object is already recorded');
-  const { requestId, ...rest } = file;
-  const row = {
-    ...rest,
-    id: ctx.newId(),
-    ownerType: 'form_request' as const,
-    ownerId: requestId,
-    uploadedBy: ctx.actor.id,
-    uploadedVia: 'market_link' as const,
-    createdAt: ctx.now,
-  };
+  const row = { ...file, id: ctx.newId(), uploadedBy: ctx.actor.id, createdAt: ctx.now };
   await insertFile(ctx.tx, row);
   return row;
 }
+
+export const addOutsideFile = (ctx: CommandContext, { requestId, ...file }: OutsideFile) =>
+  keep(ctx, { ...file, ownerType: 'form_request', ownerId: requestId, uploadedVia: 'market_link' });
+
+/** PC AC4: a photo or paper an installer sent for its job. */
+export const addVisitFile = (
+  ctx: CommandContext,
+  { jobId, ...file }: Omit<OutsideFile, 'requestId' | 'fieldId'> & { readonly jobId: string },
+) => keep(ctx, { ...file, ownerType: 'installer_job', ownerId: jobId, uploadedVia: 'partner' });
 
 export const archiveFile = (ctx: CommandContext, id: string) =>
   updateFile(ctx.tx, id, { archivedAt: ctx.now });
