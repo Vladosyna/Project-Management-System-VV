@@ -12,6 +12,8 @@ export interface Column<R> {
   readonly sortValue?: (row: R) => string | number;
   readonly align?: 'end';
   readonly phone?: 'title' | 'hide';
+  /** Long text ends in dots instead of widening the table; the whole of it shows on hover. */
+  readonly clip?: true;
 }
 interface Sort {
   readonly key: string;
@@ -98,7 +100,14 @@ export function DataTable<R>(props: {
             key={c.key}
             data-label={c.label}
             data-phone={c.phone}
-            className={c.align === 'end' ? 'ocs-end' : undefined}
+            className={c.align === 'end' ? 'ocs-end' : c.clip ? 'ocs-clip' : undefined}
+            onMouseEnter={
+              c.clip
+                ? (e) => {
+                    e.currentTarget.title = e.currentTarget.textContent;
+                  }
+                : undefined
+            }
           >
             {c.render(r)}
           </td>

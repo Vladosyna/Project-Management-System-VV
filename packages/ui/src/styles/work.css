@@ -353,6 +353,11 @@ a.ocs-source {
   border-bottom: 1px solid var(--ocs-rule);
   white-space: nowrap;
 }
+.ocs-table-wrap .ocs-table td.ocs-clip {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ocs-table-wrap .ocs-table td.ocs-wrap {
   white-space: normal;
 }
@@ -449,6 +454,9 @@ a.ocs-source {
   .ocs-table-wrap .ocs-table td::before {
     content: attr(data-label);
     color: var(--ocs-ink-muted);
+  }
+  .ocs-table-wrap .ocs-table td.ocs-clip {
+    max-width: none;
   }
   .ocs-table-wrap .ocs-table td[data-phone='title'] {
     font-weight: 700;

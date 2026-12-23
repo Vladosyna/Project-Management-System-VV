@@ -925,8 +925,18 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   const group = (name: string) => pm.getByRole('button', { name: new RegExp(`^${name} \\d+ in all`) });
   await expect(group('Spain')).toBeVisible();
   await expect(group('Portugal')).toBeVisible();
-  for (const col of ['Project ID', 'Stage', 'Planned installation', 'Gates', 'Client PO', 'DPIA'])
+  for (const col of ['Project ID', 'Stage', 'Planned installation', 'Gates', 'Next step'])
     await expect(pm.getByRole('columnheader', { name: col }).first()).toBeVisible();
+  // The page is never wider than the window (visual audit, 23 Dec); a director has one column more, the checkboxes.
+  await page.goto('/projects');
+  await expect(page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeVisible();
+  const size = page.viewportSize();
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({ path: `test-results/projects-${String(width)}.png` });
+  }
+  if (size) await page.setViewportSize(size);
   await expect(pm.getByRole('link', { name: 'CLIENTC-PT-LIS-003' })).toBeVisible();
   // Filters: one client, then one country.
   // Only the tracker is fetched again; the client list and commercial data load once (review of #142).

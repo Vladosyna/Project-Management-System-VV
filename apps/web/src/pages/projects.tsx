@@ -1,6 +1,6 @@
 // /projects — E11 AC3 (D-34 C5): the programme tracker that replaces the hand-kept Excel tracker, laid out as the
 // "Markets & gates" tab of the Project mockup — projects grouped by country, each with stage, planned installation,
-// R9 readiness, its gates and, for roles that see commercial data, client PO and DPIA (E13). Filters: client and
+// R9 readiness, its gates and next step; client PO, DPIA and LPA are in the export, for roles that see them (E13). Filters: client and
 // country. Each Project ID opens the project (Overview); the client summary from Portfolio sits on top (Vlad, 21 Dec); "Export CSV" downloads what is shown, for the people
 // who still keep the Excel tracker until it is retired (D-19). Every string is an i18n key (ocs-ui-screen).
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -34,7 +34,16 @@ import {
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { nextSteps } from '../next-step.ts';
-import { gateMarks, inView, PROJECT_VIEWS, viewCounts, type ViewFacts } from '../project-views.ts';
+import {
+  datePassed,
+  gateMarks,
+  inView,
+  isDone,
+  PROJECT_VIEWS,
+  storeCounts,
+  viewCounts,
+  type ViewFacts,
+} from '../project-views.ts';
 import { trackerCsv } from '../tracker-csv.ts';
 import { useAddress } from '../use-address.ts';
 import { STEP_LABELS } from './site-lifecycle.tsx';
@@ -44,7 +53,7 @@ interface Data {
   rows: ProgrammeTrackerRow[];
   clients: ClientSummary[];
   sites: SiteSummary[];
-  /** Undefined when the role may not see commercial data: the PO and DPIA columns are left out. */
+  /** Undefined when the role may not see commercial data: they are left out of the export and there is no "No client PO" view. */
   commercial: Map<string, CommercialPortfolioRow> | undefined;
 }
 
@@ -126,7 +135,6 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
   };
   const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
-  const inWork = filtered.filter((r) => r.status === 'open');
   const shown = filtered.filter((r) => inView(r, view, facts));
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
@@ -192,6 +200,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       label: t('portfolio.col.site'),
       sortValue: (r) => r.name,
       phone: 'title',
+      clip: true,
       render: (r) => r.name,
     },
     {
@@ -214,6 +223,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       key: 'stage',
       label: t('projects.col.stage'),
       sortValue: (r) => r.stage ?? '',
+      clip: true,
       render: (r) => {
         if (r.status !== 'open') return <StatusChip tone="wait">{t(`site.status.${r.status}`)}</StatusChip>;
         const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
@@ -223,15 +233,22 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     {
       key: 'date',
       label: t('lifecycle.planned'),
-      sortValue: (r) => r.plannedInstallationDate ?? '9999',
-      render: (r) => <Installation row={r} />,
+      sortValue: (r) => (isDone(r) ? r.stepDates?.installed : r.plannedInstallationDate) ?? '9999',
+      render: (r) => <Installation row={r} today={facts.today} />,
     },
-    { key: 'pm', label: t('site.pm'), sortValue: (r) => pmName(r.siteId), render: (r) => pmName(r.siteId) },
+    {
+      key: 'pm',
+      label: t('site.pm'),
+      clip: true,
+      sortValue: (r) => pmName(r.siteId),
+      render: (r) => pmName(r.siteId),
+    },
     ...(steps
       ? [
           {
             key: 'step',
             label: t('store.nextStep'),
+            clip: true as const,
             sortValue: (r: ProgrammeTrackerRow) => steps.get(r.projectId)?.due ?? '9999',
             render: (r: ProgrammeTrackerRow) => {
               const step = steps.get(r.projectId);
@@ -246,27 +263,8 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
           },
         ]
       : []),
-    ...(commercialOf
-      ? (
-          [
-            ['po', t('commercial.kind.client_po'), poText, (m) => (m?.poCount ?? 0) > 0],
-            ['dpia', t('commercial.kind.dpia'), dpiaText, (m) => Boolean(m?.dpia)],
-            ['lpa', t('countryCompliance.kind.lpa'), lpaText, (m) => Boolean(m?.lpa)],
-          ] as [string, string, typeof poText, (m: CommercialPortfolioRow | undefined) => boolean][]
-        ).map(([key, title, text, has]) => ({
-          key,
-          label: title,
-          sortValue: (r: ProgrammeTrackerRow) => text(commercialOf.get(r.siteId)),
-          render: (r: ProgrammeTrackerRow) => {
-            const money = commercialOf.get(r.siteId);
-            return has(money) ? text(money) : <span className="ocs-muted">{text(money)}</span>;
-          },
-        }))
-      : []),
   ];
-  const undated = (rows: readonly ProgrammeTrackerRow[]) =>
-    rows.filter((r) => r.plannedInstallationDate === null).length;
-  const installed = inWork.filter((r) => r.stage === 'installed' || r.stage === 'accepted').length;
+  const counts = storeCounts(filtered, facts.today);
   const mayAssign = pms !== null && props.roles.includes('director');
 
   return (
@@ -275,14 +273,15 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         eyebrow={
           loaded
             ? t('projects.meta', {
-                installed: String(installed),
-                dated: String(inWork.length - undated(inWork)),
-                undated: String(undated(inWork)),
+                installed: String(counts.installed),
+                dated: String(counts.dated),
+                passed: String(counts.passed),
+                undated: String(counts.undated),
               })
             : ''
         }
         title={t('projects.title')}
-        {...(loaded ? { count: inWork.length } : {})}
+        {...(loaded ? { count: counts.all } : {})}
       />
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}
@@ -378,7 +377,10 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
               groupOf={(r) => r.countryCode}
               groupLabel={(cc) => countryName(cc, language)}
               groupNote={(rows) =>
-                t('projects.groupNote', { count: String(rows.length), undated: String(undated(rows)) })
+                t('projects.groupNote', {
+                  count: String(rows.length),
+                  undated: String(storeCounts(rows, facts.today).undated),
+                })
               }
               onOpen={(r) => {
                 void navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.siteId, tab: 'overview' } });
@@ -405,14 +407,20 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   );
 }
 
-function Installation(props: { row: ProgrammeTrackerRow }) {
+function Installation(props: { row: ProgrammeTrackerRow; today: string }) {
   const { t, language } = useI18n();
   const { plannedInstallationDate: date, workingDaysToInstallation: days, readinessAtRisk } = props.row;
+  if (isDone(props.row)) {
+    const on = props.row.stepDates?.installed;
+    return on ? t('projects.installedOn', { date: dayLabel(on, language) }) : t('projects.installed');
+  }
   if (date === null) return <span className="ocs-muted">{t('projects.noDate')}</span>;
   return (
     <>
       {dayLabel(date, language)}{' '}
-      {readinessAtRisk ? (
+      {datePassed(props.row, props.today) ? (
+        <StatusChip tone="breach">{t('projects.datePassed')}</StatusChip>
+      ) : readinessAtRisk ? (
         <StatusChip tone="risk">{t('lifecycle.readinessAtRisk')}</StatusChip>
       ) : days !== null && days >= 0 ? (
         <span className="ocs-muted">{t('projects.daysLeft', { days: String(days) })}</span>
