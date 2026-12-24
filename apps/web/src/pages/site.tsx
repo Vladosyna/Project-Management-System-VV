@@ -55,6 +55,7 @@ import { SiteNotes } from './site-notes.tsx';
 import { SiteTickets } from './site-tickets.tsx';
 import { SitePoLetter } from './site-po-letter.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
+import { SiteValues } from './site-values.tsx';
 import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
@@ -232,6 +233,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
             site={site}
             feed={feed}
             facts={facts}
+            values={<SiteValues key={props.siteId} site={site} roles={props.roles} />}
             notes={
               <Card title={t('notes.title')} titleId="site-notes">
                 <SiteNotes siteId={props.siteId} onChange={reload} />

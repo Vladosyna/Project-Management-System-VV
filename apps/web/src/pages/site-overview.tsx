@@ -47,6 +47,7 @@ export function SiteOverview(props: {
   feed: FeedItem[];
   facts: StoreFacts;
   notes: ReactNode;
+  values: ReactNode;
   now?: Date;
 }) {
   const { t, language } = useI18n();
@@ -99,6 +100,7 @@ export function SiteOverview(props: {
             <GateTrack expanded gates={storeGates(life, (d) => dayLabel(d, language))} />
           </Card>
         ) : null}
+        {props.values}
         {props.notes}
       </div>
       <div className="ocs-stack">
