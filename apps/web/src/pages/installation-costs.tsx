@@ -23,6 +23,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { Day } from '../day.tsx';
+import { partnersForMarket } from '../partners-for-market.ts';
 import { InstallerDocumentForm } from './installer-document-form.tsx';
 import { countryName } from '../dates.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
@@ -161,7 +162,7 @@ export function InstallationCostsPage() {
               clientId={clientId}
               countryCode={country}
               stores={sites.filter((s) => s.clientId === clientId && s.countryCode === country)}
-              partners={partnerList.filter((p) => p.countryCode === country)}
+              partners={partnersForMarket(partnerList, country, language)}
               documents={costs.documents}
               onDone={() => {
                 setTick((n) => n + 1);
