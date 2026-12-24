@@ -12,6 +12,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 type Site = Awaited<ReturnType<typeof siteList.handle>>[number];
 
 export interface FoundIn {
+  readonly kind: 'mail' | 'form';
   readonly ref: string;
   readonly label: string;
   /** When the source said it. */
@@ -19,8 +20,10 @@ export interface FoundIn {
 }
 
 /** The command a finding becomes; undefined: no store of ours, or nobody to own the work. */
-function targetOf(f: Finding, sites: readonly Site[], source: { kind: 'mail'; ref: string }, now: Date) {
+function targetOf(f: Finding, sites: readonly Site[], source: FoundIn, now: Date) {
   const site = sites.find((s) => s.projectId === f.projectId);
+  // A case and a task know no form as a source: the reference says which one.
+  const from = { kind: source.kind === 'form' ? ('manual' as const) : source.kind, ref: source.ref };
   if (!site || f.kind === 'sensor_count' || f.kind === 'installation_date') return undefined;
   const siteId = site.id;
   if (f.kind === 'note') return { siteId, targetCommand: 'work.note.save', input: { siteId, body: f.body } };
@@ -28,12 +31,12 @@ function targetOf(f: Finding, sites: readonly Site[], source: { kind: 'mail'; re
   if (!ownerId) return undefined;
   if (f.kind === 'case') {
     const { type, priority, title } = f;
-    const input = { clientId: site.clientId, siteId, ownerId, type, priority, title, source };
+    const input = { clientId: site.clientId, siteId, ownerId, type, priority, title, source: from };
     return { siteId, targetCommand: 'cases.case.open', input };
   }
   // SOP-DEL-03: every action has a date. None in the text: a week, for the person to change.
   const due = f.due ?? day(new Date(now.getTime() + WEEK_MS));
-  const input = { siteId, title: f.title, owner: { userId: ownerId }, source, due };
+  const input = { siteId, title: f.title, owner: { userId: ownerId }, source: from, due };
   return { siteId, targetCommand: 'work.action.create', input };
 }
 
@@ -43,7 +46,7 @@ export async function putFindings(
   { findings, sites, from, now }: { findings: Finding[]; sites: readonly Site[]; from: FoundIn; now: Date },
 ): Promise<number> {
   const actor = aiAgentActor();
-  const source = { kind: 'mail' as const, ref: from.ref };
+  const source = { kind: from.kind, ref: from.ref };
   const label = from.label.trim().slice(0, 200);
   let written = 0;
   for (const f of findings) {
@@ -52,10 +55,11 @@ export async function putFindings(
         const site = sites.find((s) => s.projectId === f.projectId);
         if (!site) continue;
         const said = { fact: f.kind, value: f.value, statedOn: day(from.saidAt < now ? from.saidAt : now) };
-        const fact = { siteId: site.id, ...said, sourceKind: 'email', sourceRef: from.ref };
+        const sourceKind = from.kind === 'mail' ? 'email' : 'record';
+        const fact = { siteId: site.id, ...said, sourceKind, sourceRef: from.ref };
         await kernel.execute(recordStoreFact, actor, fact, 'system');
       } else {
-        const target = targetOf(f, sites, source, now);
+        const target = targetOf(f, sites, from, now);
         if (!target) continue;
         const proposal = { ...target, source: { ...source, ...(label ? { label } : {}) } };
         await kernel.execute(createAiProposal, actor, proposal, 'system');

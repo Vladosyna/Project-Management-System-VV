@@ -1411,7 +1411,15 @@ export const feedClientHide = pgTable('feed_client_hide', {
 });
 
 /** D-58: an AI agent's proposal for a command that would otherwise write a live record (trust level 1). */
-export const AI_PROPOSAL_SOURCES = ['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat'] as const;
+export const AI_PROPOSAL_SOURCES = [
+  'mail',
+  'whatsapp',
+  'dingtalk',
+  'minutes',
+  'kb_file',
+  'chat',
+  'form',
+] as const;
 export const aiProposal = pgTable('ai_proposal', {
   id: uuid('id').primaryKey(),
   /** Null (0077): about no client, such as a list of device codes. */
