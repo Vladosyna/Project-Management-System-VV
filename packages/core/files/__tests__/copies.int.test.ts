@@ -10,6 +10,7 @@ import {
   RuleViolation,
   systemActor,
   type TestKernel,
+  ValidationFailed,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { recordCopy } from '../commands/record-copy.ts';
@@ -82,6 +83,7 @@ describe('cached copies of files in DingTalk (D-97)', () => {
 
   it('a copy leaves only with the hash on the card, once, and comes back', async () => {
     const fileId = await stored('photo.pdf');
+    await expect(record({ fileId, event: 'removed' })).rejects.toBeInstanceOf(ValidationFailed);
     await expect(record({ fileId, event: 'removed', readBackSha256: 'd'.repeat(64) })).rejects.toBeInstanceOf(
       RuleViolation,
     );

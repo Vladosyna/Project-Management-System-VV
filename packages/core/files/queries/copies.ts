@@ -10,16 +10,18 @@ const DAY = 24 * 60 * 60 * 1000;
 export const copies = defineQuery({
   name: 'files.copies.read',
   permission: filesPermissions.copies,
-  input: z.union([
-    z.object({ fileId: z.uuid() }),
-    z.object({
-      quietDays: z.number().int().min(1).max(3650),
+  input: z
+    .object({
+      fileId: z.uuid().optional(),
+      quietDays: z.number().int().min(1).max(3650).optional(),
       limit: z.number().int().min(1).max(500).default(100),
-    }),
-  ]),
+    })
+    .refine((i) => (i.fileId === undefined) !== (i.quietDays === undefined), 'give fileId or quietDays'),
   handle: async (ctx, i) => {
     const which =
-      'fileId' in i ? i : { before: new Date(ctx.now.getTime() - i.quietDays * DAY), limit: i.limit };
+      i.fileId !== undefined
+        ? { fileId: i.fileId }
+        : { before: new Date(ctx.now.getTime() - (i.quietDays ?? 3650) * DAY), limit: i.limit };
     return (await copiesInDingtalk(ctx.tx, which)).flatMap(({ file: f, dentryVersion, copy }) =>
       // Without its key, hash, place or version a copy cannot be compared, so it is never offered for removal.
       f.objectKey && f.sha256 && f.dingtalkDentryId && dentryVersion
