@@ -7,8 +7,7 @@ import { kindOfFile } from '@ocs/core/files';
 import { addMarketFile, marketFilePolicy } from '@ocs/core/forms';
 import { sendVisitFile, visitFilePolicy } from '@ocs/core/installers';
 import type { Kernel } from '@ocs/core/kernel';
-import type { FileScanner } from './file-scanner.ts';
-import type { ObjectStore } from './object-store.ts';
+import type { FileScanner, ObjectStore } from '../../worker/src/index.ts';
 
 /** Both are needed: without them the market's page offers no files. */
 export interface MarketFileStore {

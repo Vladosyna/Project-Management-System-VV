@@ -9,3 +9,8 @@ export {
   PlatformStorageError,
 } from './adapters/platform-storage/index.ts';
 export type { PlatformStorage, ShippedDevice } from './adapters/platform-storage/index.ts';
+/** D-46, D-95: the store and the virus scan of files, the same for the API and the mail job. */
+export { localObjectStore } from './adapters/object-store/index.ts';
+export type { ObjectStore } from './adapters/object-store/index.ts';
+export { clamavScanner } from './adapters/file-scanner/index.ts';
+export type { FileScanner } from './adapters/file-scanner/index.ts';

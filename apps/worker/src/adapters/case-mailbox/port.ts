@@ -1,4 +1,9 @@
 // The case mailbox (E7, D-08), read only: OCS never sends, answers, moves or marks a letter.
+export interface LetterFile {
+  /** Which of the attachmentNames it is. */
+  readonly position: number;
+  readonly data: Uint8Array;
+}
 export interface MailboxLetter {
   readonly messageId: string;
   readonly references: string[];
@@ -9,6 +14,8 @@ export interface MailboxLetter {
   readonly subject: string;
   readonly body: string;
   readonly attachmentNames: string[];
+  /** The files of the letter, when the mailbox was asked for them and the letter was read whole. */
+  readonly files: readonly LetterFile[];
   readonly sentAt: string;
 }
 /** How far the mailbox was read. A new `validity` means that the server numbered its letters anew. */

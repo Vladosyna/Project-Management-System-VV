@@ -273,7 +273,7 @@ import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtim
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { platformDevices } from './platform-devices.ts';
-import type { PlatformStorage } from '../../worker/src/index.ts';
+import type { PlatformStorage, FileScanner, ObjectStore } from '../../worker/src/index.ts';
 import { confirmReadings } from './confirm-readings.ts';
 import { errorResponse } from './errors.ts';
 import { receiveVisitFile } from './market-files.ts';
@@ -286,8 +286,6 @@ import { submissionXlsx, workbookXlsx } from './form-file.ts';
 import { letterToAction } from './letter-action.ts';
 import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
-import type { FileScanner } from './file-scanner.ts';
-import type { ObjectStore } from './object-store.ts';
 import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';

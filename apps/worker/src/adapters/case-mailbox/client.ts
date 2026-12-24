@@ -11,6 +11,8 @@ export interface CaseMailboxOptions {
   readonly password: string;
   /** The mail domains of our own people: their letters are our answers. */
   readonly ownDomains: readonly string[];
+  /** D-95: only where files can be scanned and stored. */
+  readonly withFiles?: boolean;
   readonly now?: () => Date;
   /** For the test against a local server only. */
   readonly secure?: boolean;
@@ -21,9 +23,14 @@ export const mailboxLimits = {
   perRun: 50,
   /** The text comes before the files: of a bigger letter only the start is read. */
   bytesPerLetter: 5 * 1024 * 1024,
+  /** With files: more than mail servers let through; of a bigger letter the text and the names are kept. */
+  bytesWithFiles: 40 * 1024 * 1024,
+  /** Read in one run at most, and the letter that goes over it; the rest comes with the next run. */
+  bytesPerRun: 60 * 1024 * 1024,
 } as const;
 
 export function createCaseMailbox(o: CaseMailboxOptions): CaseMailbox {
+  const maxLength = o.withFiles ? mailboxLimits.bytesWithFiles : mailboxLimits.bytesPerLetter;
   return {
     next: async (after) => {
       const imap = new ImapFlow({
@@ -47,18 +54,23 @@ export function createCaseMailbox(o: CaseMailboxOptions): CaseMailbox {
           .sort((a, b) => a - b);
         const letters: MailboxLetter[] = [];
         let unreadable = 0;
+        let bytes = 0;
         let uid = from ?? 0;
         for (const next of uids.slice(0, mailboxLimits.perRun)) {
+          if (bytes >= mailboxLimits.bytesPerRun) break;
           const m = await imap.fetchOne(
             String(next),
-            { internalDate: true, source: { start: 0, maxLength: mailboxLimits.bytesPerLetter } },
+            { internalDate: true, source: { start: 0, maxLength } },
             { uid: true },
           );
           uid = next;
           // Taken out of the mailbox since the search.
           if (!m || !m.source) continue;
+          bytes += m.source.length;
+          // Cut off: its last file is not whole, so none is taken.
+          const whole = m.source.length < maxLength;
           const arrived = new Date(m.internalDate ?? since);
-          await readLetter(m.source, arrived, o.ownDomains).then(
+          await readLetter(m.source, arrived, o.ownDomains, o.withFiles === true && whole).then(
             (l) => letters.push(l),
             () => (unreadable += 1),
           );

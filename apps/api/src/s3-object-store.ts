@@ -3,7 +3,7 @@
 // secret store only (rule 6); nothing here logs them or file contents. Objects are written once (If-None-Match) and
 // encrypted at rest by the service (SSE).
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import type { ObjectStore } from './object-store.ts';
+import type { ObjectStore } from '../../worker/src/index.ts';
 
 export interface S3StoreConfig {
   readonly bucket: string;

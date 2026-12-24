@@ -33,7 +33,9 @@ import { createPlatformStorage } from './adapters/platform-storage/index.ts';
 import { runDeviceListJob } from './jobs/device-list.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
-import { localObjectReader } from './adapters/object-store/local-read.ts';
+import { clamavScanner } from './adapters/file-scanner/index.ts';
+import { letterFileKeeper } from './jobs/letter-files.ts';
+import { localObjectStore } from './adapters/object-store/index.ts';
 import { runDingtalkUploadJob } from './jobs/dingtalk-upload.ts';
 
 const required = ['OCS_DATABASE_URL', 'OCS_AUTH_SECRET', 'OCS_PUBLIC_URL'] as const;
@@ -118,9 +120,19 @@ const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CEN
   : [];
 
 // E7 (D-08): the case mailbox, read every 2 minutes, only when its access is in the secret store. Read only.
+// D-95: the files of the letters are kept only with a virus scanner and the file directory the API reads; with an S3 bucket
+// the worker has no store yet.
 const mailboxJobs = has('OCS_CASE_IMAP_HOST', 'OCS_CASE_IMAP_USER', 'OCS_CASE_IMAP_PASSWORD')
   ? (() => {
+      const keep =
+        has('OCS_FILE_STORE_DIR', 'OCS_CLAMAV_HOST') && env('OCS_S3_BUCKET') === ''
+          ? letterFileKeeper(
+              localObjectStore(env('OCS_FILE_STORE_DIR')),
+              clamavScanner(env('OCS_CLAMAV_HOST'), Number(env('OCS_CLAMAV_PORT') || '3310')),
+            )
+          : undefined;
       const mailbox = createCaseMailbox({
+        withFiles: keep !== undefined,
         host: env('OCS_CASE_IMAP_HOST'),
         port: Number(env('OCS_CASE_IMAP_PORT') || '993'),
         user: env('OCS_CASE_IMAP_USER'),
@@ -130,7 +142,7 @@ const mailboxJobs = has('OCS_CASE_IMAP_HOST', 'OCS_CASE_IMAP_USER', 'OCS_CASE_IM
           .split(/[\s,]+/)
           .filter(Boolean),
       });
-      const read = caseMailJob(runtime.kernel, mailbox);
+      const read = caseMailJob(runtime.kernel, mailbox, keep);
       return [
         {
           name: 'case-mail',
@@ -282,7 +294,8 @@ const uploadJobs = driveEnv.every((n) => env(n) !== '')
         archiveFolderName: env('OCS_DT_ARCHIVE_NAME') || '3-海外连锁项目资料归档',
         operatorUnionId: env('OCS_DT_OPERATOR_UNION_ID'),
       });
-      const readObject = localObjectReader(env('OCS_FILE_STORE_DIR'));
+      const store = localObjectStore(env('OCS_FILE_STORE_DIR'));
+      const readObject = (key: string) => store.get(key);
       return [
         {
           name: 'dingtalk-upload',
