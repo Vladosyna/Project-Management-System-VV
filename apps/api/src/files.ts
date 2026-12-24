@@ -6,7 +6,7 @@ import type { Actor } from '@ocs/contracts';
 import { mailFile } from '@ocs/core/cases';
 import { storedCopy, storeFile } from '@ocs/core/files';
 import type { Runtime } from '@ocs/core/runtime';
-import type { ObjectStore } from './object-store.ts';
+import type { ObjectStore } from '../../worker/src/index.ts';
 
 /** The multipart fields besides the file itself; everything else is checked by the command. */
 const FIELDS = ['ownerType', 'ownerId', 'sopFolder', 'arrivedVia', 'sourceRef', 'supersedesId'] as const;

@@ -72,4 +72,6 @@ to send files by e-mail. Do this once, as root, before market access is switched
 5. `~/ocs-shared/ocs.env`: `OCS_CLAMAV_HOST=127.0.0.1` (`OCS_CLAMAV_PORT` only if not 3310) and `OCS_FILE_STORE_DIR` or
    `OCS_S3_*`, then `pm2 restart ocs-api --update-env`.
 
+   The files of letters (D-95) use the same two settings with `OCS_FILE_STORE_DIR`: also `pm2 restart ocs-worker --update-env`.
+
 If the scanner stops, uploads fail and nothing unscanned is kept.
