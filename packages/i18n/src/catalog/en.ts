@@ -1296,6 +1296,7 @@ export const en = {
   'aiProposals.field.ip': 'IP',
   'aiProposals.target.org.site.setStatus': 'Store status',
   'aiProposals.target.lifecycle.step.record': 'Project step',
+  'aiProposals.target.lifecycle.step.correct': 'Correction of a step',
   'aiProposals.target.cases.caseStatus.set': 'Case status',
   'aiProposals.target.work.action.complete': 'Action done',
   'aiProposals.field.step': 'Step',

@@ -1265,6 +1265,7 @@ export const zh = {
   'aiProposals.field.ip': 'IP',
   'aiProposals.target.org.site.setStatus': '门店状态',
   'aiProposals.target.lifecycle.step.record': '项目步骤',
+  'aiProposals.target.lifecycle.step.correct': '步骤更正',
   'aiProposals.target.cases.caseStatus.set': '案件状态',
   'aiProposals.target.work.action.complete': '完成任务',
   'aiProposals.field.step': '步骤',
