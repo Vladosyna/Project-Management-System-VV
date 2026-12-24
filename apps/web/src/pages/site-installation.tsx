@@ -32,7 +32,15 @@ import { SiteForms } from './site-forms.tsx';
 import { InstallationZones } from './installation-zones.tsx';
 import { SiteLifecycle } from './site-lifecycle.tsx';
 
-export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSetUp: boolean }) {
+export function SiteInstallation({
+  site,
+  roles,
+  canSetUp,
+}: {
+  site: SiteSummary;
+  roles: readonly string[];
+  canSetUp: boolean;
+}) {
   const { t } = useI18n();
   return (
     <>
@@ -44,7 +52,7 @@ export function SiteInstallation({ site, canSetUp }: { site: SiteSummary; canSet
         <h3>{t('files.sopFolder.08')}</h3>
         <SiteFiles siteId={site.id} fixedFolder="08" />
         <h3>{t('site.tab.lifecycle')}</h3>
-        <SiteLifecycle siteId={site.id} />
+        <SiteLifecycle siteId={site.id} roles={roles} />
       </Card>
     </>
   );

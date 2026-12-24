@@ -81,6 +81,11 @@ interface Past {
   readonly at: string | null;
 }
 
+/** A note or a comment may be a page long: its beginning, the whole of it on hover, so one row never widens the list. */
+const LINE = 160;
+const ShortText = ({ text }: { text: string }) =>
+  text.length > LINE ? <span title={text}>{text.slice(0, LINE).trimEnd()}…</span> : <>{text}</>;
+
 export function ProposalsPage() {
   const { t, language } = useI18n();
   const [version, setVersion] = useState(0);
@@ -236,7 +241,13 @@ export function ProposalsPage() {
       : all.map((p) => [p.targetCommand, kind(p.targetCommand)]),
   );
   const columns: Column<Past>[] = [
-    { key: 'title', label: t('decisions.col.what'), phone: 'title', render: (p) => p.what },
+    {
+      key: 'title',
+      label: t('decisions.col.what'),
+      phone: 'title',
+      wrap: true,
+      render: (p) => <ShortText text={p.what} />,
+    },
     { key: 'type', label: t('decisions.type'), render: (p) => p.typeLabel },
     {
       key: 'store',
@@ -247,13 +258,14 @@ export function ProposalsPage() {
     {
       key: 'status',
       label: t('decisions.col.decision'),
+      wrap: true,
       sortValue: (p) => p.status,
       render: (p) => (
         <>
           <StatusChip tone={p.status === 'rejected' || p.status === 'returned' ? 'breach' : 'ok'}>
             {t(`decisions.status.${p.status}`)}
           </StatusChip>{' '}
-          {p.reason}
+          {p.reason ? <ShortText text={p.reason} /> : null}
         </>
       ),
     },

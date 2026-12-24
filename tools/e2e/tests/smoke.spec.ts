@@ -296,6 +296,18 @@ test('a PM comments on a Site with a mention turns it into an action and records
     if (step === 'card_received')
       await pm.getByRole('button', { name: 'Record a step', exact: true }).click();
   }
+  // D-92: a wrong date is put right with a reason; the step says what it was.
+  await pm.getByRole('button', { name: 'Correct: Card received' }).click();
+  await pm.getByLabel('Date', { exact: true }).fill('2026-11-13');
+  await pm.getByLabel('Confirmed by').selectOption('email');
+  await pm.getByLabel('Evidence', { exact: true }).fill('E-mail of 13 Nov');
+  await expect(pm.getByRole('button', { name: 'Save the correction' })).toBeDisabled();
+  await pm.getByLabel('Why it is corrected').fill('The day of typing was recorded');
+  await pm.screenshot({ path: 'test-results/correct-step-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Save the correction' }).click();
+  await expect(
+    pm.getByRole('row', { name: /^Card received Fri 13 Nov .*Corrected, was: 2026-11-16/ }),
+  ).toBeVisible();
   await pm.getByRole('button', { name: 'Plan the date', exact: true }).click();
   await pm.getByLabel('Planned installation').fill('2026-12-15');
   await pm.getByRole('button', { name: 'Set installation date' }).click();
@@ -2551,7 +2563,8 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   });
   const { token } = (await made.json()) as { token: string };
   for (const [n, title] of [
-    [1, 'E2E AI action to reject'],
+    // As long as a title may be: it must not push the store and the decision off the screen.
+    [1, `E2E AI action to reject ${'with a long text '.repeat(16)}`.trim()],
     [2, 'E2E AI action to accept'],
   ] as const) {
     const call = await director.request.post('/mcp', {
@@ -2617,6 +2630,9 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toContainText(
     'Already in OCS',
   );
+  const reach = await director.getByRole('table').evaluate((el) => el.getBoundingClientRect().right);
+  expect(reach).toBeLessThanOrEqual(director.viewportSize()?.width ?? 0);
+  await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
   await director.goBack();
 
   await desk.getByRole('button', { name: /^E2E AI action to accept/ }).click();

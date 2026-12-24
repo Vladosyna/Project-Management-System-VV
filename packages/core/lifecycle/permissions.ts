@@ -7,6 +7,11 @@ export const lifecyclePermissions = {
     description: 'Record a step reached on a project — base step or gate — with date and evidence (E3 AC1)',
     roles: ['director', 'pm', 'sales'],
   }),
+  correctStep: permission('lifecycle.step.correct', {
+    description:
+      'Correct the date or the proof of a recorded step, with a reason; the old record stays in the history (D-92). An AI agent only proposes it.',
+    roles: ['director', 'pm'],
+  }),
   planInstallation: permission('lifecycle.installation.plan', {
     description: 'Set the planned installation date, only once the site card is complete (SOP-DEL-04 §1)',
     roles: ['director', 'pm'],
