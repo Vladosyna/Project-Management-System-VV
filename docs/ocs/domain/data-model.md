@@ -39,7 +39,7 @@ Conventions: UUID v7 `id`; `created_at/by`, `updated_at/by`; `archived_at` (no d
 - **Case**: number `CS-nnnn`, client_id, site_id?, type, priority, owner_id, status, internal_eta (derived), committed_date, client_title, visibility, root_cause, category, fix_type, closed_at.
 - **WorkItem**: number (`ALG-`/`PLT-`/`FW-`/`DEL-`/`TST-`), case_id, team, owner_id?, status, eta, blocking (bool).
 - **EtaChange**: work_item_id, old, new, reason (required), actor, at.
-- **Message**: case_id?, inbox_state (unlinked | linked | dismissed), channel (mail | dingtalk | whatsapp | portal), external_id (Message-ID / msg id — unique), thread_ref, from, subject, body_text, attachments refs, visibility, match_suggestion {case_id, confidence, reason}.
+- **CaseMail** (0085, E7): message_id (unique), thread_id, direction in | out, from, subject, body, attachment names, sent_at, state inbox | linked | dismissed (reason), case_id + client_id once linked, decided_by (null: linked by its tag or thread). Internal only. Other channels (DingTalk, WhatsApp) come later.
 - **CaseDevice**: case_id, device_id.
 
 ## Commercial and installers (D-34 N1/N2; migrations 0022–0023)

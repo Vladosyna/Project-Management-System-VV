@@ -85,3 +85,4 @@ export { DEVICE_RECORD_KINDS, deviceRecord } from './schema.ts';
 export { ACCURACY_METRICS, accuracyTest, accuracyThreshold } from './schema.ts';
 export { partnerStockEntry, STOCK_ENTRY_KINDS } from './schema.ts';
 export { FACT_SOURCES, STORE_FACTS, storeFact } from './schema.ts';
+export { caseMail } from './schema.ts';
