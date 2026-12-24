@@ -5,16 +5,19 @@ import { caseList, mailInbox } from '@ocs/core/cases';
 import { aiAgentActor, type Kernel } from '@ocs/core/kernel';
 import { siteList } from '@ocs/core/org';
 import { openActions, openAiProposals } from '@ocs/core/work';
-import { letterReading, type LetterReader } from '../adapters/letter-reader/index.ts';
+import { letterReading, ReaderError, type LetterReader } from '../adapters/letter-reader/index.ts';
 import { openWorkFor, putFindings } from './agent-findings.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 /** Letters asked about in one run: a ceiling on cost when many come at once. */
 const PER_RUN = 20;
+/** A letter the model cannot answer is left to people after this many runs: every try costs. */
+const TRIES = 3;
 
 export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, reader: LetterReader) {
   const actor = aiAgentActor();
   const alreadyRead = new Set<string>();
+  const tries = new Map<string, number>();
   return async (now: Date) => {
     const run = { proposed: 0, nothing: 0, failed: 0 };
     const [open, decided] = await Promise.all([
@@ -46,9 +49,13 @@ export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, rea
         alreadyRead.add(m.id);
         run.proposed += written;
         if (written === 0) run.nothing += 1;
-      } catch {
+      } catch (e) {
         // The provider is away or answered in another shape: read again at the next run.
         run.failed += 1;
+        if (e instanceof ReaderError && e.away) continue;
+        const tried = (tries.get(m.id) ?? 0) + 1;
+        tries.set(m.id, tried);
+        if (tried >= TRIES) alreadyRead.add(m.id);
       }
     }
     return run;

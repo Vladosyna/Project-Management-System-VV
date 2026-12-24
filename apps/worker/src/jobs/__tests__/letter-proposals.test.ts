@@ -1,7 +1,7 @@
 // D-07, E7: what the central agent may do with a letter, whatever the model answers. Invented letters and stores.
 import { expect, it } from 'vitest';
 import { Conflict } from '@ocs/core/kernel';
-import { fakeLetterReader } from '../../adapters/letter-reader/index.ts';
+import { fakeLetterReader, ReaderError } from '../../adapters/letter-reader/index.ts';
 import { letterProposalsJob } from '../letter-proposals.ts';
 
 const now = new Date('2026-12-24T10:00:00Z');
@@ -104,6 +104,18 @@ it('refuses P0 and any other shape; a failed letter holds up no other and is rea
   expect(written).toHaveLength(1);
   await run(now);
   expect(asked.filter((q) => q.letter.subject === 'Letter 2')).toHaveLength(2);
+});
+
+it('leaves a letter to people after three wrong answers, but never because the provider was away', async () => {
+  const { kernel } = set([letter('1'), letter('2')]);
+  const { asked, reader } = fakeLetterReader((q) => {
+    if (q.letter.subject === 'Letter 1') return 'no findings here';
+    throw new ReaderError('the AI provider did not answer', true);
+  });
+  const run = letterProposalsJob(kernel, reader);
+  for (let i = 0; i < 5; i += 1) await run(now);
+  const times = (subject: string) => asked.filter((q) => q.letter.subject === subject).length;
+  expect([times('Letter 1'), times('Letter 2')]).toEqual([3, 5]);
 });
 
 it('leaves alone our own letters, old ones, and those with a proposal, also a decided one', async () => {
