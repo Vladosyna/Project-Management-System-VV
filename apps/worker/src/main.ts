@@ -2,10 +2,12 @@
 // environment / secret store only (CLAUDE.md §3 rule 6); nothing here is a default credential.
 // Scheduling is pg-boss (P-05), one run per tick across all worker instances.
 import { createRuntime, startScheduledJobs } from '@ocs/core/runtime';
+import { createCaseMailbox } from './adapters/case-mailbox/index.ts';
 import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
+import { caseMailJob } from './jobs/case-mail.ts';
 import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
@@ -87,6 +89,39 @@ const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CEN
           run: async () => {
             const run = await runPlatformTicketsJob(runtime.kernel, center);
             console.log(JSON.stringify({ job: 'platform-tickets', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
+// E7 (D-08): the case mailbox, read every 2 minutes, only when its access is in the secret store. Read only.
+const mailboxJobs = has(
+  'OCS_CASE_IMAP_HOST',
+  'OCS_CASE_IMAP_USER',
+  'OCS_CASE_IMAP_PASSWORD',
+  'OCS_OWN_MAIL_DOMAINS',
+)
+  ? (() => {
+      const mailbox = createCaseMailbox({
+        host: env('OCS_CASE_IMAP_HOST'),
+        port: Number(env('OCS_CASE_IMAP_PORT') || '993'),
+        user: env('OCS_CASE_IMAP_USER'),
+        password: env('OCS_CASE_IMAP_PASSWORD'),
+        ownDomains: env('OCS_OWN_MAIL_DOMAINS')
+          .toLowerCase()
+          .split(/[\s,]+/)
+          .filter(Boolean),
+      });
+      const read = caseMailJob(runtime.kernel, mailbox);
+      return [
+        {
+          name: 'case-mail',
+          everyMinutes: 2,
+          run: async () => {
+            const run = await read();
+            if (Object.values(run).some((n) => n > 0))
+              console.log(JSON.stringify({ job: 'case-mail', ...run }));
           },
         },
       ];
@@ -210,6 +245,7 @@ const uploadJobs = driveEnv.every((n) => env(n) !== '')
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [
   ...deviceJobs,
   ...ticketJobs,
+  ...mailboxJobs,
   ...dhlJobs,
   ...deviceListJobs,
   {
