@@ -4,9 +4,9 @@
 import { caseList, mailInbox } from '@ocs/core/cases';
 import { aiAgentActor, type Kernel } from '@ocs/core/kernel';
 import { siteList } from '@ocs/core/org';
-import { openAiProposals } from '@ocs/core/work';
+import { openActions, openAiProposals } from '@ocs/core/work';
 import { letterReading, type LetterReader } from '../adapters/letter-reader/index.ts';
-import { putFindings } from './agent-findings.ts';
+import { openWorkFor, putFindings } from './agent-findings.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 /** Letters asked about in one run: a ceiling on cost when many come at once. */
@@ -29,20 +29,20 @@ export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, rea
       .slice(0, PER_RUN);
     if (waiting.length === 0) return run;
     const sites = await kernel.read(siteList, actor, {});
-    const byId = new Map(sites.map((s) => [s.id, s.projectId]));
-    const cases = await kernel.read(caseList, actor, {});
+    const work = {
+      cases: await kernel.read(caseList, actor, {}),
+      tasks: await kernel.read(openActions, actor, {}),
+    };
     const question = {
       stores: sites.map((s) => ({ projectId: s.projectId, name: s.name, city: s.cityName })),
-      openCases: cases
-        .filter((c) => c.status !== 'closed')
-        .map((c) => ({ number: c.number, title: c.title, projectId: byId.get(c.siteId ?? '') ?? '' })),
+      ...openWorkFor(work, sites),
     };
     for (const m of waiting) {
       try {
         const letter = { subject: m.subject, body: m.body, sentAt: m.sentAt.toISOString() };
         const { findings } = letterReading.parse(await reader.read({ letter, ...question }));
         const from = { kind: 'mail' as const, ref: refOf(m.id), label: m.subject, saidAt: m.sentAt };
-        const written = await putFindings(kernel, { findings, sites, from, now });
+        const written = await putFindings(kernel, { findings, sites, work, from, now });
         alreadyRead.add(m.id);
         run.proposed += written;
         if (written === 0) run.nothing += 1;

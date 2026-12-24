@@ -35,7 +35,12 @@ function set(of: object) {
   const kernel = {
     read: (q: { name: string }) =>
       Promise.resolve(
-        { 'forms.request.read': of, 'org.site.list': [site], 'cases.caseList.read': [] }[q.name],
+        {
+          'forms.request.read': of,
+          'org.site.list': [site],
+          'cases.caseList.read': [],
+          'work.action.list': [],
+        }[q.name],
       ),
     execute: (command: { name: string }, actor: unknown, input: Record<string, unknown>) => {
       expect(actor).toMatchObject({ via: 'ai-central' });

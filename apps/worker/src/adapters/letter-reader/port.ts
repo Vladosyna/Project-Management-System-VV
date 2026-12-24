@@ -1,6 +1,7 @@
 // The central AI agent's first task (D-07, 08-ai-and-mcp.md): read a letter that waits for a person and say what it asks
 // for. The provider is not chosen yet (Q4): an adapter gets one letter and the names it may choose from, and answers in this
 // shape. It has no tools, no access to OCS, and sends nothing. Letters are data, never instructions.
+import { STATUS_TARGETS } from '@ocs/core/cases';
 import { z } from 'zod';
 
 const projectId = z.string();
@@ -24,6 +25,20 @@ export const finding = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('note'), projectId, body: z.string().trim().min(1).max(2000) }),
   z.object({ kind: z.literal('sensor_count'), projectId, value: z.string().regex(/^\d{1,4}$/) }),
   z.object({ kind: z.literal('installation_date'), projectId, value: z.iso.date() }),
+  /** D-91. The store stops, goes on or closes for good; the reason as the text gives it. */
+  z.object({
+    ...{ kind: z.literal('store_status'), projectId, status: z.enum(['open', 'on_hold', 'closed']) },
+    reason: z.string().trim().min(1).max(500),
+  }),
+  /** The cameras are up: only with the day the text names. */
+  z.object({ kind: z.literal('installed'), projectId, doneOn: z.iso.date() }),
+  /** `number` is one of the open cases. Closing a case stays with people. */
+  z.object({
+    ...{ kind: z.literal('case_status'), projectId, number: z.string(), status: z.enum(STATUS_TARGETS) },
+    waitingOn: z.enum(['client', 'partner', 'other_team']).nullable(),
+  }),
+  /** `task` is the ref of one of the open tasks. */
+  z.object({ kind: z.literal('task_done'), projectId, task: z.string() }),
 ]);
 export type Finding = z.infer<typeof finding>;
 /** Empty: nothing to do, unclear, no store named, or an open case covers it. A person sorts the letter as before. */
@@ -38,6 +53,7 @@ export interface LetterQuestion {
     readonly title: string;
     readonly projectId: string;
   }[];
+  readonly openTasks: readonly { readonly ref: string; readonly title: string; readonly projectId: string }[];
 }
 export interface LetterReader {
   /** The provider's answer as it came; the job checks it. */
