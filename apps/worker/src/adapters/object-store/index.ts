@@ -7,7 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 export interface ObjectStore {
   put(key: string, data: Uint8Array): Promise<void>;
   get(key: string): Promise<Uint8Array<ArrayBuffer>>;
-  /** Removes an object written for a file that was then refused (no business record exists for it). */
+  /** Removes an object written for a file that was then refused (no business record exists for it), or a cached copy
+   * whose file DingTalk gave back the same (D-97, files.copy.record). Nothing else. */
   discard(key: string): Promise<void>;
 }
 

@@ -32,11 +32,12 @@ import { dhlTrackingJob } from './jobs/dhl-tracking.ts';
 import { createPlatformStorage } from './adapters/platform-storage/index.ts';
 import { runDeviceListJob } from './jobs/device-list.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
-import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
+import { dingtalkDriveFromEnv } from './adapters/dingtalk-drive/index.ts';
 import { clamavScanner } from './adapters/file-scanner/index.ts';
 import { letterFileKeeper } from './jobs/letter-files.ts';
 import { localObjectStore } from './adapters/object-store/index.ts';
 import { runDingtalkUploadJob } from './jobs/dingtalk-upload.ts';
+import { runFileCopiesJob } from './jobs/file-copies.ts';
 
 const required = ['OCS_DATABASE_URL', 'OCS_AUTH_SECRET', 'OCS_PUBLIC_URL'] as const;
 const env = (name: string) => process.env[name] ?? '';
@@ -278,36 +279,34 @@ const noticeJobs = dingtalk
 // D-46 (2): DingTalk Drive upload of files a person put in their folder. Needs the app credentials, the team space,
 // the operator's unionId and read access to the EU file store (OCS_FILE_STORE_DIR, shared with the API). Without any
 // of them the job is off and uploads stay pending in OCS.
-const driveEnv = [
-  'OCS_DT_APP_KEY',
-  'OCS_DT_APP_SECRET',
-  'OCS_DT_SPACE_ID',
-  'OCS_DT_OPERATOR_UNION_ID',
-  'OCS_FILE_STORE_DIR',
-];
-const uploadJobs = driveEnv.every((n) => env(n) !== '')
-  ? (() => {
-      const drive = createDingtalkDrive({
-        appKey: env('OCS_DT_APP_KEY'),
-        appSecret: env('OCS_DT_APP_SECRET'),
-        spaceId: env('OCS_DT_SPACE_ID'),
-        archiveFolderName: env('OCS_DT_ARCHIVE_NAME') || '3-海外连锁项目资料归档',
-        operatorUnionId: env('OCS_DT_OPERATOR_UNION_ID'),
-      });
-      const store = localObjectStore(env('OCS_FILE_STORE_DIR'));
-      const readObject = (key: string) => store.get(key);
-      return [
-        {
+const drive = dingtalkDriveFromEnv(env);
+const copyDays = Number(env('OCS_FILE_COPY_DAYS') || '0');
+if (!Number.isInteger(copyDays) || copyDays < 0)
+  throw new Error('OCS_FILE_COPY_DAYS must be a number of days');
+const uploadJobs =
+  drive && env('OCS_FILE_STORE_DIR')
+    ? (() => {
+        const store = localObjectStore(env('OCS_FILE_STORE_DIR'));
+        const upload = {
           name: 'dingtalk-upload',
           everyMinutes: 2,
           run: async () => {
-            const run = await runDingtalkUploadJob(runtime.kernel, drive, readObject);
+            const run = await runDingtalkUploadJob(runtime.kernel, drive, (key) => store.get(key));
             console.log(JSON.stringify({ job: 'dingtalk-upload', ...run }));
           },
-        },
-      ];
-    })()
-  : [];
+        };
+        // D-97: off until the deployment says after how many days without use a copy may go.
+        const tidy = {
+          name: 'file-copies',
+          everyMinutes: 60,
+          run: async () => {
+            const run = await runFileCopiesJob(runtime.kernel, drive, store, copyDays);
+            console.log(JSON.stringify({ job: 'file-copies', ...run }));
+          },
+        };
+        return copyDays > 0 ? [upload, tidy] : [upload];
+      })()
+    : [];
 
 // A role that may create and own the pgboss schema; defaults to the main URL.
 const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS_DATABASE_URL'), [

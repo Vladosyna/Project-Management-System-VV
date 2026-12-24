@@ -17,7 +17,10 @@ describe('reading a file back (D-97)', () => {
   it('says same, changed, damaged or gone', async () => {
     const { drive, nodes } = fakeDingtalkDrive();
     const { dentryId } = await drive.upload('root', 'plan.pdf', plan, 'application/pdf');
-    expect(await readBack(drive, dentryId, card(plan))).toEqual({ state: 'same' });
+    expect(await readBack(drive, dentryId, card(plan))).toMatchObject({
+      state: 'same',
+      sha256: card(plan).sha256,
+    });
     expect(await readBack(drive, dentryId, card(bytes('other plan')))).toEqual({ state: 'damaged' });
     expect(await readBack(drive, dentryId, card(bytes('longer than the plan')))).toEqual({
       state: 'damaged',
@@ -69,7 +72,10 @@ const info = (url = 'https://download.test/x') => ({
 describe('DingTalk Drive client, reading (D-97)', () => {
   it('asks for the state as the service account, then reads that version from the signed address', async () => {
     const c = client([dentry(), info()], [plan.slice(0, 4), plan.slice(4)]);
-    expect(await readBack(c.drive, '7', card(plan))).toEqual({ state: 'same' });
+    expect(await readBack(c.drive, '7', card(plan))).toMatchObject({
+      state: 'same',
+      sha256: card(plan).sha256,
+    });
     expect(c.calls[1]?.url).toMatch(/spaces\/space-1\/dentries\/7\/query\?unionId=bot-union$/);
     expect(c.calls[2]?.url).toMatch(/dentries\/7\/downloadInfos\/query\?unionId=bot-union$/);
     expect(JSON.parse(c.calls[2]?.body ?? '{}')).toMatchObject({ option: { version: 1 } });

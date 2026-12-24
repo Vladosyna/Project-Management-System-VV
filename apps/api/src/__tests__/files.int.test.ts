@@ -6,14 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
-import { Forbidden, openTestKernel, RuleViolation, type TestKernel } from '@ocs/core/kernel';
+import { Forbidden, openTestKernel, RuleViolation, systemActor, type TestKernel } from '@ocs/core/kernel';
 import { createClient, createSite } from '@ocs/core/org';
-import { storedCopy, storeFile } from '@ocs/core/files';
+import { copies, recordCopy, recordUpload, requestUpload, storedCopy, storeFile } from '@ocs/core/files';
 import { addPicture, wikiPicture } from '@ocs/core/knowledge';
 import { receiveFile, receiveWikiPicture, fileResponse } from '../files.ts';
-import { localObjectStore } from '../../../worker/src/index.ts';
+import { fakeDingtalkDrive, localObjectStore } from '../../../worker/src/index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
+const ocs = systemActor('file-copies');
 let testDb: TestDatabase;
 let t: TestKernel;
 let dir: string;
@@ -32,7 +33,8 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, storeFile.permission, storedCopy.permission);
-  t.grant(pm, addPicture.permission, wikiPicture.permission);
+  t.grant(pm, addPicture.permission, wikiPicture.permission, requestUpload.permission);
+  t.grant(ocs, recordUpload.permission, recordCopy.permission, copies.permission);
   dir = await mkdtemp(join(tmpdir(), 'ocs-files-'));
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   ({ id: siteId } = await t.kernel.execute(
@@ -106,6 +108,40 @@ describe('receiveFile (D-46)', () => {
     const f = new FormData();
     f.set('ownerType', 'commercial_record');
     expect((await receiveFile(t, localObjectStore(dir), pm, siteId, f)).status).toBe(400);
+  });
+});
+
+describe('a file whose copy left the server (D-97)', () => {
+  it('comes back from DingTalk when it is opened, and is kept again; never another file', async () => {
+    const store = localObjectStore(dir);
+    const { drive, nodes } = fakeDingtalkDrive();
+    const { body } = await receiveFile(t, store, pm, siteId, form('plan.pdf', 'application/pdf', 'the plan'));
+    const fileId = (body as { id: string }).id;
+    const { uploadId } = await t.kernel.execute(requestUpload, pm, { fileId }, 'test');
+    const data = new TextEncoder().encode('the plan');
+    const up = await drive.upload('root', 'plan.pdf', data, 'application/pdf');
+    const at = { dentryId: up.dentryId, dentryVersion: up.version, url: up.url };
+    await t.kernel.execute(recordUpload, ocs, { uploadId, outcome: 'uploaded', ...at }, 'system');
+    const copy = async () => (await t.kernel.read(copies, ocs, { fileId }))[0];
+    const open = (from?: typeof drive) => fileResponse(t, store, pm, fileId, storedCopy, from);
+
+    expect(await (await open()).text()).toBe('the plan');
+    expect((await copy())?.usedAt).not.toBeNull();
+
+    const readBackSha256 = createHash('sha256').update(data).digest('hex');
+    await t.kernel.execute(recordCopy, ocs, { fileId, event: 'removed', readBackSha256 }, 'system');
+    await store.discard((await copy())?.objectKey ?? '');
+    expect((await open()).status).toBe(502); // DingTalk not set up here
+    const node = nodes.get(up.dentryId);
+    node?.versions.splice(0, 1, new TextEncoder().encode('no plan!'));
+    expect((await open(drive)).status).toBe(502);
+    expect((await copy())?.removed).toBe(true);
+    // Someone put a newer version there meanwhile: OCS still opens the one on its card.
+    node?.versions.splice(0, 1, data);
+    await drive.upload('root', 'plan.pdf', new TextEncoder().encode('newer'), 'application/pdf');
+    expect(await (await open(drive)).text()).toBe('the plan');
+    expect((await copy())?.removed).toBe(false);
+    expect(await (await open()).text()).toBe('the plan');
   });
 });
 

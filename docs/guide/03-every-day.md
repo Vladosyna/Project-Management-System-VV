@@ -99,7 +99,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 |---|---|
 | You attach it | Confirmed at once |
 | It came from an AI agent, the market or an installer | Waits for **Confirm** |
-| **Put in folder** | Uploads the confirmed file into the store's DingTalk folder; missing folders are made. Then **Open in DingTalk** |
+| **Put in folder** | Uploads the confirmed file into the store's DingTalk folder; missing folders are made. Then **Open in DingTalk**. From then on the file there is the main one; it still opens from OCS, now and then a moment slower while OCS fetches it back |
 | The upload fails five times | The PM gets an action |
 
 ## 3.4 Installation schedule

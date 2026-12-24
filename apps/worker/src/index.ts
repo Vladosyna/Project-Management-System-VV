@@ -12,5 +12,8 @@ export type { PlatformStorage, ShippedDevice } from './adapters/platform-storage
 /** D-46, D-95: the store and the virus scan of files, the same for the API and the mail job. */
 export { localObjectStore } from './adapters/object-store/index.ts';
 export type { ObjectStore } from './adapters/object-store/index.ts';
+/** D-97: a file whose copy left the server is fetched back from DingTalk. */
+export { dingtalkDriveFromEnv, fakeDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
+export type { DingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 export { clamavScanner } from './adapters/file-scanner/index.ts';
 export type { FileScanner } from './adapters/file-scanner/index.ts';

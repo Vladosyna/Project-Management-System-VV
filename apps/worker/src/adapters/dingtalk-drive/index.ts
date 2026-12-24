@@ -5,6 +5,7 @@ export { ensureFolders, placeFile } from './place.ts';
 export { fakeDingtalkDrive } from './fake.ts';
 export { createDingtalkDrive } from './client.ts';
 export type { DriveConfig } from './client.ts';
+export { dingtalkDriveFromEnv } from './from-env.ts';
 export { readBack } from './read-back.ts';
 export type { ReadBack } from './read-back.ts';
 export { walkFiles } from './walk.ts';
