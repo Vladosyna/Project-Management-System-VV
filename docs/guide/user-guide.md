@@ -250,8 +250,8 @@ A central AI agent that reads the case mailbox and DingTalk messages and **propo
 ### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
 Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.
 
-### 9.14 Margin and accounting link — Planned — not available yet
-Client quotations work today (**Commercial** → **Client quotations**). **Commercial** → **Installation costs** shows what the client PO leaves after the installer. Still planned: the full margin per project (needs our device cost) and the link to the accounting system (Kingdee). *Target: V2.*
+### 9.14 Accounting link — Planned — not available yet
+Client quotations work today (**Commercial** → **Client quotations**), and **Commercial** → **Installation costs** shows what the client PO leaves after the installer. Our own device cost is not kept in OCS (Vlad, 24 Dec). Still planned: the link to the accounting system (Kingdee). *Target: V2.*
 
 ### 9.15 Client portal (menu **Client portal**) — Planned — not available yet
 Clients see their own projects and cases (client-visible items only, partners anonymous), with their own accounts and MFA, after an independent security review; site information forms (CIP-S/CIP-L) by link. *Target: V1.1.*

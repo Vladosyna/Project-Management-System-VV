@@ -1,4 +1,4 @@
-// What a store's client PO leaves after its installer (E12, E13; first step of "margin per project"). Not a margin: OCS does
+// What a store's client PO leaves after its installer (E12, E13). Not a margin: OCS does
 // not know what the devices, the freight and our own work cost. EUR, from the shares the two queries already give.
 interface Cost {
   readonly siteId: string;
