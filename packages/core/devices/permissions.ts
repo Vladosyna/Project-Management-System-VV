@@ -130,5 +130,19 @@ export const devicesPermissions = {
     description: 'R47: stores with devices from a batch with a known problem (system only)',
     roles: ['system'],
   }),
+  saveNetwork: permission('devices.network.save', {
+    description:
+      "Save what a client's firewall must open for one platform and region: address, IP and ports; replaces the list in force. A person only; the plain HTTP upload ports are refused (I10, D-87).",
+    roles: ['admin', 'director'],
+  }),
+  setClientNetwork: permission('devices.clientNetwork.set', {
+    description:
+      "Say which platform and region a client's stores in a country report to; a person only (I10, D-87).",
+    roles: ['admin', 'director', 'pm'],
+  }),
+  network: permission('devices.network.read', {
+    description: 'The firewall lists in force and which one each client uses per country (I10, D-87).',
+    roles: ['admin', 'director', 'pm', 'rnd'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

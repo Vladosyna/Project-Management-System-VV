@@ -7,6 +7,7 @@ import {
   authUser,
   capability,
   client,
+  clientNetwork,
   desc,
   device,
   deviceChannel,
@@ -18,6 +19,8 @@ import {
   isNotNull,
   isNull,
   liveChange,
+  type NETWORK_PLATFORMS,
+  networkEndpoint,
   site,
   siteInstallationPoint,
   sql,
@@ -32,6 +35,7 @@ export { DEVICE_STATUSES } from '@ocs/db';
 export { ACCURACY_METRICS, DEVICE_RECORD_KINDS };
 export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, NOTICE_KINDS } from '@ocs/db';
 export { CAPABILITY_STATUSES } from '@ocs/db';
+export { NETWORK_PLATFORMS, NETWORK_PURPOSES } from '@ocs/db';
 export type { Tx };
 export type LiveChange = typeof liveChange.$inferSelect;
 
@@ -670,4 +674,58 @@ export async function importedDevices(tx: Tx, sns: readonly string[]) {
         ),
       ),
     );
+}
+
+// Firewall lists (I10, D-87).
+type Platform = (typeof NETWORK_PLATFORMS)[number];
+export async function networkInForce(tx: Tx, platform?: Platform, region?: string) {
+  return tx
+    .select()
+    .from(networkEndpoint)
+    .where(
+      and(
+        isNull(networkEndpoint.archivedAt),
+        platform ? eq(networkEndpoint.platform, platform) : undefined,
+        region ? sql`lower(${networkEndpoint.region}) = lower(${region})` : undefined,
+      ),
+    )
+    .orderBy(networkEndpoint.platform, networkEndpoint.region, networkEndpoint.purpose, networkEndpoint.ip);
+}
+export async function archiveNetwork(tx: Tx, ids: readonly string[], archivedAt: Date) {
+  if (ids.length > 0)
+    await tx
+      .update(networkEndpoint)
+      .set({ archivedAt })
+      .where(inArray(networkEndpoint.id, [...ids]));
+}
+export async function insertNetwork(tx: Tx, rows: (typeof networkEndpoint.$inferInsert)[]) {
+  await tx.insert(networkEndpoint).values(rows);
+}
+export async function clientNetworks(
+  tx: Tx,
+  of?: { readonly clientId: string; readonly countryCode: string },
+) {
+  return tx
+    .select()
+    .from(clientNetwork)
+    .where(
+      and(
+        isNull(clientNetwork.archivedAt),
+        of ? eq(clientNetwork.clientId, of.clientId) : undefined,
+        of ? eq(clientNetwork.countryCode, of.countryCode) : undefined,
+      ),
+    );
+}
+/** Ends the choice in force and gives it back. */
+export async function replaceClientNetwork(
+  tx: Tx,
+  of: { readonly clientId: string; readonly countryCode: string },
+  archivedAt: Date,
+) {
+  const [before] = await clientNetworks(tx, of);
+  if (before) await tx.update(clientNetwork).set({ archivedAt }).where(eq(clientNetwork.id, before.id));
+  return before;
+}
+export async function insertClientNetwork(tx: Tx, row: typeof clientNetwork.$inferInsert) {
+  await tx.insert(clientNetwork).values(row);
 }
