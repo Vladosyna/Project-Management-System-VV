@@ -29,7 +29,7 @@ export const ticketsPermissions = {
   ticketList: permission('tickets.platform.list', {
     description:
       'The tickets of the ticket centre with their links and the time of the last good read (staff, E6 AC7)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor', 'ai_agent'],
   }),
   sendMessage: permission('tickets.message.send', {
     description: 'Send a comment to a platform ticket; the client reads it. A person only (D-65 (3))',

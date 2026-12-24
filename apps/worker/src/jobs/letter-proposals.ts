@@ -3,7 +3,7 @@
 // letter. The model's answer is checked here: the store must be one of ours, its PM is the owner, the priority never P0. Only
 // client letters of the last 7 days, each once: a letter with a proposal, also a decided one, is not read again.
 import { caseList, mailInbox } from '@ocs/core/cases';
-import { type Kernel, systemActor } from '@ocs/core/kernel';
+import { aiAgentActor, type Kernel } from '@ocs/core/kernel';
 import { siteList } from '@ocs/core/org';
 import { createAiProposal, openAiProposals } from '@ocs/core/work';
 import { letterReading, type LetterReader } from '../adapters/letter-reader/index.ts';
@@ -13,7 +13,7 @@ const WEEK_MS = 7 * 86_400_000;
 const PER_RUN = 20;
 
 export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, reader: LetterReader) {
-  const actor = systemActor('ai-central');
+  const actor = aiAgentActor();
   const nothingToDo = new Set<string>();
   return async (now: Date) => {
     const run = { proposed: 0, nothing: 0, failed: 0 };

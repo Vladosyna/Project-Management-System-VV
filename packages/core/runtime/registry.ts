@@ -3,7 +3,7 @@
 // read tool, each command a write tool; the zod input is the JSON Schema, the permission description is the tool
 // description. Calls still go through the kernel: the caller's permissions, RLS, rules, audit (D-07).
 import { z } from 'zod';
-import { RoleSchema, type Actor, type Role } from '@ocs/contracts';
+import { RoleSchema, systemRoles, type Actor, type Role } from '@ocs/contracts';
 import * as calendar from '../calendar/index.ts';
 import * as devices from '../devices/index.ts';
 import * as identity from '../identity/index.ts';
@@ -120,9 +120,11 @@ export function operations(): readonly OperationInfo[] {
   return cache;
 }
 
+const ofSystem = (r: Role) => (systemRoles as readonly Role[]).includes(r);
+
 /** Every operation some person's agent may call: the public catalogue (OpenAPI). Never system-only ones. */
 export function offeredOperations(): readonly OperationInfo[] {
-  return operationsFor({ roles: RoleSchema.options.filter((r) => r !== 'system') });
+  return operationsFor({ roles: RoleSchema.options.filter((r) => !ofSystem(r)) });
 }
 
 /**
@@ -131,6 +133,6 @@ export function offeredOperations(): readonly OperationInfo[] {
  */
 export function operationsFor(actor: Pick<Actor, 'roles'>): readonly OperationInfo[] {
   return operations().filter(
-    (o) => !NOT_FOR_AGENTS.has(o.name) && o.roles.some((r) => r !== 'system' && actor.roles.includes(r)),
+    (o) => !NOT_FOR_AGENTS.has(o.name) && o.roles.some((r) => !ofSystem(r) && actor.roles.includes(r)),
   );
 }

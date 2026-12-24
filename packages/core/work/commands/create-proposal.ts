@@ -4,10 +4,21 @@
 // not stored (D-69 (4)): the audit keeps the attempt, its source and the record it repeats.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { defineCommand, NotFound, ValidationFailed, type CommandOutcome } from '../../kernel/index.ts';
+import {
+  defineCommand,
+  Forbidden,
+  NotFound,
+  ValidationFailed,
+  type CommandOutcome,
+} from '../../kernel/index.ts';
 import { alreadyRecorded, type RecordedAs } from '../already-recorded.ts';
 import { workPermissions } from '../permissions.ts';
-import { PROPOSAL_TARGETS, proposalTargets, WITHOUT_STORE } from '../proposal-targets.ts';
+import {
+  CENTRAL_AGENT_TARGETS,
+  PROPOSAL_TARGETS,
+  proposalTargets,
+  WITHOUT_STORE,
+} from '../proposal-targets.ts';
 import { rehearse } from '../rehearse-proposal.ts';
 import { findOpenProposalByKey, insertProposal, siteClient } from '../repository.ts';
 
@@ -44,6 +55,8 @@ export const createAiProposal = defineCommand({
     CommandOutcome<{ proposalId: string | null; duplicate: boolean; alreadyRecorded: RecordedAs | null }>
   > => {
     const { siteId } = i;
+    if (ctx.actor.roles.includes('ai_agent') && !CENTRAL_AGENT_TARGETS.has(i.targetCommand))
+      throw new Forbidden(`${i.targetCommand} (not for the central AI agent, D-88)`);
     if ((siteId === undefined) !== WITHOUT_STORE.has(i.targetCommand))
       throw new ValidationFailed([
         {

@@ -36,7 +36,7 @@ export const quotationsPermissions = {
   storeAmounts: permission('quotations.storeAmounts.read', {
     description:
       "D-62: for the stores a client PO covers, each store's amount by the client's price list and the time standard, and the sent quotations covering it, to compare with the PO. The system reads it for the hourly R41 check (PO exceeded).",
-    roles: ['director', 'sponsor', 'pm', 'sales', 'finance', 'system'],
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance', 'system', 'ai_agent'],
   }),
   saveSitePricing: permission('quotations.sitePricing.save', {
     description:
@@ -51,17 +51,17 @@ export const quotationsPermissions = {
   siteProposal: permission('quotations.proposal.read', {
     description:
       "A store's proposal (D-43): the active version's devices (model × count, sensors counted as in the time standard) and reference, and the earlier versions.",
-    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor', 'ai_agent'],
   }),
   quotationList: permission('quotations.list.read', {
     description:
       'The client quotations drafted in OCS (E15): number, title, date, total, stores, draft or sent, who recorded it as sent and when. Internal only.',
-    roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance', 'ai_agent'],
   }),
   quotationDocument: permission('quotations.quotation.read', {
     description:
       'One client quotation as its document shows it (E15 AC3): seller, buyer, stores, lines, tax, total, terms, bank details; and, for staff only, the quoted hours against the time standard.',
-    roles: ['director', 'sponsor', 'pm', 'sales', 'finance'],
+    roles: ['director', 'sponsor', 'pm', 'sales', 'finance', 'ai_agent'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

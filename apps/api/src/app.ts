@@ -279,6 +279,7 @@ import { receiveFile, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { readWorkbook, WORKBOOK_BYTES } from './read-workbook.ts';
 import { submissionXlsx, workbookXlsx } from './form-file.ts';
+import { letterToAction } from './letter-action.ts';
 import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import type { FileScanner } from './file-scanner.ts';
@@ -751,6 +752,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/case-mail/:mailId/dismiss', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), mailId: c.req.param('mailId') };
     return c.json(await rt.kernel.execute(dismissMail, c.get('actor'), input, 'web'));
+  });
+  api.post('/case-mail/:mailId/action', async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    return c.json(await letterToAction(rt.kernel, c.get('actor'), c.req.param('mailId'), body), 201);
   });
   // E7 AC4: an update to the client as a file the person's own mail program opens; OCS sends nothing.
   api.get('/cases/:caseId/draft.eml', async (c) => {

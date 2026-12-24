@@ -2,14 +2,15 @@
 // It cannot decide a proposal or open a case itself.
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
-import { Forbidden, systemActor } from '../../kernel/index.ts';
+import { aiAgentActor, Forbidden, systemActor } from '../../kernel/index.ts';
 import { caseList, mailInbox, openCase, receiveMail } from '../../cases/index.ts';
 import { siteList } from '../../org/index.ts';
 import { assignPm, createAiProposal, decideAiProposal, openAiProposals } from '../index.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
-const agent = systemActor('ai-central');
+const agent = aiAgentActor();
+const mailbox = systemActor('case-mail');
 let w: WorkWorld;
 
 beforeAll(async () => {
@@ -18,7 +19,8 @@ beforeAll(async () => {
   const { t } = w;
   t.grant(pm, assignPm.permission, caseList.permission);
   t.grant(pm, openAiProposals.permission, decideAiProposal.permission, openCase.permission);
-  t.grant(agent, receiveMail.permission, mailInbox.permission, siteList.permission, caseList.permission);
+  t.grant(mailbox, receiveMail.permission);
+  t.grant(agent, mailInbox.permission, siteList.permission, caseList.permission);
   t.grant(agent, createAiProposal.permission, openAiProposals.permission);
 });
 afterAll(async () => {
@@ -39,7 +41,7 @@ it('reads the inbox and the stores, proposes once, and a person accepts', async 
     ...{ fromAddress: 'person@client-a.example', fromName: null, attachmentNames: [] },
     sentAt: '2026-12-02T08:00:00.000Z',
   };
-  await t.kernel.execute(receiveMail, agent, { letters: [letter] }, 'system');
+  await t.kernel.execute(receiveMail, mailbox, { letters: [letter] }, 'system');
   const [mail] = await t.kernel.read(mailInbox, agent, {});
   const [site] = await t.kernel.read(siteList, agent, {});
   expect(site).toMatchObject({ id: siteId, pmId: pm.id });

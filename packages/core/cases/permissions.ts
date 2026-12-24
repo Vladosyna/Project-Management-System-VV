@@ -13,7 +13,7 @@ export const casesPermissions = {
   caseDetail: permission('cases.caseDetail.read', {
     description:
       'The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2).',
-    roles: [...STAFF],
+    roles: [...STAFF, 'ai_agent'],
   }),
   addWorkItem: permission('cases.workItem.add', {
     description:
@@ -58,7 +58,7 @@ export const casesPermissions = {
   caseThread: permission('cases.caseThread.read', {
     description:
       'The full internal thread of a case: every comment with author, team, audience and who published it (D-53).',
-    roles: [...STAFF],
+    roles: [...STAFF, 'ai_agent'],
   }),
   setCaseVisibility: permission('cases.caseVisibility.set', {
     description:
@@ -88,7 +88,7 @@ export const casesPermissions = {
   caseList: permission('cases.caseList.read', {
     description:
       'The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6).',
-    roles: [...STAFF, 'system'],
+    roles: [...STAFF, 'ai_agent'],
   }),
   teamFigures: permission('cases.teamFigures.read', {
     description:
@@ -112,11 +112,11 @@ export const casesPermissions = {
   }),
   mailInbox: permission('cases.mailInbox.read', {
     description: 'The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2).',
-    roles: ['director', 'pm', 'system'],
+    roles: ['director', 'pm', 'ai_agent'],
   }),
   caseLetters: permission('cases.caseMail.read', {
     description: 'The letters of one case with sender and text, oldest first; never shown to a client (E7).',
-    roles: ['director', 'pm', 'rnd'],
+    roles: ['director', 'pm', 'rnd', 'ai_agent'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
