@@ -59,8 +59,8 @@ export const orgPermissions = {
   }),
   setDeviceAlerts: permission('org.site.setDeviceAlerts', {
     description:
-      'Link a project to its mall on the device platform and switch its offline alerts on or off (E4)',
-    roles: ['director', 'pm'],
+      'Link a project to its mall on the device platform and switch its offline alerts on or off (E4); the system links a store whose name the platform has exactly, alerts off (Vlad, 24 Dec)',
+    roles: ['director', 'pm', 'system'],
   }),
   setSiteStatus: permission('org.site.setStatus', {
     description: 'Put a store on hold, close it (with a reason) or open it again (D-69)',

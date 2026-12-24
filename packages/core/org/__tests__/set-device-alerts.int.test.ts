@@ -47,7 +47,7 @@ afterAll(async () => {
 
 describe('org.site.setDeviceAlerts', () => {
   it('is for directors and PMs; refuses others, bad input and an unknown project, recording nothing', async () => {
-    expect(grantOf(setDeviceAlerts.permission)?.roles).toEqual(['director', 'pm']);
+    expect(grantOf(setDeviceAlerts.permission)?.roles).toEqual(['director', 'pm', 'system']);
     await expect(
       t.kernel.execute(
         setDeviceAlerts,

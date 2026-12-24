@@ -227,6 +227,30 @@ export async function platformLinkedSites(tx: Tx) {
     .orderBy(site.projectId);
 }
 
+/** Stores not linked to a mall yet (active, not closed), and the linked ones with their mall, for the daily match. */
+export async function mallMatchInput(tx: Tx) {
+  const rows = await tx
+    .select({
+      siteId: site.id,
+      projectId: site.projectId,
+      clientId: site.clientId,
+      name: site.name,
+      platformRef: site.platformRef,
+      status: site.status,
+    })
+    .from(site)
+    .where(isNull(site.archivedAt))
+    .orderBy(site.projectId);
+  return {
+    unlinked: rows
+      .filter((r) => r.platformRef === null && r.status !== 'closed')
+      .map(({ siteId, projectId, clientId, name }) => ({ siteId, projectId, clientId, name })),
+    linked: rows.flatMap((r) =>
+      r.platformRef === null ? [] : [{ siteId: r.siteId, clientId: r.clientId, platformRef: r.platformRef }],
+    ),
+  };
+}
+
 /** Active gates of a project by platform ref (channel binding). */
 export async function activeGatesOf(tx: Tx, siteId: string): Promise<Map<string, string>> {
   const rows = await tx
