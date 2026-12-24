@@ -7,6 +7,7 @@ import { siteList } from '@ocs/core/org';
 import { openActions, openAiProposals } from '@ocs/core/work';
 import { letterReading, ReaderError, type LetterReader } from '../adapters/letter-reader/index.ts';
 import { openWorkFor, putFindings } from './agent-findings.ts';
+import { emptyAnswersOf, namedStores } from './empty-answers.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 /** Letters asked about in one run: a ceiling on cost when many come at once. */
@@ -43,9 +44,13 @@ export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, rea
     for (const m of waiting) {
       try {
         const letter = { subject: m.subject, body: m.body, sentAt: m.sentAt.toISOString() };
-        const { findings } = letterReading.parse(await reader.read({ letter, ...question }));
+        const empty = await emptyAnswersOf(kernel, namedStores(`${m.subject} ${m.body}`, sites));
+        const emptyFields = empty.map((e) => ({
+          ...{ projectId: e.projectId, ref: e.ref, question: e.question, format: e.format },
+        }));
+        const { findings } = letterReading.parse(await reader.read({ letter, ...question, emptyFields }));
         const from = { kind: 'mail' as const, ref: refOf(m.id), label: m.subject, saidAt: m.sentAt };
-        const written = await putFindings(kernel, { findings, sites, work, from, now });
+        const written = await putFindings(kernel, { findings, sites, work, from, now, empty });
         alreadyRead.add(m.id);
         run.proposed += written;
         if (written === 0) run.nothing += 1;

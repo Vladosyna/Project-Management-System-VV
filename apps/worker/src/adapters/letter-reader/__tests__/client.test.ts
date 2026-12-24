@@ -8,7 +8,7 @@ const config = { baseUrl: 'https://ai.example.com/v1/', model: 'model-a', apiKey
 const question = {
   letter: { subject: 'Store', body: 'The secret text', sentAt: '2026-12-23T10:00:00Z' },
   stores: [{ projectId: 'CLIENTA-ES-MAD-001', name: 'Store', city: 'Madrid' }],
-  ...{ openCases: [], openTasks: [] },
+  ...{ openCases: [], openTasks: [], emptyFields: [] },
 };
 const answer = (content: string, finish_reason = 'stop') => ({
   choices: [{ finish_reason, message: { content } }],

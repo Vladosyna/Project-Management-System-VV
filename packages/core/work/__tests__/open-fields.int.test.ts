@@ -6,7 +6,7 @@ import { aStaffActor } from '@ocs/testing';
 import { proposeRecord, siteCommercial } from '../../commercial/index.ts';
 import { createTemplate, openRequest, proposeAnswers, requestForm, siteForms } from '../../forms/index.ts';
 import { openProposals } from '../../forms/index.ts';
-import type { Command } from '../../kernel/index.ts';
+import { aiAgentActor, type Command } from '../../kernel/index.ts';
 import { siteLifecycle } from '../../lifecycle/index.ts';
 import { siteList } from '../../org/index.ts';
 import { createAiProposal, openFields } from '../index.ts';
@@ -15,6 +15,7 @@ import { openWorkWorld, type WorkWorld } from './fixture.ts';
 const pm = aStaffActor({ roles: ['pm'] });
 const rnd = aStaffActor({ roles: ['rnd'] });
 const agent = { ...pm, via: 'mcp:test-agent' };
+const central = aiAgentActor();
 let w: WorkWorld;
 const run = <S extends z.ZodType, R>(cmd: Command<S, R>, input: unknown, actor: typeof pm = pm) =>
   w.t.kernel.execute(cmd, actor, input, 'test');
@@ -29,6 +30,8 @@ beforeAll(async () => {
   w.t.grant(pm, openProposals.permission, siteLifecycle.permission, siteCommercial.permission);
   w.t.grant(pm, createTemplate.permission, openRequest.permission, proposeAnswers.permission);
   w.t.grant(pm, proposeRecord.permission, createAiProposal.permission);
+  w.t.grant(central, openFields.permission, siteList.permission, siteForms.permission);
+  w.t.grant(central, requestForm.permission, openProposals.permission, proposeAnswers.permission);
   w.t.grant(rnd, openFields.permission, siteLifecycle.permission);
   const field = { labelZh: '问题', section: 'A1', requirement: 'required', answeredBy: 'market' };
   const template = await run(createTemplate, {
@@ -53,6 +56,15 @@ it('names every empty question with its format, and counts what already waits', 
   const answers = [{ field: 'ceiling_height_m', value: 4 }];
   await run(proposeAnswers, { requestId, answers, sourceMessage: '<m1@client-a.example>' }, agent);
   expect((await read()).find((f) => f.key.endsWith('ceiling_height_m'))?.waiting).toBe(1);
+});
+
+it('the central agent sees the same questions and proposes an answer (D-88)', async () => {
+  const poe = async () => (await read(central)).find((f) => f.key.endsWith('poe'));
+  const { requestId } = (await poe())?.input as { requestId: string };
+  expect(await poe()).toMatchObject({ by: 'you', waiting: 0 });
+  const answers = [{ field: 'poe', value: 'yes' }];
+  await run(proposeAnswers, { requestId, answers, sourceMessage: 'Letter (case_mail:1)' }, central);
+  expect((await poe())?.waiting).toBe(1);
 });
 
 it('a record that is there leaves the list; unconfirmed, it asks for a second source (D-94)', async () => {
