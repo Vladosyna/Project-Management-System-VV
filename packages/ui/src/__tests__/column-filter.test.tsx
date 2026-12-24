@@ -21,7 +21,7 @@ const columns = [store, status, drawn];
 
 describe('column filter', () => {
   it('reads what a cell says, also inside links, and says when it cannot', () => {
-    expect(textOf([store.render(rows[1] as Row), ' ', 3, null])).toBe('Store 2 3');
+    expect(textOf([rows.slice(1, 2).map(store.render), ' ', 3, null])).toBe('Store 2 3');
     expect(textOf(<Drawn on="x" />)).toBeNull();
   });
 
