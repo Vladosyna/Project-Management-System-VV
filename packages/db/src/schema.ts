@@ -1796,3 +1796,27 @@ export const storeFact = pgTable('store_fact', {
   settledAt: timestamp('settled_at', { withTimezone: true }),
   settleReason: text('settle_reason'),
 });
+
+/** E7 (0085, D-08): an e-mail of the case mailbox, once by its Message-ID; internal only. Dismiss, never delete. */
+export const caseMail = pgTable('case_mail', {
+  id: uuid('id').primaryKey(),
+  messageId: text('message_id').notNull(),
+  threadId: text('thread_id').notNull(),
+  direction: text('direction', { enum: ['in', 'out'] }).notNull(),
+  fromAddress: text('from_address').notNull(),
+  fromName: text('from_name'),
+  subject: text('subject').notNull(),
+  body: text('body').notNull(),
+  attachmentNames: text('attachment_names').array().notNull().default([]),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  state: text('state', { enum: ['inbox', 'linked', 'dismissed'] })
+    .notNull()
+    .default('inbox'),
+  clientId: uuid('client_id'),
+  caseId: uuid('case_id'),
+  /** Null while linked by itself, by its tag or its thread. */
+  decidedBy: uuid('decided_by'),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  dismissReason: text('dismiss_reason'),
+});
