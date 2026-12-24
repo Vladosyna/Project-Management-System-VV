@@ -124,6 +124,13 @@ it('the app role records a decision, but cannot change the proposal or delete it
   );
 });
 
+it('0088: a submitted form is a source; an unknown kind of source is refused', async () => {
+  await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ sourceKind: 'form' })));
+  await expect(
+    as(staff, (tx) => tx.insert(aiProposal).values(proposal({ sourceKind: 'rumour' as 'form' }))),
+  ).rejects.toMatchObject(dbError(/check constraint/));
+});
+
 it('0076: any command name is a target; text that is not one is refused', async () => {
   for (const targetCommand of ['devices.device.register', 'commercial.record.linkSites'])
     await as(staff, (tx) => tx.insert(aiProposal).values(proposal({ targetCommand })));

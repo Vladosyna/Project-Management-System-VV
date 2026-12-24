@@ -4,6 +4,7 @@ import { aStaffActor } from '@ocs/testing';
 import { proposeRecord, siteCommercial } from '../../commercial/index.ts';
 import { registerDevice } from '../../devices/index.ts';
 import { aiAgentActor, Forbidden, grantOf, type Command } from '../../kernel/index.ts';
+import { recordStoreFact, storeFacts } from '../../lifecycle/index.ts';
 import { siteList } from '../../org/index.ts';
 import { createRoleChecker } from '../../permissions/index.ts';
 import { confirmRecord } from '../../commercial/index.ts';
@@ -34,6 +35,7 @@ beforeAll(async () => {
   w.t.grant(pm, saveNote.permission, decideAiProposal.permission, createAction.permission);
   w.t.grant(pm, siteCommercial.permission, openAiProposals.permission);
   grantRole([siteList, projectNotes, siteCommercial, proposeRecord, confirmRecord, createAiProposal]);
+  grantRole([recordStoreFact, storeFacts]);
   grantRole([openAiProposals, decideAiProposal, createAction, saveNote, registerDevice]);
 });
 afterAll(async () => {
@@ -69,6 +71,19 @@ it('a commercial record it enters is a proposal, not a confirmed record', async 
   expect(seen).toContain('proposed');
 });
 
+it('keeps the sensor count a letter states beside the value OCS uses', async () => {
+  const { t, siteId } = w;
+  const stated = { sourceKind: 'email', sourceRef: 'case_mail:1', statedOn: '2026-01-01' };
+  await t.kernel.execute(
+    recordStoreFact,
+    agent,
+    { siteId, fact: 'sensor_count', value: '6', ...stated },
+    'system',
+  );
+  const [sensors] = await t.kernel.read(storeFacts, agent, { siteId });
+  expect(sensors).toMatchObject({ used: null, statements: [{ value: '6', byAgent: true, settledAt: null }] });
+});
+
 it('proposes a note, tried out as the person would save it; the PM accepts', async () => {
   const { t, siteId } = w;
   const { proposalId } = await propose('work.note.save', { siteId, body: 'Ladder on site' });
@@ -77,6 +92,15 @@ it('proposes a note, tried out as the person would save it; the PM accepts', asy
   await expect(t.kernel.execute(decideAiProposal, agent, accept, 'system')).rejects.toBeInstanceOf(Forbidden);
   await t.kernel.execute(decideAiProposal, pm, accept, 'web');
   expect(await t.kernel.read(projectNotes, agent, { siteId })).toHaveLength(2);
+});
+
+it('proposes what a submitted form says, with the form as the source', async () => {
+  const { t, siteId } = w;
+  const from = { kind: 'form', ref: 'form_request:1', label: 'Market Input' };
+  const note = { siteId, targetCommand: 'work.note.save', input: { siteId, body: 'Early slot only' } };
+  await t.kernel.execute(createAiProposal, agent, { ...note, source: from }, 'system');
+  const open = await t.kernel.read(openAiProposals, pm, { siteId });
+  expect(open.map((p) => p.source)).toContainEqual(expect.objectContaining(from));
 });
 
 it('writes nothing directly and proposes nothing outside its list', async () => {
