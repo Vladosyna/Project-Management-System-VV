@@ -1825,8 +1825,14 @@ test('Knowledge: an article, a link nobody has written yet, a change and its his
   await pm.getByRole('button', { name: 'New article' }).click();
   await pm.getByLabel('Title', { exact: true }).fill('Mounting');
   await pm.getByLabel('Text', { exact: true }).fill('First words.\n\nSee [[Ceiling height]].');
+  const picture = { name: 'beam.png', mimeType: 'image/png', buffer: await pm.screenshot() };
+  await pm.getByLabel('Add a picture').setInputFiles(picture);
+  await expect(pm.getByLabel('Text', { exact: true })).toHaveValue(/!\[beam\]\(img\/[0-9a-f-]{36}\)/);
   await pm.getByRole('button', { name: 'Preview' }).click();
   await expect(pm.getByRole('link', { name: 'Ceiling height' })).toBeVisible();
+  const shown = pm.getByRole('img', { name: 'beam' });
+  await expect.poll(() => shown.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await pm.screenshot({ path: 'test-results/wiki-picture.png', fullPage: true });
   await pm.getByRole('button', { name: 'Save' }).click();
   await expect(pm.getByRole('heading', { name: 'Mounting' })).toBeVisible();
   await pm.getByRole('button', { name: 'Edit' }).click();

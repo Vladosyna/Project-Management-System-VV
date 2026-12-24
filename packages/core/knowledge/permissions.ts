@@ -22,5 +22,13 @@ export const knowledgePermissions = {
     description: 'Read a wiki article, where its links lead, what links to it, and its versions (D-96).',
     roles: [...staffRoles, 'ai_agent'],
   }),
+  addPicture: permission('knowledge.picture.add', {
+    description: 'Add a picture (JPEG, PNG) to show in wiki articles; a person only (D-96).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  picture: permission('knowledge.picture.read', {
+    description: 'See a picture of a wiki article (D-96).',
+    roles: [...staffRoles],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

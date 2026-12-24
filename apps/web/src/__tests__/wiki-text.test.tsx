@@ -16,6 +16,14 @@ it('a list or a table right under its line, and bullets with a star, are read', 
   ]);
 });
 
+it('a picture right under a line is a picture', () => {
+  expect(wikiBlocks('Look:\n![Beam](img/x)\nDone')).toEqual([
+    { kind: 'paragraph', text: 'Look:' },
+    { kind: 'picture', alt: 'Beam', file: 'x' },
+    { kind: 'paragraph', text: 'Done' },
+  ]);
+});
+
 it('[[Title]] and [[Title|words]] are links of the wiki', () => {
   const seen: unknown[] = [];
   void inline('See [[Mounting]] or [[ Cables |the **cable** page]].', (href, text) => {

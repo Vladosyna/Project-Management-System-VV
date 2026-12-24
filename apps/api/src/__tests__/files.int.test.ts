@@ -9,7 +9,8 @@ import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@
 import { Forbidden, openTestKernel, RuleViolation, type TestKernel } from '@ocs/core/kernel';
 import { createClient, createSite } from '@ocs/core/org';
 import { storedCopy, storeFile } from '@ocs/core/files';
-import { receiveFile, fileResponse } from '../files.ts';
+import { addPicture, wikiPicture } from '@ocs/core/knowledge';
+import { receiveFile, receiveWikiPicture, fileResponse } from '../files.ts';
 import { localObjectStore } from '../../../worker/src/index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -31,6 +32,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, storeFile.permission, storedCopy.permission);
+  t.grant(pm, addPicture.permission, wikiPicture.permission);
   dir = await mkdtemp(join(tmpdir(), 'ocs-files-'));
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   ({ id: siteId } = await t.kernel.execute(
@@ -104,5 +106,30 @@ describe('receiveFile (D-46)', () => {
     const f = new FormData();
     f.set('ownerType', 'commercial_record');
     expect((await receiveFile(t, localObjectStore(dir), pm, siteId, f)).status).toBe(400);
+  });
+});
+
+describe('receiveWikiPicture (D-96)', () => {
+  const picture = (name: string, bytes: string) => {
+    const f = new FormData();
+    f.set('file', new File([Buffer.from(bytes, 'latin1')], name, { type: 'image/png' }));
+    return f;
+  };
+  it('keeps a picture and shows it; another type under its name, or a role that does not write, leaves nothing', async () => {
+    const store = localObjectStore(dir);
+    const before = (await filesIn(dir)).length;
+    const png = '\u0089PNG picture';
+    const out = await receiveWikiPicture(t, store, pm, picture('beam.png', png));
+    expect(out.status).toBe(201);
+    const { id } = out.body as { id: string };
+    const shown = await fileResponse(t, store, pm, id, wikiPicture);
+    expect(shown.headers.get('content-type')).toBe('image/png');
+    expect(Buffer.from(await shown.arrayBuffer()).toString('latin1')).toBe(png);
+    expect((await receiveWikiPicture(t, store, pm, picture('page.png', '<html>'))).status).toBe(415);
+    const finance = aStaffActor({ roles: ['finance'] });
+    await expect(receiveWikiPicture(t, store, finance, picture('a.png', png))).rejects.toBeInstanceOf(
+      Forbidden,
+    );
+    expect(await filesIn(dir)).toHaveLength(before + 1);
   });
 });

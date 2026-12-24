@@ -1525,15 +1525,15 @@ a.ocs-source {
   text-align: left;
   vertical-align: top;
 }
-.ocs-guide figure {
+:is(.ocs-guide, .ocs-wiki__preview) figure {
   margin: var(--ocs-space-4) 0;
 }
-.ocs-guide img {
+:is(.ocs-guide, .ocs-wiki__preview) img {
   display: block;
   width: 100%;
   border: 1px solid var(--ocs-rule);
 }
-.ocs-guide figcaption {
+:is(.ocs-guide, .ocs-wiki__preview) figcaption {
   color: var(--ocs-ink-muted);
 }
 @media (max-width: 1000px) {
@@ -1573,6 +1573,11 @@ a.ocs-source {
 .ocs-wiki__preview {
   border: 1px solid var(--ocs-rule);
   padding: var(--ocs-space-4);
+}
+/* People's pictures come in any size: a small one is not blown up */
+:is(.ocs-wiki__text, .ocs-wiki__preview) img {
+  width: auto;
+  max-width: 100%;
 }
 .ocs-wiki__history li {
   padding: var(--ocs-space-2) 0;

@@ -1,4 +1,5 @@
 // D-96: writing the internal wiki — a version per save, nothing overwritten unseen, one article per title. Invented texts.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import type { z } from 'zod';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
@@ -11,8 +12,10 @@ import {
   type Command,
   type TestKernel,
 } from '../../kernel/index.ts';
+import { addPicture } from '../commands/add-picture.ts';
 import { archiveArticle } from '../commands/archive-article.ts';
 import { saveArticle } from '../commands/save-article.ts';
+import { picture } from '../queries/picture.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const other = aStaffActor({ roles: ['finance'] });
@@ -26,7 +29,7 @@ const versions = (id: string) => countRows(testDb.url, 'wiki_article_version WHE
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
-  t.grant(pm, saveArticle.permission, archiveArticle.permission);
+  t.grant(pm, saveArticle.permission, archiveArticle.permission, addPicture.permission, picture.permission);
 });
 afterAll(async () => {
   await t.close();
@@ -64,4 +67,17 @@ it('refuses staff without the right, and an AI agent: it proposes', async () => 
   await expect(run(archiveArticle, { articleId: id, reason: 'No use' }, agent)).rejects.toBeInstanceOf(
     Forbidden,
   );
+});
+
+it('a picture is added by a person who writes articles, never by an agent, and found by its id', async () => {
+  const input = {
+    ...{ objectKey: `wiki/${randomUUID()}`, sha256: 'a'.repeat(64), sizeBytes: 3 },
+    ...{ mimeType: 'image/png' as const, name: 'beam.png' },
+  };
+  const { id } = await run(addPicture, input);
+  expect(await t.kernel.read(picture, pm, { fileId: id })).toMatchObject({ objectKey: input.objectKey });
+  await expect(t.kernel.read(picture, pm, { fileId: randomUUID() })).rejects.toBeInstanceOf(NotFound);
+  for (const who of [other, { ...pm, via: 'mcp:test-agent' }])
+    await expect(run(addPicture, input, who)).rejects.toBeInstanceOf(Forbidden);
+  await expect(run(addPicture, { ...input, objectKey: 'sites/x' })).rejects.toBeInstanceOf(ValidationFailed);
 });

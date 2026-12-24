@@ -1,6 +1,7 @@
 // The wiki (D-96): its addresses, its texts from the API, and Markdown with [[Title]] links as page elements, never HTML.
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { withBase } from './base-path.ts';
 import { blocksOf, GuideBlock, inline, type Block } from './guide-markdown.tsx';
 
 export const WIKI_SECTIONS = ['devices', 'platform', 'installation', 'processes', 'countries'] as const;
@@ -50,14 +51,41 @@ export function WikiLink(props: { title: string; missing?: boolean; children?: R
   );
 }
 
-/** People write a list or a table right under its line, and bullets with a star; the guide's Markdown wants neither. */
+/** People write a list, a table or a picture right under its line, and bullets with a star; the guide's Markdown wants neither. */
 export const wikiBlocks = (body: string): Block[] =>
   blocksOf(
     body
       .replaceAll('\r', '')
       .replace(/^\* /gm, '- ')
+      .replace(/^(!\[[^\]\n]*\]\(img\/[^)\n]+\))$/gm, '\n$1\n')
       .replace(/^(?!- |\d+\. |\||#)(\S.*)\n(?=- |\d+\. |\|)/gm, '$1\n\n'),
   );
+
+/** A picture is named by its id in OCS (knowledge.picture.add); any other address shows nothing. */
+const pictureAt = (id: string) =>
+  /^[0-9a-f-]{36}$/.exec(id) ? withBase(`/api/wiki/pictures/${id}`) : undefined;
+const PICTURE_OUTCOME = {
+  403: 'forbidden',
+  413: 'tooBig',
+  415: 'type',
+  503: 'off',
+} as const;
+export type PictureOutcome = (typeof PICTURE_OUTCOME)[keyof typeof PICTURE_OUTCOME] | 'failed';
+/** The line that shows the new picture, or why there is none. */
+export async function sendPicture(file: File): Promise<{ line: string } | { failed: PictureOutcome }> {
+  const body = new FormData();
+  body.set('file', file);
+  const res = await fetch('/api/wiki/pictures', { method: 'POST', credentials: 'same-origin', body });
+  if (res.status !== 201)
+    return {
+      failed:
+        res.status in PICTURE_OUTCOME
+          ? PICTURE_OUTCOME[res.status as keyof typeof PICTURE_OUTCOME]
+          : 'failed',
+    };
+  const { id } = (await res.json()) as { id: string };
+  return { line: `![${file.name.replace(/\.[^.]*$/, '').replace(/[[\]]/g, '')}](img/${id})` };
+}
 
 const plain = (_href: string, text: ReactNode) => text;
 export function WikiText({ body, missing }: { body: string; missing: ReadonlySet<string> }) {
@@ -85,7 +113,7 @@ export function WikiText({ body, missing }: { body: string; missing: ReadonlySet
       key={n}
       block={b.kind === 'heading' && b.level === 1 ? { ...b, level: 2 } : b}
       link={link}
-      picture={() => undefined}
+      picture={pictureAt}
     />
   ));
 }

@@ -86,5 +86,5 @@ export { ACCURACY_METRICS, accuracyTest, accuracyThreshold } from './schema.ts';
 export { partnerStockEntry, STOCK_ENTRY_KINDS } from './schema.ts';
 export { FACT_SOURCES, STORE_FACTS, storeFact } from './schema.ts';
 export { caseMail, caseMailFile } from './schema.ts';
-export { WIKI_SECTIONS, wikiArticle, wikiArticleVersion } from './schema.ts';
+export { WIKI_SECTIONS, wikiArticle, wikiArticleVersion, wikiPicture } from './schema.ts';
 export { clientNetwork, NETWORK_PLATFORMS, NETWORK_PURPOSES, networkEndpoint } from './schema.ts';

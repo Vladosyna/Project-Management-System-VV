@@ -1,9 +1,16 @@
 // Writing the wiki (D-96): the form of an article with a preview, and its earlier versions with what each one changed.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Card, Form, FormMessage, SelectField, TextArea, TextField, useI18n } from '@ocs/ui';
 import { installerWrite } from './api.ts';
 import { Day } from './day.tsx';
-import { loadArticle, WIKI_SECTIONS, WikiText, type WikiArticle } from './wiki.tsx';
+import {
+  loadArticle,
+  sendPicture,
+  WIKI_SECTIONS,
+  WikiText,
+  type PictureOutcome,
+  type WikiArticle,
+} from './wiki.tsx';
 
 type Outcome = 'changed' | 'taken' | 'forbidden' | 'invalid' | 'failed';
 const NONE: ReadonlySet<string> = new Set();
@@ -28,6 +35,28 @@ export function WikiEditor(props: {
   );
   const [preview, setPreview] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const files = useRef<HTMLInputElement>(null);
+  /** Where the pictures go: the place in the text the writer was last at; the end before that. */
+  const place = useRef<number | null>(null);
+  const [sending, setSending] = useState(false);
+  const [pictureFailed, setPictureFailed] = useState<PictureOutcome | null>(null);
+  const addPictures = async (chosen: readonly File[]) => {
+    setSending(true);
+    setPictureFailed(null);
+    let lines = '';
+    for (const file of chosen) {
+      const r = await sendPicture(file).catch(() => ({ failed: 'failed' as const }));
+      if ('failed' in r) {
+        setPictureFailed(r.failed);
+        break;
+      }
+      lines += `\n\n${r.line}\n\n`;
+    }
+    const at = place.current;
+    setBody((text) => text.slice(0, at ?? text.length) + lines + text.slice(at ?? text.length));
+    if (at !== null) place.current = at + lines.length;
+    setSending(false);
+  };
   const same =
     article !== null &&
     article.title === title.trim() &&
@@ -97,6 +126,15 @@ export function WikiEditor(props: {
             onChange={(e) => {
               setBody(e.currentTarget.value);
             }}
+            onSelect={(e) => {
+              place.current = e.currentTarget.selectionStart;
+            }}
+            onPaste={(e) => {
+              const pasted = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
+              if (pasted.length === 0) return;
+              e.preventDefault();
+              void addPictures(pasted);
+            }}
           />
         )}
         {article ? (
@@ -109,12 +147,27 @@ export function WikiEditor(props: {
             }}
           />
         ) : null}
+        <input
+          ref={files}
+          type="file"
+          multiple
+          hidden
+          accept="image/jpeg,image/png"
+          aria-label={t('wiki.picture')}
+          onChange={(e) => {
+            const chosen = [...(e.currentTarget.files ?? [])];
+            e.currentTarget.value = ''; // the same file can be chosen again after a failure
+            if (chosen.length > 0) void addPictures(chosen);
+          }}
+        />
+        {pictureFailed ? <FormMessage tone="error">{t(`wiki.picture.${pictureFailed}`)}</FormMessage> : null}
         <div className="ocs-row">
           <Button
             type="submit"
             variant="primary"
             disabled={
               same ||
+              sending ||
               title.trim().length < 2 ||
               !body.trim() ||
               (article !== null && summary.trim().length < 3)
@@ -129,6 +182,11 @@ export function WikiEditor(props: {
           >
             {t(preview ? 'wiki.write' : 'wiki.preview')}
           </Button>
+          {preview ? null : (
+            <Button disabled={sending} onClick={() => files.current?.click()}>
+              {t(sending ? 'wiki.picture.sending' : 'wiki.picture')}
+            </Button>
+          )}
           <Button variant="quiet" onClick={props.onCancel}>
             {t('wiki.cancel')}
           </Button>
