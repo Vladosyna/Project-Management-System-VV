@@ -32,6 +32,7 @@ import { sourceLabel } from '../source.ts';
 import { useStoreFacts } from '../store-facts.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { AssignPm } from './assign-pm.tsx';
+import { ExtraPms } from './extra-pms.tsx';
 import { DeviceAlerts } from './device-alerts.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteAccuracy } from './site-accuracy.tsx';
@@ -168,9 +169,9 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
           )
         }
         pm={
-          staff.find((s) => s.id === site.pmId)?.name ?? (
-            <span className="ocs-muted">{t('site.pm.none')}</span>
-          )
+          [site.pmId, ...(site.extraPmIds ?? [])]
+            .flatMap((id) => staff.find((s) => s.id === id)?.name ?? [])
+            .join(', ') || <span className="ocs-muted">{t('site.pm.none')}</span>
         }
         gates={life ? storeGates(life, (d) => dayLabel(d, language)) : undefined}
         next={
@@ -371,6 +372,12 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'settings' ? (
           <Card title={t('site.tab.settings')} titleId="site-settings">
             <AssignPm
+              site={site}
+              staff={staff}
+              canAssign={props.roles.includes('director')}
+              onDone={reload}
+            />
+            <ExtraPms
               site={site}
               staff={staff}
               canAssign={props.roles.includes('director')}

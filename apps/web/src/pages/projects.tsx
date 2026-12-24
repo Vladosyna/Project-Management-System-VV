@@ -94,12 +94,20 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   }, [clientId, country, lists]);
 
   /** Who the PM of each store is: read again after an assignment (Vlad, 22 Dec). */
-  const [pms, setPms] = useState<{ of: Map<string, string | null>; staff: StaffMember[] } | null>(null);
+  const [pms, setPms] = useState<{
+    of: Map<string, string | null>;
+    beside: Map<string, readonly string[]>;
+    staff: StaffMember[];
+  } | null>(null);
   const [pmVersion, setPmVersion] = useState(0);
   useEffect(() => {
     Promise.all([loadPortfolio(), loadStaff()]).then(
       ([p, staff]) => {
-        setPms({ of: new Map(p.sites.map((s) => [s.id, s.pmId ?? null])), staff });
+        setPms({
+          of: new Map(p.sites.map((s) => [s.id, s.pmId ?? null])),
+          beside: new Map(p.sites.map((s) => [s.id, s.extraPmIds ?? []])),
+          staff,
+        });
       },
       () => {
         setPms(null);
@@ -118,7 +126,11 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       },
     );
   }, []);
-  const pmName = (siteId: string) => pms?.staff.find((s) => s.id === pms.of.get(siteId))?.name ?? '—';
+  const pmsOf = (siteId: string) => [pms?.of.get(siteId) ?? null, ...(pms?.beside.get(siteId) ?? [])];
+  const pmName = (siteId: string) =>
+    pmsOf(siteId)
+      .flatMap((id) => pms?.staff.find((s) => s.id === id)?.name ?? [])
+      .join(', ') || '—';
 
   const loaded = typeof data === 'object' && data !== null ? data : null;
   /** Countries of the selected client's projects. */
@@ -134,7 +146,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     hasStep: steps ? (projectId) => steps.has(projectId) : undefined,
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
   };
-  const filtered = (loaded?.rows ?? []).filter((r) => !pm || pms?.of.get(r.siteId) === pm);
+  const filtered = (loaded?.rows ?? []).filter((r) => !pm || pmsOf(r.siteId).includes(pm));
   const shown = filtered.filter((r) => inView(r, view, facts));
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
@@ -341,7 +353,11 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                       key: 'pm',
                       label: t('projects.filter.pm'),
                       options: pms.staff
-                        .filter((x) => x.id === pm || [...pms.of.values()].includes(x.id))
+                        .filter(
+                          (x) =>
+                            x.id === pm ||
+                            [...pms.of.values(), ...[...pms.beside.values()].flat()].includes(x.id),
+                        )
                         .map((x) => ({ value: x.id, label: x.name })),
                     },
                   ]
@@ -401,6 +417,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                       <AssignPmBulk
                         siteIds={ids}
                         pmOf={pms.of}
+                        besideOf={pms.beside}
                         staff={pms.staff}
                         onDone={() => {
                           setPmVersion((v) => v + 1);

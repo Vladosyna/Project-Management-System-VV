@@ -21,6 +21,7 @@ import {
 import { SectionTabs, TODAY_TABS } from '../section-tabs.tsx';
 import { countryName, dayLabel } from '../dates.ts';
 import { useAddress } from '../use-address.ts';
+import { inMyStores, MY_STORES } from '../my-stores.ts';
 import { loadPart } from '../load-part.ts';
 
 type Kind = 'alert' | 'atRisk' | 'noDate' | 'case';
@@ -46,13 +47,14 @@ const ORDER: readonly Kind[] = ['alert', 'atRisk', 'noDate', 'case'];
 const TONE = { alert: 'breach', atRisk: 'risk', noDate: 'wait', case: 'escalated' } as const;
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
-export function BlockersPage() {
+export function BlockersPage(props: { userId: string }) {
   const { t, language } = useI18n();
   const [data, setData] = useState<Data | null>(null);
   const [version, setVersion] = useState(0);
   const address = useAddress();
   const clientId = address.get('client');
   const country = address.get('country');
+  const which = address.get('stores');
   useEffect(() => {
     void Promise.all([
       loadPart(loadActions(false), []),
@@ -77,7 +79,9 @@ export function BlockersPage() {
     data.staff.find((s) => s.id === id)?.name ?? t('blockers.noOwner');
   const byProject = new Map(data.sites.map((s) => [s.projectId, s]));
   const inScope = (s: SiteSummary | undefined) =>
-    (clientId === '' || s?.clientId === clientId) && (country === '' || s?.countryCode === country);
+    (clientId === '' || s?.clientId === clientId) &&
+    (country === '' || s?.countryCode === country) &&
+    inMyStores(s, which, props.userId);
   const client = data.clients.find((c) => c.id === clientId);
   const rows: Blocker[] = [
     ...data.actions
@@ -126,7 +130,15 @@ export function BlockersPage() {
         (c) =>
           c.status !== 'closed' &&
           (c.priority === 'P0' || c.priority === 'P1') &&
-          (client === undefined || c.clientCode === client.shortCode),
+          (client === undefined || c.clientCode === client.shortCode) &&
+          // A case of no store is on the list of its owner.
+          (c.siteId
+            ? inMyStores(
+                data.sites.find((s) => s.id === c.siteId),
+                which,
+                props.userId,
+              )
+            : which === '' || (which !== 'beside' && c.ownerId === props.userId)),
       )
       .map((c) => ({
         key: `c-${c.id}`,
@@ -186,7 +198,7 @@ export function BlockersPage() {
         />
       ) : null}
       <FilterBar
-        value={{ client: clientId, country }}
+        value={{ client: clientId, country, stores: which }}
         onChange={(change) => {
           address.set('client' in change ? { ...change, country: '' } : change);
         }}
@@ -206,6 +218,11 @@ export function BlockersPage() {
             ]
               .sort()
               .map((c) => ({ value: c, label: countryName(c, language) })),
+          },
+          {
+            key: 'stores',
+            label: t('myStores'),
+            options: MY_STORES.map((v) => ({ value: v, label: t(`myStores.${v}`) })),
           },
         ]}
         {...(data.failed

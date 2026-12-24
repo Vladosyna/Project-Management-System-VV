@@ -1,7 +1,7 @@
 // E5, E6, E8, D-58: staff see their work and proposals visible under the existing query permissions.
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, Counters, FormMessage, LoadFailed, useI18n, WorkList } from '@ocs/ui';
+import { Card, Counters, FilterBar, FormMessage, LoadFailed, useI18n, WorkList } from '@ocs/ui';
 import {
   completeActionOf,
   loadActions,
@@ -14,10 +14,12 @@ import {
   type CaseRow,
   type OpenAction,
   type ProgrammeTrackerRow,
+  type SiteSummary,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { newOnMine } from '../ticket-views.ts';
+import { inMyStores, isMyStore, MY_STORES } from '../my-stores.ts';
 import { nextSteps } from '../next-step.ts';
 import { datePassed, inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
@@ -29,6 +31,7 @@ interface Desk {
   actions: OpenAction[];
   projects: ProgrammeTrackerRow[];
   cases: CaseRow[];
+  sites: SiteSummary[];
   /** Installations of the next 14 days, soonest first. */
   next: ProgrammeTrackerRow[];
   waiting: Waiting[];
@@ -46,6 +49,8 @@ export function MyDesk(props: { userId: string }) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const [only, setOnly] = useState<'late' | 'week' | null>(null);
+  /** D-89: '' both, or only the stores where I am the main PM, or only those I was added to. */
+  const [which, setWhich] = useState('');
   const [desk, setDesk] = useState<Desk | null>(null);
   const [decided, setDecided] = useState(0);
   const [refused, setRefused] = useState(false);
@@ -68,8 +73,15 @@ export function MyDesk(props: { userId: string }) {
         hasStep: undefined,
       };
       const steps = nextSteps(team.value);
-      const mine = new Set(portfolio.value.sites.filter((s) => s.pmId === props.userId).map((s) => s.id));
+      const mine = new Set(portfolio.value.sites.filter((s) => isMyStore(s, props.userId)).map((s) => s.id));
+      /** A case is mine, or the main PM's in a store where I am a PM beside (D-89). */
+      const isMyCase = (c: CaseRow) =>
+        c.ownerId === props.userId ||
+        portfolio.value.sites.some(
+          (s) => s.id === c.siteId && s.pmId === c.ownerId && isMyStore(s, props.userId),
+        );
       setDesk({
+        sites: portfolio.value.sites,
         actions: actions.value,
         projects: tracker.value.filter(
           (r) =>
@@ -78,7 +90,7 @@ export function MyDesk(props: { userId: string }) {
             !installed(r) &&
             (r.readinessAtRisk || datePassed(r, facts.today) || r.plannedInstallationDate === null),
         ),
-        cases: cases.value.filter((c) => c.ownerId === props.userId && c.status !== 'closed'),
+        cases: cases.value.filter((c) => isMyCase(c) && c.status !== 'closed'),
         next: tracker.value
           .filter((r) => inView(r, 'soon', facts))
           .sort((a, b) => (a.plannedInstallationDate ?? '').localeCompare(b.plannedInstallationDate ?? '')),
@@ -118,10 +130,21 @@ export function MyDesk(props: { userId: string }) {
   if (!desk) return <p>{t('common.loading')}</p>;
 
   const today = new Date().toISOString().slice(0, 10);
+  const beside = desk.sites.some((s) => inMyStores(s, 'beside', props.userId));
+  // Work of no store is my own: it is not in the list of the stores I was added to.
+  const chosen = (siteId: string | null) =>
+    siteId === null
+      ? which !== 'beside'
+      : inMyStores(
+          desk.sites.find((s) => s.id === siteId),
+          which,
+          props.userId,
+        );
+  const idOf = new Map(desk.sites.map((s) => [s.projectId, s.id]));
   const items = workList(today, {
-    actions: desk.actions,
-    atRisk: desk.projects.filter((r) => r.readinessAtRisk || datePassed(r, today)),
-    cases: desk.cases,
+    actions: desk.actions.filter((a) => chosen(a.projectId === null ? null : (idOf.get(a.projectId) ?? ''))),
+    atRisk: desk.projects.filter((r) => (r.readinessAtRisk || datePassed(r, today)) && chosen(r.siteId)),
+    cases: desk.cases.filter((c) => chosen(c.siteId)),
   });
   const noDate = desk.projects.filter((r) => r.plannedInstallationDate === null).length;
   const late = items.filter((x) => x.overdue);
@@ -168,6 +191,24 @@ export function MyDesk(props: { userId: string }) {
           ]}
         />
       )}
+      {beside ? (
+        <FilterBar
+          value={{ stores: which }}
+          onChange={(change) => {
+            setWhich(change.stores ?? '');
+          }}
+          filters={[
+            {
+              key: 'stores',
+              label: t('myStores'),
+              options: MY_STORES.filter((v) => v !== 'mine').map((v) => ({
+                value: v,
+                label: t(`myStores.${v}`),
+              })),
+            },
+          ]}
+        />
+      ) : null}
       <div className="ocs-split">
         <Card title={t('today.mine')} titleId="today-mine" aside={t('today.order')} flush>
           {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
