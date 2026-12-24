@@ -24,6 +24,7 @@ import {
   type InboxLetter,
   type SiteSummary,
 } from '../api.ts';
+import { withBase } from '../base-path.ts';
 import { dayLabel } from '../dates.ts';
 import { plainSubject, suggestFor } from '../mail-suggest.ts';
 import { loadPart } from '../load-part.ts';
@@ -51,7 +52,11 @@ function Letter({ m }: { m: CaseLetter }) {
               return (
                 <li key={n}>
                   {kept ? (
-                    <a href={`/api/case-mail/files/${kept.id}/content`} target="_blank" rel="noreferrer">
+                    <a
+                      href={withBase(`/api/case-mail/files/${kept.id}/content`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {name}
                     </a>
                   ) : (
