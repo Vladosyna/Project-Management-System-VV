@@ -15,6 +15,21 @@ const sites = [
   { ...store, id: 'site-2', projectId: 'CLIENTA-ES-MAD-002', pmId: null },
 ];
 
+const requestId = '33333333-0000-4000-8000-000000000000';
+const empty = (field: string, format: string, more: Record<string, unknown> = {}) => ({
+  ...{ label: `Question ${field}`, format, tool: 'forms.answer.propose', by: 'you', waiting: 0 },
+  ...{ input: { requestId, field }, ...more },
+});
+const emptyFields = [
+  empty('height', 'number, 0 or more'),
+  empty('network', 'yes | no | tbc'),
+  empty('waits', 'text', { waiting: 1 }),
+  empty('site_contact', 'text'),
+  empty('mail', 'e-mail address'),
+  empty('drawing', '{status: included}'),
+  empty('po', 'the fields of the tool', { tool: 'commercial.record.propose' }),
+];
+
 function set(letters: unknown[], decided: string[] = [], refuse = '') {
   const written: { command: string; input: Record<string, unknown> }[] = [];
   const kernel = {
@@ -24,6 +39,7 @@ function set(letters: unknown[], decided: string[] = [], refuse = '') {
       return Promise.resolve(
         {
           ...{ 'work.proposal.list': proposals, 'cases.mailInbox.read': letters, 'org.site.list': sites },
+          'work.openFields.read': { stores: [{ fields: emptyFields }] },
           'cases.caseList.read': [
             { id: 'case-1', number: 'CS-0001', title: 'Open one', status: 'triage', siteId: 'site-1' },
             { number: 'CS-0002', title: 'Closed one', status: 'closed', siteId: 'site-1' },
@@ -185,5 +201,35 @@ it('D-91: a status, an installation, a case that moves on and a task that is don
     ],
     ['cases.caseStatus.set', { caseId: 'case-1', status: 'waiting', waitingOn: 'client' }],
     ['work.action.complete', { actionId: '11111111-aaaa' }],
+  ]);
+});
+
+it('answers the empty questions of the store a letter names, each on its own', async () => {
+  const { written, kernel } = set([letter('1', { body: 'About CLIENTA-ES-MAD-001: 3.2 m.' }), letter('2')]);
+  const answer = (ref: string, value: string, projectId = store1) => ({
+    ...{ kind: 'answer', projectId, field: `33333333:${ref}`, value },
+  });
+  const { asked, reader } = fakeLetterReader(({ letter: l }) =>
+    l.subject === 'Letter 2'
+      ? found(answer('height', '3'))
+      : found(
+          answer('height', '3.2'),
+          answer('network', 'yes'),
+          // Not asked for, or of another store: dropped.
+          answer('site_contact', 'Somebody'),
+          answer('height', '4', 'CLIENTA-ES-MAD-002'),
+        ),
+  );
+  expect(await letterProposalsJob(kernel, reader)(now)).toMatchObject({ proposed: 2, nothing: 1 });
+  expect(asked.map((q) => q.emptyFields.map((f) => f.ref))).toEqual([
+    ['33333333:height', '33333333:network'],
+    // It names no store, so nothing is compared and an answer goes nowhere.
+    [],
+  ]);
+  expect(asked[0]?.emptyFields[0]).not.toHaveProperty('requestId');
+  const from = { requestId, sourceMessage: 'Letter 1 (case_mail:1)' };
+  expect(written).toEqual([
+    { command: 'forms.answer.propose', input: { ...from, answers: [{ field: 'height', value: 3.2 }] } },
+    { command: 'forms.answer.propose', input: { ...from, answers: [{ field: 'network', value: 'yes' }] } },
   ]);
 });

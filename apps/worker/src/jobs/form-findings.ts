@@ -51,6 +51,8 @@ export function formFindingHandlers(
         letter: { subject: label, body: lines.join('\n'), sentAt: last.at },
         stores: [{ projectId, name, city }],
         ...openWorkFor(work, [site]),
+        // The form itself was just answered; what it leaves empty the market knows.
+        emptyFields: [],
       });
       // Any other shape is an error: the outbox tries again later, and the same proposal is not made twice.
       const { findings } = letterReading.parse(said);

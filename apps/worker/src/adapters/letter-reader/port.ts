@@ -39,10 +39,14 @@ export const finding = z.discriminatedUnion('kind', [
   }),
   /** `task` is the ref of one of the open tasks. */
   z.object({ kind: z.literal('task_done'), projectId, task: z.string() }),
+  /** `field` is the ref of one of the empty fields; the value in the format given with it. */
+  z.object({
+    ...{ kind: z.literal('answer'), projectId, field: z.string(), value: z.string().trim().min(1).max(2000) },
+  }),
 ]);
 export type Finding = z.infer<typeof finding>;
 /** Empty: nothing to do, unclear, no store named, or an open case covers it. A person sorts the letter as before. */
-export const letterReading = z.object({ findings: z.array(finding).max(10) });
+export const letterReading = z.object({ findings: z.array(finding).max(30) });
 
 export interface LetterQuestion {
   /** A letter, or a submitted form written out as one: a question and its answer per line. */
@@ -54,6 +58,13 @@ export interface LetterQuestion {
     readonly projectId: string;
   }[];
   readonly openTasks: readonly { readonly ref: string; readonly title: string; readonly projectId: string }[];
+  /** Questions of the store's forms nobody has answered yet, for the stores the text names. */
+  readonly emptyFields: readonly {
+    readonly ref: string;
+    readonly question: string;
+    readonly format: string;
+    readonly projectId: string;
+  }[];
 }
 export interface LetterReader {
   /** The provider's answer as it came; the job checks it. */
