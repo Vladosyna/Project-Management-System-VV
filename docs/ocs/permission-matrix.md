@@ -202,6 +202,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.siteLifecycle.read` | See a project's steps, gates, installation plan and readiness (E3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `lifecycle.step.record` | Record a step reached on a project — base step or gate — with date and evidence (E3 AC1) | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.stockCheck.read` | For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock. |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| `lifecycle.storeFact.record` | Record what a source states about a store (sensors or installation date) when it differs from OCS: the value is then "to confirm" (D-85). It changes no value; an AI agent may record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |
+| `lifecycle.storeFact.settle` | Settle which of the stated values of a store is valid, with the reason (D-85). A person only; the statements stay on record. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.storeFacts.read` | See the values sources state about a store beside the one OCS uses (D-85). | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |

@@ -132,5 +132,19 @@ export const lifecyclePermissions = {
       'For the hourly alert run (R44, D-59): the stores 10 working days or closer to their installation, with what is short after store and installer stock.',
     roles: ['system'],
   }),
+  recordStoreFact: permission('lifecycle.storeFact.record', {
+    description:
+      'Record what a source states about a store (sensors or installation date) when it differs from OCS: the value is then "to confirm" (D-85). It changes no value; an AI agent may record it.',
+    roles: ['director', 'pm', 'sales'],
+  }),
+  settleStoreFact: permission('lifecycle.storeFact.settle', {
+    description:
+      'Settle which of the stated values of a store is valid, with the reason (D-85). A person only; the statements stay on record.',
+    roles: ['director', 'pm'],
+  }),
+  readStoreFacts: permission('lifecycle.storeFacts.read', {
+    description: 'See the values sources state about a store beside the one OCS uses (D-85).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

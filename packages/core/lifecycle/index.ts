@@ -39,3 +39,4 @@ export { siteCalibration } from './queries/calibration.ts';
 export { calibrationGaps } from './queries/calibration-gaps.ts';
 export { publicHolidays } from './queries/public-holidays.ts';
 export { installationSchedules } from './queries/installation-schedules.ts';
+export { recordStoreFact, settleStoreFact, storeFacts, STORE_FACTS, FACT_SOURCES } from './store-facts.ts';
