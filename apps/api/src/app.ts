@@ -99,6 +99,10 @@ import {
   teamFigures,
   addWorkItem,
   caseThread,
+  caseLetters,
+  mailInbox,
+  linkMail,
+  dismissMail,
   clientDraft,
   openCase,
   saveCaseFacts,
@@ -730,6 +734,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/cases/:caseId/thread', async (c) =>
     c.json(await rt.kernel.read(caseThread, c.get('actor'), { caseId: c.req.param('caseId') })),
   );
+  // E7 AC2–AC3: letters of a case, and letters that wait for a person.
+  api.get('/cases/:caseId/mail', async (c) =>
+    c.json(await rt.kernel.read(caseLetters, c.get('actor'), { caseId: c.req.param('caseId') })),
+  );
+  api.get('/case-mail', async (c) => c.json(await rt.kernel.read(mailInbox, c.get('actor'), {})));
+  api.post('/case-mail/:mailId/link', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), mailId: c.req.param('mailId') };
+    return c.json(await rt.kernel.execute(linkMail, c.get('actor'), input, 'web'));
+  });
+  api.post('/case-mail/:mailId/dismiss', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), mailId: c.req.param('mailId') };
+    return c.json(await rt.kernel.execute(dismissMail, c.get('actor'), input, 'web'));
+  });
   // E7 AC4: an update to the client as a file the person's own mail program opens; OCS sends nothing.
   api.get('/cases/:caseId/draft.eml', async (c) => {
     const draft = await rt.kernel.read(clientDraft, c.get('actor'), { caseId: c.req.param('caseId') });

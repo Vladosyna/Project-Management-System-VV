@@ -41,6 +41,7 @@ import { InstallerPageScreen } from './pages/installer-page.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
+import { CaseMailPage } from './pages/case-mail.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
 import { KnowledgePage } from './pages/knowledge.tsx';
@@ -66,7 +67,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
   { label: 'nav.proposals', href: '/proposals' },
-  { label: 'nav.cases', href: '/cases', also: ['/tickets', '/live-changes', '/team-figures'] },
+  { label: 'nav.cases', href: '/cases', also: ['/case-mail', '/tickets', '/live-changes', '/team-figures'] },
   {
     label: 'nav.commercial',
     href: '/commercial',
@@ -113,6 +114,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/installation-costs': InstallationCostsPage,
   '/quotation-settings': () => <Navigate to="/admin" replace />,
   '/cases': CasesPage,
+  '/case-mail': CaseMailPage,
   '/tickets': function TicketsScreen() {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;

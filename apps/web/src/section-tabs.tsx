@@ -27,6 +27,7 @@ export const COMMERCIAL_TABS: readonly SectionTab[] = [
 /** Our cases, and the tickets of the platform's ticket centre (D-65). */
 export const CASE_TABS: readonly SectionTab[] = [
   { href: '/cases', label: 'nav.cases' },
+  { href: '/case-mail', label: 'caseMail.title' },
   { href: '/tickets', label: 'nav.tickets' },
   { href: '/live-changes', label: 'liveChanges.title' },
   { href: '/team-figures', label: 'teamFigures.title' },
