@@ -1670,6 +1670,31 @@ export const capability = pgTable('capability', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** The wiki (0091, D-96): the title in force of an article; its text lives in versions that are never changed. Internal only. */
+export const wikiArticle = pgTable('wiki_article', {
+  id: uuid('id').primaryKey(),
+  title: text('title').notNull(),
+  version: integer('version').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+export const WIKI_SECTIONS = ['devices', 'platform', 'installation', 'processes', 'countries'] as const;
+export const wikiArticleVersion = pgTable(
+  'wiki_article_version',
+  {
+    articleId: uuid('article_id').notNull(),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    section: text('section', { enum: WIKI_SECTIONS }).notNull(),
+    deviceModel: text('device_model'),
+    body: text('body').notNull(),
+    summary: text('summary'),
+    savedBy: uuid('saved_by').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.version] })],
+);
+
 export const LIVE_CHANGE_KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
 export const NOTICE_KINDS = ['notice', 'approval', 'contract'] as const;
 export const CHANGE_OUTCOMES = ['succeeded', 'failed', 'rolled_back'] as const;

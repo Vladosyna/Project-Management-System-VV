@@ -184,6 +184,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `intake.restrictedNote.archive` | Archive an obsolete restricted note; notes are never edited (D-28) | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |  |
 | `intake.restrictedNotes.read` | Read a project's restricted notes; only its Sales owner, its PM, a director or the sponsor (D-28). Never copy them into the card, a comment or anything a client may see. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |  |
 | `intake.review.decide` | Record the intake review decision: accepted, accepted with conditions or returned (SOP-DEL-01 §8) | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
+| `knowledge.article.archive` | Take an article out of the wiki, with the reason; its history stays (D-96). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `knowledge.article.save` | Write or change a wiki article; every save is a version. An AI agent proposes it with work.proposal.create (D-96). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.complete` | Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |

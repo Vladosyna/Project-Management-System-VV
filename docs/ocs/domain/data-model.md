@@ -30,6 +30,9 @@ Conventions: UUID v7 `id`; `created_at/by`, `updated_at/by`; `archived_at` (no d
 - **DeviceChannel**: device_id, channel_no, zone_id? (the gate the channel counts; null while unbound). Internal only; updated in place by the sync.
 - **DeviceSourceRecord**: device ref (sn/mac), source (packing_list | as_built | platform | aiot | import), payload, seen_at — for reconciliation.
 
+## Knowledge
+- **WikiArticle** (migration 0091, D-96): title (unique while in the wiki; links name it), version in force. **WikiArticleVersion**: article_id, version, title, section (devices | platform | installation | processes | countries), device_model?, body (Markdown, `[[Title]]` links), summary of the change, saved_by/at; never changed. Internal only, no client data.
+
 ## Work
 - **Action**: title, owner (owner_id of an OCS user, or owner_name of a person outside OCS — exactly one), due, status (open | in_progress | done | cancelled), is_next_step (at most one open action per site, D-69 (2), migration 0051), source_kind, source_ref, linked object (one typed FK per kind: site now, case and visit with their tables), visibility.
 - **Comment / Update**: linked object (typed FK: site now, case and visit later), body, mentions (user ids), author, source_kind, source_ref, visibility. An action turned from a comment carries `comment_id` and source `comment`.
