@@ -2,7 +2,7 @@
 // action, alert, ETA due) reach them. Staff only — clients and partners are never linked (CLAUDE.md §3 rule 4). The
 // API refuses everyone but admins and directors; then the card is not shown. Every string is an i18n key.
 import { useEffect, useState } from 'react';
-import { Button, Card, FormMessage, TextField, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { Day } from '../day.tsx';
 
 interface Link {
@@ -58,34 +58,44 @@ export function DingtalkLinks() {
           {t(`admin.dingtalk.outcome.${outcome}`)}
         </FormMessage>
       ) : null}
-      <table className="ocs-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('admin.dingtalk.col.person')}</th>
-            <th scope="col">{t('admin.dingtalk.col.id')}</th>
-            <th scope="col">{t('admin.dingtalk.col.since')}</th>
-            <th scope="col">{t('admin.dingtalk.col.action')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {links.map((l) => (
-            <tr key={l.userId}>
-              <td>{l.name}</td>
-              <td>
-                <TextField
-                  id={`dingtalk-${l.userId}`}
-                  label={t('admin.dingtalk.idFor', { name: l.name })}
-                  value={drafts[l.userId] ?? l.dingtalkUserId ?? ''}
-                  onChange={(e) => {
-                    const value = e.currentTarget.value;
-                    setDrafts((d) => ({ ...d, [l.userId]: value }));
-                  }}
-                />
-              </td>
-              <td>
-                <Day on={l.linkedOn} />
-              </td>
-              <td>
+      <DataTable
+        caption={t('admin.dingtalk.title')}
+        rows={links}
+        rowId={(l) => l.userId}
+        columns={[
+          {
+            key: 'person',
+            label: t('admin.dingtalk.col.person'),
+            phone: 'title',
+            sortValue: (l) => l.name,
+            render: (l) => l.name,
+          },
+          {
+            key: 'id',
+            label: t('admin.dingtalk.col.id'),
+            render: (l) => (
+              <TextField
+                id={`dingtalk-${l.userId}`}
+                label={t('admin.dingtalk.idFor', { name: l.name })}
+                value={drafts[l.userId] ?? l.dingtalkUserId ?? ''}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  setDrafts((d) => ({ ...d, [l.userId]: value }));
+                }}
+              />
+            ),
+          },
+          {
+            key: 'since',
+            label: t('admin.dingtalk.col.since'),
+            sortValue: (l) => l.linkedOn ?? '',
+            render: (l) => <Day on={l.linkedOn} />,
+          },
+          {
+            key: 'do',
+            label: t('admin.dingtalk.col.action'),
+            render: (l) => (
+              <>
                 <Button
                   type="button"
                   onClick={() =>
@@ -107,11 +117,11 @@ export function DingtalkLinks() {
                     {t('admin.dingtalk.unlink')}
                   </Button>
                 ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </>
+            ),
+          },
+        ]}
+      />
     </Card>
   );
 }
