@@ -84,6 +84,7 @@ import {
   recordStoreFact,
   settleStoreFact,
   storeFacts,
+  correctStep,
   recordStep,
   saveGateTemplate,
   saveInstallationSchedule,
@@ -1411,6 +1412,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const body = await c.req.json<Record<string, unknown>>();
     return c.json(
       await rt.kernel.execute(recordStep, c.get('actor'), { ...body, siteId: c.req.param('siteId') }, 'web'),
+      201,
+    );
+  });
+  api.post('/sites/:siteId/steps/correct', async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    return c.json(
+      await rt.kernel.execute(correctStep, c.get('actor'), { ...body, siteId: c.req.param('siteId') }, 'web'),
       201,
     );
   });

@@ -1,7 +1,7 @@
-// Device platform job: what it asks core to do, given the fake platform. Core commands have their own
+﻿// Device platform job: what it asks core to do, given the fake platform. Core commands have their own
 // integration tests; here a recording kernel stands in for them.
 import { describe, expect, it } from 'vitest';
-import { fakeDevicePlatform, sampleWorld } from '../../adapters/device-platform/index.ts';
+import { fakeDevicePlatform, PlatformError, sampleWorld } from '../../adapters/device-platform/index.ts';
 import { r15Ref, runDevicePlatformJob } from '../device-platform.ts';
 
 interface Call {
@@ -145,5 +145,20 @@ describe('device platform job', () => {
     expect(of(k.calls, 'work.alert.raise')).toEqual([]);
     expect(of(k.calls, 'devices.platform.syncDevices').map((c) => c.siteId)).toEqual(['site-a', 'site-b']);
     expect(run.failed).toEqual([{ siteId: 'site-c', error: 'Error' }]);
+  });
+
+  it('a platform error is logged by its step and status, without the mall ID', async () => {
+    const k = recordingKernel({ sites: [site] });
+    const platform = {
+      ...fakeDevicePlatform(sampleWorld()),
+      areas: () =>
+        Promise.reject(
+          new PlatformError('/api/v2/base/areaInfo?plazaUnid=mall-a: unexpected response shape'),
+        ),
+    };
+    const run = await runDevicePlatformJob(k.kernel, platform);
+    expect(run.failed).toEqual([
+      { siteId: 'site-a', error: '/api/v2/base/areaInfo: unexpected response shape' },
+    ]);
   });
 });

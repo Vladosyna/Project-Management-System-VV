@@ -5,7 +5,7 @@ import { createRuntime, startScheduledJobs } from '@ocs/core/runtime';
 import { createCaseMailbox } from './adapters/case-mailbox/index.ts';
 import { createLetterReader } from './adapters/letter-reader/index.ts';
 import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
-import { createDevicePlatform } from './adapters/device-platform/index.ts';
+import { combinePlatforms, createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
 import { caseMailJob } from './jobs/case-mail.ts';
@@ -58,12 +58,21 @@ const deviceJobs = has(
   'OCS_PLATFORM_APPKEY',
 )
   ? (() => {
-      const platform = createDevicePlatform({
-        baseUrl: env('OCS_PLATFORM_URL'),
-        username: env('OCS_PLATFORM_USERNAME'),
-        password: env('OCS_PLATFORM_PASSWORD'),
-        appkey: env('OCS_PLATFORM_APPKEY'),
-      });
+      // One account, one or more addresses separated by commas (eu and retail.europe).
+      const platform = combinePlatforms(
+        env('OCS_PLATFORM_URL')
+          .split(',')
+          .map((u) => u.trim())
+          .filter((u) => u !== '')
+          .map((baseUrl) =>
+            createDevicePlatform({
+              baseUrl,
+              username: env('OCS_PLATFORM_USERNAME'),
+              password: env('OCS_PLATFORM_PASSWORD'),
+              appkey: env('OCS_PLATFORM_APPKEY'),
+            }),
+          ),
+      );
       return [
         {
           name: 'device-platform',
