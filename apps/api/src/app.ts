@@ -101,6 +101,7 @@ import {
   addWorkItem,
   caseThread,
   caseLetters,
+  mailFile,
   mailInbox,
   linkMail,
   dismissMail,
@@ -754,6 +755,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(caseLetters, c.get('actor'), { caseId: c.req.param('caseId') })),
   );
   api.get('/case-mail', async (c) => c.json(await rt.kernel.read(mailInbox, c.get('actor'), {})));
+  api.get('/case-mail/files/:fileId/content', async (c) =>
+    options.fileStore
+      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('fileId'), mailFile)
+      : c.json({ error: 'file storage is not configured' }, 503),
+  );
   api.post('/case-mail/:mailId/link', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), mailId: c.req.param('mailId') };
     return c.json(await rt.kernel.execute(linkMail, c.get('actor'), input, 'web'));

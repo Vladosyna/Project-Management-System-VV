@@ -118,5 +118,10 @@ export const casesPermissions = {
     description: 'The letters of one case with sender and text, oldest first; never shown to a client (E7).',
     roles: ['director', 'pm', 'rnd', 'ai_agent'],
   }),
+  mailFile: permission('cases.mailFile.read', {
+    description:
+      'Open a file that came with a letter (D-95); never shown to a client or a partner. R&D: only files of letters that are in a case.',
+    roles: ['director', 'pm', 'rnd', 'ai_agent'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

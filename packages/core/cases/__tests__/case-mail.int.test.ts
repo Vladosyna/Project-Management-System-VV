@@ -1,9 +1,11 @@
 // Case mailbox — E7 AC1–AC3 (D-08): a letter comes in once; its tag or its thread puts it into the case, any other waits for a
 // person, who puts it into a case or says it is not about one. Invented letters only.
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import {
   Forbidden,
+  NotFound,
   openTestKernel,
   RuleViolation,
   systemActor,
@@ -23,6 +25,7 @@ let minute = 0;
 const letter = (messageId: string, subject: string, references: string[] = []) => ({
   ...{ messageId, subject, references, direction: 'in' as const, fromName: 'Person One' },
   ...{ fromAddress: 'person@client-a.example', body: 'A letter', attachmentNames: ['photo.jpg'] },
+  files: [] as object[],
   sentAt: new Date(Date.UTC(2026, 11, 2, 8, minute++)).toISOString(),
 });
 const receive = (...letters: ReturnType<typeof letter>[]) =>
@@ -65,9 +68,9 @@ it('the tag puts a letter into its case, the answer follows its thread, and a se
   const tagged = letter('<a1@x>', `RE: [${first.number}] No data`);
   const answer = letter('<a2@x>', 'RE: No data', ['<a1@x>']);
   // In any order: the older letter is taken first.
-  expect(await receive(answer, tagged)).toEqual({ linked: 2, inbox: 0, repeated: 0 });
+  expect(await receive(answer, tagged)).toEqual({ linked: 2, inbox: 0, repeated: 0, files: 0 });
   const audits = await countRows(testDb.url, 'audit_event');
-  expect(await receive(tagged, answer)).toEqual({ linked: 0, inbox: 0, repeated: 2 });
+  expect(await receive(tagged, answer)).toEqual({ linked: 0, inbox: 0, repeated: 2, files: 0 });
   expect(await countRows(testDb.url, 'audit_event')).toBe(audits);
   expect(await subjects(first.id)).toEqual([tagged.subject, answer.subject]);
 });
@@ -97,4 +100,33 @@ it('a letter that is not about a case leaves the inbox with a reason and may sti
   expect(await inbox()).toEqual([]);
   await expect(dismiss('Again')).rejects.toBeInstanceOf(RuleViolation);
   expect(await link(mailId, first.id)).toEqual({ linked: 1 });
+});
+
+it('D-95: a letter keeps its files once, also one read before them; R&D opens them only in a case', async () => {
+  const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+  const file = (position: number, name: string) => ({
+    ...{ position, sha256: hash(name), sizeBytes: 9, mimeType: 'application/pdf' },
+    objectKey: `mail/${hash('<d1@x>')}/${String(position)}-${hash(name)}`,
+  });
+  const names = ['order.pdf', 'tool.exe', 'plan.pdf'];
+  const bare = { ...letter('<d1@x>', 'An order'), attachmentNames: names };
+  const full = { ...bare, files: [file(0, 'order'), file(2, 'plan')] };
+  expect(await receive(bare)).toMatchObject({ inbox: 1, files: 0 });
+  expect(await receive(full)).toEqual({ linked: 0, inbox: 0, repeated: 1, files: 2 });
+  expect(await receive(full)).toMatchObject({ repeated: 1, files: 0 });
+  await expect(receive({ ...bare, files: [file(3, 'none')] })).rejects.toThrow();
+  await expect(receive({ ...bare, files: [{ ...file(0, 'x'), mimeType: 'text/html' }] })).rejects.toThrow();
+
+  const waiting = (await inbox()).find((m) => m.subject === 'An order');
+  expect(waiting?.files.map((f) => f.position)).toEqual([0, 2]);
+  const fileId = waiting?.files[1]?.id ?? '';
+  const open = (actor = pm) => t.kernel.read(cases.mailFile, actor, { fileId });
+  expect(await open()).toMatchObject({ name: 'plan.pdf', mimeType: 'application/pdf' });
+  const engineer = aStaffActor({ roles: ['rnd'] });
+  t.grant(engineer, cases.mailFile.permission);
+  await expect(open(engineer)).rejects.toBeInstanceOf(NotFound);
+  await link(waiting?.id ?? '', first.id);
+  expect(await open(engineer)).toMatchObject({ name: 'plan.pdf' });
+  const outsider = aStaffActor({ roles: ['sales'] });
+  await expect(open(outsider)).rejects.toBeInstanceOf(Forbidden);
 });
