@@ -229,8 +229,8 @@ The full list is generated from the code: `docs/ocs/permission-matrix.md`.
 
 Each section below is a placeholder for a feature on the roadmap (`docs/ocs/05-roadmap.md`). **Planned — not available yet** means exactly that: it is not in OCS today. Some sections name the part that already works. When a feature ships, its placeholder is replaced by real instructions (screen, buttons, who may use it) in the same PR, and it moves up into the sections above. Targets are the roadmap's, not promises.
 
-### 9.6 Mail intake — Planned — not available yet
-The case mailbox is read automatically; emails attach to their case or wait in an inbox for a person to confirm (attach / new case / action / not a case). Client replies are prepared as **drafts in your own mailbox** — OCS never sends. *Target: January.*
+### 9.6 Mail intake — waits for the mailbox
+**Cases → Letters to sort** is ready, and so is reading the case mailbox; letters come in once its access is set on the server. An **E-mail draft to the client** (case panel) has the case mailbox in copy. Leave the copy and the case number in the subject: otherwise OCS does not see that you answered and reminds you (R30). For a reply written outside OCS, copy the case mailbox yourself. OCS never sends.
 
 ### 9.7 Alerts from the mailbox — wait for the mailbox
 A letter nobody sorted for over one working day is marked in **Letters to sort** (R23); a client waiting for our reply for more than 2 working days raises an action for the case owner (R30). Both are built and start with the mailbox (9.6). All other alerts work today.
