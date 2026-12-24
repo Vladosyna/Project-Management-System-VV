@@ -6,18 +6,26 @@ import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/i
 import { filesPermissions } from '../permissions.ts';
 import { copiesInDingtalk, lockActiveFile, saveCopy } from '../repository.ts';
 
-const file = { fileId: z.uuid() };
-const readBackSha256 = z.string().regex(/^[0-9a-f]{64}$/);
-
 export const recordCopy = defineCommand({
   name: 'files.copy.record',
   permission: filesPermissions.recordCopy,
-  input: z.discriminatedUnion('event', [
-    z.object({ ...file, event: z.literal('used') }),
-    z.object({ ...file, event: z.literal('checked'), state: z.enum(['changed', 'damaged', 'gone']) }),
-    z.object({ ...file, event: z.literal('removed'), readBackSha256 }),
-    z.object({ ...file, event: z.literal('restored'), readBackSha256 }),
-  ]),
+  input: z
+    .object({
+      fileId: z.uuid(),
+      event: z.enum(['used', 'checked', 'removed', 'restored']),
+      /** With `checked`: the file there is not the one on the card. */
+      state: z.enum(['changed', 'damaged', 'gone']).optional(),
+      /** With `removed` and `restored`: the hash of the bytes DingTalk gave. */
+      readBackSha256: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
+    })
+    .refine((i) => (i.event === 'checked') === (i.state !== undefined), 'state goes with checked')
+    .refine(
+      (i) => (i.event === 'removed' || i.event === 'restored') === (i.readBackSha256 !== undefined),
+      'readBackSha256 goes with removed and restored',
+    ),
   describe: (i) => `Cached copy of file ${i.fileId}: ${i.event}`,
   handle: async (ctx, i) => {
     // The lock keeps two events of one file in order.
@@ -25,7 +33,7 @@ export const recordCopy = defineCommand({
     const [found] = await copiesInDingtalk(ctx.tx, { fileId: i.fileId });
     if (!found) throw new RuleViolation('D-97', 'only a file in its DingTalk folder has a cached copy');
     const { file: f, copy } = found;
-    if ('readBackSha256' in i && i.readBackSha256 !== f.sha256)
+    if (i.readBackSha256 !== undefined && i.readBackSha256 !== f.sha256)
       throw new RuleViolation('D-97', 'the file read back from DingTalk is not the file on the card');
     if (i.event === 'removed' && copy?.removedAt) throw new Conflict('this copy is already removed');
     const before = copy ?? {
