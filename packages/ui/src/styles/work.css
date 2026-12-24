@@ -1364,3 +1364,31 @@ a.ocs-source {
   padding: 0;
   list-style: none;
 }
+
+/* One fact, several sources, different values */
+.ocs-conflict {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--ocs-warning-ink);
+  padding: var(--ocs-space-3) var(--ocs-space-4) var(--ocs-space-4);
+}
+.ocs-conflict legend {
+  padding: 0 var(--ocs-space-2);
+}
+.ocs-conflict ul {
+  list-style: none;
+  margin: 0 0 var(--ocs-space-3);
+  padding: 0;
+}
+.ocs-conflict ul label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ocs-space-1) var(--ocs-space-3);
+  padding: var(--ocs-space-2) 0;
+  border-bottom: 1px solid var(--ocs-rule);
+}
+.ocs-conflict__value {
+  min-width: 88px;
+  font-variant-numeric: tabular-nums;
+}
