@@ -280,15 +280,7 @@ export function InstallationSchedulePage() {
     },
     ...(['owner', 'installer', 'nextStep'] as const).map(text),
     ...(data?.canEdit
-      ? [
-          {
-            key: 'edit',
-            label: t('schedule.edit'),
-            align: 'end' as const,
-            filter: false as const,
-            render: editButton,
-          },
-        ]
+      ? [{ key: 'edit', label: t('schedule.edit'), align: 'end' as const, render: editButton }]
       : []),
   ];
 

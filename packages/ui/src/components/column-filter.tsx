@@ -82,14 +82,16 @@ export function FilterButton(props: {
     <button
       type="button"
       className={`ocs-colfilter__button${props.active ? ' is-active' : ''}`}
-      aria-label={t('table.filter', { name: props.label })}
       aria-haspopup="dialog"
       aria-expanded={props.open}
       onClick={(e) => {
+        // Safari does not focus a button on a click; the list gives the focus back to it.
+        e.currentTarget.focus();
         props.onOpen(e.currentTarget.getBoundingClientRect());
       }}
     >
       <Icon name="filter" size={12} />
+      <span className="ocs-visually-hidden">{t('table.filter', { name: props.label })}</span>
     </button>
   );
 }
