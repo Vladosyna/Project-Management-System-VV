@@ -177,6 +177,8 @@ For firmware, settings, remote commands and swaps on devices already working at 
 ### Installation costs (D-66) — from **Commercial** → **Installation costs**
 One market at a time: choose **Client** and **Market**. **Record a quote or invoice** takes the installer, the number and date on the document, the currency (and the rate to EUR if not EUR), the stores it covers and its lines. Each line is for one store, or **Common (split equally)** for travel or a wasted visit shared by the stores. A deduction is entered as a positive amount. An invoice names the quote it settles and, per store, the visit: **Done**, **Skipped** or **Partial**. **Per store (EUR)** shows quoted, invoiced and the difference; **above quote (R42)** marks a store invoiced above its quote. **Planned installation** compares the quotes with our plan: *quoted, not planned* (no date), *quoted, store on hold or closed*, *planned, not quoted* (once the market has a confirmed quote); a visited store is no longer compared. A quote or invoice an AI proposed shows **Confirm**. Director, PM and finance record; sponsor and management also see it. These are our costs, never shown to the client.
 
+**Client PO** and **PO less installer** per store, with the total of the market above the table: the store's share of the confirmed client POs minus the installer's invoice, or the quote while there is no invoice, in EUR. Below zero is red. It is not the margin: OCS does not know what the devices, the freight and our own work cost. A store without a PO, without a share of it (no plan or hours in OCS) or without an installer's price shows — and is not in the total.
+
 ### Knowledge: what our devices can do (D-34 C9)
 
 One list of answers to "can we?": feature, device model and, where it matters, firmware, algorithm version or country; **Available**, **Beta**, **Roadmap** or **Not possible**; the limits, where the answer comes from and who answers for it. Look here before you answer a client. A feature that is not listed has not been answered: ask R&D. R&D and directors **Record an answer**. If another answer is already in force, OCS asks why it changes (R21) and keeps the earlier one under the new one.
@@ -250,8 +252,8 @@ A central AI agent that reads the case mailbox and DingTalk messages and **propo
 ### 9.13 Platform & algorithms — removed (Vlad, 30 Nov)
 Improvements asked of the algorithm and platform teams are **Cases** with a work item for the team (ALG, PLT, FW): owner, ETA with reason, thread. No separate menu.
 
-### 9.14 Margin and accounting link — Planned — not available yet
-Client quotations work today (**Commercial** → **Client quotations**). Still planned: the margin per project and the link to the accounting system (Kingdee). *Target: V2.*
+### 9.14 Accounting link — Planned — not available yet
+Client quotations work today (**Commercial** → **Client quotations**), and **Commercial** → **Installation costs** shows what the client PO leaves after the installer. Our own device cost is not kept in OCS (Vlad, 24 Dec). Still planned: the link to the accounting system (Kingdee). *Target: V2.*
 
 ### 9.15 Client portal (menu **Client portal**) — Planned — not available yet
 Clients see their own projects and cases (client-visible items only, partners anonymous), with their own accounts and MFA, after an independent security review; site information forms (CIP-S/CIP-L) by link. *Target: V1.1.*

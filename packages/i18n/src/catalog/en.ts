@@ -1027,6 +1027,11 @@ export const en = {
   'installationCosts.perStore': 'Per store (EUR)',
   'installationCosts.quoted': 'Quoted',
   'installationCosts.invoiced': 'Invoiced',
+  'installationCosts.po': 'Client PO (EUR)',
+  'installationCosts.left': 'PO less installer',
+  'installationCosts.leftTotal':
+    '{stores} stores with both: client PO {po} EUR − installer {installer} EUR = {left} EUR.',
+  'installationCosts.leftHint': 'Not the margin: devices, freight and our own work are not in it.',
   'installationCosts.difference': 'Difference',
   'installerPage.open': 'Site page for the installer',
   'installerPage.title': 'Installation site page',
