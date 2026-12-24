@@ -9,6 +9,7 @@ import {
   CASE_TYPES,
   caseComment,
   caseDevice,
+  caseMail,
   client,
   desc,
   eq,
@@ -386,4 +387,69 @@ export async function figuresData(tx: Tx, week: { readonly from: Date; readonly 
         return { id: l.id, facts, devices: facts.devices?.length ?? 0 };
       }),
   };
+}
+
+// Letters of the case mailbox (0085, E7); internal only by RLS.
+export type LetterRow = typeof caseMail.$inferSelect;
+
+export async function threadsOf(tx: Tx, messageIds: readonly string[]) {
+  if (messageIds.length === 0) return [];
+  return tx
+    .select({ messageId: caseMail.messageId, threadId: caseMail.threadId })
+    .from(caseMail)
+    .where(inArray(caseMail.messageId, [...messageIds]));
+}
+export async function caseByNumber(tx: Tx, number: number) {
+  return (
+    await tx
+      .select({ id: supportCase.id, clientId: supportCase.clientId })
+      .from(supportCase)
+      .where(and(eq(supportCase.number, number), isNull(supportCase.archivedAt)))
+  )[0];
+}
+/** The case the latest linked letter of this thread is in. */
+export async function caseOfThread(tx: Tx, threadId: string) {
+  return (
+    await tx
+      .select({ id: supportCase.id, clientId: supportCase.clientId })
+      .from(caseMail)
+      .innerJoin(supportCase, eq(supportCase.id, caseMail.caseId))
+      .where(and(eq(caseMail.threadId, threadId), isNull(supportCase.archivedAt)))
+      .orderBy(desc(caseMail.sentAt))
+      .limit(1)
+  )[0];
+}
+export async function insertLetter(tx: Tx, row: typeof caseMail.$inferInsert) {
+  await tx.insert(caseMail).values(row);
+}
+export async function lockLetter(tx: Tx, id: string) {
+  return (await tx.select().from(caseMail).where(eq(caseMail.id, id)).for('update'))[0];
+}
+export async function inboxOfThread(tx: Tx, threadId: string) {
+  return tx
+    .select({ id: caseMail.id })
+    .from(caseMail)
+    .where(and(eq(caseMail.threadId, threadId), eq(caseMail.state, 'inbox')))
+    .for('update');
+}
+export async function decideLetters(
+  tx: Tx,
+  ids: readonly string[],
+  to: Pick<LetterRow, 'state' | 'clientId' | 'caseId' | 'decidedBy' | 'decidedAt' | 'dismissReason'>,
+) {
+  await tx
+    .update(caseMail)
+    .set(to)
+    .where(inArray(caseMail.id, [...ids]));
+}
+export async function inboxLetters(tx: Tx, limit: number) {
+  return tx
+    .select()
+    .from(caseMail)
+    .where(eq(caseMail.state, 'inbox'))
+    .orderBy(asc(caseMail.receivedAt), asc(caseMail.sentAt))
+    .limit(limit);
+}
+export async function lettersOfCase(tx: Tx, caseId: string) {
+  return tx.select().from(caseMail).where(eq(caseMail.caseId, caseId)).orderBy(asc(caseMail.sentAt));
 }

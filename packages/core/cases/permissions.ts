@@ -95,5 +95,23 @@ export const casesPermissions = {
       'One week in figures (staff), per team and never per person: work items added and done, time to the first ETA, on time, ETA slips; cases opened, complete at opening, first answer, reopened (case-rules Metrics).',
     roles: [...STAFF],
   }),
+  receiveMail: permission('cases.mail.receive', {
+    description:
+      'For the mail job: letters of the case mailbox come in once by Message-ID; a tag [CS-nnnn] or a known thread puts a letter into its case, any other waits for a person (E7 AC1–AC2, D-08).',
+    roles: ['system'],
+  }),
+  linkMail: permission('cases.mail.link', {
+    description:
+      'Put a letter into a case, with the letters of its thread that still wait; a person only (E7 AC3).',
+    roles: ['director', 'pm'],
+  }),
+  mailInbox: permission('cases.mailInbox.read', {
+    description: 'The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2).',
+    roles: ['director', 'pm'],
+  }),
+  caseLetters: permission('cases.caseMail.read', {
+    description: 'The letters of one case with sender and text, oldest first; never shown to a client (E7).',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
