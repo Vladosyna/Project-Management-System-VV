@@ -1357,6 +1357,7 @@ export const zh = {
   'aiProposals.target.forms.template.create': '新表单模板',
   'aiProposals.target.intake.handover.setNeeded': '市场是否需要交接',
   'aiProposals.target.work.leaver.flag': '离职人员',
+  'aiProposals.target.knowledge.article.save': '知识库文章',
   'aiProposals.target.work.owner.transfer': '转移离职人员的工作',
   'aiProposals.field.itemId': '动态',
   'aiProposals.field.codes': '编码',

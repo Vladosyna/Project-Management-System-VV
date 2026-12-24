@@ -21,6 +21,7 @@ import {
   requestSupplierPayment,
 } from '../installers/index.ts';
 import { setHandoverNeeded } from '../intake/index.ts';
+import { saveArticle } from '../knowledge/index.ts';
 import { correctStep, recordStep } from '../lifecycle/index.ts';
 import { setSiteStatus } from '../org/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
@@ -74,6 +75,7 @@ export const proposalTargets = {
   'installers.supplierInvoice.confirm': confirmSupplierInvoice,
   'installers.document.confirm': confirmDocument,
   'shipments.shipment.confirm': confirmShipment,
+  'knowledge.article.save': saveArticle,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
@@ -112,6 +114,7 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'lifecycle.step.correct',
   'cases.caseStatus.set',
   'work.action.complete',
+  'knowledge.article.save',
 ]);
 /** D-79, D-90, R48: tried out as the agent, so what only a person may say (a reason to go on) is never proposed. */
 export const REHEARSED_AS_AGENT: ReadonlySet<ProposalTarget> = new Set(['lifecycle.step.record']);
@@ -126,6 +129,7 @@ export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
   'intake.handover.setNeeded',
   'work.leaver.flag',
   'work.owner.transfer',
+  'knowledge.article.save',
 ]);
 /**
  * D-88, D-91, D-94: what the central AI agent may propose beside the records it enters as proposals (commercial, quotes, invoices,

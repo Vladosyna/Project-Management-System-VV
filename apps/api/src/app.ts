@@ -62,6 +62,7 @@ import {
   planZone,
   withdrawZone,
 } from '@ocs/core/devices';
+import { archiveArticle, article, articles, saveArticle } from '@ocs/core/knowledge';
 import {
   archiveGateTemplate,
   gateTemplates,
@@ -1221,6 +1222,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/capabilities/:id/archive', async (c) => {
     const input = { ...(await c.req.json<object>()), capabilityId: c.req.param('id') };
     return c.json(await rt.kernel.execute(withdrawCapability, c.get('actor'), input, 'web'));
+  });
+
+  // The wiki (D-96).
+  api.get('/wiki', async (c) =>
+    c.json(await rt.kernel.read(articles, c.get('actor'), { search: c.req.query('search') })),
+  );
+  api.get('/wiki/article', async (c) => c.json(await rt.kernel.read(article, c.get('actor'), c.req.query())));
+  api.post('/wiki', async (c) =>
+    c.json(await rt.kernel.execute(saveArticle, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/wiki/:id/archive', async (c) => {
+    const input = { ...(await c.req.json<object>()), articleId: c.req.param('id') };
+    return c.json(await rt.kernel.execute(archiveArticle, c.get('actor'), input, 'web'));
   });
 
   // R22 (Change-management SOP): the change calendar, one command per step.
