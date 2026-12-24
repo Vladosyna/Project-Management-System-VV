@@ -1065,6 +1065,8 @@ export interface ProgrammeTrackerRow {
   readonly workingDaysToInstallation: number | null;
   readonly readinessAtRisk: boolean;
   readonly status: StoreStatus;
+  /** R49: a source states another installation date and nobody settled it yet. */
+  readonly dateToConfirm?: boolean;
   /** The date each step was done, by step (SOP-DEL-04 §1). */
   readonly stepDates?: Readonly<Record<string, string>>;
 }

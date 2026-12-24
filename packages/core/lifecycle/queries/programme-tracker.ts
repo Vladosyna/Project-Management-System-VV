@@ -1,6 +1,6 @@
 // lifecycle.programmeTracker.read — E11 AC3 (D-34 C5): the programme tracker that replaces the hand-kept Excel
 // tracker — stores, dates, status and gates, one row per active project the actor may see (RLS), filtered by client,
-// programme or country. Read in three queries whatever the number of projects; each row is read exactly like the
+// programme or country. Read in a fixed number of queries whatever the number of projects; each row is read exactly like the
 // Lifecycle tab (lifecycleView).
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
@@ -8,6 +8,7 @@ import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf, activeTemplates, pickTemplate } from '../repository.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
+import { datesInDoubt } from '../store-facts.ts';
 
 export const programmeTracker = defineQuery({
   name: 'lifecycle.programmeTracker.read',
@@ -29,6 +30,7 @@ export const programmeTracker = defineQuery({
     );
     const templates = await activeTemplates(ctx.tx);
     const coverage = await commercialCoverage(ctx.tx);
+    const inDoubt = await datesInDoubt(ctx.tx, sites);
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
       const view = lifecycleView({
@@ -53,6 +55,8 @@ export const programmeTracker = defineQuery({
         ...view,
         // D-69 (3): on hold or closed; nothing is at risk while nobody works on the store.
         status: s.status,
+        /** R49 (D-85): a source states another installation date and nobody settled it, or the plan is not changed yet. */
+        dateToConfirm: inDoubt.has(s.id),
         readinessAtRisk: s.status === 'open' && view.readinessAtRisk,
       };
     });

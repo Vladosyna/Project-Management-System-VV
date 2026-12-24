@@ -2418,6 +2418,7 @@ export const zh = {
   'clientOverview.state.dated': '{date}',
   'clientOverview.state.passed': '待定新日期',
   'clientOverview.state.noDate': '尚无日期',
+  'clientOverview.state.toConfirm': '日期待确认',
   'clientOverview.state.onHold': '暂停',
   'clientOverview.store': '门店',
   'clientOverview.city': '城市',
@@ -2433,6 +2434,8 @@ export const zh = {
   'clientOverview.check.passed':
     '计划日期已过但门店尚未安装：{stores}。报告中显示“待定新日期”。请先设定新日期。',
   'clientOverview.check.noDate': '没有安装日期：{stores}。',
+  'clientOverview.check.toConfirm':
+    '不同来源给出的安装日期不一致：{stores}。报告中显示“日期待确认”。请在门店的“待核对的数值”中确认。',
   'clientOverview.check.untitled': '对客户可见但没有客户标题，因此未列出：{cases}。',
   'clientOverview.check.noCases': '你的角色无权查看案例，因此报告中没有未关闭工单列表。',
   'clientOverview.pickClient': '请选择客户。',

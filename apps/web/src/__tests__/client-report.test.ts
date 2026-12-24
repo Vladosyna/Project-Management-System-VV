@@ -35,6 +35,21 @@ it('leaves closed stores out, counts stores on hold apart, and never shows a pas
   expect(r.stores.find((s) => s.name === 'passed')?.date).toBeNull();
 });
 
+it('a date sources disagree on is not printed as a date, until the store is installed (R49)', () => {
+  const doubt = { dateToConfirm: true, plannedInstallationDate: '2027-01-05' };
+  const r = clientReport(
+    [store('doubt', { ...doubt, readinessAtRisk: true }), store('done', { ...doubt, stage: 'installed' })],
+    '2026-12-23',
+  );
+  expect(r.stores.map((s) => [s.name, s.state, s.date])).toEqual([
+    ['done', 'installed', null],
+    ['doubt', 'toConfirm', null],
+  ]);
+  expect(names(r.toConfirm)).toEqual(['doubt']);
+  expect(r.total).toMatchObject({ installed: 1, dated: 0, preparing: 1, next: undefined });
+  expect([r.upcoming, r.attention.atRisk, r.attention.noDate]).toEqual([[], [], []]);
+});
+
 it('prints only tickets of this client that are visible and have a title written for the client', () => {
   const c = (number: string, over: object) =>
     ({

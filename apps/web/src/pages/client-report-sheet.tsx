@@ -33,6 +33,7 @@ export function ClientReportSheet(props: {
     ...(r.attention.noDate.length
       ? [t('clientOverview.check.noDate', { stores: names(r.attention.noDate) })]
       : []),
+    ...(r.toConfirm.length ? [t('clientOverview.check.toConfirm', { stores: names(r.toConfirm) })] : []),
     ...(tickets.untitled.length
       ? [t('clientOverview.check.untitled', { cases: tickets.untitled.map((c) => c.number).join(', ') })]
       : []),
