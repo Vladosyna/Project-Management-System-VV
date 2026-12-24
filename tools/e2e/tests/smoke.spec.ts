@@ -2551,7 +2551,8 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   });
   const { token } = (await made.json()) as { token: string };
   for (const [n, title] of [
-    [1, 'E2E AI action to reject'],
+    // As long as a title may be: it must not push the store and the decision off the screen.
+    [1, `E2E AI action to reject ${'with a long text '.repeat(16)}`.trim()],
     [2, 'E2E AI action to accept'],
   ] as const) {
     const call = await director.request.post('/mcp', {
@@ -2617,6 +2618,9 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toContainText(
     'Already in OCS',
   );
+  const reach = await director.getByRole('table').evaluate((el) => el.getBoundingClientRect().right);
+  expect(reach).toBeLessThanOrEqual(director.viewportSize()?.width ?? 0);
+  await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
   await director.goBack();
 
   await desk.getByRole('button', { name: /^E2E AI action to accept/ }).click();
