@@ -258,7 +258,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'intake' ? <RestrictedNotes key={cardSaved} siteId={props.siteId} /> : null}
         {tab === 'installation' ? (
           showInstallation ? (
-            <SiteInstallation key={props.siteId} site={site} canSetUp={setsRules} />
+            <SiteInstallation key={props.siteId} site={site} roles={props.roles} canSetUp={setsRules} />
           ) : (
             <FormMessage tone="error">{t('workbench.forbidden')}</FormMessage>
           )
@@ -278,7 +278,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         ) : null}
         {tab === 'lifecycle' ? (
           <Card title={t('site.tab.lifecycle')} titleId="site-lifecycle">
-            <SiteLifecycle siteId={props.siteId} onChange={changed} />
+            <SiteLifecycle siteId={props.siteId} roles={props.roles} onChange={changed} />
           </Card>
         ) : null}
         {tab === 'technical' ? (

@@ -96,6 +96,8 @@ From two working days before the installation, a readiness item that is no longe
 
 ![The lifecycle of a store on its way](img/store-lifecycle.jpg)
 
+**Wrong date or proof?** A PM or director presses **Correct** beside the recorded step, puts the right date and evidence and writes **Why it is corrected**. The step then says what it was, and the old record stays in the store's history. The day cannot be ahead, and a step cannot be taken back. An AI agent only proposes a correction.
+
 ## 2.6 Installed, one store or many
 
 One store: **Record a step → Installed**. Many stores whose cameras are already up: **Projects** → tick them → **Mark as installed** → the day and what shows it → **Record installed**. The steps missed before it, go/no-go included, are recorded with the same date and proof. Stores OCS did not take are named; open each to see why.
