@@ -13,6 +13,8 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { PlanDateForm } from './plan-date-form.tsx';
+import { baseStepsLeft } from './next-steps.ts';
 import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 import { Day } from '../day.tsx';
@@ -49,14 +51,13 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   };
   const [data, setData] = useState<Lifecycle | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
-  const [step, setStep] = useState('');
+  const [chosen, setStep] = useState('');
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
   const [withEarlier, setWithEarlier] = useState(false);
   const [openReason, setOpenReason] = useState('');
   const [poReason, setPoReason] = useState('');
   const [kind, setKind] = useState<EvidenceKind | ''>('');
-  const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -76,7 +77,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const done = new Map(data.steps.map((s) => [s.step, s]));
   // A gate passed by a record (PO, DPIA, readiness) is not typed a second time.
   const openGates = data.gates.filter((g) => g.status !== 'passed').map((g) => g.key);
-  const options = [...data.baseSteps.filter((k) => !done.has(k)), ...openGates];
+  const left = baseStepsLeft(data);
+  const options = [...left.open, ...openGates];
+  const step = chosen || left.next;
   const label = (key: string) => {
     const gate = data.gates.find((g) => g.key === key)?.name;
     const base = STEP_LABELS[key];
@@ -183,7 +186,11 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             <tr key={key}>
               <td>{label(key)}</td>
               <td>
-                <Day on={done.get(key)?.doneOn} />
+                {left.passedBy.includes(key) ? (
+                  t('lifecycle.stepSkipped')
+                ) : (
+                  <Day on={done.get(key)?.doneOn} />
+                )}
               </td>
               <td>{proof(key)}</td>
             </tr>
@@ -217,15 +224,17 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
         >
           {t('lifecycle.record')}
         </Button>
-        <Button
-          size="sm"
-          aria-expanded={form === 'date'}
-          onClick={() => {
-            show('date');
-          }}
-        >
-          {t('lifecycle.planOpen')}
-        </Button>
+        {done.has('installed') ? null : (
+          <Button
+            size="sm"
+            aria-expanded={form === 'date'}
+            onClick={() => {
+              show('date');
+            }}
+          >
+            {t('lifecycle.planOpen')}
+          </Button>
+        )}
       </div>
       {form === 'step' ? (
         <SidePanel
@@ -253,7 +262,10 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
               id="lifecycle-step"
               label={t('lifecycle.col.step')}
               value={step}
-              options={[{ value: '', label: '—' }, ...options.map((k) => ({ value: k, label: label(k) }))]}
+              options={[
+                ...(left.next ? [] : [{ value: '', label: '—' }]),
+                ...options.map((k) => ({ value: k, label: label(k) })),
+              ]}
               onChange={(e) => {
                 setStep(e.currentTarget.value);
                 setWithEarlier(false);
@@ -378,23 +390,10 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             show('');
           }}
         >
-          <Form onSubmit={() => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}>
-            <TextField
-              id="lifecycle-install"
-              type="date"
-              label={t('lifecycle.planned')}
-              {...(cardMissing ? { hint: t('lifecycle.cardFirst') } : {})}
-              value={date}
-              onChange={(e) => {
-                setDate(e.currentTarget.value);
-              }}
-            />
-            <div>
-              <Button type="submit" disabled={date === '' || cardMissing}>
-                {t('lifecycle.planSave')}
-              </Button>
-            </div>
-          </Form>
+          <PlanDateForm
+            cardMissing={cardMissing}
+            onSave={(date) => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}
+          />
           {result}
         </SidePanel>
       ) : null}
