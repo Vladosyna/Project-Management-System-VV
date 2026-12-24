@@ -263,6 +263,7 @@ export const en = {
   'role.client': 'Client',
   'role.partner': 'Partner',
   'role.system': 'System',
+  'role.ai_agent': 'Central AI agent',
 
   'status.ok': 'Done',
   'status.progress': 'In progress',

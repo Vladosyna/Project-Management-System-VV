@@ -57,3 +57,38 @@ describe('operation registry (D-33)', () => {
     expect(names).not.toContain('identity.agent.revoke');
   });
 });
+
+describe('the central AI agent (D-88)', () => {
+  const its = operations().filter((o) => o.roles.includes('ai_agent'));
+
+  it('may run only commands that leave a proposal or a statement for a person: a new one here needs a decision', () => {
+    expect(its.filter((o) => o.kind === 'command').map((o) => o.name)).toEqual([
+      'commercial.country.propose',
+      'commercial.record.propose',
+      'forms.answer.propose',
+      'installers.document.propose',
+      'installers.quote.propose',
+      'installers.supplierInvoice.record',
+      'lifecycle.storeFact.record',
+      'shipments.shipment.propose',
+      'work.proposal.create',
+    ]);
+  });
+
+  it('never reads restricted notes (D-28), network lists (D-87), crews, access or tokens', () => {
+    const names = its.map((o) => o.name);
+    for (const denied of [
+      'intake.restrictedNotes.read',
+      'devices.network.read',
+      'installers.siteCrews.read',
+      'org.systemAccess.read',
+      'forms.marketLinks.read',
+      'identity.agentToken.read',
+    ])
+      expect(names).not.toContain(denied);
+  });
+
+  it('is offered to no person and no personal agent', () => {
+    expect(operationsFor({ roles: ['ai_agent'] })).toEqual([]);
+  });
+});

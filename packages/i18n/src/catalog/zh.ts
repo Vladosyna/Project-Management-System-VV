@@ -260,6 +260,7 @@ export const zh = {
   'role.client': '客户',
   'role.partner': '合作伙伴',
   'role.system': '系统',
+  'role.ai_agent': '中央 AI 助手',
 
   'status.ok': '已完成',
   'status.progress': '进行中',

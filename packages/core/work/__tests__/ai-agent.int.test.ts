@@ -1,0 +1,98 @@
+// D-88: the central AI agent with its real role: it reads, everything it enters waits for a person, the rest is refused.
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { aStaffActor } from '@ocs/testing';
+import { proposeRecord, siteCommercial } from '../../commercial/index.ts';
+import { registerDevice } from '../../devices/index.ts';
+import { aiAgentActor, Forbidden, grantOf, type Command } from '../../kernel/index.ts';
+import { siteList } from '../../org/index.ts';
+import { createRoleChecker } from '../../permissions/index.ts';
+import { confirmRecord } from '../../commercial/index.ts';
+import {
+  createAction,
+  createAiProposal,
+  decideAiProposal,
+  openAiProposals,
+  projectNotes,
+  saveNote,
+} from '../index.ts';
+import { openWorkWorld, type WorkWorld } from './fixture.ts';
+
+const pm = aStaffActor({ roles: ['pm'] });
+const agent = aiAgentActor();
+const source = { kind: 'mail', ref: 'case_mail:1' };
+let w: WorkWorld;
+
+/** The test kernel takes grants by hand: give the agent exactly what its role holds. */
+const grantRole = (ops: readonly Pick<Command, 'permission'>[]) => {
+  for (const op of ops)
+    if (grantOf(op.permission)?.roles.includes('ai_agent')) w.t.grant(agent, op.permission);
+};
+
+beforeAll(async () => {
+  w = await openWorkWorld();
+  await w.account(pm);
+  w.t.grant(pm, saveNote.permission, decideAiProposal.permission, createAction.permission);
+  w.t.grant(pm, siteCommercial.permission, openAiProposals.permission);
+  grantRole([siteList, projectNotes, siteCommercial, proposeRecord, confirmRecord, createAiProposal]);
+  grantRole([openAiProposals, decideAiProposal, createAction, saveNote, registerDevice]);
+});
+afterAll(async () => {
+  await w.close();
+});
+
+const propose = (targetCommand: string, input: object, siteId: string | undefined = w.siteId) =>
+  w.t.kernel.execute(createAiProposal, agent, { siteId, targetCommand, input, source }, 'system');
+
+it('reads a store as staff do: its PM field and internal notes', async () => {
+  const { t, siteId } = w;
+  await t.kernel.execute(saveNote, pm, { siteId, body: 'Internal: loading dock closed' }, 'test');
+  const [site] = await t.kernel.read(siteList, agent, {});
+  expect(site).toHaveProperty('pmId');
+  expect(await t.kernel.read(projectNotes, agent, { siteId })).toMatchObject([
+    { body: 'Internal: loading dock closed', history: [{}] },
+  ]);
+});
+
+it('a commercial record it enters is a proposal, not a confirmed record', async () => {
+  const { t, siteId } = w;
+  const po = {
+    siteId,
+    kind: 'client_po',
+    reference: 'PO-TEST-1',
+    status: 'received',
+    recordDate: '2026-12-01',
+    sourceRef: 'case_mail:1',
+  };
+  await t.kernel.execute(proposeRecord, agent, po, 'system');
+  const seen = JSON.stringify(await t.kernel.read(siteCommercial, pm, { siteId }));
+  expect(seen).toContain('PO-TEST-1');
+  expect(seen).toContain('proposed');
+});
+
+it('proposes a note, tried out as the person would save it; the PM accepts', async () => {
+  const { t, siteId } = w;
+  const { proposalId } = await propose('work.note.save', { siteId, body: 'Ladder on site' });
+  expect(await t.kernel.read(projectNotes, agent, { siteId })).toHaveLength(1);
+  const accept = { proposalId, decision: 'accept' };
+  await expect(t.kernel.execute(decideAiProposal, agent, accept, 'system')).rejects.toBeInstanceOf(Forbidden);
+  await t.kernel.execute(decideAiProposal, pm, accept, 'web');
+  expect(await t.kernel.read(projectNotes, agent, { siteId })).toHaveLength(2);
+});
+
+it('writes nothing directly and proposes nothing outside its list', async () => {
+  const { t, siteId } = w;
+  const action = { siteId, title: 'Call', owner: { userId: pm.id }, due: '2026-12-30' };
+  await expect(t.kernel.execute(createAction, agent, action, 'system')).rejects.toBeInstanceOf(Forbidden);
+  await expect(t.kernel.execute(saveNote, agent, { siteId, body: 'x' }, 'system')).rejects.toBeInstanceOf(
+    Forbidden,
+  );
+  await expect(
+    t.kernel.execute(
+      createAiProposal,
+      agent,
+      { targetCommand: 'work.leaver.flag', input: {}, source },
+      'system',
+    ),
+  ).rejects.toBeInstanceOf(Forbidden);
+  expect(createRoleChecker().has({ ...agent, kind: 'staff' }, createAiProposal.permission)).toBe(false);
+});

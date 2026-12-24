@@ -13,7 +13,7 @@ export const lifecyclePermissions = {
   }),
   siteLifecycle: permission('lifecycle.siteLifecycle.read', {
     description: "See a project's steps, gates, installation plan and readiness (E3)",
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   requestCalibration: permission('lifecycle.calibration.request', {
     description: 'Record that the calibration of a store was asked for, with the message (R10).',
@@ -82,7 +82,7 @@ export const lifecyclePermissions = {
   programmeTracker: permission('lifecycle.programmeTracker.read', {
     description:
       'The programme tracker (E11 AC3): every project with stage, planned installation, readiness and gates, by client, programme or country',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   weeklyReport: permission('lifecycle.weeklyReport.read', {
     description:
@@ -135,7 +135,7 @@ export const lifecyclePermissions = {
   recordStoreFact: permission('lifecycle.storeFact.record', {
     description:
       'Record what a source states about a store (sensors or installation date) when it differs from OCS: the value is then "to confirm" (D-85). It changes no value; an AI agent may record it.',
-    roles: ['director', 'pm', 'sales'],
+    roles: ['director', 'pm', 'sales', 'ai_agent'],
   }),
   settleStoreFact: permission('lifecycle.storeFact.settle', {
     description:
@@ -144,7 +144,7 @@ export const lifecyclePermissions = {
   }),
   readStoreFacts: permission('lifecycle.storeFacts.read', {
     description: 'See the values sources state about a store beside the one OCS uses (D-85).',
-    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor', 'ai_agent'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

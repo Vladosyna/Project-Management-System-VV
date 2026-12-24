@@ -21,7 +21,11 @@ const checker = createRoleChecker();
 const key = (k: string) => k as PermissionKey;
 
 const kindOf = (role: Role): Actor['kind'] =>
-  role === 'client' || role === 'partner' || role === 'market' || role === 'system' ? role : 'staff';
+  role === 'client' || role === 'partner' || role === 'market'
+    ? role
+    : role === 'system' || role === 'ai_agent'
+      ? 'system'
+      : 'staff';
 const actorWith = (role: Role, kind = kindOf(role)): Actor => ({
   id: '00000000-0000-4000-8000-000000000001',
   kind,
@@ -94,6 +98,7 @@ describe('guards', () => {
     expect(effectiveRoles({ ...actorWith('admin'), kind: 'client' }, { externalAccess: true })).toEqual([]);
     expect(effectiveRoles({ ...actorWith('client'), kind: 'staff' })).toEqual([]);
     expect(effectiveRoles({ ...actorWith('admin'), kind: 'system' })).toEqual([]);
+    expect(effectiveRoles({ ...actorWith('ai_agent'), kind: 'staff' })).toEqual([]);
   });
 
   it('an unregistered key is denied to everyone', () => {

@@ -6,7 +6,7 @@ export const commercialPermissions = {
   proposeRecord: permission('commercial.record.propose', {
     description:
       'Record a quotation we issued to the client (client_quote, status issued), a client PO, DPIA status, client invoice or price-list price on a site; amounts in the original currency and EUR; a quotation, PO or invoice may cover one part of the work (hardware or installation, D-45). From an AI agent it stays a proposal until a PM confirms it.',
-    roles: ['director', 'pm', 'finance', 'sponsor'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'ai_agent'],
   }),
   confirmRecord: permission('commercial.record.confirm', {
     description:
@@ -16,7 +16,7 @@ export const commercialPermissions = {
   siteCommercial: permission('commercial.site.read', {
     description:
       'The commercial records of one site (client quotation, PO, DPIA, invoice, price list): confirmed and proposed, with amounts in original currency and EUR.',
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   archiveRecord: permission('commercial.record.archive', {
     description: 'Archive a wrong or replaced commercial record of a site, with a reason; never deleted.',
@@ -30,12 +30,12 @@ export const commercialPermissions = {
   portfolio: permission('commercial.portfolio.read', {
     description:
       'Commercial status of every site the actor may see: client quotations, client PO, DPIA, invoices, price list in EUR, and AI proposals waiting for confirmation.',
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   proposeCountry: permission('commercial.country.propose', {
     description:
       "Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it.",
-    roles: ['director', 'pm', 'finance', 'sponsor'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'ai_agent'],
   }),
   confirmCountry: permission('commercial.country.confirm', {
     description: 'Confirm a country DPIA or LPA an AI agent proposed (a person only, never an agent).',
@@ -59,7 +59,7 @@ export const commercialPermissions = {
   countryCompliance: permission('commercial.countryCompliance.read', {
     description:
       "A client's DPIA and LPA per country (D-45 (3)): whether the client agrees them per store or per country, and the active country records (status, reference, date, confirmed or AI proposal).",
-    roles: ['director', 'pm', 'finance', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'finance', 'management', 'sponsor', 'ai_agent'],
   }),
   requestPoException: permission('commercial.poException.request', {
     description:
@@ -77,7 +77,7 @@ export const commercialPermissions = {
   readPoException: permission('commercial.poException.read', {
     description:
       "I3: a store's letter of commitment, the day its PO is due and whether the sponsor accepted it.",
-    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor', 'ai_agent'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
