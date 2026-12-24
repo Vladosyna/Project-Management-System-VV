@@ -14,6 +14,7 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { openConfirmations } from '../../work/index.ts';
 import { createTemplate } from '../commands/create-template.ts';
 import { decideProposal } from '../commands/decide-proposal.ts';
 import { openRequest } from '../commands/open-request.ts';
@@ -58,6 +59,7 @@ beforeAll(async () => {
     openRequest.permission,
   );
   t.grant(pm, saveAnswers.permission, proposeAnswers.permission, decideProposal.permission);
+  t.grant(pm, openConfirmations.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const site = await t.kernel.execute(
     createSite,
@@ -161,5 +163,24 @@ describe('AI answer proposals — D-56 (2)', () => {
       await rows('form_answer_proposal', `AND decision = 'rejected' AND reject_reason IS NOT NULL`),
     ).toBe(1);
     await expect(decide({ proposalId: randomUUID(), decision: 'accepted' })).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it('what a decided answer changed: the value it replaced, or nothing when there was none', async () => {
+    const list = async (state: 'open' | 'decided', id = '') =>
+      (await t.kernel.read(openConfirmations, pm, { state })).find((r) => r.id === id);
+    const [first, wrong] = (
+      await propose([
+        { field: 'store_type', value: 'Boutique' },
+        { field: 'poe', value: 'no' },
+      ])
+    ).ids;
+    expect((await list('open', first))?.change).toBeUndefined();
+    await decide({ proposalId: first, decision: 'accepted' });
+    await decide({ proposalId: wrong, decision: 'rejected', reason: 'Not sure' });
+    const [second] = (await propose([{ field: 'store_type', value: 'Island' }])).ids;
+    await decide({ proposalId: second, decision: 'accepted' });
+    expect((await list('decided', first))?.change).toMatchObject({ before: 'Island', after: 'Boutique' });
+    expect((await list('decided', second))?.change).toMatchObject({ before: 'Boutique', after: 'Island' });
+    expect((await list('decided', wrong))?.change).toMatchObject({ type: 'yes_no_tbc', before: null });
   });
 });
