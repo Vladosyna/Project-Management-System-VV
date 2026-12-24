@@ -25,8 +25,12 @@ function set(letters: unknown[], decided: string[] = [], refuse = '') {
         {
           ...{ 'work.proposal.list': proposals, 'cases.mailInbox.read': letters, 'org.site.list': sites },
           'cases.caseList.read': [
-            { number: 'CS-0001', title: 'Open one', status: 'triage', siteId: 'site-1' },
+            { id: 'case-1', number: 'CS-0001', title: 'Open one', status: 'triage', siteId: 'site-1' },
             { number: 'CS-0002', title: 'Closed one', status: 'closed', siteId: 'site-1' },
+          ],
+          'work.action.list': [
+            { id: '11111111-aaaa', siteId: 'site-1', title: 'Send the drawing' },
+            { id: '22222222-bbbb', siteId: null, title: 'About no store' },
           ],
         }[query.name],
       );
@@ -140,4 +144,34 @@ it('one finding OCS refuses does not hold up the others, and the letter is not r
   expect(written).toHaveLength(2);
   await run(now);
   expect(asked).toHaveLength(1);
+});
+
+it('D-91: a status, an installation, a case that moves on and a task that is done become proposals', async () => {
+  const { written, kernel } = set([letter('1')]);
+  const on = { projectId: store1 };
+  const { asked, reader } = fakeLetterReader(() =>
+    found(
+      { ...on, kind: 'store_status', status: 'on_hold', reason: 'The opening moved' },
+      { ...on, kind: 'installed', doneOn: '2026-12-22' },
+      { ...on, kind: 'case_status', number: 'CS-0001', status: 'waiting', waitingOn: 'client' },
+      { ...on, kind: 'task_done', task: '11111111' },
+      // Not of this store, or not open: dropped.
+      { ...on, kind: 'case_status', number: 'CS-0099', status: 'resolved', waitingOn: null },
+      { ...on, kind: 'task_done', task: '22222222' },
+    ),
+  );
+  expect(await letterProposalsJob(kernel, reader)(now)).toMatchObject({ proposed: 4 });
+  expect(asked[0]?.openTasks).toEqual([{ ref: '11111111', title: 'Send the drawing', projectId: store1 }]);
+  expect(written.map((x) => [x.input.targetCommand, x.input.input])).toEqual([
+    ['org.site.setStatus', { siteId: 'site-1', status: 'on_hold', reason: 'The opening moved' }],
+    [
+      'lifecycle.step.record',
+      {
+        ...{ siteId: 'site-1', step: 'installed', doneOn: '2026-12-22', withEarlier: true },
+        ...{ evidenceKind: 'email', evidence: 'Letter 1 (case_mail:1)' },
+      },
+    ],
+    ['cases.caseStatus.set', { caseId: 'case-1', status: 'waiting', waitingOn: 'client' }],
+    ['work.action.complete', { actionId: '11111111-aaaa' }],
+  ]);
 });

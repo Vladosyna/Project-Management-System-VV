@@ -8,6 +8,7 @@ export { saveCaseFacts } from './commands/save-case-facts.ts';
 export { addWorkItem } from './commands/add-work-item.ts';
 export { setWorkItemEta } from './commands/set-work-item-eta.ts';
 export { setCaseStatus } from './commands/set-case-status.ts';
+export { STATUS_TARGETS } from './rules/case-states.config.ts';
 export { closeCase } from './commands/close-case.ts';
 export { setWorkItemStatus } from './commands/set-work-item-status.ts';
 export { addCaseComment } from './commands/add-case-comment.ts';

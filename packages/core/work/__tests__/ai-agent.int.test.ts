@@ -5,7 +5,7 @@ import { proposeRecord, siteCommercial } from '../../commercial/index.ts';
 import { registerDevice } from '../../devices/index.ts';
 import { aiAgentActor, Forbidden, grantOf, type Command } from '../../kernel/index.ts';
 import { recordStoreFact, storeFacts } from '../../lifecycle/index.ts';
-import { siteList } from '../../org/index.ts';
+import { setSiteStatus, siteList } from '../../org/index.ts';
 import { createRoleChecker } from '../../permissions/index.ts';
 import { confirmRecord } from '../../commercial/index.ts';
 import {
@@ -101,6 +101,28 @@ it('proposes what a submitted form says, with the form as the source', async () 
   await t.kernel.execute(createAiProposal, agent, { ...note, source: from }, 'system');
   const open = await t.kernel.read(openAiProposals, pm, { siteId });
   expect(open.map((p) => p.source)).toContainEqual(expect.objectContaining(from));
+});
+
+it('D-91: a store on hold, an installation and a done task wait for a person; what agents may not say is refused', async () => {
+  const { t, siteId } = w;
+  const today = new Date().toISOString().slice(0, 10);
+  const task = { siteId, title: 'Send the plan', owner: { userId: pm.id }, due: today };
+  const { id: actionId } = await t.kernel.execute(
+    createAction,
+    pm,
+    { ...task, source: { kind: 'manual', ref: 'Call' } },
+    'test',
+  );
+  const up = { siteId, step: 'installed', withEarlier: true, evidence: 'Letter', evidenceKind: 'email' };
+  await propose('work.action.complete', { actionId });
+  await propose('org.site.setStatus', { siteId, status: 'on_hold', reason: 'The opening moved' });
+  await propose('lifecycle.step.record', { ...up, doneOn: today });
+  await expect(propose('lifecycle.step.record', { ...up, doneOn: '2099-01-01' })).rejects.toThrow('not over');
+  const [site] = await t.kernel.read(siteList, agent, {});
+  expect(site?.status).toBe('open');
+  await expect(
+    t.kernel.execute(setSiteStatus, agent, { siteId, status: 'on_hold', reason: 'x' }, 'system'),
+  ).rejects.toBeInstanceOf(Forbidden);
 });
 
 it('writes nothing directly and proposes nothing outside its list', async () => {
