@@ -2628,7 +2628,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
     .check();
   await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toBeHidden();
   await expect(director.getByText(/^\d+ of \d+ shown/)).toBeVisible();
-  await director.screenshot({ path: 'test-results/decided-en.png' });
+  await director.screenshot({ path: 'test-results/column-filter-en.png' });
   await director.keyboard.press('Escape');
   await director.getByRole('button', { name: 'Clear filters' }).click();
   await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toBeVisible();
