@@ -1979,6 +1979,7 @@ export const zh = {
   'files.versionNo': '第 {version} 版',
   'files.open': '在钉钉中打开',
   'files.confirm': '确认',
+  'files.changedInDingtalk': '钉钉中已修改，待确认',
   'files.putInFolder': '放入文件夹',
   'files.upload.pending': '上传中…',
   'files.upload.uploaded': '已在钉钉',
