@@ -438,13 +438,23 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
 export async function pendingInstallerQuotes(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: priceProposal.id,
       clientId: priceProposal.clientId,
       siteId: sql<string | null>`null`,
       label: sql<string>`concat_ws(' ', ${priceProposal.amount}, ${priceProposal.currency}, ${priceProposal.sourceRef})`,
+      sourceRef: priceProposal.sourceRef,
     })
     .from(priceProposal)
     .where(
@@ -458,13 +468,23 @@ export async function pendingInstallerQuotes(
 export async function pendingSupplierInvoices(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: supplierInvoice.id,
       clientId: supplierInvoice.clientId,
       siteId: supplierInvoice.siteId,
       label: sql<string>`concat_ws(' ', ${supplierInvoice.reference}, ${supplierInvoice.amount}, ${supplierInvoice.currency})`,
+      sourceRef: supplierInvoice.sourceRef,
     })
     .from(supplierInvoice)
     .where(
@@ -478,13 +498,23 @@ export async function pendingSupplierInvoices(
 export async function pendingInstallerDocuments(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: installerDocument.id,
       clientId: installerDocument.clientId,
       siteId: sql<string | null>`null`,
       label: sql<string>`concat_ws(' ', ${installerDocument.countryCode}, ${installerDocument.kind}, ${installerDocument.reference}, ${installerDocument.amount}, ${installerDocument.currency})`,
+      sourceRef: installerDocument.sourceRef,
     })
     .from(installerDocument)
     .where(

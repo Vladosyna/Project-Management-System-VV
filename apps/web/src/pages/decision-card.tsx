@@ -12,6 +12,7 @@ import {
   loadPortfolio,
   loadShipments,
   loadCommercial,
+  loadConfirmations,
   loadFeed,
   loadInstallerJobs,
   loadStaff,
@@ -59,6 +60,8 @@ const FIELDS = [
   'caseId',
   'ticketId',
   'recordId',
+  'documentId',
+  'declared',
   'siteIds',
   'quotationId',
   'shipmentId',
@@ -135,6 +138,7 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
   const shipped = list.some((p) => 'shipmentId' in p.input);
   const cased = list.some((p) => 'caseId' in p.input);
   const acted = list.some((p) => 'actionId' in p.input);
+  const confirming = list.some((p) => p.targetCommand.endsWith('.confirm'));
   const quoted = list.some((p) => 'quotationId' in p.input);
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
@@ -152,11 +156,28 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
       Promise.all(ids(feedStores).map((id) => loadPart(loadFeed(id), null))),
       cased ? loadPart(loadCases(), [] as CaseRow[]) : null,
       acted ? loadPart(loadActions(false), []) : null,
+      confirming ? loadPart(loadConfirmations(), []) : null,
     ]).then(
-      ([staff, p, partners, tickets, records, jobs, quotations, shipments, notes, feeds, cases, actions]) => {
+      ([
+        staff,
+        p,
+        partners,
+        tickets,
+        records,
+        jobs,
+        quotations,
+        shipments,
+        notes,
+        feeds,
+        cases,
+        actions,
+        waiting,
+      ]) => {
         const work = jobs.flatMap((j) => j.value);
         setNames(
           new Map([
+            // First, so that the fuller name of a record wins.
+            ...(waiting?.value ?? []).map((x) => [x.id, x.label] as const),
             ...staff.value.map((x) => [x.id, x.name] as const),
             ...p.value.clients.map((x) => [x.id, x.name] as const),
             ...p.value.sites.map((x) => [x.id, x.projectId] as const),
@@ -188,7 +209,7 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
         );
       },
     );
-  }, [needed, recordStores, jobStores, noteStores, feedStores, quoted, shipped, cased, acted, t]);
+  }, [needed, recordStores, jobStores, noteStores, feedStores, quoted, shipped, cased, acted, confirming, t]);
   return names;
 }
 
