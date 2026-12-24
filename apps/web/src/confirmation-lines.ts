@@ -20,9 +20,9 @@ export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: nu
   return out;
 }
 
-/** Accepted form answers come by the hundred: one line per store, person and day, with their number. */
-export function groupedDecided(rows: readonly Confirmation[]): { r: Confirmation; n: number }[] {
-  const lines = new Map<string, { r: Confirmation; n: number }>();
+/** Accepted form answers come by the hundred: one line per store, person and day, with every answer. */
+export function groupedDecided(rows: readonly Confirmation[]): { r: Confirmation; all: Confirmation[] }[] {
+  const lines = new Map<string, { r: Confirmation; all: Confirmation[] }>();
   for (const r of rows) {
     const d = r.decided;
     const many = r.kind === 'formAnswer' && d?.decision === 'accepted';
@@ -30,8 +30,21 @@ export function groupedDecided(rows: readonly Confirmation[]): { r: Confirmation
       ? `${r.siteId ?? r.clientId}:${d.by}:${d.at.slice(0, 10)}`
       : `${r.kind}:${r.id}:${d?.at ?? ''}`;
     const line = lines.get(key);
-    if (line) line.n += 1;
-    else lines.set(key, { r, n: 1 });
+    if (line) line.all.push(r);
+    else lines.set(key, { r, all: [r] });
   }
   return [...lines.values()];
+}
+
+/** A decided line in words: a form answer as "question: before → after", without an arrow when it had no answer. */
+export function changeText(
+  r: Confirmation,
+  language: 'en' | 'zh',
+  answer: (type: string, value: unknown) => string,
+): string {
+  const c = r.change;
+  if (!c) return r.label;
+  const said = answer(c.type, c.after);
+  const was = c.before === null ? '' : `${answer(c.type, c.before)} → `;
+  return `${language === 'zh' ? c.labelZh : r.label}: ${was}${said}`;
 }

@@ -7,6 +7,7 @@ import { commercialPermissions as commercial } from '../../commercial/index.ts';
 import { pendingCommercial, pendingCountryCompliance, pendingPoExceptions } from '../../commercial/index.ts';
 import { filesPermissions, pendingFiles } from '../../files/index.ts';
 import {
+  type AnswerChange,
   formsPermissions,
   formsToReview,
   pendingFormAnswers,
@@ -32,6 +33,8 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  /** A decided form answer: the question, the value and what it replaced. */
+  readonly change?: AnswerChange;
   /** With state "decided": what was decided, by whom and when. */
   readonly decided?: {
     readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';

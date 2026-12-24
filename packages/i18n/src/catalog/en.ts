@@ -123,6 +123,7 @@ export const en = {
   'proposals.confirm': 'Records to confirm',
   'proposals.none': 'Nothing waiting for confirmation.',
   'proposals.answers': '{n} answers',
+  'proposals.moreAnswers': '{n} more',
   'proposals.selectAll': 'Select all {count} that can be confirmed here',
   'proposals.confirmChosen': 'Confirm selected',
   'proposals.rejectChosen': 'Reject selected',
