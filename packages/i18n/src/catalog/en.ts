@@ -2565,6 +2565,7 @@ export const en = {
   'admin.marketInput.load': 'Load template v2',
   'admin.marketInput.loadS': 'Load acceptance form (S)',
   'admin.marketInput.loadL': 'Load acceptance certificate (L)',
+  'admin.marketInput.loadDay': 'Load installation day checklist',
   'admin.marketInput.outcome.ok': 'The template is loaded.',
   'admin.marketInput.outcome.conflict': 'This template is already loaded.',
   'admin.marketInput.outcome.forbidden': 'Only a director or the sponsor loads templates.',

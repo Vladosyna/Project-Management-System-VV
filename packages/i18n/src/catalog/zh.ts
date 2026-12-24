@@ -2510,6 +2510,7 @@ export const zh = {
   'admin.marketInput.load': '加载模板 v2',
   'admin.marketInput.loadS': '加载安装验收单（S）',
   'admin.marketInput.loadL': '加载验收证书（L）',
+  'admin.marketInput.loadDay': '加载安装当日核对清单',
   'admin.marketInput.outcome.ok': '模板已加载。',
   'admin.marketInput.outcome.conflict': '该模板此前已加载。',
   'admin.marketInput.outcome.forbidden': '只有总监或发起人可以加载模板。',

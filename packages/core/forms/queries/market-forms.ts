@@ -26,9 +26,11 @@ export const marketForms = defineQuery({
     for (const store of await marketSites(ctx.tx)) {
       const forms = [];
       for (const r of requests.filter((x) => x.siteId === store.id)) {
+        const view = await marketFormOf(ctx.tx, r, settings);
+        // Nothing in it is for the market (the installation day checklist): the market does not learn of it.
+        if (view.fields.length === 0) continue;
         const files = await filesOfRequest(ctx.tx, r.id);
         const comments = await commentsOf(ctx.tx, r.id);
-        const view = await marketFormOf(ctx.tx, r, settings);
         forms.push({
           requestId: r.id,
           name: r.name,

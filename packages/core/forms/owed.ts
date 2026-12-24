@@ -47,6 +47,8 @@ export async function owedForms(tx: Tx, now: Date) {
       return requirement === null ? [] : [{ ...x, requirement: requirement as typeof x.requirement }];
     });
     const view = formView(fields, await currentAnswersOf(tx, f.id));
+    // A form Vionvision fills in itself was never sent to the market.
+    const forMarket = fields.some((x) => x.answeredBy === 'market');
     const link = links.find((l) => l.clientId === f.clientId && l.countryCode === f.countryCode);
     owed.push({
       requestId: f.id,
@@ -54,7 +56,7 @@ export async function owedForms(tx: Tx, now: Date) {
       revision: f.revision,
       notStarted: f.status === 'not_started',
       /** Null while the market has no working link: nothing was sent. */
-      sentAt: link ? new Date(Math.max(link.createdAt.getTime(), f.createdAt.getTime())) : null,
+      sentAt: link && forMarket ? new Date(Math.max(link.createdAt.getTime(), f.createdAt.getTime())) : null,
       returnedAt: f.status === 'returned' ? (returns.get(f.id) ?? null) : null,
       missing: view.fields
         .filter((x) => x.answeredBy === 'market' && view.missing.includes(x.key))
