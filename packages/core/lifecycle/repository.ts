@@ -171,6 +171,7 @@ export async function activeSteps(tx: Tx, siteId: string) {
       evidence: siteStep.evidence,
       evidenceKind: siteStep.evidenceKind,
       note: siteStep.note,
+      createdAt: siteStep.createdAt,
     })
     .from(siteStep)
     .where(and(eq(siteStep.siteId, siteId), isNull(siteStep.archivedAt)))

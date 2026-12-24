@@ -77,7 +77,7 @@ When the data is there, **Record a step** → *Card complete*. If a requested ca
 
 ## 2.5 Record a step
 
-**Record a step** is on every tab of the store. Pick the **Step**, the **Date**, **Confirmed by** (e-mail, file or other record) and the **Evidence**: where to find it.
+**Record a step** is on every tab of the store. Pick the **Step**, the **Date**, **Confirmed by** (e-mail, file or other record) and the **Evidence**: where to find it. OCS offers only the steps still ahead and chooses the next one; a step the store went on without says **Not needed**.
 
 ![Record a step](img/form-step.jpg)
 
@@ -95,6 +95,8 @@ When the data is there, **Record a step** → *Card complete*. If a requested ca
 From two working days before the installation, a readiness item that is no longer in place takes the go/no-go back (R43): settle it and record the go/no-go again.
 
 ![The lifecycle of a store on its way](img/store-lifecycle.jpg)
+
+**Wrong date or proof?** A PM or director presses **Correct** beside the recorded step, puts the right date and evidence and writes **Why it is corrected**. The step then says what it was, and the old record stays in the store's history. The day cannot be ahead, and a step cannot be taken back. An AI agent only proposes a correction.
 
 ## 2.6 Installed, one store or many
 
