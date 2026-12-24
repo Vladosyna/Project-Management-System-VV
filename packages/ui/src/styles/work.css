@@ -1560,6 +1560,10 @@ a.ocs-source {
 .ocs-guide nav a[data-level='3'] {
   padding-left: var(--ocs-space-4);
 }
+#wiki-body {
+  max-width: 100%;
+  width: 860px;
+}
 .ocs-wiki__preview {
   border: 1px solid var(--ocs-rule);
   padding: var(--ocs-space-4);

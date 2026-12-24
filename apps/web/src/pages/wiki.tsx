@@ -56,13 +56,27 @@ export function WikiPage({ canWrite }: { canWrite: boolean }) {
       {words && a.found ? <div className="ocs-muted">{a.found}</div> : null}
     </li>
   );
+  if (writing)
+    return (
+      <>
+        <PageHeader eyebrow={t('nav.knowledge')} title={t('wiki.new')} />
+        <WikiEditor
+          article={null}
+          title=""
+          onSaved={open}
+          onCancel={() => {
+            setWriting(false);
+          }}
+        />
+      </>
+    );
   return (
     <>
       <PageHeader
         eyebrow=""
         title={t('nav.knowledge')}
         actions={
-          canWrite && !writing ? (
+          canWrite ? (
             <Button
               variant="primary"
               onClick={() => {
@@ -74,16 +88,6 @@ export function WikiPage({ canWrite }: { canWrite: boolean }) {
           ) : null
         }
       />
-      {writing ? (
-        <WikiEditor
-          article={null}
-          title=""
-          onSaved={open}
-          onCancel={() => {
-            setWriting(false);
-          }}
-        />
-      ) : null}
       <TextField
         id="wiki-search"
         label={t('wiki.search')}
