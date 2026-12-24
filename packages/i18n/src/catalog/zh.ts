@@ -2832,6 +2832,7 @@ export const zh = {
   'facts.fact.sensor_count': '传感器数量',
   'facts.fact.installation_date': '安装日期',
   'facts.count': '{fact}：{count} 个不同的数值',
+  'facts.missing': '{fact}：OCS 尚无数值，有来源给出了数值',
   'facts.inUse': 'OCS 当前使用',
   'facts.noValue': '尚无数值',
   'facts.byAgent': '{source}，{date}，由 AI 读取',

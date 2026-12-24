@@ -2897,6 +2897,7 @@ export const en = {
   'facts.fact.sensor_count': 'Sensors',
   'facts.fact.installation_date': 'Installation date',
   'facts.count': '{fact}: {count} different values',
+  'facts.missing': '{fact}: OCS has no value, a source states one',
   'facts.inUse': 'Used in OCS',
   'facts.noValue': 'No value yet',
   'facts.byAgent': '{source}, {date}, read by AI',

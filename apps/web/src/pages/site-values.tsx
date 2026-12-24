@@ -103,7 +103,10 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
     return (
       <div key={f.fact} className="ocs-stack">
         <ValueConflict
-          title={t('facts.count', { fact: t(`facts.fact.${f.fact}`), count: String(all.length) })}
+          title={t(f.used === null ? 'facts.missing' : 'facts.count', {
+            fact: t(`facts.fact.${f.fact}`),
+            count: String(all.length),
+          })}
           choices={all}
           confirmLabel={(value) => t('facts.confirm', { value })}
           disabled={reason.trim() === ''}

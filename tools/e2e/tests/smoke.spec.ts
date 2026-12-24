@@ -181,28 +181,6 @@ test('a Site page shows its timeline with the source on every item (E5 AC4)', as
   await page.screenshot({ path: 'test-results/site-en.png', fullPage: true });
 });
 
-test('a file states another number of sensors: both values show, a director confirms one with a reason (R49, D-85)', async ({
-  page,
-}) => {
-  await signInWithPassword(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
-  await page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
-  const card = page.getByRole('region', { name: 'Values to check' });
-  await card.getByRole('button', { name: 'Another source says…' }).click();
-  await card.getByLabel('What it is about').selectOption({ label: 'Sensors' });
-  await card.getByLabel('Number of sensors').fill('77');
-  await card.getByLabel('Where it is stated').selectOption({ label: 'File or drawing' });
-  await card.getByLabel(/^Which one/).fill('Layout v3');
-  await card.getByLabel('Dated').fill('2026-10-01');
-  await card.getByRole('button', { name: 'Save what it says' }).click();
-  await expect(card.getByText(/Layout v3/)).toBeVisible();
-  await page.screenshot({ path: 'test-results/values-to-check-en.png', fullPage: true });
-  await card.getByRole('radio', { name: /^77/ }).check();
-  await card.getByLabel('Why this one is right').fill('Counted on the drawing');
-  await card.getByRole('button', { name: 'Confirm 77' }).click();
-  await expect(card.getByText(/77 is confirmed, OCS still uses/)).toBeVisible();
-});
-
 test('a PM comments on a Site with a mention turns it into an action and records a visit; an admin may not comment (E5 AC2, AC3)', async ({
   page,
   browser,
@@ -850,6 +828,30 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
+});
+
+test('a file states another number of sensors: both values show, a PM confirms one with a reason (R49, D-85)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.values.e2e@example.com', 'Person 77', ['pm']);
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  const card = pm.getByRole('region', { name: 'Values to check' });
+  await card.getByRole('button', { name: 'Another source says…' }).click();
+  await card.getByLabel('What it is about').selectOption({ label: 'Sensors' });
+  await card.getByLabel('Number of sensors').fill('77');
+  await card.getByLabel('Where it is stated').selectOption({ label: 'File or drawing' });
+  await card.getByLabel(/^Which one/).fill('Layout v3');
+  await card.getByLabel('Dated').fill('2026-10-01');
+  await card.getByRole('button', { name: 'Save what it says' }).click();
+  await expect(card.getByText(/Layout v3/)).toBeVisible();
+  await pm.screenshot({ path: 'test-results/values-to-check-en.png', fullPage: true });
+  await card.getByRole('radio', { name: /^77/ }).check();
+  await card.getByLabel('Why this one is right').fill('Counted on the drawing');
+  await card.getByRole('button', { name: 'Confirm 77' }).click();
+  await expect(card.getByText(/77 is confirmed, OCS still uses 8/)).toBeVisible();
 });
 
 test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({
