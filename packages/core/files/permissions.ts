@@ -38,6 +38,16 @@ export const filesPermissions = {
       'For the upload worker (D-46): record that a file is in its DingTalk folder (link, version), or that an attempt failed; after 5 failures the upload stops and the PM is alerted.',
     roles: ['system'],
   }),
+  copies: permission('files.copies.read', {
+    description:
+      'For OCS itself (D-97): the cached copies of files that are in DingTalk — one by its file, or those not used and not checked for a number of days.',
+    roles: ['system'],
+  }),
+  recordCopy: permission('files.copy.record', {
+    description:
+      'For OCS itself (D-97): record that a cached copy was opened, what reading the file back from DingTalk gave, that the copy left the server (only after the same file came back) or was fetched again.',
+    roles: ['system'],
+  }),
   linkAudited: permission('files.audited.link', {
     description:
       'After a PM reviewed the audit of the existing DingTalk folders (D-46): link the matched files to their projects, by their DingTalk link (no EU copy, D-09). A person only; a file already known is skipped.',

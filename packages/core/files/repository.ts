@@ -10,7 +10,9 @@ import {
   dingtalkUpload,
   eq,
   FILE_OWNER_TYPES,
+  fileCopy,
   inArray,
+  isNotNull,
   isNull,
   or,
   site,
@@ -162,6 +164,33 @@ export async function lockUpload(tx: Tx, id: string) {
 
 export async function updateUpload(tx: Tx, id: string, set: Partial<typeof dingtalkUpload.$inferInsert>) {
   await tx.update(dingtalkUpload).set(set).where(eq(dingtalkUpload.id, id));
+}
+
+/** D-97: files in their DingTalk folder with their cached copy: one, or those neither used nor checked since `before`. */
+export async function copiesInDingtalk(tx: Tx, which: { fileId: string } | { before: Date; limit: number }) {
+  const quietSince = sql<Date>`greatest(${dingtalkUpload.uploadedAt}, ${fileCopy.usedAt}, ${fileCopy.checkedAt})`;
+  const one = 'fileId' in which;
+  return tx
+    .select({ file: storedFile, dentryVersion: dingtalkUpload.dentryVersion, copy: fileCopy })
+    .from(storedFile)
+    .innerJoin(dingtalkUpload, eq(dingtalkUpload.fileId, storedFile.id))
+    .leftJoin(fileCopy, eq(fileCopy.fileId, storedFile.id))
+    .where(
+      and(
+        eq(dingtalkUpload.status, 'uploaded'),
+        isNull(storedFile.archivedAt),
+        isNotNull(storedFile.objectKey),
+        one
+          ? eq(storedFile.id, which.fileId)
+          : and(isNull(fileCopy.removedAt), sql`${quietSince} < ${which.before.toISOString()}::timestamptz`),
+      ),
+    )
+    .orderBy(quietSince, storedFile.id)
+    .limit(one ? 1 : which.limit);
+}
+
+export async function saveCopy(tx: Tx, row: typeof fileCopy.$inferInsert) {
+  await tx.insert(fileCopy).values(row).onConflictDoUpdate({ target: fileCopy.fileId, set: row });
 }
 
 /** D-46 audit: the dentry ids already known, so a second link run skips them. */
