@@ -6,6 +6,7 @@ import { createCaseMailbox } from './adapters/case-mailbox/index.ts';
 import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { combinePlatforms, createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
+import { runMallMatchJob } from './jobs/mall-match.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
 import { caseMailJob } from './jobs/case-mail.ts';
 import { runCaseAlertsJob } from './jobs/case-alerts.ts';
@@ -77,6 +78,15 @@ const deviceJobs = has(
           run: async () => {
             const run = await runDevicePlatformJob(runtime.kernel, platform);
             console.log(JSON.stringify({ job: 'device-platform', ...run }));
+          },
+        },
+        {
+          // Vlad, 24 Dec: stores not linked yet are matched to new malls by name, once a day.
+          name: 'mall-match',
+          everyMinutes: 1440,
+          run: async () => {
+            const run = await runMallMatchJob(runtime.kernel, platform);
+            console.log(JSON.stringify({ job: 'mall-match', ...run }));
           },
         },
       ];

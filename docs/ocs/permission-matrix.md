@@ -68,6 +68,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.liveChange.plan` | Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.liveChange.withdraw` | Withdraw a planned change that is not made yet, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.liveChanges.read` | See the change calendar: planned and made changes to live devices (R22). | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
+| `devices.mallMatch.read` | Stores not linked to a mall yet and the malls in use, for the daily mall match (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `devices.network.read` | The firewall lists in force and which one each client uses per country (I10, D-87). | ✓ | ✓ |  | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `devices.network.save` | Save what a client's firewall must open for one platform and region: address, IP and ports; replaces the list in force. A person only; the plain HTTP upload ports are refused (I10, D-87). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
@@ -232,7 +233,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.site.changeStandard` | Change a site's standard L ↔ S (D-25) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.site.create` | Create a project/site; generates its Project ID | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
-| `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4); the system links a store whose name the platform has exactly, alerts off (Vlad, 24 Dec) | ✓ | ✓ |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `org.systemAccess.extend` | I6: record the new end date of a role in a client's system. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.systemAccess.read` | I6: the register of our roles in the clients' systems: expiring within 7 days, expired, or held by somebody who left first (R45). | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  | ✓ |  |

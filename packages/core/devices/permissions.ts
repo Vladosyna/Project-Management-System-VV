@@ -41,6 +41,11 @@ export const devicesPermissions = {
     description: 'Projects linked to a mall on the device platform, with their alerts switch (system only)',
     roles: ['system'],
   }),
+  mallMatch: permission('devices.mallMatch.read', {
+    description:
+      'Stores not linked to a mall yet and the malls in use, for the daily mall match (system only)',
+    roles: ['system'],
+  }),
   planLiveChange: permission('devices.liveChange.plan', {
     description:
       'Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP).',
