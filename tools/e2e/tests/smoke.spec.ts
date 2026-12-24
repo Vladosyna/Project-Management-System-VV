@@ -1815,6 +1815,34 @@ test('Shipments: a PM records a shipment, confirms it and records its arrival (E
   await expect(pm.getByRole('heading', { level: 1, name: '发货' })).toBeVisible();
 });
 
+test('Knowledge: an article, a link nobody has written yet, a change and its history (D-96)', async ({
+  page,
+  browser,
+}) => {
+  await signInWithPassword(page);
+  const pm = await join(browser, page, 'pm.wiki.e2e@example.com', 'Person 62', ['pm']);
+  await pm.goto('/knowledge');
+  await pm.getByRole('button', { name: 'New article' }).click();
+  await pm.getByLabel('Title', { exact: true }).fill('Mounting');
+  await pm.getByLabel('Text', { exact: true }).fill('First words.\n\nSee [[Ceiling height]].');
+  await pm.getByRole('button', { name: 'Preview' }).click();
+  await expect(pm.getByRole('link', { name: 'Ceiling height' })).toBeVisible();
+  await pm.getByRole('button', { name: 'Save' }).click();
+  await expect(pm.getByRole('heading', { name: 'Mounting' })).toBeVisible();
+  await pm.getByRole('button', { name: 'Edit' }).click();
+  await pm.getByLabel('Text', { exact: true }).fill('Better words.\n\nSee [[Ceiling height]].');
+  await pm.getByLabel('What you changed').fill('Clearer');
+  await pm.getByRole('button', { name: 'Save' }).click();
+  await expect(pm.getByText('Better words.')).toBeVisible();
+  await pm.getByRole('button', { name: 'History' }).click();
+  await pm.getByText('What changed').click();
+  await expect(pm.locator('del', { hasText: 'First words.' })).toBeVisible();
+  await pm.getByRole('button', { name: 'Read' }).click();
+  await pm.getByRole('link', { name: 'Ceiling height' }).click();
+  await pm.getByRole('button', { name: 'Write it' }).click();
+  await expect(pm.getByLabel('Title', { exact: true })).toHaveValue('Ceiling height');
+});
+
 test('Installer terms: a director records them; a change starts from the terms in force (I1)', async ({
   page,
   browser,

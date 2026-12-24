@@ -15,7 +15,7 @@ Last updated: 24 Dec 2026. Every store, person, number and amount in the picture
 | 5 | [Money](05-money.md) | Quotations, POs, invoices, DPIA and LPA, installer costs |
 | 6 | [Devices](06-devices.md) | Plan, ship, install, calibrate, test |
 | 7 | [Market and installers](07-market-and-installers.md) | Collect store data, compare installers |
-| 8 | [Reports and knowledge](08-reports.md) | Friday reports, the client's sheet, "can we?" |
+| 8 | [Reports and knowledge](08-reports.md) | Friday reports, the client's sheet, the wiki, "can we?" |
 | 9 | [Admin and AI](09-admin-and-ai.md) | People, templates, your AI assistant |
 | 10 | [Rules, alerts, roles](10-rules.md) | Find out why OCS refuses or reminds you |
 

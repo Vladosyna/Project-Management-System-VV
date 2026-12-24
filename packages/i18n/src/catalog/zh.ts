@@ -1592,6 +1592,8 @@ export const zh = {
   'wiki.outcome.forbidden': '你的角色不能编写文章。',
   'wiki.outcome.invalid': '请检查填写内容：标题不能包含方括号。',
   'wiki.outcome.failed': '出错了，请重试。',
+  'wiki.archive': '移出知识库',
+  'wiki.archiveWhy': '原因（历史会保留）',
   'wiki.search': '搜索文章',
   'wiki.found': '找到：{count}',
   'wiki.empty': '暂无文章。',

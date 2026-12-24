@@ -1,8 +1,9 @@
 // /knowledge — the internal wiki (D-96): its contents by section with search, and /knowledge/w/$title — one article with
-// links to others, its contents and what links here. Staff only.
+// links to others, its contents, what links here, and what R&D answered about its device (D-34 C9). Staff only.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, LoadFailed, PageHeader, TextField, useI18n } from '@ocs/ui';
+import { Button, LoadFailed, PageHeader, StatusChip, TextField, useI18n } from '@ocs/ui';
+import { loadCapabilities, type Capability } from '../api.ts';
 import { Day } from '../day.tsx';
 import {
   loadArticle,
@@ -14,6 +15,7 @@ import {
   type WikiArticle,
   type WikiList,
 } from '../wiki.tsx';
+import { CAPABILITY_TONE } from './knowledge.tsx';
 import { WikiEditor, WikiHistory } from '../wiki-editor.tsx';
 
 function useOpenArticle() {
@@ -148,11 +150,45 @@ export function WikiPage({ canWrite }: { canWrite: boolean }) {
   );
 }
 
+/** What R&D answered about the device of the article; a role that does not see the list sees nothing here. */
+function Answers({ model }: { model: string }) {
+  const { t } = useI18n();
+  const [rows, setRows] = useState<readonly Capability[]>([]);
+  useEffect(() => {
+    loadCapabilities().then(
+      (r) => {
+        setRows(r === 'forbidden' ? [] : r.filter((c) => c.model.toLowerCase() === model.toLowerCase()));
+      },
+      () => {
+        setRows([]);
+      },
+    );
+  }, [model]);
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <h2>{t('knowledge.title')}</h2>
+      <ul className="ocs-lines">
+        {rows.map((r) => (
+          <li key={r.id}>
+            {r.feature}{' '}
+            <StatusChip tone={CAPABILITY_TONE[r.status]}>{t(`knowledge.status.${r.status}`)}</StatusChip>{' '}
+            <span className="ocs-muted">
+              {[r.firmware, r.algorithmVersion, r.countryCode, r.note].filter(Boolean).join(' · ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 type Mode = 'read' | 'write' | 'history' | WikiArticle['versions'][number];
 
 export function WikiArticlePage({ title, canWrite }: { readonly title: string; canWrite: boolean }) {
   const { t } = useI18n();
   const open = useOpenArticle();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('read');
   const [shown, setShown] = useState<{ title: string; article: WikiArticle | 'missing' | 'failed' } | null>(
     null,
@@ -232,7 +268,11 @@ export function WikiArticlePage({ title, canWrite }: { readonly title: string; c
         />
       )}
       {article && mode === 'history' ? (
-        <WikiHistory article={article} {...(canWrite ? { onRestore: setMode } : {})} />
+        <WikiHistory
+          article={article}
+          {...(canWrite ? { onRestore: setMode } : {})}
+          onArchived={() => void navigate({ to: '/knowledge' })}
+        />
       ) : null}
       {article && mode === 'read' ? (
         <div className="ocs-guide">
@@ -242,6 +282,7 @@ export function WikiArticlePage({ title, canWrite }: { readonly title: string; c
               body={article.body}
               missing={new Set(article.links.filter((l) => !l.articleId).map((l) => l.title.toLowerCase()))}
             />
+            {article.deviceModel ? <Answers model={article.deviceModel} /> : null}
             {article.linkedFrom.length > 0 ? (
               <>
                 <h2>{t('wiki.linkedFrom')}</h2>
