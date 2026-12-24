@@ -1,4 +1,4 @@
-// cases.alerts.read — the hourly alert run (domain/rules.md R17–R20): the cases of a store that are open or were closed in
+// cases.alerts.read — the hourly alert run (domain/rules.md R17–R20, R30): the cases of a store that are open or were closed in
 // the last week, with the alerts due now and the refs of alerts that are over. An action belongs to a store, so a case
 // without one is only counted. The system actor only.
 import { z } from 'zod';
@@ -6,11 +6,18 @@ import { calendarOfCountry } from '../../calendar/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { caseNumber, casesForAlerts, workItemNumber } from '../repository.ts';
-import { etaMissing, etaPassed, notTriaged, updateOverdue } from '../rules/case-alerts.ts';
-import { clientUpdateRule, etaRule, triageRule } from '../rules/case-alerts.config.ts';
+import {
+  etaMissing,
+  etaPassed,
+  notTriaged,
+  replyOverdue,
+  updateOverdue,
+  waitingForReply,
+} from '../rules/case-alerts.ts';
+import { clientUpdateRule, etaRule, replyRule, triageRule } from '../rules/case-alerts.config.ts';
 
 export interface CaseAlert {
-  readonly rule: 'R17' | 'R18' | 'R19' | 'R20';
+  readonly rule: 'R17' | 'R18' | 'R19' | 'R20' | 'R30';
   readonly ref: string;
   readonly siteId: string;
   readonly ownerId: string;
@@ -26,7 +33,7 @@ export const caseAlerts = defineQuery({
   permission: casesPermissions.caseAlerts,
   input: z.object({}),
   handle: async (ctx) => {
-    const { cases, items, etas, accepted, updates } = await casesForAlerts(
+    const { cases, items, etas, accepted, updates, letters } = await casesForAlerts(
       ctx.tx,
       new Date(ctx.now.getTime() - 7 * 86_400_000),
     );
@@ -57,6 +64,14 @@ export const caseAlerts = defineQuery({
         const ref = `R20:${c.id}:${at.toISOString()}`;
         say(late, { ...mine, rule: 'R20', ref, level: clientUpdateRule.level });
       });
+
+      // The ref names the letter, so that it stays the same when the letter is moved to another case.
+      const mail = letters.filter((m) => m.caseId === c.id);
+      const waiting = c.status === 'closed' ? [] : waitingForReply(mail);
+      for (const m of mail) {
+        const late = waiting.includes(m) && replyOverdue(m.sentAt, ctx.now, calendarOfCountry(countryCode));
+        say(late, { ...mine, rule: 'R30', ref: `R30:${m.id}`, level: replyRule.level });
+      }
 
       for (const w of items.filter((x) => x.caseId === c.id)) {
         const open = w.status !== 'done' && w.status !== 'rejected' && c.status !== 'closed';

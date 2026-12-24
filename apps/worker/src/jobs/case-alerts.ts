@@ -1,6 +1,6 @@
 // Case alerts job — domain/rules.md R17 (not triaged), R18 (no ETA), R19 (ETA passed; from the second slip the case owner
-// too) and R20 (client update overdue), case-rules.md. Hourly: raises an internal action for the person who has to act
-// and withdraws it once it is settled. Staff only; the client is told nothing (rule 4). Idempotent through the ref.
+// too), R20 (client update overdue) and R30 (a letter of the client waits for our reply), case-rules.md. Hourly: raises an
+// internal action for the person who has to act and withdraws it once it is settled. Staff only; the client is told nothing (rule 4). Idempotent through the ref.
 import { type CaseAlert, caseAlerts } from '@ocs/core/cases';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -10,6 +10,7 @@ const TITLE: Record<CaseAlert['rule'], string> = {
   R18: 'no ETA 2 working days after it was taken — set one',
   R19: 'ETA passed — finish it, or set a new ETA with the reason',
   R20: 'the client is owed an update — publish one on the case',
+  R30: 'a letter of the client has waited over 2 working days — reply from your own mailbox',
 };
 const titleOf = (a: CaseAlert) =>
   `${a.about.slice(0, 180)}: ${TITLE[a.rule]}${a.eta ? `, was ${a.eta}` : ''} (${a.rule})`;

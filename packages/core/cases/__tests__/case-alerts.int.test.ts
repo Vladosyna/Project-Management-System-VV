@@ -8,6 +8,7 @@ import * as cases from '../index.ts';
 const pm = aStaffActor({ roles: ['pm'] });
 const dev = aStaffActor({ roles: ['rnd'] });
 const system = systemActor('case-alerts');
+const mailbox = systemActor('case-mail');
 let now = new Date('2026-12-07T01:00:00Z'); // Monday 09:00 in Beijing
 let testDb: TestDatabase;
 let t: TestKernel;
@@ -36,6 +37,7 @@ beforeAll(async () => {
   t.grant(pm, createClient.permission, createSite.permission);
   t.grant(pm, ...Object.values(cases.casesPermissions).filter((p) => p !== cases.caseAlerts.permission));
   t.grant(system, cases.caseAlerts.permission);
+  t.grant(mailbox, cases.receiveMail.permission);
   const { id: clientId } = await run(createClient, { shortCode: 'CLIENTA', name: 'Client A' });
   const store = { countryCode: 'GB', cityCode: 'LON', cityName: 'London', name: 'Mall A', standard: 'S' };
   place = { clientId, siteId: (await run(createSite, { clientId, ...store })).id };
@@ -115,4 +117,29 @@ it('an item nobody owns counts from the day a team took it; only the system read
   now = new Date('2026-12-31T06:00:00Z');
   expect((await read()).due).toMatchObject([{ rule: 'R18', ref: `R18:${item.id}`, ownerId: pm.id }]);
   await expect(t.kernel.read(cases.caseAlerts, pm, {})).rejects.toBeInstanceOf(Forbidden);
+});
+
+it('R30: a letter of the client waits over 2 working days for our reply; the reply settles it', async () => {
+  now = new Date('2027-01-11T09:00:00Z'); // Monday
+  const { id: caseId } = await open({ priority: 'P2' });
+  await run(cases.setCaseStatus, { caseId, status: 'triaged' });
+  const { number } = await t.kernel.read(cases.caseDetail, pm, { caseId });
+  const receive = (messageId: string, direction: 'in' | 'out', references: string[]) => {
+    const letter = {
+      ...{ messageId, direction, references, subject: `[${number}] Counts`, body: 'A letter' },
+      ...{ fromAddress: 'person@client-a.example', fromName: null, attachmentNames: [] },
+      sentAt: now.toISOString(),
+    };
+    return t.kernel.execute(cases.receiveMail, mailbox, { letters: [letter] }, 'system');
+  };
+  const owed = async () => (await read()).due.filter((a) => a.rule === 'R30');
+  await receive('<r30-1@x>', 'in', []);
+  now = new Date('2027-01-13T09:00:00Z');
+  expect(await owed()).toEqual([]);
+  now = new Date('2027-01-14T09:00:00Z');
+  const [late] = await owed();
+  expect(late).toMatchObject({ rule: 'R30', ownerId: pm.id, level: 'P1' });
+  await receive('<r30-2@x>', 'out', ['<r30-1@x>']);
+  expect(await owed()).toEqual([]);
+  expect((await read()).over).toContain(late?.ref);
 });

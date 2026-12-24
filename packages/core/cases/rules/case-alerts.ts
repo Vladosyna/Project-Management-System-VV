@@ -1,4 +1,4 @@
-// R17–R20 (case-alerts.config.ts). Pure functions; the query feeds them.
+// R17–R20 and R30 (case-alerts.config.ts). Pure functions; the query feeds them.
 import {
   addDays,
   addWorkingDays,
@@ -7,7 +7,7 @@ import {
   localDateIn,
   workingDaysBetween,
 } from '../../calendar/index.ts';
-import { clientUpdateRule, etaRule, teamClock, triageRule } from './case-alerts.config.ts';
+import { clientUpdateRule, etaRule, replyRule, teamClock, triageRule } from './case-alerts.config.ts';
 
 type Priority = 'P0' | 'P1' | 'P2';
 
@@ -68,3 +68,21 @@ export const updateOverdue = (
   c.status !== 'closed' &&
   workingDaysBetween(localDateIn(lastUpdate, 'UTC'), localDateIn(now, 'UTC'), calendar) >
     clientUpdateRule.everyDays[c.priority];
+
+export interface LetterMark {
+  readonly id: string;
+  readonly threadId: string;
+  readonly direction: 'in' | 'out';
+  readonly sentAt: Date;
+}
+/** R30: in each mail thread the first letter of the client that came after our last one. One reply answers all before it. */
+export function waitingForReply(letters: readonly LetterMark[]): LetterMark[] {
+  const waiting = new Map<string, LetterMark>();
+  for (const m of [...letters].sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime())) {
+    if (m.direction === 'out') waiting.delete(m.threadId);
+    else if (!waiting.has(m.threadId)) waiting.set(m.threadId, m);
+  }
+  return [...waiting.values()];
+}
+export const replyOverdue = (sentAt: Date, now: Date, calendar: CalendarId) =>
+  workingDaysBetween(localDateIn(sentAt, 'UTC'), localDateIn(now, 'UTC'), calendar) > replyRule.days;
