@@ -1431,7 +1431,8 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/cases', heading: 'Cases' },
   { path: '/live-changes', heading: 'Changes to live devices' },
   { path: '/team-figures', heading: 'Team figures' },
-  { path: '/knowledge', heading: 'What our devices can do' },
+  { path: '/knowledge', heading: 'Knowledge' },
+  { path: '/capabilities', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/device-check', heading: 'Device check' },
   { path: '/installer-stock', heading: 'Installer stock' },
@@ -1821,7 +1822,7 @@ test('Installer terms: a director records them; a change starts from the terms i
   await signInWithPassword(page);
   const director = await join(browser, page, 'director.terms.e2e@example.com', 'Person 61', ['director']);
   // Capability matrix (R21): another answer to the same question is refused until it says why.
-  await director.goto('/knowledge');
+  await director.goto('/capabilities');
   await expect(director.getByText('No answers recorded yet.')).toBeVisible();
   const answer = director.getByRole('complementary', { name: 'Record an answer' });
   await director.getByRole('button', { name: 'Record an answer' }).click();

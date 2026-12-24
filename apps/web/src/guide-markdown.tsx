@@ -54,15 +54,18 @@ export function blocksOf(markdown: string): Block[] {
 }
 
 type ToLink = (href: string, text: ReactNode, key: number) => ReactNode;
-const INLINE = /\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
+/** `[[Title]]` and `[[Title|words]]` are links of the wiki (D-96): `link` gets `wiki:Title`. */
+const INLINE =
+  /\[\[([^[\]|\n]+)(?:\|([^[\]\n]+))?\]\]|\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
 /** Bold, italic, code and links inside a line; `link` decides where a link goes. */
 export function inline(text: string, link: ToLink): ReactNode[] {
   const out: ReactNode[] = [];
   let at = 0;
   for (const m of text.matchAll(INLINE)) {
-    const [all, bold, italic, code, label, href] = m;
+    const [all, title, words, bold, italic, code, label, href] = m;
     if (m.index > at) out.push(text.slice(at, m.index));
-    if (bold !== undefined) out.push(<strong key={m.index}>{inline(bold, link)}</strong>);
+    if (title !== undefined) out.push(link(`wiki:${title.trim()}`, words ?? title.trim(), m.index));
+    else if (bold !== undefined) out.push(<strong key={m.index}>{inline(bold, link)}</strong>);
     else if (italic !== undefined) out.push(<em key={m.index}>{inline(italic, link)}</em>);
     else if (code !== undefined) out.push(<code key={m.index}>{code}</code>);
     else if (label !== undefined && href !== undefined) out.push(link(href, inline(label, link), m.index));

@@ -46,6 +46,7 @@ import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
 import { GuidePage } from './pages/guide.tsx';
 import { KnowledgePage } from './pages/knowledge.tsx';
+import { WikiArticlePage, WikiPage } from './pages/wiki.tsx';
 import { LiveChangesPage } from './pages/live-changes.tsx';
 import { InstallerTermsPage } from './pages/installer-terms.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
@@ -87,7 +88,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
     href: '/weekly-report',
     also: ['/client-overview', '/company-feed', '/intake-register'],
   },
-  { label: 'nav.knowledge', href: '/knowledge' },
+  { label: 'nav.knowledge', href: '/knowledge', also: ['/capabilities'] },
   { label: 'nav.guide', href: '/guide' },
   { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
@@ -121,7 +122,8 @@ const SCREENS: Record<string, RouteComponent> = {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;
   },
-  '/knowledge': function KnowledgeScreen() {
+  '/knowledge': WikiPage,
+  '/capabilities': function KnowledgeScreen() {
     return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
   },
   '/guide': () => <GuidePage />,
@@ -275,6 +277,15 @@ const guideRoute = createRoute({
   },
 });
 
+const wikiRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/knowledge/w/$title',
+  component: function WikiArticleScreen() {
+    const title = wikiRoute.useParams({ select: (p: { title: string }) => p.title });
+    return <WikiArticlePage title={title} />;
+  },
+});
+
 const notYetRoutes = NAV.filter((n) => n.href !== '/' && !(n.href in SCREENS)).map((n) =>
   createRoute({ getParentRoute: () => shellRoute, path: n.href, component: NotYetPage }),
 );
@@ -290,6 +301,7 @@ const routeTree = rootRoute.addChildren([
 
     submissionRoute,
     guideRoute,
+    wikiRoute,
     ...screenRoutes,
     ...notYetRoutes,
   ]),
