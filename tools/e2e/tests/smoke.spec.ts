@@ -2815,7 +2815,7 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     data: { name: 'E2E inbox agent', days: 1 },
   });
   const { token } = (await made.json()) as { token: string };
-  for (const reference of ['PO-E2E-INBOX', 'PO-E2E-BATCH-1', 'PO-E2E-BATCH-2']) {
+  for (const reference of ['PO-E2E-INBOX', 'PO-E2E-BATCH-1', 'PO-E2E-BATCH-2', 'PO-E2E-WRONG']) {
     const call = await director.request.post('/mcp', {
       headers: {
         accept: 'application/json, text/event-stream',
@@ -2856,6 +2856,14 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.goBack();
   await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
   await expect(row).toBeHidden();
+  // Vlad, 24 Dec: a wrong record is refused here, with a reason.
+  const wrong = list.getByRole('listitem').filter({ hasText: 'PO-E2E-WRONG' });
+  await wrong.getByRole('button', { name: /^Reject/ }).click();
+  await expect(director.getByRole('button', { name: 'Reject selected' })).toBeDisabled();
+  await director.getByLabel('Reason to reject').fill('Not our PO');
+  await director.screenshot({ path: 'test-results/records-reject-en.png' });
+  await director.getByRole('button', { name: 'Reject selected' }).click();
+  await expect(wrong).toBeHidden();
   // Vlad, 23 Dec: several at once; the title and the menu count them.
   const waiting = async () =>
     Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
@@ -2876,6 +2884,7 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   const done = director.getByRole('row', { name: /PO-E2E-INBOX/ });
   await expect(done).toContainText('Confirmed');
   await expect(done).toContainText('Person 41');
+  await expect(director.getByRole('row', { name: /PO-E2E-WRONG/ })).toContainText('Not our PO');
   await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
 
   // I12 (D-58): a question with options goes to the person who decides, and stays with its answer.
