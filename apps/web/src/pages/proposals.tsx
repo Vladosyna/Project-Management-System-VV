@@ -35,10 +35,11 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { acceptForm } from '../accept-suggestions.ts';
-import { grouped, groupedDecided } from '../confirmation-lines.ts';
+import { changeText, grouped, groupedDecided } from '../confirmation-lines.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { refreshNavCounts } from '../nav-counts.ts';
+import { answerText } from '../market-input.ts';
 import { inWords, proposalTitle } from '../proposal-text.ts';
 import { useAddress } from '../use-address.ts';
 import { DecisionQuestions } from './decision-questions.tsx';
@@ -71,6 +72,8 @@ const PAGE: Record<string, string> = {
 interface Past {
   readonly id: string;
   readonly what: string;
+  /** Several answers of one form, one line each. */
+  readonly lines?: readonly string[];
   readonly type: string;
   readonly typeLabel: string;
   readonly store: ReactNode;
@@ -85,6 +88,31 @@ interface Past {
 const LINE = 160;
 const ShortText = ({ text }: { text: string }) =>
   text.length > LINE ? <span title={text}>{text.slice(0, LINE).trimEnd()}…</span> : <>{text}</>;
+
+/** The first answers at once, the others on a press. */
+const FIRST = 3;
+function Answers({ lines, more }: { lines: readonly string[]; more: string }) {
+  const list = (part: readonly string[]) => (
+    <ul className="ocs-lines">
+      {part.map((l, n) => (
+        <li key={n}>
+          <ShortText text={l} />
+        </li>
+      ))}
+    </ul>
+  );
+  // One more than the first three is shown, not hidden behind a press.
+  if (lines.length <= FIRST + 1) return list(lines);
+  return (
+    <>
+      {list(lines.slice(0, FIRST))}
+      <details className="ocs-more">
+        <summary>{more}</summary>
+        {list(lines.slice(FIRST))}
+      </details>
+    </>
+  );
+}
 
 export function ProposalsPage() {
   const { t, language } = useI18n();
@@ -194,6 +222,13 @@ export function ProposalsPage() {
   const chosen = here.filter((r) => picked.includes(r.id));
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
+  const wordsOf = (many: readonly Confirmation[]) => {
+    const lines = many.map((r) => changeText(r, language, (k, v) => answerText(k, v, t)));
+    const [only = ''] = lines;
+    return lines.length > 1
+      ? { what: t('proposals.answers', { n: String(lines.length) }), lines }
+      : { what: only };
+  };
   const everyPast: Past[] = [
     ...(Array.isArray(decided) ? decided : [])
       .filter((p) => ofClient(p))
@@ -215,12 +250,12 @@ export function ProposalsPage() {
         by: p.decidedBy,
         at: p.decidedAt,
       })),
-    ...groupedDecided(doneRecords).flatMap(({ r, n }) =>
+    ...groupedDecided(doneRecords).flatMap(({ r, all: many }) =>
       r.decided && (!clientId || r.clientId === clientId)
         ? [
             {
               id: `${r.kind}:${r.id}:${r.decided.at}`,
-              what: n > 1 ? t('proposals.answers', { n: String(n) }) : r.label,
+              ...wordsOf(many),
               type: r.kind,
               typeLabel: t(`proposals.kind.${r.kind}` as MessageKey),
               store: target(r),
@@ -247,7 +282,12 @@ export function ProposalsPage() {
       phone: 'title',
       wrap: true,
       filter: (p) => p.what,
-      render: (p) => <ShortText text={p.what} />,
+      render: (p) =>
+        p.lines ? (
+          <Answers lines={p.lines} more={t('proposals.moreAnswers', { n: String(p.lines.length - FIRST) })} />
+        ) : (
+          <ShortText text={p.what} />
+        ),
     },
     { key: 'type', label: t('decisions.type'), render: (p) => p.typeLabel },
     {

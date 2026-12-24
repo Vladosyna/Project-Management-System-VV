@@ -389,6 +389,18 @@ export async function tellStory(rt: Runtime, people: People) {
     requestId,
     answers: Object.entries(answers).map(([field, v]) => ({ field, value: v })),
   });
+  const { ids: accepted = [] } = await run(agent, 'forms.answer.propose', {
+    ...{ requestId, sourceMessage: 'Message 0149, e-mail of the market' },
+    answers: [
+      { field: 'ceiling_height_m', value: 3.4 },
+      { field: 'opening_hours', value: '09:00-21:00' },
+      { field: 'store_size', value: 'Large' },
+      { field: 'free_ports', value: 12 },
+      { field: 'street', value: 'Example Street 5' },
+    ],
+  });
+  for (const proposalId of accepted)
+    await run('pm', 'forms.proposal.decide', { proposalId, decision: 'accepted' });
   await run(agent, 'forms.answer.propose', {
     ...{ requestId, sourceMessage: 'Message 0151, e-mail of the market' },
     answers: [
