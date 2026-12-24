@@ -17,6 +17,7 @@ export const submitMarketForm = defineCommand({
     const request = await lockRequest(ctx.tx, i.requestId);
     if (!request) throw new NotFound('form_request', i.requestId);
     const form = await marketFormOf(ctx.tx, request, await marketSettings(ctx.tx));
+    if (form.fields.length === 0) throw new NotFound('form_request', i.requestId);
     if (form.submitted) throw new Conflict('the form is submitted already');
     if (form.toSubmit.length > 0)
       throw new RuleViolation('D-37, MI-6', `required answers are missing: ${form.toSubmit.join(', ')}`);

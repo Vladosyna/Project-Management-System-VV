@@ -332,7 +332,15 @@ export async function casesForAlerts(tx: Tx, closedSince: Date) {
       sentAt: caseMail.sentAt,
     })
     .from(caseMail)
-    .where(and(eq(caseMail.state, 'linked'), inArray(caseMail.caseId, caseIds)));
+    .where(
+      and(
+        eq(caseMail.state, 'linked'),
+        inArray(caseMail.caseId, caseIds),
+        // An installer with an account (D-83) is not the client: its letter starts no reply clock.
+        sql`NOT EXISTS (SELECT 1 FROM ${authUser} WHERE ${authUser.kind} = 'partner'
+          AND lower(${authUser.email}) = lower(${caseMail.fromAddress}))`,
+      ),
+    );
   return { cases, items, etas, accepted, updates, letters };
 }
 

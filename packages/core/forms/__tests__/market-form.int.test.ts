@@ -24,6 +24,7 @@ import {
   createMarketLink,
   createTemplate,
   marketActor,
+  installationChecklist,
   marketForms,
   openRequest,
   requestForm,
@@ -502,4 +503,25 @@ it('MI-6: a file added or taken back after submission is a revision too, to be r
       { key: 'photos', file: { name: 'front.jpg', added: true } },
     ],
   });
+});
+
+it('a form that Vionvision fills in itself stays unknown to the market', async () => {
+  const { id: templateId } = await t.kernel.execute(createTemplate, staff, installationChecklist, 'test');
+  const store = await t.kernel.read(requestForm, staff, { requestId: requests[0] });
+  const input = { siteId: store.siteId, templateId };
+  const { id: requestId } = await t.kernel.execute(openRequest, staff, input, 'test');
+  const answer = { done: true, evidence: 'Photo from the crew' };
+  await t.kernel.execute(
+    saveAnswers,
+    staff,
+    { requestId, answers: [{ field: 'i_arrived', value: answer }] },
+    'test',
+  );
+  const seen = JSON.stringify(await t.kernel.read(marketForms, market, {}));
+  expect(seen).toContain('Market Input');
+  for (const hidden of [installationChecklist.name, requestId, 'i_arrived'])
+    expect(seen).not.toContain(hidden);
+  await expect(t.kernel.execute(submitMarketForm, market, { requestId }, 'test')).rejects.toBeInstanceOf(
+    NotFound,
+  );
 });

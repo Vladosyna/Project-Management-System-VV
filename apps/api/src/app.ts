@@ -145,6 +145,7 @@ import {
   decideProposal,
   acceptanceCertificateL,
   acceptanceFormS,
+  installationChecklist,
   marketInputV2,
   openProposals,
   openRequest,
@@ -519,6 +520,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // D-70: the acceptance checklists, S and L, loaded once like the Market Input template.
   api.post('/forms/templates/acceptance-s', async (c) =>
     c.json(await rt.kernel.execute(createTemplate, c.get('actor'), acceptanceFormS, 'web'), 201),
+  );
+  // The checklist of an installation day; Vionvision's own, never shown to the market.
+  api.post('/forms/templates/installation-checklist', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), installationChecklist, 'web'), 201),
   );
   api.post('/forms/templates/acceptance-l', async (c) =>
     c.json(await rt.kernel.execute(createTemplate, c.get('actor'), acceptanceCertificateL, 'web'), 201),
