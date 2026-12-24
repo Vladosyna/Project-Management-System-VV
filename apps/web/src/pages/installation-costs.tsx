@@ -23,7 +23,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { Day } from '../day.tsx';
-import { partnersForMarket } from '../partners-for-market.ts';
+import { partnersForMarket, type PartnerChoice } from '../partners-for-market.ts';
 import { InstallerDocumentForm } from './installer-document-form.tsx';
 import { countryName } from '../dates.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
@@ -37,7 +37,7 @@ export function InstallationCostsPage() {
   const address = useAddress();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [sites, setSites] = useState<SiteSummary[]>([]);
-  const [partnerList, setPartnerList] = useState<{ id: string; name: string; countryCode: string }[]>([]);
+  const [partnerList, setPartnerList] = useState<PartnerChoice[]>([]);
   const partners = useMemo(() => new Map(partnerList.map((p) => [p.id, p.name])), [partnerList]);
   const [open, setOpen] = useState(false);
   const clientId = address.get('client') || (clients[0]?.id ?? '');

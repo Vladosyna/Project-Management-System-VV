@@ -142,6 +142,14 @@ export async function updatePartnerLanguages(tx: Tx, id: string, languages: stri
   await tx.update(partner).set({ languages }).where(eq(partner.id, id));
 }
 
+export async function partnerWorkCountries(tx: Tx, id: string) {
+  const rows = await tx.select({ countries: partner.workCountries }).from(partner).where(eq(partner.id, id));
+  return rows[0]?.countries ?? null;
+}
+export async function updatePartnerWorkCountries(tx: Tx, id: string, workCountries: string[] | null) {
+  await tx.update(partner).set({ workCountries }).where(eq(partner.id, id));
+}
+
 /** Every assignment of the client, archived ones included (letters are never reused). */
 export async function clientAssignments(tx: Tx, clientId: string) {
   return tx
@@ -171,6 +179,7 @@ export async function partnersWithLetters(tx: Tx) {
       realName: partner.realName,
       countryCode: partner.countryCode,
       languages: partner.languages,
+      workCountries: partner.workCountries,
       clientId: partnerAssignment.clientId,
       letter: partnerAssignment.letter,
     })

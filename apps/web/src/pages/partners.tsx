@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, DataTable, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import { FormButton } from '../form-button.tsx';
+import { countryName } from '../dates.ts';
+import { PartnerCountries } from './partner-countries.tsx';
 import { PartnerInvite } from './partner-invite.tsx';
 import { installerWrite, loadPartners, loadPortfolio, type ClientSummary, type Partner } from '../api.ts';
 
@@ -73,6 +75,11 @@ export function PartnersCard() {
               sortValue: (p) => p.countryCode,
             },
             {
+              key: 'works',
+              label: t('partners.worksIn'),
+              render: (p) => p.workCountries.map((c) => countryName(c, language)).join(', ') || '—',
+            },
+            {
               key: 'languages',
               label: t('partners.languages'),
               render: (p) => p.languages?.map(nameOf).join(', ') ?? t('partners.languagesUnknown'),
@@ -130,6 +137,7 @@ export function PartnersCard() {
         )}
       </FormButton>
       <PartnerInvite partners={list} />
+      <PartnerCountries partners={list} save={save} />
       <FormButton label={t('partners.speak')}>
         {(close) => (
           <Form
