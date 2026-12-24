@@ -39,6 +39,7 @@ Conventions: UUID v7 `id`; `created_at/by`, `updated_at/by`; `archived_at` (no d
 - **Case**: number `CS-nnnn`, client_id, site_id?, type, priority, owner_id, status, internal_eta (derived), committed_date, client_title, visibility, root_cause, category, fix_type, closed_at.
 - **WorkItem**: number (`ALG-`/`PLT-`/`FW-`/`DEL-`/`TST-`), case_id, team, owner_id?, status, eta, blocking (bool).
 - **EtaChange**: work_item_id, old, new, reason (required), actor, at.
+- **CaseMailFile** (0090, D-95): a file of a letter in object storage: mail_id, position in its attachment names, object_key, sha256, size, type. Internal, never changed or deleted.
 - **CaseMail** (0085, E7): message_id (unique), thread_id, direction in | out, from, subject, body, attachment names, sent_at, state inbox | linked | dismissed (reason), case_id + client_id once linked, decided_by (null: linked by its tag or thread). Internal only. Other channels (DingTalk, WhatsApp) come later.
 - **CaseDevice**: case_id, device_id.
 

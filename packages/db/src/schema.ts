@@ -1834,6 +1834,18 @@ export const caseMail = pgTable('case_mail', {
   dismissReason: text('dismiss_reason'),
 });
 
+/** D-95 (0090): a file of a letter in object storage, by its place among the letter's attachment names. Internal only. */
+export const caseMailFile = pgTable('case_mail_file', {
+  id: uuid('id').primaryKey(),
+  mailId: uuid('mail_id').notNull(),
+  position: integer('position').notNull(),
+  objectKey: text('object_key').notNull(),
+  sha256: text('sha256').notNull(),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+  mimeType: text('mime_type').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const NETWORK_PLATFORMS = ['mall', 'store', 'footfall'] as const;
 export const NETWORK_PURPOSES = ['data', 'control'] as const;
 /** I10 (0086): an address and ports a store's firewall must let the sensors reach. Internal only; never in the code. */

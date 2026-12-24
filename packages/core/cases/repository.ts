@@ -10,6 +10,7 @@ import {
   caseComment,
   caseDevice,
   caseMail,
+  caseMailFile,
   client,
   desc,
   eq,
@@ -418,7 +419,7 @@ export type LetterRow = typeof caseMail.$inferSelect;
 export async function threadsOf(tx: Tx, messageIds: readonly string[]) {
   if (messageIds.length === 0) return [];
   return tx
-    .select({ messageId: caseMail.messageId, threadId: caseMail.threadId })
+    .select({ id: caseMail.id, messageId: caseMail.messageId, threadId: caseMail.threadId })
     .from(caseMail)
     .where(inArray(caseMail.messageId, [...messageIds]));
 }
@@ -475,4 +476,27 @@ export async function inboxLetters(tx: Tx, limit: number) {
 }
 export async function lettersOfCase(tx: Tx, caseId: string) {
   return tx.select().from(caseMail).where(eq(caseMail.caseId, caseId)).orderBy(asc(caseMail.sentAt));
+}
+
+// D-95: the kept files of letters (0090). A file already kept stays as it is.
+export async function insertLetterFiles(tx: Tx, rows: (typeof caseMailFile.$inferInsert)[]) {
+  if (rows.length === 0) return [];
+  return tx.insert(caseMailFile).values(rows).onConflictDoNothing().returning({ id: caseMailFile.id });
+}
+export async function filesOfLetters(tx: Tx, mailIds: readonly string[]) {
+  if (mailIds.length === 0) return [];
+  return tx
+    .select()
+    .from(caseMailFile)
+    .where(inArray(caseMailFile.mailId, [...mailIds]))
+    .orderBy(asc(caseMailFile.position));
+}
+export async function letterFile(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({ file: caseMailFile, names: caseMail.attachmentNames, state: caseMail.state })
+      .from(caseMailFile)
+      .innerJoin(caseMail, eq(caseMail.id, caseMailFile.mailId))
+      .where(eq(caseMailFile.id, id))
+  )[0];
 }

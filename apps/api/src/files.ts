@@ -3,6 +3,7 @@
 // refuses the file, the stored object is discarded.
 import { createHash, randomUUID } from 'node:crypto';
 import type { Actor } from '@ocs/contracts';
+import { mailFile } from '@ocs/core/cases';
 import { storedCopy, storeFile } from '@ocs/core/files';
 import type { Runtime } from '@ocs/core/runtime';
 import type { ObjectStore } from './object-store.ts';
@@ -49,14 +50,16 @@ export async function receiveFile(
 /** Shown in the browser; everything else is downloaded, so no file of someone else's runs on our address. */
 const SHOWN = ['image/jpeg', 'image/png'];
 
-/** The bytes of a stored file for a person who may see the project's files (files.storedCopy.read). */
+/** The bytes of a stored file for a person who may see the project's files (files.storedCopy.read), or of a file that came
+ * with a letter (cases.mailFile.read, D-95). */
 export async function fileResponse(
   rt: Pick<Runtime, 'kernel'>,
   store: ObjectStore,
   actor: Actor,
   fileId: string,
+  of: typeof storedCopy | typeof mailFile = storedCopy,
 ): Promise<Response> {
-  const file = await rt.kernel.read(storedCopy, actor, { fileId });
+  const file = await rt.kernel.read(of, actor, { fileId });
   const shown = SHOWN.includes(file.mimeType);
   return new Response(await store.get(file.objectKey), {
     headers: {

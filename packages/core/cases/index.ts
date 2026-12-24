@@ -24,4 +24,4 @@ export { teamFigures } from './queries/team-figures.ts';
 export { receiveMail } from './commands/receive-mail.ts';
 export { linkMail } from './commands/link-mail.ts';
 export { dismissMail } from './commands/dismiss-mail.ts';
-export { caseLetters, mailInbox } from './queries/mail.ts';
+export { caseLetters, mailFile, mailInbox } from './queries/mail.ts';
