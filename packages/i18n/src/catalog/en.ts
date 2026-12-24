@@ -1028,6 +1028,11 @@ export const en = {
   'installationCosts.perStore': 'Per store (EUR)',
   'installationCosts.quoted': 'Quoted',
   'installationCosts.invoiced': 'Invoiced',
+  'installationCosts.po': 'Client PO (EUR)',
+  'installationCosts.left': 'PO less installer',
+  'installationCosts.leftTotal':
+    '{stores} stores with both: client PO {po} EUR − installer {installer} EUR = {left} EUR.',
+  'installationCosts.leftHint': 'Not the margin: devices, freight and our own work are not in it.',
   'installationCosts.difference': 'Difference',
   'installerPage.open': 'Site page for the installer',
   'installerPage.title': 'Installation site page',
@@ -2219,7 +2224,8 @@ export const en = {
   'cases.visibility.client': 'Client',
   'cases.clientTitle': 'Client-facing title',
   'cases.draft': 'E-mail draft to the client',
-  'cases.draftHint': 'Opens in your mail program. You check it, add the recipient and send it.',
+  'cases.draftHint':
+    'Opens in your mail program. You check it, add the recipient and send it. Leave the case mailbox in copy: OCS then sees that we answered.',
 
   'caseItems.title': 'Team tasks',
   'caseItems.none': 'No task for a team yet.',

@@ -2739,8 +2739,11 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await pm.getByLabel('Market').selectOption('ES');
   // The installer job of CLIENTA-ES-MAD-001 (E12 test above): approved quote 320.00, invoice 336.00; the disputed
   // 400.00 invoice is not a cost.
+  // Then the store's share of the client PO and what it leaves after the installer; "—" without a PO.
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 320\.00 336\.00 16\.00 above quote \(R42\) Done/ }),
+    pm.getByRole('row', {
+      name: /^CLIENTA-ES-MAD-001 320\.00 336\.00 16\.00 above quote \(R42\) (?:(?:—|-?\d+\.\d\d) ){2}Done/,
+    }),
   ).toBeVisible();
 
   const record = async (kind: 'Quote' | 'Invoice', reference: string, perSensor: string) => {
@@ -2773,10 +2776,12 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   // Invoice: store 1 = 330 + 25 = 355 (+ 336 from its job) = 691 against 645 → R42; store 2 skipped, 25.
   await record('Invoice', 'INV-E2E-M1', '110');
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-001 645\.00 691\.00 46\.00 above quote \(R42\) Done/ }),
+    pm.getByRole('row', {
+      name: /^CLIENTA-ES-MAD-001 645\.00 691\.00 46\.00 above quote \(R42\) (?:(?:—|-?\d+\.\d\d) ){2}Done/,
+    }),
   ).toBeVisible();
   await expect(
-    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 Skipped/ }),
+    pm.getByRole('row', { name: /^CLIENTA-ES-MAD-002 25\.00 25\.00 0\.00 (?:(?:—|-?\d+\.\d\d) ){2}Skipped/ }),
   ).toBeVisible();
   // I2: a visited store is not compared with the plan any more.
   await expect(

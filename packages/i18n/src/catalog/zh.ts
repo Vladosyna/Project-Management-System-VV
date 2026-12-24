@@ -1001,6 +1001,11 @@ export const zh = {
   'installationCosts.perStore': '按门店（欧元）',
   'installationCosts.quoted': '报价',
   'installationCosts.invoiced': '发票',
+  'installationCosts.po': '客户 PO（EUR）',
+  'installationCosts.left': 'PO 减安装费',
+  'installationCosts.leftTotal':
+    '{stores} 家门店两项齐全：客户 PO {po} EUR − 安装商 {installer} EUR = {left} EUR。',
+  'installationCosts.leftHint': '不是毛利：未含设备、运费和我方工时。',
   'installationCosts.difference': '差额',
   'installerPage.open': '给安装商的现场信息页',
   'installerPage.title': '安装现场信息页',
@@ -2174,7 +2179,8 @@ export const zh = {
   'cases.visibility.client': '客户',
   'cases.clientTitle': '客户可见标题',
   'cases.draft': '给客户的邮件草稿',
-  'cases.draftHint': '在您的邮件程序中打开。由您检查、填写收件人并发送。',
+  'cases.draftHint':
+    '在您的邮件程序中打开。由您检查、填写收件人并发送。请保留抄送的问题邮箱，OCS 才能知道我们已回复。',
 
   'caseItems.title': '团队任务',
   'caseItems.none': '尚无团队任务。',

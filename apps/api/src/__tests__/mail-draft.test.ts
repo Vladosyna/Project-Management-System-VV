@@ -19,4 +19,11 @@ describe('mail draft — E7 AC4', () => {
     expect(body.split('\r\n').every((l) => l.length <= 76)).toBe(true);
     expect(Buffer.from(body, 'base64').toString()).toBe('Hello,\r\nBcc: x\r\n'.repeat(12));
   });
+
+  it('copies the case mailbox; an address of another shape is left out', () => {
+    const head = (mailbox: string) => draftEml({ subject: 's', text: 't' }, mailbox).split('\r\n\r\n')[0];
+    expect(head('cases@example.test')).toContain('\r\nCc: cases@example.test\r\n');
+    expect(head('cases@example.test')).not.toMatch(/^(To|Bcc|From|In-Reply-To|References):/im);
+    expect(head('a@b.test\r\nTo: x@example.test')).not.toMatch(/^(To|Cc):/im);
+  });
 });
