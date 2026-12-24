@@ -41,6 +41,10 @@ export const orgPermissions = {
       "Record the languages an installer's team works in on site, ISO 639-1 codes (staff only, D-58 I5)",
     roles: ['director', 'admin', 'pm'],
   }),
+  setPartnerCountries: permission('org.partner.setCountries', {
+    description: 'Record the countries an installer works in beside its own, ISO 3166-1 codes (staff only)',
+    roles: ['director', 'admin', 'pm'],
+  }),
   assignPartner: permission('org.partner.assign', {
     description: 'Assign a partner to a client under the next Partner letter',
     roles: ['director', 'admin', 'pm'],

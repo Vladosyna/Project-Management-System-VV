@@ -1,4 +1,5 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
+import type { PartnerChoice } from './partners-for-market.ts';
 import type { NetworkLine } from './network-lines.ts';
 import type { CardType, Code, SavedLists } from './card-content.ts';
 import type {
@@ -749,7 +750,7 @@ export async function loadInstallerPage(siteId: string): Promise<InstallerPage |
 }
 
 /** E12: installer companies to choose from (internal names, staff only). */
-export function loadInstallerPartners(): Promise<{ id: string; name: string; countryCode: string }[]> {
+export function loadInstallerPartners(): Promise<PartnerChoice[]> {
   return getJson('/api/installer-partners');
 }
 
@@ -2437,6 +2438,8 @@ export interface Partner {
   readonly countryCode: string;
   /** D-58 I5: ISO 639-1; null = not asked yet. */
   readonly languages: readonly string[] | null;
+  /** Where it works beside its own country. */
+  readonly workCountries: readonly string[];
   readonly labels: readonly { readonly clientId: string; readonly label: string }[];
 }
 export const loadPartners = () => getOrForbidden<Partner[]>('/api/partners');

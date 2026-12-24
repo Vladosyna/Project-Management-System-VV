@@ -205,6 +205,8 @@ export const partner = pgTable('partner', {
   countryCode: text('country_code').notNull(),
   /** 0073: ISO 639-1 codes the team works in; null = not asked yet. */
   languages: text('languages').array(),
+  /** 0087: ISO 3166-1 alpha-2 codes it works in beside its own country; null = none named. */
+  workCountries: text('work_countries').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
