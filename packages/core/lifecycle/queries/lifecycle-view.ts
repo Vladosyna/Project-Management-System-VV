@@ -2,6 +2,7 @@
 // not started, working days to installation and R9 readiness. Shared by the Lifecycle tab (siteLifecycle) and the
 // programme tracker (E11 AC3) so both always say the same.
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
+import { isPoGate, typedStepCounts } from '../rules/po-gate.ts';
 import { readinessAtRisk } from '../rules/readiness.ts';
 import { workingDaysToInstallation } from './installation-countdown.ts';
 
@@ -18,7 +19,11 @@ export function gateCoverage(c: { po: string | null; dpia: string | null; lpa: s
 }
 
 export function lifecycleView(input: {
-  readonly steps: readonly { readonly step: string; readonly doneOn: string }[];
+  readonly steps: readonly {
+    readonly step: string;
+    readonly doneOn: string;
+    readonly note?: string | null;
+  }[];
   readonly gates: readonly Gate[];
   readonly plannedInstallationDate: string | null;
   readonly countryCode: string;
@@ -30,10 +35,14 @@ export function lifecycleView(input: {
   const ofSteps = Object.entries(installationPlanRule.gatePassedByStep).flatMap(([gate, step]) =>
     input.steps.filter((s) => s.step === step).map((s) => [gate, s.doneOn] as [string, string]),
   );
+  // R48, D-84: a step typed on the PO gate passes it only with a confirmed PO, or when a director closed it.
+  const typed = input.steps.filter(
+    (s) => typedStepCounts(s.step, s.note) || covered.some(([k]) => k === s.step),
+  );
   const steps = [
-    ...input.steps,
+    ...typed,
     ...[...covered, ...ofSteps]
-      .filter(([k]) => !input.steps.some((s) => s.step === k))
+      .filter(([k]) => !typed.some((s) => s.step === k))
       .map(([step, doneOn]) => ({ step, doneOn })),
   ];
   const reached = steps.map((s) => s.step);
@@ -46,6 +55,8 @@ export function lifecycleView(input: {
     gates: gates.map((g) => ({
       key: g.key,
       name: g.name,
+      /** R48: without a confirmed PO only a director closes it, with a reason. */
+      needsPo: isPoGate(g.key) && !reached.includes(g.key),
       status: reached.includes(g.key)
         ? ('passed' as const)
         : g.key === firstOpen

@@ -53,6 +53,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R45 | Role in a client system ends | From 7 days before the end of a role one of us holds in a client's system, and after it, to its holder; a role of somebody who left, to who recorded it (I6, D-58) | P1 | V1 |
 | R46 | PO promised by a letter is late | The sponsor accepted a letter of commitment instead of the client PO (SOP-DEL-01 §8 C2) and the PO is not recorded by its due date; until then R14 rests for that store (I3, D-58) | P0 | V1 |
 | R47 | Device from a bad batch | A store has a device whose SN starts like a batch with a known problem (degraded or critical); to its PM, one action per store (I9, D-58) | P1 | V1 |
+| R48 | PO gate without a PO | The PO gate of a store passes only when a confirmed client PO covers it (own or linked); a director (never an AI agent) may close it with a reason (SOP-DEL-01 §8 C2, D-84) | P0 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

@@ -153,7 +153,7 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
 export async function activeStepsOf(tx: Tx, siteIds: readonly string[]) {
   if (siteIds.length === 0) return [];
   return tx
-    .select({ siteId: siteStep.siteId, step: siteStep.step, doneOn: siteStep.doneOn })
+    .select({ siteId: siteStep.siteId, step: siteStep.step, doneOn: siteStep.doneOn, note: siteStep.note })
     .from(siteStep)
     .where(and(inArray(siteStep.siteId, [...siteIds]), isNull(siteStep.archivedAt)))
     .orderBy(siteStep.doneOn);

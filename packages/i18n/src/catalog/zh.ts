@@ -500,6 +500,10 @@ export const zh = {
   'lifecycle.goNoGo.open': '暂不能放行。未完成的准备事项：{items}。',
   'lifecycle.goNoGo.reason': '仍要放行的原因',
   'lifecycle.goNoGo.reasonHint': 'PM 或总监可以说明原因后放行。原因会保留在门店历史中。',
+  'lifecycle.poGate.open': '该门店没有已确认的客户 PO。PO 确认后，此关卡会自动通过。',
+  'lifecycle.poGate.link': '打开商务',
+  'lifecycle.poGate.reason': '无 PO 仍关闭的原因',
+  'lifecycle.poGate.reasonHint': '仅限总监。原因会保留在门店历史中。',
   'lifecycle.outcome.ok': '已保存。',
   'lifecycle.outcome.forbidden': '您的角色无权修改。',
   'lifecycle.outcome.rule':

@@ -8,7 +8,10 @@ const gates = [
   { key: 'dpia', name: 'DPIA', order: 2 },
   { key: 'site_readiness', name: 'Site readiness', order: 3 },
 ];
-const view = (covered?: Record<string, string | null>, steps: { step: string; doneOn: string }[] = []) =>
+const view = (
+  covered?: Record<string, string | null>,
+  steps: { step: string; doneOn: string; note?: string | null }[] = [],
+) =>
   lifecycleView({
     steps,
     gates,
@@ -41,6 +44,12 @@ describe('commercial records pass Lifecycle gates', () => {
         { step: 'po', doneOn: '2026-10-15' },
       ])[0],
     ).toEqual(['po', 'passed', '2026-10-15']);
+  });
+
+  it('R48: a step typed on the PO gate does not pass it without a PO, unless a director closed it', () => {
+    const typed = (note: string | null) => view(undefined, [{ step: 'po', doneOn: '2026-10-15', note }])[0];
+    expect(typed('seen in an e-mail')).toEqual(['po', 'current', null]);
+    expect(typed('Closed without a confirmed PO. Reason: x')).toEqual(['po', 'passed', '2026-10-15']);
   });
 
   it('the recorded readiness passes the Site readiness gate: an installed store has no readiness to wait for', () => {

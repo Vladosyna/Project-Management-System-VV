@@ -1,16 +1,26 @@
 // lifecycle.step.record — E3 AC1: a step reached on a project — a base step of SOP-DEL-04 in order, or a gate of
 // the project's template — with date, actor and evidence. Readiness and acceptance need
-// the client's confirmation: its kind and where it is (AC4, D-70). A go/no-go with open readiness items needs a reason (R36, D-79).
+// the client's confirmation: its kind and where it is (AC4, D-70). A go/no-go with open readiness items needs a reason (R36, D-79);
+// so does the PO gate without a confirmed PO, from a director (R48, D-84).
 import { z } from 'zod';
+import { commercialCoverage } from '../../commercial/index.ts';
 import { isHandoverOff } from '../../intake/index.ts';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { goNoGoChecklist } from '../open-readiness.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSteps, templateFor, insertStep, lockActiveSite, readinessItemsOf } from '../repository.ts';
+import {
+  activeSteps,
+  archiveStep,
+  templateFor,
+  insertStep,
+  lockActiveSite,
+  readinessItemsOf,
+} from '../repository.ts';
 import { goNoGoRule } from '../rules/go-no-go.config.ts';
 import { checkGoNoGo } from '../rules/go-no-go.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
 import { checkStep, isBaseStep, missingBefore } from '../rules/installation-plan.ts';
+import { checkPoGate, isPoGate, typedStepCounts } from '../rules/po-gate.ts';
 
 export const recordStep = defineCommand({
   name: 'lifecycle.step.record',
@@ -26,6 +36,8 @@ export const recordStep = defineCommand({
     withEarlier: z.boolean().default(false),
     /** R36, D-79: why the go/no-go is recorded although readiness items are open (a PM or director). */
     openItemsReason: z.string().trim().min(1).max(500).optional(),
+    /** R48, D-84: why the PO gate is closed although no confirmed PO covers the store (a director). */
+    noPoReason: z.string().trim().min(1).max(500).optional(),
     note: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Record step ${i.step} on ${i.doneOn} for site ${i.siteId}`,
@@ -38,7 +50,20 @@ export const recordStep = defineCommand({
         throw new RuleViolation('E3 AC3', `"${i.step}" is not a step or a gate of this project`);
       }
     }
-    const reached = (await activeSteps(ctx.tx, project.id)).map((s) => s.step);
+    const withoutPo = isPoGate(i.step)
+      ? checkPoGate({
+          poConfirmed: Boolean((await commercialCoverage(ctx.tx)).get(project.id)?.po),
+          reason: i.noPoReason ?? null,
+          roles: ctx.actor.roles,
+          isAgent: ctx.actor.via !== undefined,
+        })
+      : null;
+    const recorded = await activeSteps(ctx.tx, project.id);
+    // D-84: a step typed on the PO gate before the rule, without a PO, gives way to the director's.
+    const replaced = withoutPo
+      ? recorded.find((s) => s.step === i.step && !typedStepCounts(s.step, s.note))
+      : undefined;
+    const reached = recorded.filter((s) => s !== replaced).map((s) => s.step);
     if (reached.includes(i.step)) throw new Conflict(`"${i.step}" is already recorded`);
     const handoverOff = await isHandoverOff(ctx.tx, project);
     const earlier = i.withEarlier ? missingBefore(i.step, reached, handoverOff) : [];
@@ -82,8 +107,9 @@ export const recordStep = defineCommand({
     const before = earlier.map(rowOf);
     const row = {
       ...rowOf(i.step),
-      ...(openItems ? { note: [openItems, i.note].filter(Boolean).join(' ') } : {}),
+      note: [withoutPo, openItems, i.note].filter(Boolean).join(' ') || null,
     };
+    if (replaced) await archiveStep(ctx.tx, replaced.id, ctx.now);
     for (const r of [...before, row]) {
       await insertStep(ctx.tx, r);
       ctx.emit(
@@ -98,7 +124,7 @@ export const recordStep = defineCommand({
         objectType: 'site_step',
         objectId: row.id,
         clientId: project.clientId,
-        before: null,
+        before: replaced ?? null,
         after: earlier.length > 0 ? { ...row, withEarlier: before } : row,
       },
     };
