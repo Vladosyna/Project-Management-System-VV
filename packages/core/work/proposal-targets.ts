@@ -1,6 +1,6 @@
 // D-58 option (b) + Vlad, 8 Dec: the commands an open proposal may run once a person accepts it. Each one keeps its own
 // input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
-import { addCaseComment, openCase } from '../cases/index.ts';
+import { addCaseComment, openCase, setCaseStatus } from '../cases/index.ts';
 import { linkSites, requestPoException, unlinkSite } from '../commercial/index.ts';
 import { importDevices, recordFirmwareIssue, registerDevice } from '../devices/index.ts';
 import { addField, addFormComment, createTemplate, setUpField } from '../forms/index.ts';
@@ -12,9 +12,12 @@ import {
   requestSupplierPayment,
 } from '../installers/index.ts';
 import { setHandoverNeeded } from '../intake/index.ts';
+import { recordStep } from '../lifecycle/index.ts';
+import { setSiteStatus } from '../org/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
 import { confirmArrival, importDeviceCodes, recordMovement } from '../shipments/index.ts';
 import { linkTicket } from '../tickets/index.ts';
+import { completeAction } from './commands/complete-action.ts';
 import { createAction } from './commands/create-action.ts';
 import { flagLeaver } from './commands/flag-leaver.ts';
 import { hideFeedItem } from './commands/hide-feed-item.ts';
@@ -51,6 +54,10 @@ export const proposalTargets = {
   'intake.handover.setNeeded': setHandoverNeeded,
   'work.leaver.flag': flagLeaver,
   'work.owner.transfer': transferOwner,
+  'org.site.setStatus': setSiteStatus,
+  'lifecycle.step.record': recordStep,
+  'cases.caseStatus.set': setCaseStatus,
+  'work.action.complete': completeAction,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
@@ -74,7 +81,13 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'intake.handover.setNeeded',
   'work.leaver.flag',
   'work.owner.transfer',
+  'org.site.setStatus',
+  'lifecycle.step.record',
+  'cases.caseStatus.set',
+  'work.action.complete',
 ]);
+/** D-79, D-90, R48: tried out as the agent, so what only a person may say (a reason to go on) is never proposed. */
+export const REHEARSED_AS_AGENT: ReadonlySet<ProposalTarget> = new Set(['lifecycle.step.record']);
 /** About no single store: a client named in the input, or none. Every other proposal stands on a store. */
 export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
   'shipments.deviceCode.import',

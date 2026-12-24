@@ -73,17 +73,29 @@ export function SiteCommercial(props: { siteId: string }) {
   }, []);
 
   useEffect(() => {
+    // An answer that comes after a later one is old: it would bring an archived record back.
+    let current = true;
+    const keep =
+      <T,>(set: (v: T) => void) =>
+      (v: T) => {
+        if (current) set(v);
+      };
+    const setFound = keep(setRows);
+    const setAttached = keep(setFiles);
     loadCommercial(props.siteId).then(
       (r) => {
-        setRows(r ?? 'forbidden');
+        setFound(r ?? 'forbidden');
       },
       () => {
-        setRows([]);
+        setFound([]);
       },
     );
-    loadFiles(props.siteId).then(setFiles, () => {
-      setFiles([]);
+    loadFiles(props.siteId).then(setAttached, () => {
+      setAttached([]);
     });
+    return () => {
+      current = false;
+    };
   }, [props.siteId, version]);
 
   /** From a form the refusal stays in its panel; a saved record closes the panel. */

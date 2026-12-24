@@ -1,6 +1,28 @@
 // UX audit (22 Dec), item 2: a person must be able to read what they accept. An AI proposal's input as label / value
 // lines: ids become names, nested records become words, the store and the technical source are left out (the row shows
 // both already). An id nobody can resolve says so instead of printing the id.
+import { catalogs, type MessageKey } from '@ocs/i18n';
+
+/** The words OCS uses elsewhere for a code: a step, the status of a store or of a case. */
+const CODES: Readonly<Record<string, readonly [field: string, words: string]>> = {
+  'lifecycle.step.record': ['step', 'lifecycle.step'],
+  'org.site.setStatus': ['status', 'site.status'],
+  'cases.caseStatus.set': ['status', 'cases.status'],
+};
+/** The input with its code in words; a gate of a template has no word of its own and keeps its key. */
+export function inWords(
+  target: string,
+  input: Record<string, unknown>,
+  t: (key: MessageKey) => string,
+): Record<string, unknown> {
+  const code = CODES[target];
+  const value = code && input[code[0]];
+  if (!code || typeof value !== 'string') return input;
+  const key = `${code[1]}.${value}`;
+  // First, whatever order the database keeps: it is the heading, not the reason beside it.
+  return { [code[0]]: null, ...input, [code[0]]: key in catalogs.en ? t(key as MessageKey) : value };
+}
+
 export interface ProposalLine {
   readonly key: string;
   readonly value: string;
