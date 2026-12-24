@@ -29,6 +29,7 @@ import { plainSubject, suggestFor } from '../mail-suggest.ts';
 import { loadPart } from '../load-part.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { WithPanel } from '../with-panel.tsx';
+import { LetterToAction } from './letter-to-action.tsx';
 import { OpenCase } from './open-case.tsx';
 
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
@@ -119,7 +120,7 @@ export function CaseMailPage() {
     setReason('');
     setOutcome(null);
   };
-  const decide = async (step: 'link' | 'dismiss', body: Record<string, unknown>) => {
+  const decide = async (step: 'link' | 'dismiss' | 'action', body: Record<string, unknown>) => {
     const r = await installerWrite(`case-mail/${encodeURIComponent(chosen)}/${step}`, body).catch(
       () => 'failed' as const,
     );
@@ -207,6 +208,14 @@ export function CaseMailPage() {
                       setCaseId(id);
                       void decide('link', { caseId: id });
                     }}
+                  />
+                </details>
+                <details className="ocs-more" key={`task-${letter.id}-${hint?.site?.id ?? ''}`}>
+                  <summary>{t('caseMail.task')}</summary>
+                  <LetterToAction
+                    sites={sites}
+                    start={{ siteId: hint?.site?.id ?? '', title: plainSubject(letter.subject) }}
+                    onSave={(body) => decide('action', body)}
                   />
                 </details>
                 <details className="ocs-more">
