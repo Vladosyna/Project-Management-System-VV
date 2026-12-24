@@ -3,11 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canFilter, filterRows, textOf, valuesOf } from '../components/column-filter.tsx';
 import type { Column } from '../components/data-table.tsx';
 
-interface Row {
-  readonly store: string;
-  readonly status: string;
-  readonly on: string | null;
-}
+type Row = Readonly<{ store: string; status: string; on: string | null }>;
 const rows: Row[] = [
   { store: 'Store 10', status: 'open', on: '2026-12-02' },
   { store: 'Store 2', status: 'closed', on: null },
