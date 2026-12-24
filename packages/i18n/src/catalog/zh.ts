@@ -1577,6 +1577,13 @@ export const zh = {
   'wiki.body': '正文',
   'wiki.how':
     '## 标题 · - 列表 · **粗体** · [[标题]] 链接到其他文章。不要写客户、合作伙伴或人员姓名、密码和价格。',
+  'wiki.picture': '添加图片',
+  'wiki.picture.sending': '正在添加…',
+  'wiki.picture.forbidden': '你的角色不能添加图片。',
+  'wiki.picture.tooBig': '图片超过 10 MB。',
+  'wiki.picture.type': '只能添加 JPEG 或 PNG 图片。',
+  'wiki.picture.off': '文件存储尚未配置，暂时不能添加图片。',
+  'wiki.picture.failed': '图片未添加，请重试。',
   'wiki.summary': '修改说明',
   'wiki.save': '保存',
   'wiki.preview': '预览',

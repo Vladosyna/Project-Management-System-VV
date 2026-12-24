@@ -31,7 +31,7 @@ Conventions: UUID v7 `id`; `created_at/by`, `updated_at/by`; `archived_at` (no d
 - **DeviceSourceRecord**: device ref (sn/mac), source (packing_list | as_built | platform | aiot | import), payload, seen_at — for reconciliation.
 
 ## Knowledge
-- **WikiArticle** (migration 0091, D-96): title (unique while in the wiki; links name it), version in force. **WikiArticleVersion**: article_id, version, title, section (devices | platform | installation | processes | countries), device_model?, body (Markdown, `[[Title]]` links), summary of the change, saved_by/at; never changed. Internal only, no client data.
+- **WikiArticle** (migration 0091, D-96): title (unique while in the wiki; links name it), version in force. **WikiArticleVersion**: article_id, version, title, section (devices | platform | installation | processes | countries), device_model?, body (Markdown, `[[Title]]` links), summary of the change, saved_by/at; never changed. Internal only, no client data. **WikiPicture** (migration 0092): a JPEG or PNG in object storage that texts show by its id, `![words](img/<id>)`; added once, never changed.
 
 ## Work
 - **Action**: title, owner (owner_id of an OCS user, or owner_name of a person outside OCS — exactly one), due, status (open | in_progress | done | cancelled), is_next_step (at most one open action per site, D-69 (2), migration 0051), source_kind, source_ref, linked object (one typed FK per kind: site now, case and visit with their tables), visibility.

@@ -188,6 +188,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `knowledge.article.read` | Read a wiki article, where its links lead, what links to it, and its versions (D-96). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
 | `knowledge.article.save` | Write or change a wiki article; every save is a version. An AI agent proposes it with work.proposal.create (D-96). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `knowledge.articles.read` | Find wiki articles by words of the title or the text, and the ones still to be written (D-96). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
+| `knowledge.picture.add` | Add a picture (JPEG, PNG) to show in wiki articles; a person only (D-96). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `knowledge.picture.read` | See a picture of a wiki article (D-96). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |
 | `lifecycle.calibration.complete` | Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |

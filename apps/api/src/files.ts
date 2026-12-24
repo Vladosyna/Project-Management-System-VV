@@ -4,7 +4,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Actor } from '@ocs/contracts';
 import { mailFile } from '@ocs/core/cases';
-import { storedCopy, storeFile } from '@ocs/core/files';
+import { kindOfFile, storedCopy, storeFile } from '@ocs/core/files';
+import { addPicture, type wikiPicture, wikiPicturePolicy } from '@ocs/core/knowledge';
 import type { Runtime } from '@ocs/core/runtime';
 import type { ObjectStore } from '../../worker/src/index.ts';
 
@@ -47,17 +48,45 @@ export async function receiveFile(
   }
 }
 
+/** D-96: a picture for the wiki. What it is, is read from its first bytes, not from what the browser says. */
+export async function receiveWikiPicture(
+  rt: Pick<Runtime, 'kernel'>,
+  store: ObjectStore,
+  actor: Actor,
+  form: FormData,
+) {
+  const file = form.get('file');
+  if (!(file instanceof File)) return { status: 400 as const, body: { error: 'invalid' } };
+  if (file.size > wikiPicturePolicy.maxBytes) return { status: 413 as const, body: { error: 'too_big' } };
+  const data = new Uint8Array(await file.arrayBuffer());
+  const mimeType = kindOfFile(file.name, data);
+  if (mimeType !== 'image/jpeg' && mimeType !== 'image/png')
+    return { status: 415 as const, body: { error: 'type' } };
+  const objectKey = `wiki/${randomUUID()}`;
+  await store.put(objectKey, data);
+  try {
+    const input = {
+      ...{ objectKey, mimeType, sizeBytes: data.byteLength, name: file.name.slice(-255) },
+      sha256: createHash('sha256').update(data).digest('hex'),
+    };
+    return { status: 201 as const, body: await rt.kernel.execute(addPicture, actor, input, 'web') };
+  } catch (e) {
+    await store.discard(objectKey);
+    throw e;
+  }
+}
+
 /** Shown in the browser; everything else is downloaded, so no file of someone else's runs on our address. */
 const SHOWN = ['image/jpeg', 'image/png'];
 
 /** The bytes of a stored file for a person who may see the project's files (files.storedCopy.read), or of a file that came
- * with a letter (cases.mailFile.read, D-95). */
+ * with a letter (cases.mailFile.read, D-95), or a picture of the wiki (D-96). */
 export async function fileResponse(
   rt: Pick<Runtime, 'kernel'>,
   store: ObjectStore,
   actor: Actor,
   fileId: string,
-  of: typeof storedCopy | typeof mailFile = storedCopy,
+  of: typeof storedCopy | typeof mailFile | typeof wikiPicture = storedCopy,
 ): Promise<Response> {
   const file = await rt.kernel.read(of, actor, { fileId });
   const shown = SHOWN.includes(file.mimeType);

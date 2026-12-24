@@ -57,7 +57,8 @@ Directors, PMs and R&D write.
 1. Press **New article**, or **Write it** on one that is only a link so far.
 2. Choose the section. For a device, give its model.
 3. Write the text. `## ` starts a heading, `- ` a list, `**word**` is bold, and `[[Title]]` links to another article.
-4. Look at it with **Preview**, then press **Save**.
+4. A picture (JPEG or PNG, up to 10 MB): paste it into the text, or press **Add a picture**. The words in `![ ]` stand under it. No client's store, name or screen with real data on it.
+5. Look at it with **Preview**, then press **Save**.
 
 To change an article press **Edit** and say in a few words what you changed. If somebody saved it meanwhile, OCS refuses rather than lose their text.
 

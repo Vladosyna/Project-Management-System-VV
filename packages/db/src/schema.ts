@@ -1694,6 +1694,17 @@ export const wikiArticleVersion = pgTable(
   },
   (t) => [primaryKey({ columns: [t.articleId, t.version] })],
 );
+/** 0092 (D-96): a picture an article shows, by its id; added once and never changed. Internal only. */
+export const wikiPicture = pgTable('wiki_picture', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  objectKey: text('object_key').notNull(),
+  sha256: text('sha256').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  mimeType: text('mime_type', { enum: ['image/jpeg', 'image/png'] }).notNull(),
+  addedBy: uuid('added_by').notNull(),
+  addedAt: timestamp('added_at', { withTimezone: true }).notNull(),
+});
 
 export const LIVE_CHANGE_KINDS = ['firmware', 'configuration', 'remote_command', 'physical'] as const;
 export const NOTICE_KINDS = ['notice', 'approval', 'contract'] as const;

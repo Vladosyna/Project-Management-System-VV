@@ -1611,6 +1611,13 @@ export const en = {
   'wiki.body': 'Text',
   'wiki.how':
     '## heading · - list · **bold** · [[Title]] links to another article. No client, partner or person names, no passwords, no prices.',
+  'wiki.picture': 'Add a picture',
+  'wiki.picture.sending': 'Adding…',
+  'wiki.picture.forbidden': 'Your role does not add pictures.',
+  'wiki.picture.tooBig': 'The picture is larger than 10 MB.',
+  'wiki.picture.type': 'Only JPEG and PNG pictures can be added.',
+  'wiki.picture.off': 'File storage is not set up yet, so pictures cannot be added.',
+  'wiki.picture.failed': 'The picture was not added. Try again.',
   'wiki.summary': 'What you changed',
   'wiki.save': 'Save',
   'wiki.preview': 'Preview',

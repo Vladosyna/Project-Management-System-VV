@@ -1,5 +1,17 @@
-// The wiki's tables (0091, D-96). RLS: staff and system only.
-import { and, asc, authUser, desc, eq, isNull, sql, wikiArticle, wikiArticleVersion, type Tx } from '@ocs/db';
+// The wiki's tables (0091, 0092, D-96). RLS: staff and system only.
+import {
+  and,
+  asc,
+  authUser,
+  desc,
+  eq,
+  isNull,
+  sql,
+  wikiArticle,
+  wikiArticleVersion,
+  wikiPicture,
+  type Tx,
+} from '@ocs/db';
 
 export { WIKI_SECTIONS } from '@ocs/db';
 
@@ -92,4 +104,12 @@ export async function writeVersion(tx: Tx, row: typeof wikiArticleVersion.$infer
 
 export async function archiveArticleRow(tx: Tx, id: string, archivedAt: Date): Promise<void> {
   await tx.update(wikiArticle).set({ archivedAt }).where(eq(wikiArticle.id, id));
+}
+
+export async function insertPicture(tx: Tx, row: typeof wikiPicture.$inferInsert): Promise<void> {
+  await tx.insert(wikiPicture).values(row);
+}
+
+export async function pictureById(tx: Tx, id: string) {
+  return (await tx.select().from(wikiPicture).where(eq(wikiPicture.id, id)))[0];
 }

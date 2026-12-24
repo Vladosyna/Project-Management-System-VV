@@ -62,7 +62,14 @@ import {
   planZone,
   withdrawZone,
 } from '@ocs/core/devices';
-import { archiveArticle, article, articles, saveArticle } from '@ocs/core/knowledge';
+import {
+  archiveArticle,
+  article,
+  articles,
+  saveArticle,
+  wikiPicture,
+  wikiPicturePolicy,
+} from '@ocs/core/knowledge';
 import {
   archiveGateTemplate,
   gateTemplates,
@@ -280,7 +287,7 @@ import { errorResponse } from './errors.ts';
 import { receiveVisitFile } from './market-files.ts';
 import type { Mailer } from './mailer.ts';
 import { marketRoutes } from './market.ts';
-import { receiveFile, fileResponse } from './files.ts';
+import { receiveFile, receiveWikiPicture, fileResponse } from './files.ts';
 import { receiveDhlPush, type DhlHookOptions } from './dhl-hook.ts';
 import { readWorkbook, WORKBOOK_BYTES } from './read-workbook.ts';
 import { submissionXlsx, workbookXlsx } from './form-file.ts';
@@ -1236,6 +1243,25 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     const input = { ...(await c.req.json<object>()), articleId: c.req.param('id') };
     return c.json(await rt.kernel.execute(archiveArticle, c.get('actor'), input, 'web'));
   });
+
+  api.post(
+    '/wiki/pictures',
+    bodyLimit({
+      maxSize: wikiPicturePolicy.maxBytes + 64 * 1024,
+      onError: (c) => c.json({ error: 'too_big' }, 413),
+    }),
+    async (c) => {
+      if (!options.fileStore) return c.json({ error: 'file storage is not configured' }, 503);
+      const form = await c.req.formData();
+      const out = await receiveWikiPicture(rt, options.fileStore, c.get('actor'), form);
+      return c.json(out.body, out.status);
+    },
+  );
+  api.get('/wiki/pictures/:id', async (c) =>
+    options.fileStore
+      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('id'), wikiPicture)
+      : c.json({ error: 'file storage is not configured' }, 503),
+  );
 
   // R22 (Change-management SOP): the change calendar, one command per step.
   api.get('/live-changes', async (c) => c.json(await rt.kernel.read(liveChanges, c.get('actor'), {})));
