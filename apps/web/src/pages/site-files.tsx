@@ -123,7 +123,8 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
                     </a>
                     {f.confirmed ? null : (
                       <>
-                        <StatusChip tone="wait">{t('files.changedInDingtalk')}</StatusChip>
+                        {' '}
+                        <StatusChip tone="wait">{t('files.changedInDingtalk')}</StatusChip>{' '}
                         <Button
                           type="button"
                           variant="secondary"
