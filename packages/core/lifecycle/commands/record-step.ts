@@ -17,7 +17,7 @@ import {
   readinessItemsOf,
 } from '../repository.ts';
 import { goNoGoRule } from '../rules/go-no-go.config.ts';
-import { checkGoNoGo } from '../rules/go-no-go.ts';
+import { checkGoNoGo, checkPastGoNoGo } from '../rules/go-no-go.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
 import { checkStep, isBaseStep, missingBefore } from '../rules/installation-plan.ts';
 import { checkPoGate, isPoGate, typedStepCounts } from '../rules/po-gate.ts';
@@ -67,6 +67,13 @@ export const recordStep = defineCommand({
     if (reached.includes(i.step)) throw new Conflict(`"${i.step}" is already recorded`);
     const handoverOff = await isHandoverOff(ctx.tx, project);
     const earlier = i.withEarlier ? missingBefore(i.step, reached, handoverOff) : [];
+    checkPastGoNoGo({
+      earlier,
+      doneOn: i.doneOn,
+      today: ctx.now.toISOString().slice(0, 10),
+      evidence: i.evidence ?? null,
+      isAgent: ctx.actor.via !== undefined,
+    });
     checkStep({
       step: i.step,
       reached: [...reached, ...earlier],

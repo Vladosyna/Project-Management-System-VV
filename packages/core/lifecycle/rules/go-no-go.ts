@@ -6,6 +6,24 @@ import { goNoGoRule as rule } from './go-no-go.config.ts';
 export const goNoGoIsPast = (plannedInstallationDate: string | null, today: string) =>
   plannedInstallationDate !== null && plannedInstallationDate < today;
 
+/** D-90: an AI agent writes the go/no-go down together with "installed" only for the past, and with the proof. */
+export function checkPastGoNoGo(input: {
+  readonly earlier: readonly string[];
+  readonly doneOn: string;
+  readonly today: string;
+  readonly evidence: string | null;
+  readonly isAgent: boolean;
+}): void {
+  if (!input.isAgent || !input.earlier.includes(rule.step)) return;
+  if (input.doneOn > input.today)
+    throw new RuleViolation(rule.pastCite, 'The installation day is not over: the go/no-go comes first');
+  if (input.evidence === null)
+    throw new RuleViolation(
+      rule.pastCite,
+      'Say what shows that the store is installed: e-mail, photo or record',
+    );
+}
+
 /** What the step's note says when it is recorded with open items; null when nothing is open. */
 export function checkGoNoGo(input: {
   readonly open: readonly string[];
