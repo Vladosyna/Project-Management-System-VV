@@ -42,7 +42,7 @@ export const createAiProposal = defineCommand({
     targetCommand: z.enum(PROPOSAL_TARGETS),
     input: z.record(z.string(), z.unknown()),
     source: z.object({
-      kind: z.enum(['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat']),
+      kind: z.enum(['mail', 'whatsapp', 'dingtalk', 'minutes', 'kb_file', 'chat', 'form']),
       ref: z.string().trim().min(1).max(500),
       label: z.string().trim().min(1).max(200).optional(),
     }),

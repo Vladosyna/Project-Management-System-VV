@@ -94,6 +94,15 @@ it('proposes a note, tried out as the person would save it; the PM accepts', asy
   expect(await t.kernel.read(projectNotes, agent, { siteId })).toHaveLength(2);
 });
 
+it('proposes what a submitted form says, with the form as the source', async () => {
+  const { t, siteId } = w;
+  const from = { kind: 'form', ref: 'form_request:1', label: 'Market Input' };
+  const note = { siteId, targetCommand: 'work.note.save', input: { siteId, body: 'Early slot only' } };
+  await t.kernel.execute(createAiProposal, agent, { ...note, source: from }, 'system');
+  const open = await t.kernel.read(openAiProposals, pm, { siteId });
+  expect(open.map((p) => p.source)).toContainEqual(expect.objectContaining(from));
+});
+
 it('writes nothing directly and proposes nothing outside its list', async () => {
   const { t, siteId } = w;
   const action = { siteId, title: 'Call', owner: { userId: pm.id }, due: '2026-12-30' };

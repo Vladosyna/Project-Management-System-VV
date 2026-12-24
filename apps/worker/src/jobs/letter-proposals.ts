@@ -41,7 +41,7 @@ export function letterProposalsJob(kernel: Pick<Kernel, 'execute' | 'read'>, rea
       try {
         const letter = { subject: m.subject, body: m.body, sentAt: m.sentAt.toISOString() };
         const { findings } = letterReading.parse(await reader.read({ letter, ...question }));
-        const from = { ref: refOf(m.id), label: m.subject, saidAt: m.sentAt };
+        const from = { kind: 'mail' as const, ref: refOf(m.id), label: m.subject, saidAt: m.sentAt };
         const written = await putFindings(kernel, { findings, sites, from, now });
         alreadyRead.add(m.id);
         run.proposed += written;

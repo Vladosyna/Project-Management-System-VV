@@ -30,6 +30,7 @@ export type Finding = z.infer<typeof finding>;
 export const letterReading = z.object({ findings: z.array(finding).max(10) });
 
 export interface LetterQuestion {
+  /** A letter, or a submitted form written out as one: a question and its answer per line. */
   readonly letter: { readonly subject: string; readonly body: string; readonly sentAt: string };
   readonly stores: readonly { readonly projectId: string; readonly name: string; readonly city: string }[];
   readonly openCases: readonly {
