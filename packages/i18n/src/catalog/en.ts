@@ -512,6 +512,7 @@ export const en = {
   'site.tab.lifecycle': 'Lifecycle',
   'lifecycle.failed': 'Could not load the life cycle.',
   'lifecycle.planned': 'Planned installation',
+  'lifecycle.stepSkipped': 'Not needed',
   'lifecycle.daysTo': '{days} working days to go',
   'lifecycle.readinessAtRisk': 'Readiness not confirmed (R9)',
   'lifecycle.col.step': 'Step',

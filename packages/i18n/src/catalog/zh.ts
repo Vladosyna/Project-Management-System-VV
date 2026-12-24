@@ -501,6 +501,7 @@ export const zh = {
   'site.tab.lifecycle': '生命周期',
   'lifecycle.failed': '生命周期加载失败。',
   'lifecycle.planned': '计划安装日期',
+  'lifecycle.stepSkipped': '不需要',
   'lifecycle.daysTo': '还有 {days} 个工作日',
   'lifecycle.readinessAtRisk': '就绪尚未确认（R9）',
   'lifecycle.col.step': '步骤',
