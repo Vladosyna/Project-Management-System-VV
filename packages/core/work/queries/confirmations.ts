@@ -57,6 +57,11 @@ const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
   [formsPermissions.decideStore, pendingStoreProposals],
 ];
 
+/** The command that refuses a record of a kind; its event counts as a decision only when nobody had confirmed it. */
+const REFUSED_BY: Partial<Record<string, PermissionKey>> = {
+  [commercial.confirmRecord]: commercial.archiveRecord,
+};
+
 const decisionOf = (e: {
   by: string;
   at: Date;
@@ -94,11 +99,13 @@ export const openConfirmations = defineQuery({
     const since = new Date(ctx.now.getTime() - WEEK_MS);
     const done = await decisionsSince(
       ctx.tx,
-      mine.map(([key]) => key),
+      mine.flatMap(([key]) => [key, REFUSED_BY[key]].filter((k) => k !== undefined)),
       since,
     );
     for (const [key, load] of mine) {
-      const events = done.filter((e) => e.command === key);
+      const events = done.filter(
+        (e) => e.command === key || (e.command === REFUSED_BY[key] && e.after?.decision === 'rejected'),
+      );
       if (events.length === 0) continue;
       const records = await load(ctx.tx, [...new Set(events.map((e) => e.recordId))]);
       const byId = new Map(records.map((r) => [r.id, r]));

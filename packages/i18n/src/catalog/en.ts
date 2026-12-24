@@ -125,6 +125,8 @@ export const en = {
   'proposals.answers': '{n} answers',
   'proposals.selectAll': 'Select all {count} that can be confirmed here',
   'proposals.confirmChosen': 'Confirm selected',
+  'proposals.rejectChosen': 'Reject selected',
+  'proposals.notRejected': 'Not rejected: open its page and look at the record.',
   'proposals.confirmOne': 'Confirm',
   'proposals.forbidden': 'Your role may not confirm this.',
   'proposals.someLeft': 'Some answers were not accepted: decide them below.',
