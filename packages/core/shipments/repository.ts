@@ -284,13 +284,23 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
 export async function pendingShipments(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: shipment.id,
       clientId: shipment.clientId,
       siteId: sql<string | null>`null`,
       label: sql<string>`concat_ws(' ', ${shipment.carrier}, ${shipment.awb})`,
+      sourceRef: shipment.sourceRef,
     })
     .from(shipment)
     .where(

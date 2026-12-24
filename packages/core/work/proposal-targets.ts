@@ -1,11 +1,20 @@
 // D-58 option (b) + Vlad, 8 Dec: the commands an open proposal may run once a person accepts it. Each one keeps its own
 // input schema, rules and permission; the proposal only stores the input and runs it later, as the deciding person.
 import { addCaseComment, openCase, setCaseStatus } from '../cases/index.ts';
-import { linkSites, requestPoException, unlinkSite } from '../commercial/index.ts';
+import {
+  confirmCountry,
+  confirmRecord,
+  linkSites,
+  requestPoException,
+  unlinkSite,
+} from '../commercial/index.ts';
 import { importDevices, recordFirmwareIssue, registerDevice } from '../devices/index.ts';
 import { addField, addFormComment, createTemplate, setUpField } from '../forms/index.ts';
 import {
   checkSupplierInvoice,
+  confirmDocument,
+  confirmQuote,
+  confirmSupplierInvoice,
   createJob,
   recordApproval,
   recordChange,
@@ -15,7 +24,7 @@ import { setHandoverNeeded } from '../intake/index.ts';
 import { recordStep } from '../lifecycle/index.ts';
 import { setSiteStatus } from '../org/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
-import { confirmArrival, importDeviceCodes, recordMovement } from '../shipments/index.ts';
+import { confirmArrival, confirmShipment, importDeviceCodes, recordMovement } from '../shipments/index.ts';
 import { linkTicket } from '../tickets/index.ts';
 import { completeAction } from './commands/complete-action.ts';
 import { createAction } from './commands/create-action.ts';
@@ -58,11 +67,27 @@ export const proposalTargets = {
   'lifecycle.step.record': recordStep,
   'cases.caseStatus.set': setCaseStatus,
   'work.action.complete': completeAction,
+  'commercial.record.confirm': confirmRecord,
+  'commercial.country.confirm': confirmCountry,
+  'installers.quote.confirm': confirmQuote,
+  'installers.supplierInvoice.confirm': confirmSupplierInvoice,
+  'installers.document.confirm': confirmDocument,
+  'shipments.shipment.confirm': confirmShipment,
 } as const;
 
 export type ProposalTarget = keyof typeof proposalTargets;
+/** D-94: a person confirms the record; an agent may say that it is right, and what shows it. */
+const CONFIRMATIONS = [
+  'commercial.record.confirm',
+  'commercial.country.confirm',
+  'installers.quote.confirm',
+  'installers.supplierInvoice.confirm',
+  'installers.document.confirm',
+  'shipments.shipment.confirm',
+] as const satisfies readonly ProposalTarget[];
 /** Tried out when proposed (rehearse-proposal.ts): their rules refuse at once what no person could accept. */
 export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
+  ...CONFIRMATIONS,
   'commercial.record.unlinkSite',
   'commercial.poException.request',
   'quotations.quotation.markSent',
@@ -90,6 +115,10 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
 export const REHEARSED_AS_AGENT: ReadonlySet<ProposalTarget> = new Set(['lifecycle.step.record']);
 /** About no single store: a client named in the input, or none. Every other proposal stands on a store. */
 export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
+  'commercial.country.confirm',
+  'installers.quote.confirm',
+  'installers.document.confirm',
+  'shipments.shipment.confirm',
   'shipments.deviceCode.import',
   'forms.template.create',
   'intake.handover.setNeeded',
@@ -97,11 +126,12 @@ export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
   'work.owner.transfer',
 ]);
 /**
- * D-88, D-91: what the central AI agent may propose beside the records it enters as proposals (commercial, quotes, invoices,
+ * D-88, D-91, D-94: what the central AI agent may propose beside the records it enters as proposals (commercial, quotes, invoices,
  * shipments, form answers). Who owns the work, approvals, payments and what the client sees in the feed stay with people
  * and their own agents.
  */
 export const CENTRAL_AGENT_TARGETS: ReadonlySet<ProposalTarget> = new Set([
+  ...CONFIRMATIONS,
   'cases.case.open',
   'cases.caseComment.add',
   'tickets.platform.linkTicket',

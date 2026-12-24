@@ -131,6 +131,8 @@ Everything that waits for a person. The number in the menu is AI proposals and r
 
 Grouped by the message or file they were read from. **Accept** records it as you, with your rights. **Edit** changes values first. **Reject** needs a reason. Tick several, or a whole source, for **Accept all** or **Reject as already in OCS**. **Undo** stands for 6 seconds: only then is it sent. Keys: J and K move, A accepts, E edits, R rejects, Z undoes.
 
+An agent may also suggest that you confirm a record, with a second source that shows it is right. You confirm it; the agent cannot.
+
 What a rule forbids is not offered to you: OCS tries the change when the agent proposes it.
 
 ### Records to confirm
