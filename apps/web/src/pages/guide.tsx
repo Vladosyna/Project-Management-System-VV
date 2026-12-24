@@ -26,7 +26,7 @@ const picture = (file: string) => PICTURES[`../../../../docs/guide/img/${file}`]
 
 function toLink(href: string, text: ReactNode, key: number) {
   const [file = '', hash] = href.split('#');
-  if (/^https?:/.test(href))
+  if (href.startsWith('https://') || href.startsWith('http://'))
     return (
       <a key={key} href={href} target="_blank" rel="noreferrer">
         {text}
