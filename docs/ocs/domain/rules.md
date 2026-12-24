@@ -28,7 +28,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R20 | Client update overdue | Client-visible case without update: P0 daily, P1 twice a week, P2 weekly | P1 | V1 |
 | R21 | Conflicting answers | Another answer to a question of the capability matrix (Knowledge) is refused until it says why it changes; the earlier one stays as history (D-34 C9) | P1 | Jan |
 | R22 | Change to live devices without client notice | A change recorded as made without the client's notice, approval or contract, or before it — block (`devices.liveChange.execute`, Change-management SOP Part 1) | P0 | V1.1 |
-| R23 | Message not linked | Inbox message untouched for 1 working day | P2 | V1 |
+| R23 | Message not linked | Inbox message untouched for over 1 working day (China); marked in **Letters to sort**, no action, as a letter has no store | P2 | V1 |
 | R24 | Installed without DPIA | Installation recorded, DPIA not approved for the store or, where the client agrees it per country, for its country (D-34 N2, D-45) | P0 | V1 |
 | R25 | Installer invoice without client PO | Supplier invoice recorded for a site with no client PO (D-34 N2) | P0 | V1 |
 | R26 | Site without owner | Active site with no owner, or owner flagged as leaver (D-34 N2, C8) | P1 | V1 |

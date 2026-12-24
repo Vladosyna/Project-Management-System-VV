@@ -5,6 +5,7 @@ import {
   etaPassed,
   notTriaged,
   replyOverdue,
+  unsortedTooLong,
   updateOverdue,
   waitingForReply,
   workingHours,
@@ -81,5 +82,11 @@ describe('case alerts', () => {
     // Thursday → Monday is the second working day, Tuesday the third.
     expect(replyOverdue(at('2026-12-03T10:00:00Z'), at('2026-12-07T10:00:00Z'), 'GB')).toBe(false);
     expect(replyOverdue(at('2026-12-03T10:00:00Z'), at('2026-12-08T10:00:00Z'), 'GB')).toBe(true);
+  });
+
+  it('R23: a letter not sorted by the end of the next working day in China', () => {
+    const friday = at('2026-12-04T02:00:00Z');
+    expect(unsortedTooLong(friday, at('2026-12-07T09:00:00Z'))).toBe(false);
+    expect(unsortedTooLong(friday, at('2026-12-08T01:00:00Z'))).toBe(true);
   });
 });

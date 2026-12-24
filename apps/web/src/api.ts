@@ -1544,9 +1544,11 @@ export interface CaseLetter {
   readonly sentAt: string;
   readonly receivedAt: string;
 }
+/** R23: `late` once it has waited over a working day. */
+export type InboxLetter = CaseLetter & { readonly late: boolean };
 export const loadCaseLetters = (id: string) =>
   getOrForbidden<CaseLetter[]>(`/api/cases/${encodeURIComponent(id)}/mail`);
-export const loadMailInbox = () => getOrForbidden<CaseLetter[]>('/api/case-mail');
+export const loadMailInbox = () => getOrForbidden<InboxLetter[]>('/api/case-mail');
 export const loadCaseThread = (id: string) =>
   getOrForbidden<CaseComment[]>(`/api/cases/${encodeURIComponent(id)}/thread`);
 export const addCaseComment = (id: string, input: { team: string; body: string }) =>
@@ -1575,7 +1577,16 @@ export const saveCaseStep = (id: string, step: 'status' | 'close', body: Record<
   installerWrite(`cases/${encodeURIComponent(id)}/${step}`, body);
 export const publishCaseComment = (commentId: string) =>
   send('POST', `/api/case-comments/${encodeURIComponent(commentId)}/publish`, {});
-export const openCase = (input: Record<string, unknown>) => send('POST', '/api/cases', input);
+export async function openCase(input: Record<string, unknown>): Promise<{ id: string } | WriteOutcome> {
+  const res = await fetch('/api/cases', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const outcome = writeOutcome(res, 'POST', '/api/cases');
+  return outcome === 'ok' ? ((await res.json()) as { id: string }) : outcome;
+}
 
 /** MI-1, D-70: load a form template Vionvision ships; 'conflict' when it is loaded already. */
 export async function loadShippedTemplate(

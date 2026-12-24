@@ -7,7 +7,14 @@ import {
   localDateIn,
   workingDaysBetween,
 } from '../../calendar/index.ts';
-import { clientUpdateRule, etaRule, replyRule, teamClock, triageRule } from './case-alerts.config.ts';
+import {
+  clientUpdateRule,
+  etaRule,
+  inboxRule,
+  replyRule,
+  teamClock,
+  triageRule,
+} from './case-alerts.config.ts';
 
 type Priority = 'P0' | 'P1' | 'P2';
 
@@ -86,3 +93,10 @@ export function waitingForReply(letters: readonly LetterMark[]): LetterMark[] {
 }
 export const replyOverdue = (sentAt: Date, now: Date, calendar: CalendarId) =>
   workingDaysBetween(localDateIn(sentAt, 'UTC'), localDateIn(now, 'UTC'), calendar) > replyRule.days;
+/** R23: a letter nobody has put into a case, or taken off the list, for over a working day. */
+export const unsortedTooLong = (receivedAt: Date, now: Date) =>
+  workingDaysBetween(
+    localDateIn(receivedAt, teamClock.timeZone),
+    localDateIn(now, teamClock.timeZone),
+    teamClock.calendar,
+  ) > inboxRule.days;
