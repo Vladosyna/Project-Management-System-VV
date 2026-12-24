@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { offlineDue, platformSites, syncDevices, syncZones } from '@ocs/core/devices';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
-import { statusOf, type DevicePlatform } from '../adapters/device-platform/index.ts';
+import { PlatformError, statusOf, type DevicePlatform } from '../adapters/device-platform/index.ts';
 
 const IPV4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
 
@@ -118,7 +118,15 @@ export async function runDevicePlatformJob(
         withdrawn += r.withdrawn.length;
       }
     } catch (error) {
-      failed.push({ siteId: site.siteId, error: error instanceof Error ? error.name : 'Error' });
+      // Platform errors name the step and the status, never a token or a body: logged without the query (the mall ID).
+      // Other errors only by their class, as their text may carry data.
+      const reason =
+        error instanceof PlatformError
+          ? error.message.replace(/\?[^:]*/, '').slice(0, 120)
+          : error instanceof Error
+            ? error.name
+            : 'Error';
+      failed.push({ siteId: site.siteId, error: reason });
     }
   }
 

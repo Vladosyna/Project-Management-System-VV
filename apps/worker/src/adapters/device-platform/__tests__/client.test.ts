@@ -59,6 +59,19 @@ describe('device platform client', () => {
     expect(s.calls[0]?.body).not.toContain('"pass"'); // never the clear password
   });
 
+  it('an address without areaInfo (404): a mall without stores; other 404s still fail', async () => {
+    const s = scripted([
+      { status: 200, body: ok({ atoken: 'token-1' }) },
+      { status: 404, body: { status: 404, error: 'Not Found' } },
+      { status: 404, body: { status: 404, error: 'Not Found' } },
+    ]);
+    const p = createDevicePlatform(creds, { fetch: s.fetch, sleep: noSleep });
+    expect(await p.areas('mall-a')).toEqual([]);
+    const err = await p.devices('mall-a').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlatformError);
+    expect((err as Error).name).toBe('PlatformError');
+  });
+
   it('logs in again once when the token has expired (401)', async () => {
     const s = scripted([
       { status: 200, body: ok({ atoken: 'old' }) },
