@@ -1041,7 +1041,7 @@ export async function loadLifecycle(siteId: string): Promise<SiteLifecycle | und
 export async function writeLifecycle(
   method: 'POST' | 'PUT',
   siteId: string,
-  path: 'steps' | 'installation' | 'installation/agree',
+  path: 'steps' | 'steps/correct' | 'installation' | 'installation/agree',
   body: Record<string, string | boolean>,
 ): Promise<'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid'> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/${path}`, {
