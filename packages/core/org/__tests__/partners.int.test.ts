@@ -15,6 +15,7 @@ import {
 import { assignPartner } from '../commands/assign-partner.ts';
 import { createClient } from '../commands/create-client.ts';
 import { createPartner } from '../commands/create-partner.ts';
+import { setPartnerCountries } from '../commands/set-partner-countries.ts';
 import { setPartnerLanguages } from '../commands/set-partner-languages.ts';
 import { partnerLabels } from '../queries/partner-labels.ts';
 import { partnerList } from '../queries/partner-list.ts';
@@ -36,6 +37,7 @@ beforeAll(async () => {
   t = await openTestKernel(testDb.url);
   t.grant(director, createClient.permission, createPartner.permission, assignPartner.permission);
   t.grant(director, partnerLabels.permission, partnerList.permission, setPartnerLanguages.permission);
+  t.grant(director, setPartnerCountries.permission);
   clientA = (
     await t.kernel.execute(createClient, director, { shortCode: 'CLIENTA', name: 'Client A' }, 'test')
   ).id;
@@ -115,5 +117,20 @@ describe('partners (E1 AC4)', () => {
     expect(list.find((p) => p.id === partnerId)?.languages).toEqual(['en', 'ja']);
     expect(list.find((p) => p.id === partners[1])?.languages).toBeNull();
     expect(await countRows(testDb.url, `audit_event WHERE command = $1`, [setPartnerLanguages.name])).toBe(1);
+  });
+
+  it('the countries an installer works in: the whole list each time, an empty one clears it', async () => {
+    const partnerId = partners[0] ?? '';
+    const set = (countries: string[]) =>
+      t.kernel.execute(setPartnerCountries, director, { partnerId, countries }, 'test');
+    const listed = async () =>
+      (await t.kernel.read(partnerList, director, {})).find((p) => p.id === partnerId)?.workCountries;
+    expect((await set(['lt', 'EE', 'ee'])).countries).toEqual(['EE', 'LT']);
+    expect(await listed()).toEqual(['EE', 'LT']);
+    await expect(set(['XQ'])).rejects.toBeInstanceOf(ValidationFailed);
+    await expect(set(['Estonia'])).rejects.toBeInstanceOf(ValidationFailed);
+    await set([]);
+    expect(await listed()).toEqual([]);
+    expect(await countRows(testDb.url, `audit_event WHERE command = $1`, [setPartnerCountries.name])).toBe(2);
   });
 });

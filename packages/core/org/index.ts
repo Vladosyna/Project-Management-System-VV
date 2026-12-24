@@ -10,6 +10,7 @@ export { changeStandard } from './commands/change-standard.ts';
 export { programmeList } from './queries/programme-list.ts';
 export { createProgramme } from './commands/create-programme.ts';
 export { createPartner } from './commands/create-partner.ts';
+export { setPartnerCountries } from './commands/set-partner-countries.ts';
 export { setPartnerLanguages } from './commands/set-partner-languages.ts';
 export { assignPartner } from './commands/assign-partner.ts';
 export { partnerLabels } from './queries/partner-labels.ts';

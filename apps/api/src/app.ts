@@ -229,6 +229,7 @@ import {
   siteList,
   assignPartner,
   createPartner,
+  setPartnerCountries,
   setPartnerLanguages,
   partnerList,
   createProgramme,
@@ -721,6 +722,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/partners/:partnerId/languages', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), partnerId: c.req.param('partnerId') };
     return c.json(await rt.kernel.execute(setPartnerLanguages, c.get('actor'), input, 'web'));
+  });
+  api.post('/partners/:partnerId/countries', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), partnerId: c.req.param('partnerId') };
+    return c.json(await rt.kernel.execute(setPartnerCountries, c.get('actor'), input, 'web'));
   });
   api.post('/clients/:clientId/partners', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };

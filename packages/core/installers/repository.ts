@@ -167,7 +167,12 @@ export async function insertApproval(tx: Tx, row: typeof quoteApproval.$inferIns
 /** Active installer companies, by name (staff only, RLS). */
 export async function activePartners(tx: Tx) {
   return tx
-    .select({ id: partner.id, name: partner.realName, countryCode: partner.countryCode })
+    .select({
+      id: partner.id,
+      name: partner.realName,
+      countryCode: partner.countryCode,
+      workCountries: partner.workCountries,
+    })
     .from(partner)
     .where(isNull(partner.archivedAt))
     .orderBy(asc(partner.realName));
