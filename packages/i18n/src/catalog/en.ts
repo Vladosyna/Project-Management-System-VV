@@ -2469,6 +2469,7 @@ export const en = {
   'clientOverview.state.dated': '{date}',
   'clientOverview.state.passed': 'New date to be set',
   'clientOverview.state.noDate': 'No date yet',
+  'clientOverview.state.toConfirm': 'Date to be confirmed',
   'clientOverview.state.onHold': 'On hold',
   'clientOverview.store': 'Store',
   'clientOverview.city': 'City',
@@ -2484,6 +2485,8 @@ export const en = {
   'clientOverview.check.passed':
     'The planned date has passed and the store is not installed: {stores}. The report says "New date to be set". Set new dates first.',
   'clientOverview.check.noDate': 'No installation date: {stores}.',
+  'clientOverview.check.toConfirm':
+    'Sources state different installation dates: {stores}. The report says "Date to be confirmed". Settle it on the store, under Values to check.',
   'clientOverview.check.untitled': 'Shown to the client but without a client title, so left out: {cases}.',
   'clientOverview.check.noCases': 'Your role may not see cases, so the report has no list of open tickets.',
   'clientOverview.pickClient': 'Choose a client.',

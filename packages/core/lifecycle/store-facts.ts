@@ -60,6 +60,18 @@ async function valuesInUse(tx: Tx, stores: readonly Store[]) {
   });
 }
 
+/** For the tracker and the client report: the stores whose installation date is in doubt. */
+export async function datesInDoubt(tx: Tx, stores: readonly Store[]): Promise<Set<string>> {
+  const ids = stores.map((s) => s.id);
+  const rows = (await storeFactsOf(tx, ids)).filter((r) => r.fact === 'installation_date');
+  const inDoubt = (s: Store) =>
+    factState(
+      s.plannedInstallationDate,
+      rows.filter((r) => r.siteId === s.id),
+    ) !== 'agreed';
+  return new Set(stores.filter(inDoubt).map((s) => s.id));
+}
+
 export const storeFacts = defineQuery({
   name: 'lifecycle.storeFacts.read',
   permission: lifecyclePermissions.readStoreFacts,

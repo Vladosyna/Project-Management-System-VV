@@ -17,6 +17,7 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { programmeTracker } from '../queries/programme-tracker.ts';
 import { recordStoreFact, settleStoreFact, storeFacts } from '../store-facts.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -29,7 +30,7 @@ let siteId: string;
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url, { clock: clock.now });
-  for (const c of [createClient, createSite, recordStoreFact, settleStoreFact, storeFacts])
+  for (const c of [createClient, createSite, recordStoreFact, settleStoreFact, storeFacts, programmeTracker])
     t.grant(pm, c.permission);
   const client = { shortCode: 'CLIENTA', name: 'Client A' };
   const { id: clientId } = await t.kernel.execute(createClient, pm, client, 'test');
@@ -61,11 +62,13 @@ const state = (value: string, sourceRef: string, more: object = {}, actor = pm) 
   );
 const settle = (value: string, actor = pm) =>
   t.kernel.execute(settleStoreFact, actor, { siteId, fact, value, reason: 'Confirmed by the store' }, 'test');
+const toConfirm = async () => (await t.kernel.read(programmeTracker, pm, {})).map((r) => r.dateToConfirm);
 const read = async () => (await t.kernel.read(storeFacts, pm, { siteId })).find((f) => f.fact === fact);
 
 it('the value OCS already has raises no question; a different one does, once per source', async () => {
   expect(await state('2027-01-18', 'Mail of 10 Dec')).toEqual({ id: null, used: '2027-01-18' });
   expect(await read()).toMatchObject({ state: 'agreed', statements: [] });
+  expect(await toConfirm()).toEqual([false]);
   expect((await state('2027-01-25', 'Mail of 12 Dec', {}, agent)).id).not.toBeNull();
   expect((await state('2027-01-25', 'Mail of 12 Dec')).id).toBeNull();
   // It now speaks for one side, so it is kept.
@@ -83,10 +86,13 @@ it('a person settles on a value a source stated; an AI agent may not', async () 
   await expect(settle('2027-02-01')).rejects.toThrow(ValidationFailed);
   expect(await settle('2027-01-25')).toEqual({ value: '2027-01-25', changeNeeded: true });
   expect(await read()).toMatchObject({ state: 'change' });
+  // The client report prints no date that is settled as wrong.
+  expect(await toConfirm()).toEqual([true]);
   await expect(settle('2027-01-25')).rejects.toThrow(Conflict);
   await plan('2027-01-25');
   const now = await read();
   expect(now).toMatchObject({ state: 'agreed' });
+  expect(await toConfirm()).toEqual([false]);
   expect(now?.statements.every((s) => s.settleReason === 'Confirmed by the store')).toBe(true);
 });
 

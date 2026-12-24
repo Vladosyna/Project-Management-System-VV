@@ -1,9 +1,9 @@
 // D-54: what the Friday report says to the client, worked out from the programme tracker. A closed store is left out, a store
-// on hold is counted apart, and a date that has passed is never shown as coming (visual audit, 23 Dec, items 1 and 2).
+// on hold is counted apart, and a date that has passed is never shown as coming; one that sources disagree on is "to be confirmed" (R49) (visual audit, 23 Dec, items 1 and 2).
 import type { CaseRow, ProgrammeTrackerRow } from './api.ts';
 
 export const HORIZON_DAYS = 60;
-export type StoreState = 'installed' | 'dated' | 'passed' | 'noDate' | 'onHold';
+export type StoreState = 'installed' | 'dated' | 'passed' | 'noDate' | 'toConfirm' | 'onHold';
 export interface ReportStore {
   readonly id: string;
   readonly name: string;
@@ -34,11 +34,13 @@ function toStore(r: ProgrammeTrackerRow, today: string): ReportStore {
       ? 'onHold'
       : installed
         ? 'installed'
-        : planned === null
-          ? 'noDate'
-          : planned < today
-            ? 'passed'
-            : 'dated';
+        : r.dateToConfirm
+          ? 'toConfirm'
+          : planned === null
+            ? 'noDate'
+            : planned < today
+              ? 'passed'
+              : 'dated';
   return {
     ...{ id: r.siteId, name: r.name, city: r.cityName, country: r.countryCode, state },
     date: state === 'installed' ? (r.stepDates?.installed ?? null) : state === 'dated' ? planned : null,
@@ -52,7 +54,7 @@ function count(stores: readonly ReportStore[]): Counts {
   return {
     installed: of('installed').length,
     dated: of('dated').length,
-    preparing: of('passed', 'noDate').length,
+    preparing: of('passed', 'noDate', 'toConfirm').length,
     onHold: of('onHold').length,
     next: byDate(of('dated'))[0],
   };
@@ -77,6 +79,8 @@ export function clientReport(rows: readonly ProgrammeTrackerRow[], today: string
     lastWeek: of('installed').filter((s) => s.date !== null && s.date > weekAgo && s.date <= today).length,
     upcoming: byDate(of('dated').filter((s) => (s.date ?? '') <= end)),
     attention: { atRisk: stores.filter((s) => s.atRisk), passed: of('passed'), noDate: of('noDate') },
+    /** Sources disagree on the date: staff settle it first (R49). */
+    toConfirm: of('toConfirm'),
   };
 }
 
