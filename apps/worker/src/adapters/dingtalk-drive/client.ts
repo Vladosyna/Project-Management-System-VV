@@ -1,5 +1,6 @@
 // Real DingTalk Drive client (D-46) over the enterprise-storage OpenAPI v1.0 (spaceId + dentry id family):
-// list dentries, add folder, upload info (HEADER_SIGNATURE) → PUT to the signed URL → commit. Every call names the
+// list dentries, add folder, upload info (HEADER_SIGNATURE) → PUT to the signed URL → commit; reading back (D-97):
+// dentry query, download info → GET from the signed URL. Every call names the
 // operator: the dedicated service account's unionId (`OCS Bot`, 28 Nov); who confirmed the file is in the OCS audit.
 // There is deliberately no delete, move, permission or recycle-bin call here (CLAUDE.md rule 10; a test checks it).
 // The app token comes from dingtalk-auth; nothing here logs tokens, signed URLs or file contents.
@@ -18,6 +19,8 @@ const Dentry = z.object({
   type: z.string(),
   version: z.union([z.number(), z.string()]).optional(),
   uuid: z.string().optional(),
+  size: z.number().optional(),
+  status: z.string().optional(),
 });
 const ListBody = z.object({ dentries: z.array(Dentry).default([]), nextToken: z.string().nullish() });
 const OneBody = z.object({ dentry: Dentry });
@@ -28,6 +31,18 @@ const UploadInfo = z.object({
     headers: z.record(z.string(), z.string()).default({}),
   }),
 });
+
+const DownloadInfo = z.object({
+  headerSignatureInfo: z.object({
+    resourceUrls: z.array(z.url().startsWith('https://')).min(1),
+    headers: z.record(z.string(), z.string()).default({}),
+  }),
+});
+
+export type GetFetch = (
+  url: string,
+  init: { method: 'GET'; headers: Record<string, string> },
+) => Promise<{ status: number; body: AsyncIterable<Uint8Array> | null }>;
 
 export type PutFetch = (
   url: string,
@@ -46,6 +61,14 @@ export interface DriveConfig {
   readonly operatorUnionId: string;
 }
 
+class DriveHttpError extends DriveError {
+  readonly status: number;
+  constructor(status: number) {
+    super(`DingTalk storage HTTP ${String(status)}`);
+    this.status = status;
+  }
+}
+
 const toEntry = (d: z.infer<typeof Dentry>): DriveEntry => ({
   id: d.id,
   name: d.name,
@@ -54,10 +77,11 @@ const toEntry = (d: z.infer<typeof Dentry>): DriveEntry => ({
 
 export function createDingtalkDrive(
   config: DriveConfig,
-  options: { fetch?: DingtalkFetch; put?: PutFetch; now?: () => number } = {},
+  options: { fetch?: DingtalkFetch; put?: PutFetch; get?: GetFetch; now?: () => number } = {},
 ): DingtalkDrive {
   const doFetch: DingtalkFetch = options.fetch ?? globalThis.fetch;
   const doPut: PutFetch = options.put ?? globalThis.fetch;
+  const doGet: GetFetch = options.get ?? globalThis.fetch;
   const token = appToken(config, { fetch: doFetch, ...(options.now ? { now: options.now } : {}) });
   const space = `${API}/${encodeURIComponent(config.spaceId)}`;
   const who = `unionId=${encodeURIComponent(config.operatorUnionId)}`;
@@ -74,7 +98,7 @@ export function createDingtalkDrive(
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (res.status === 401) token.reset();
-    if (res.status !== 200) throw new DriveError(`DingTalk storage HTTP ${String(res.status)}`);
+    if (res.status !== 200) throw new DriveHttpError(res.status);
     return schema.parse(await res.json());
   }
 
@@ -149,6 +173,42 @@ export function createDingtalkDrive(
         // Opens in DingTalk; DingTalk checks the viewer's own access. Link form to confirm on the first real upload.
         url: `https://alidocs.dingtalk.com/i/nodes/${encodeURIComponent(r.dentry.uuid ?? r.dentry.id)}`,
       };
+    },
+
+    async state(dentryId) {
+      const url = `${space}/dentries/${encodeURIComponent(dentryId)}/query?${who}`;
+      try {
+        const { dentry } = await call('POST', url, OneBody, {});
+        // In the recycle bin the dentry still answers, with another status: for OCS the file is gone.
+        if (dentry.status !== undefined && dentry.status.toUpperCase() !== 'NORMAL') return undefined;
+        if (dentry.version === undefined || dentry.size === undefined)
+          throw new DriveError('DingTalk gave no version or size for the file');
+        return { version: String(dentry.version), size: dentry.size };
+      } catch (e) {
+        // Only "not found" means gone; no right to read (403) must never look like a deleted file.
+        if (e instanceof DriveHttpError && e.status === 404) return undefined;
+        throw e;
+      }
+    },
+
+    async download(dentryId, version, maxBytes) {
+      const url = `${space}/dentries/${encodeURIComponent(dentryId)}/downloadInfos/query?${who}`;
+      const info = await call('POST', url, DownloadInfo, {
+        option: { version: Number(version), preferIntranet: false },
+      });
+      const res = await doGet(info.headerSignatureInfo.resourceUrls[0] ?? '', {
+        method: 'GET',
+        headers: info.headerSignatureInfo.headers, // only the signed ones, as for the upload
+      });
+      if (res.status !== 200 || !res.body) throw new DriveError(`signed download HTTP ${String(res.status)}`);
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      for await (const part of res.body) {
+        size += part.byteLength;
+        if (size > maxBytes) throw new DriveError('the file in DingTalk is larger than expected');
+        parts.push(part);
+      }
+      return new Uint8Array(Buffer.concat(parts));
     },
   };
 }
