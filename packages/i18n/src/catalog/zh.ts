@@ -227,6 +227,9 @@ export const zh = {
   'nav.clientPortal': '客户门户',
   'nav.partnerApp': '供应商端',
   'nav.knowledge': '知识库',
+  'nav.guide': '使用指南',
+  'guide.chapters': '章节',
+  'guide.contents': '目录（英文）',
   'nav.admin': '系统管理',
 
   'shell.menu': '菜单',

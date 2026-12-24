@@ -29,7 +29,7 @@ There is no self sign-up. An admin or director invites you; the link comes by e-
 
 | Where | What |
 |---|---|
-| Left menu | **Today**, **Projects**, **Installation schedule**, **Decisions**, **Cases**, **Commercial**, **Reports**, **Knowledge**, **Admin** |
+| Left menu | **Today**, **Projects**, **Installation schedule**, **Decisions**, **Cases**, **Commercial**, **Reports**, **Knowledge**, **Guide** (this guide), **Admin** |
 | Numbers in the menu | **Today**: what is late for you. **Decisions**: what waits for a person. **Cases**: open cases |
 | Search, top | Part of a Project ID, store, city, client, case, device SN or MAC, PO or invoice number, AWB, person. Key `/` jumps there, Enter opens the first result. It finds only what your role may see |
 | Clocks, **中文**, bell | Time in Beijing, Madrid and London; language; what is late for you (opens **Today**) |
