@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button, Form, TextField, useI18n } from '@ocs/ui';
 
-export function PlanDateForm(props: { cardMissing: boolean; onSave: (date: string) => Promise<unknown> }) {
+export function PlanDateForm(props: { cardMissing: boolean; onSave: (date: string) => Promise<void> }) {
   const { t } = useI18n();
   const [date, setDate] = useState('');
   return (
