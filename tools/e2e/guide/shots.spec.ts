@@ -1,8 +1,7 @@
 // Takes the pictures of docs/guide from the real app with the invented programme of story.ts.
-import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { inviteUser } from '@ocs/core/identity';
 import { createRuntime } from '@ocs/core/runtime';
