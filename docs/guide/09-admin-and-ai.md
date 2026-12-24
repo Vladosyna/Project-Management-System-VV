@@ -64,6 +64,8 @@ Claude, ChatGPT, Copilot and others can work in OCS **as you**: with your rights
 3. The assistant opens the OCS sign-in → sign in → **Allow**.
 4. To stop it: **Disconnect**. An assistant that cannot sign in by itself takes a **personal agent token**, at most 90 days. Keep it secret.
 
+**What a store still lacks**: the assistant sees every empty field of a store or a market in one call and proposes everything a letter or file answers at once, up to 100 entries. Send it the file and ask to fill in what it can; each entry waits for you under **Decisions** or on the form.
+
 **Good first requests**: "What is overdue on my stores?", "Read this mail and propose the answers for Old Mill", "Prepare a table of stores without a PO in Portugal".
 
 | An assistant may | An assistant may never |
