@@ -29,7 +29,8 @@ const design = (siteId: string, extra: number, version = 1, archived = false) =>
       version,
       JSON.stringify([
         { model: 'G6', count: 10 + extra },
-        { model: 'G6S', count: 2 },
+        // A plan line by catalogue code (D-60) counts as well as one by model.
+        { code: 'G6-W', count: 2 },
         { model: 'CBox', count: 1 },
       ]),
       pm.id,
