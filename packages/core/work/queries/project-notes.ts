@@ -14,7 +14,7 @@ export const projectNotes = defineQuery({
   input: z.object({ siteId: z.uuid() }),
   handle: async (ctx, i) => {
     const notes = await notesOf(ctx.tx, i.siteId);
-    const internal = ctx.actor.kind === 'staff';
+    const internal = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
     const versions = internal
       ? await versionsOf(
           ctx.tx,

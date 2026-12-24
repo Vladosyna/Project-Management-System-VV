@@ -6,7 +6,7 @@ export const shipmentsPermissions = {
   proposeShipment: permission('shipments.shipment.propose', {
     description:
       'Propose a shipment for one store or a batch (E14 AC1): carrier, AWB, declared value, consignee (never a departed staff member), the stores and devices by SN. Every new shipment is a proposal until a person confirms it (AC2).',
-    roles: ['director', 'pm'],
+    roles: ['director', 'pm', 'ai_agent'],
   }),
   setShipmentDevices: permission('shipments.shipment.setDevices', {
     description:
@@ -19,7 +19,7 @@ export const shipmentsPermissions = {
   }),
   checkCodes: permission('shipments.codes.check', {
     description: 'See what scanned or typed codes are by the factory list, before saving them (D-77).',
-    roles: ['director', 'pm'],
+    roles: ['director', 'pm', 'ai_agent'],
   }),
   confirmShipment: permission('shipments.shipment.confirm', {
     description:
@@ -58,12 +58,12 @@ export const shipmentsPermissions = {
   shipmentList: permission('shipments.shipmentList.read', {
     description:
       'The shipments list (E14, staff): carrier, AWB, status, ETA, delivered day, customs issue, declared value, consignee, whether confirmed, and the stores and devices it serves; open shipments first.',
-    roles: ['director', 'pm', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   deviceCheck: permission('shipments.deviceCheck.read', {
     description:
       'See where the device list in OCS, the device platform and the arrived shipments do not agree, per store (E4 AC3).',
-    roles: ['director', 'pm', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'management', 'sponsor', 'ai_agent'],
   }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

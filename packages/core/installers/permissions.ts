@@ -11,12 +11,12 @@ export const installersPermissions = {
   proposeQuote: permission('installers.quote.propose', {
     description:
       "Record an installer's price proposal for a job: line items per unit, hour, travel and extras, currency and EUR, validity and source (mail, PDF, Excel, WhatsApp). From an AI agent it stays a proposal until a PM confirms it.",
-    roles: ['director', 'pm', 'finance'],
+    roles: ['director', 'pm', 'finance', 'ai_agent'],
   }),
   siteJobs: permission('installers.site.read', {
     description:
       'Installer jobs of one site with their quotes (lines, original currency and EUR, confirmed or proposed) side by side for comparison.',
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   siteSheet: permission('installers.siteSheet.read', {
     description:
@@ -40,7 +40,7 @@ export const installersPermissions = {
   partners: permission('installers.partners.read', {
     description:
       'Installer companies (partners) with their internal names and country, for choosing an installer on a job or quote. Staff only; never shown to clients.',
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   quoteChecks: permission('installers.quoteChecks.read', {
     description:
@@ -55,7 +55,7 @@ export const installersPermissions = {
   recordSupplierInvoice: permission('installers.supplierInvoice.record', {
     description:
       "Record an installer's invoice for a job (E12 AC7): number, date, amount in its currency and in EUR with the rate. A person's entry is confirmed at once; an AI agent's waits for a person.",
-    roles: ['director', 'pm', 'finance'],
+    roles: ['director', 'pm', 'finance', 'ai_agent'],
   }),
   confirmSupplierInvoice: permission('installers.supplierInvoice.confirm', {
     description: 'Confirm an installer invoice an AI agent proposed (a person only, never an agent).',
@@ -74,7 +74,7 @@ export const installersPermissions = {
   proposeDocument: permission('installers.document.propose', {
     description:
       "D-66: record an installer's quote or invoice for one market and several stores, line by line (per store or common); an AI agent's entry waits for a person.",
-    roles: ['director', 'pm', 'finance'],
+    roles: ['director', 'pm', 'finance', 'ai_agent'],
   }),
   confirmDocument: permission('installers.document.confirm', {
     description: 'D-66: confirm an installer quote or invoice an AI agent proposed (a person only).',
@@ -83,7 +83,7 @@ export const installersPermissions = {
   marketCosts: permission('installers.marketCosts.read', {
     description:
       "D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42.",
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   recordStock: permission('installers.stock.record', {
     description:
@@ -92,7 +92,7 @@ export const installersPermissions = {
   }),
   stock: permission('installers.stock.read', {
     description: 'D-59: what each installer holds and has on its way, per item, and the latest entries.',
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   recordChange: permission('installers.change.record', {
     description:
@@ -111,7 +111,7 @@ export const installersPermissions = {
   changes: permission('installers.changes.read', {
     description:
       "I2: a store's changes outside the installers' quotes, the decisions and the cost per payer.",
-    roles: ['director', 'pm', 'finance', 'sponsor', 'management'],
+    roles: ['director', 'pm', 'finance', 'sponsor', 'management', 'ai_agent'],
   }),
   recordTerms: permission('installers.terms.record', {
     description:

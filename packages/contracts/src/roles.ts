@@ -18,8 +18,11 @@ export const staffRoles = [
  */
 export const externalRoles = ['client', 'partner', 'market'] as const;
 
-/** Integrations and the central AI agent act as the system actor with this role. */
-export const systemRoles = ['system'] as const;
+/**
+ * Roles of the system actor, never given to a person: integrations and jobs (`system`), and the central AI agent
+ * (`ai_agent`, D-88), which reads the work of PMs and finance and writes only proposals.
+ */
+export const systemRoles = ['system', 'ai_agent'] as const;
 
 export const roles = [...staffRoles, ...externalRoles, ...systemRoles] as const;
 export const RoleSchema = z.enum(roles);

@@ -260,6 +260,7 @@ export const zh = {
   'role.client': '客户',
   'role.partner': '合作伙伴',
   'role.system': '系统',
+  'role.ai_agent': '中央 AI 助手',
 
   'status.ok': '已完成',
   'status.progress': '进行中',
@@ -1004,6 +1005,11 @@ export const zh = {
   'installationCosts.perStore': '按门店（欧元）',
   'installationCosts.quoted': '报价',
   'installationCosts.invoiced': '发票',
+  'installationCosts.po': '客户 PO（EUR）',
+  'installationCosts.left': 'PO 减安装费',
+  'installationCosts.leftTotal':
+    '{stores} 家门店两项齐全：客户 PO {po} EUR − 安装商 {installer} EUR = {left} EUR。',
+  'installationCosts.leftHint': '不是毛利：未含设备、运费和我方工时。',
   'installationCosts.difference': '差额',
   'installerPage.open': '给安装商的现场信息页',
   'installerPage.title': '安装现场信息页',

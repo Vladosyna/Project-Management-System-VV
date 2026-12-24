@@ -15,10 +15,12 @@ import {
 } from '@ocs/ui';
 import {
   installerWrite,
+  loadCommercialPortfolio,
   loadInstallerPartners,
   loadMarketCosts,
   loadPortfolio,
   type ClientSummary,
+  type CommercialPortfolioRow,
   type MarketCosts,
   type SiteSummary,
 } from '../api.ts';
@@ -27,6 +29,8 @@ import { partnersForMarket, type PartnerChoice } from '../partners-for-market.ts
 import { InstallerDocumentForm } from './installer-document-form.tsx';
 import { countryName } from '../dates.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
+import { loadPart } from '../load-part.ts';
+import { poLessInstaller } from '../po-less-installer.ts';
 import { useAddress } from '../use-address.ts';
 import { WithPanel } from '../with-panel.tsx';
 
@@ -44,6 +48,8 @@ export function InstallationCostsPage() {
   const [costs, setCosts] = useState<MarketCosts | 'forbidden' | 'failed' | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [tick, setTick] = useState(0);
+  /** Null: not read, so nothing is said about POs. */
+  const [ordered, setOrdered] = useState<readonly CommercialPortfolioRow[] | null>(null);
 
   useEffect(() => {
     loadPortfolio().then(
@@ -55,6 +61,9 @@ export function InstallationCostsPage() {
         setCosts('failed');
       },
     );
+    void loadPart(loadCommercialPortfolio(), undefined).then((r) => {
+      setOrdered(r.value ?? null);
+    });
     loadInstallerPartners().then(
       (ps) => {
         setPartnerList(ps);
@@ -95,6 +104,8 @@ export function InstallationCostsPage() {
     );
 
   const gaps = costs && typeof costs === 'object' ? costs.stores.filter((s) => s.planGap !== null).length : 0;
+
+  const left = costs && typeof costs === 'object' && ordered ? poLessInstaller(costs.stores, ordered) : null;
 
   return (
     <>
@@ -172,6 +183,12 @@ export function InstallationCostsPage() {
         >
           <h2>{t('installationCosts.perStore')}</h2>
           {gaps > 0 ? <p role="status">{t('installationCosts.gaps', { count: String(gaps) })}</p> : null}
+          {left && left.total.stores > 0 ? (
+            <p>
+              {t('installationCosts.leftTotal', { ...left.total, stores: String(left.total.stores) })}{' '}
+              <span className="ocs-muted">{t('installationCosts.leftHint')}</span>
+            </p>
+          ) : null}
           {costs.stores.length === 0 ? (
             <p>{t('installationCosts.none')}</p>
           ) : (
@@ -220,6 +237,29 @@ export function InstallationCostsPage() {
                     </>
                   ),
                 },
+                ...(left
+                  ? [
+                      {
+                        key: 'po',
+                        label: t('installationCosts.po'),
+                        align: 'end' as const,
+                        sortValue: (s: MarketCosts['stores'][number]) =>
+                          Number(left.stores.get(s.siteId)?.po ?? 0),
+                        render: (s: MarketCosts['stores'][number]) => left.stores.get(s.siteId)?.po ?? '—',
+                      },
+                      {
+                        key: 'left',
+                        label: t('installationCosts.left'),
+                        align: 'end' as const,
+                        sortValue: (s: MarketCosts['stores'][number]) =>
+                          Number(left.stores.get(s.siteId)?.left ?? 0),
+                        render: (s: MarketCosts['stores'][number]) => {
+                          const v = left.stores.get(s.siteId)?.left ?? null;
+                          return v?.startsWith('-') ? <StatusChip tone="breach">{v}</StatusChip> : (v ?? '—');
+                        },
+                      },
+                    ]
+                  : []),
                 {
                   key: 'outcome',
                   label: t('installationCosts.outcome'),

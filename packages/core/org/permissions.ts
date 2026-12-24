@@ -9,7 +9,7 @@ export const orgPermissions = {
   }),
   clientList: permission('org.client.list', {
     description: 'See the clients the signed-in person may see: short code and name (E1)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   createSite: permission('org.site.create', {
     description: 'Create a project/site; generates its Project ID',
@@ -18,7 +18,7 @@ export const orgPermissions = {
   siteList: permission('org.site.list', {
     description:
       'See the projects/sites the signed-in person may see, with Project ID, city and standard (E1)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   changeStandard: permission('org.site.changeStandard', {
     description: "Change a site's standard L ↔ S (D-25)",
