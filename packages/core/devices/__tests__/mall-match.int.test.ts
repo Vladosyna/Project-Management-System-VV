@@ -24,7 +24,10 @@ beforeAll(async () => {
   }
   const set = (sql: string, id: string | undefined) => runAsOwner(testDb.url, sql, [id]);
   await set(`UPDATE site SET platform_ref = 'mall-a' WHERE id = $1`, ids[0]);
-  await set(`UPDATE site SET status = 'closed', status_reason = 'test', status_since = now() WHERE id = $1`, ids[2]);
+  await set(
+    `UPDATE site SET status = 'closed', status_reason = 'test', status_since = now() WHERE id = $1`,
+    ids[2],
+  );
   await set(`UPDATE site SET archived_at = now() WHERE id = $1`, ids[3]);
 });
 
