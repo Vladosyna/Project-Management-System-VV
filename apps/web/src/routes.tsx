@@ -128,7 +128,9 @@ const SCREENS: Record<string, RouteComponent> = {
   '/device-check': DeviceCheckPage,
   '/installer-stock': InstallerStockPage,
   '/installer-terms': InstallerTermsPage,
-  '/blockers': BlockersPage,
+  '/blockers': function Blockers() {
+    return <BlockersPage userId={useMe().id} />;
+  },
   '/client-overview': ClientOverviewPage,
   '/company-feed': CompanyFeedPage,
   '/proposals': ProposalsPage,

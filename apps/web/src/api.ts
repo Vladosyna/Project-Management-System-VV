@@ -69,6 +69,8 @@ export interface SiteSummary {
   readonly deviceAlertsEnabled?: boolean;
   /** Staff only: the project's PM. */
   readonly pmId?: string | null;
+  /** D-89: the PMs beside the main one. */
+  readonly extraPmIds?: readonly string[];
   /** Staff only (D-69): on hold and closed carry the reason and the day it began. */
   readonly status?: StoreStatus;
   readonly statusReason?: string | null;
@@ -2086,6 +2088,21 @@ export async function savePmBulk(
     body: JSON.stringify({ siteIds, pmId, replace }),
   });
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
+}
+
+/** D-89: a PM beside the main one, on or off these stores. Null: refused. */
+export async function saveExtraPm(
+  siteIds: readonly string[],
+  userId: string,
+  on: boolean,
+): Promise<{ changed: number; skipped: number } | null> {
+  const res = await fetch('/api/sites/extra-pm', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ siteIds, userId, on }),
+  });
+  return res.ok ? ((await res.json()) as { changed: number; skipped: number }) : null;
 }
 
 /** I12 (D-58): a question somebody has to decide. */

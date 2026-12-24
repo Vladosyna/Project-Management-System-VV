@@ -2,11 +2,12 @@
 // already have a PM stay as they are unless the box is ticked; the button says how many stores will change.
 import { useState } from 'react';
 import { Button, FormMessage, Icon, useI18n } from '@ocs/ui';
-import { savePmBulk, type StaffMember } from '../api.ts';
+import { saveExtraPm, savePmBulk, type StaffMember } from '../api.ts';
 
 export function AssignPmBulk(props: {
   siteIds: readonly string[];
   pmOf: ReadonlyMap<string, string | null>;
+  besideOf: ReadonlyMap<string, readonly string[]>;
   staff: readonly StaffMember[];
   onDone: () => void;
 }) {
@@ -18,6 +19,15 @@ export function AssignPmBulk(props: {
     const now = props.pmOf.get(id) ?? null;
     return now !== pmId && (now === null || replace);
   });
+  // D-89: the same person beside the main PM of the chosen stores, or off them.
+  const isBeside = (id: string) => (props.besideOf.get(id) ?? []).includes(pmId);
+  const adds = props.siteIds.filter((id) => pmId !== '' && props.pmOf.get(id) !== pmId && !isBeside(id));
+  const removes = props.siteIds.filter((id) => pmId !== '' && isBeside(id));
+  const beside = async (ids: readonly string[], on: boolean) => {
+    const r = await saveExtraPm(ids, pmId, on).catch(() => null);
+    setDone(r ? { assigned: r.changed, skipped: props.siteIds.length - r.changed } : 'failed');
+    if (r) props.onDone();
+  };
   const submit = async () => {
     setDone(null);
     try {
@@ -73,6 +83,19 @@ export function AssignPmBulk(props: {
       <Button type="submit" size="sm" disabled={pmId === '' || change.length === 0}>
         {t('projects.pm.assign', { count: String(pmId === '' ? 0 : change.length) })}
       </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={adds.length === 0}
+        onClick={() => void beside(adds, true)}
+      >
+        {t('projects.pm.beside', { count: String(adds.length) })}
+      </Button>
+      {removes.length > 0 ? (
+        <Button size="sm" variant="secondary" onClick={() => void beside(removes, false)}>
+          {t('projects.pm.takeOff', { count: String(removes.length) })}
+        </Button>
+      ) : null}
       {done === 'failed' ? <FormMessage tone="error">{t('site.pm.failed')}</FormMessage> : null}
       {done && done !== 'failed' ? (
         <FormMessage tone="ok">

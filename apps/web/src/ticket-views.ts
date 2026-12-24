@@ -1,5 +1,6 @@
 // The views of the ticket list (D-65): what nobody linked yet, what concerns my stores, everything.
 import type { PlatformTicket, SiteSummary, TicketList } from './api.ts';
+import { isMyStore } from './my-stores.ts';
 
 export const TICKET_VIEWS = ['unlinked', 'mine', 'all'] as const;
 export type TicketView = (typeof TICKET_VIEWS)[number];
@@ -8,7 +9,7 @@ export const ticketViewOf = (value: string): TicketView =>
 
 /** The links of a ticket that concern this person's stores; a link to a country concerns every store of it. */
 export function linksOnMine(x: PlatformTicket, sites: readonly SiteSummary[], userId: string) {
-  const mine = sites.filter((s) => s.pmId === userId);
+  const mine = sites.filter((s) => isMyStore(s, userId));
   return x.links.filter((l) =>
     mine.some((s) =>
       l.siteId ? s.id === l.siteId : s.clientId === x.clientId && s.countryCode === l.countryCode,

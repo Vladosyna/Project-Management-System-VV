@@ -3063,6 +3063,14 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.screenshot({ path: 'test-results/assign-pm-en.png' });
   await page.reload();
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
+  // D-89: another PM beside the main one, on and off again.
+  const added = page.getByLabel('Added project managers', { exact: true });
+  await added.selectOption({ index: 1 });
+  const other = await added.locator('option:checked').innerText();
+  await page.getByRole('button', { name: 'Add project manager', exact: true }).click();
+  await expect(page.locator('.ocs-store')).toContainText(`Person 01, ${other}`);
+  await page.getByRole('button', { name: `Take off: ${other}` }).click();
+  await expect(page.locator('.ocs-store')).not.toContainText(other);
   // D-69 (3): on hold needs a reason; the store leaves the list for its own view, and comes back when opened again.
   const storeStatus = page.getByLabel('Store status', { exact: true });
   const saveStatus = page.getByRole('button', { name: 'Save store status' });
@@ -3122,6 +3130,10 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await bulk.getByRole('button', { name: /^Assign to [1-9]\d* projects$/ }).click();
   await expect(bulk.getByText(/^Assigned: [1-9]\d*\. Left as they were: [1-9]\d*\.$/)).toBeVisible();
   await expect(bulk.getByRole('button', { name: 'Assign to 0 projects' })).toBeDisabled();
+  await bulk.getByLabel('Project manager', { exact: true }).selectOption({ index: 2 });
+  await bulk.getByRole('button', { name: /^Add beside the main one: [1-9]\d* projects$/ }).click();
+  await bulk.getByRole('button', { name: /^Take off as added: [1-9]\d* projects$/ }).click();
+  await expect(bulk.getByRole('button', { name: /^Take off as added/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
   await page.goto('/admin');
   await me.getByRole('button', { name: /^Change/ }).click();
