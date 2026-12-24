@@ -42,7 +42,9 @@ export function createCaseMailbox(o: CaseMailboxOptions): CaseMailbox {
         const range = from === null ? { since } : { uid: `${String(from + 1)}:*` };
         const found = await imap.search(range, { uid: true });
         // "n:*" always names the last letter, also one read before.
-        const uids = (found ? found : []).filter((uid) => uid > (from ?? 0)).sort((a, b) => a - b);
+        const uids = (Array.isArray(found) ? found : [])
+          .filter((uid) => uid > (from ?? 0))
+          .sort((a, b) => a - b);
         const letters: MailboxLetter[] = [];
         let unreadable = 0;
         let uid = from ?? 0;
