@@ -1773,3 +1773,26 @@ export const partnerStockEntry = pgTable('partner_stock_entry', {
   recordedBy: uuid('recorded_by').notNull(),
   recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const STORE_FACTS = ['sensor_count', 'installation_date'] as const;
+export const FACT_SOURCES = ['email', 'file', 'record', 'person'] as const;
+/** D-85 (0084): a fact of a store as a source states it, beside the value OCS uses. Only settling updates it. Internal. */
+export const storeFact = pgTable('store_fact', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  fact: text('fact', { enum: STORE_FACTS }).notNull(),
+  value: text('value').notNull(),
+  sourceKind: text('source_kind', { enum: FACT_SOURCES }).notNull(),
+  sourceRef: text('source_ref').notNull(),
+  statedOn: date('stated_on', { mode: 'string' }).notNull(),
+  recordedBy: uuid('recorded_by').notNull(),
+  recordedVia: text('recorded_via', { enum: ['web', 'ai'] }).notNull(),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  settledValue: text('settled_value'),
+  /** The value OCS used when it was settled; null: it had none. */
+  usedValue: text('used_value'),
+  settledBy: uuid('settled_by'),
+  settledAt: timestamp('settled_at', { withTimezone: true }),
+  settleReason: text('settle_reason'),
+});

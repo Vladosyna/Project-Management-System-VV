@@ -84,3 +84,4 @@ export { CHANGE_OUTCOMES, LIVE_CHANGE_KINDS, liveChange, NOTICE_KINDS } from './
 export { DEVICE_RECORD_KINDS, deviceRecord } from './schema.ts';
 export { ACCURACY_METRICS, accuracyTest, accuracyThreshold } from './schema.ts';
 export { partnerStockEntry, STOCK_ENTRY_KINDS } from './schema.ts';
+export { FACT_SOURCES, STORE_FACTS, storeFact } from './schema.ts';
