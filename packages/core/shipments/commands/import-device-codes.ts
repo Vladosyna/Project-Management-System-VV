@@ -4,6 +4,7 @@
 // linked to another device ID, or a device ID equal to another device's SN (and the reverse) is reported and never
 // overwritten (a wrong pair is archived first, later). D-77: the MAC address comes with the list; a list read again adds the MAC
 // that was missing, and devices shipped before get their device ID here. One audit event for the batch.
+// D-86: the system loads the platform's list once a day; a day with nothing new leaves no audit event.
 import { z } from 'zod';
 import { defineCommand, Forbidden } from '../../kernel/index.ts';
 import { linkWaiting } from '../packing.ts';
@@ -25,7 +26,8 @@ export const importDeviceCodes = defineCommand({
   }),
   describe: (i) => `Import ${String(i.codes.length)} device code(s) (${i.source})`,
   handle: async (ctx, i) => {
-    if (ctx.actor.via !== undefined)
+    const system = ctx.actor.kind === 'system';
+    if (ctx.actor.via !== undefined && !system)
       throw new Forbidden(
         'shipments.deviceCode.import (an AI agent proposes it with work.proposal.create; a person accepts)',
       );
@@ -87,7 +89,9 @@ export const importDeviceCodes = defineCommand({
     await insertDeviceCodes(ctx.tx, rows);
     const { linked, refused } = await linkWaiting(ctx.tx);
     conflicts.push(...refused);
-    ctx.emit('shipments.deviceCodes.imported', { added: rows.length, conflicts: conflicts.length }, null);
+    const quiet = system && rows.length + macsAdded + linked.length === 0;
+    if (!quiet)
+      ctx.emit('shipments.deviceCodes.imported', { added: rows.length, conflicts: conflicts.length }, null);
     return {
       result: {
         added: rows.length,
@@ -97,19 +101,21 @@ export const importDeviceCodes = defineCommand({
         linked: linked.length,
         conflicts: conflicts.map(({ deviceId, sn, reason }) => ({ deviceId, sn, reason })),
       },
-      audit: {
-        objectType: 'device_code',
-        objectId: rows[0]?.deviceId ?? 'none',
-        clientId: null,
-        before: null,
-        after: {
-          source: i.source,
-          added: rows.map((r) => [r.deviceId, r.sn]),
-          macsAdded,
-          linked,
-          conflicts,
-        },
-      },
+      audit: quiet
+        ? null
+        : {
+            objectType: 'device_code',
+            objectId: rows[0]?.deviceId ?? 'none',
+            clientId: null,
+            before: null,
+            after: {
+              source: i.source,
+              added: rows.map((r) => [r.deviceId, r.sn]),
+              macsAdded,
+              linked,
+              conflicts,
+            },
+          },
     };
   },
 });
