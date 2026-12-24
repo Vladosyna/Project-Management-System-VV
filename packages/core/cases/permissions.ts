@@ -105,6 +105,11 @@ export const casesPermissions = {
       'Put a letter into a case, with the letters of its thread that still wait; a person only (E7 AC3).',
     roles: ['director', 'pm'],
   }),
+  dismissMail: permission('cases.mail.dismiss', {
+    description:
+      'Say that a letter of the inbox is not about a case, with the reason; a person only (E7 AC3).',
+    roles: ['director', 'pm'],
+  }),
   mailInbox: permission('cases.mailInbox.read', {
     description: 'The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2).',
     roles: ['director', 'pm'],

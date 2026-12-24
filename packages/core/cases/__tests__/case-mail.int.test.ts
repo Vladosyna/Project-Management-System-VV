@@ -88,3 +88,13 @@ it('a letter nobody can place waits; a person places it, its thread goes along a
   expect(await receive(letter('<b3@x>', 'RE: Counts', ['<b1@x>', '<b2@x>']))).toMatchObject({ linked: 1 });
   expect(await subjects(second.id)).toHaveLength(3);
 });
+
+it('a letter that is not about a case leaves the inbox with a reason and may still be placed later', async () => {
+  const [left] = await inbox();
+  const mailId = left?.id ?? '';
+  const dismiss = (reason: string) => t.kernel.execute(cases.dismissMail, pm, { mailId, reason }, 'test');
+  await dismiss('An advertisement');
+  expect(await inbox()).toEqual([]);
+  await expect(dismiss('Again')).rejects.toBeInstanceOf(RuleViolation);
+  expect(await link(mailId, first.id)).toEqual({ linked: 1 });
+});
