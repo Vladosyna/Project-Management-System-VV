@@ -1545,6 +1545,13 @@ a.ocs-source {
   }
 }
 
+/* Several short facts in one cell of a table */
+.ocs-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 /* The wiki: sections side by side, a link nobody has written yet stands out */
 .ocs-wiki__sections {
   display: grid;

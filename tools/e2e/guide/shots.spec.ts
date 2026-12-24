@@ -126,6 +126,7 @@ test('pictures of the guide', async ({ browser }) => {
     ['schedule', 'pm', '/installation-schedule'],
     ['decisions', 'pm', '/proposals'],
     ['decisions-records', 'director', '/proposals?tab=records'],
+    ['decisions-decided', 'director', '/proposals?tab=decided', fold('more')],
     ['decisions-questions', 'director', '/proposals?tab=questions'],
     ['cases', 'pm', '/cases'],
     ['case-open', 'pm', `/cases?case=${ids.caseId}`],

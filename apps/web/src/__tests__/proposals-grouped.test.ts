@@ -1,7 +1,7 @@
 // Issue 295 follow-up (Vlad, 21 Dec): many suggested answers of one form show as one line with their number;
 // a store with two forms has two lines (24 Dec).
 import { describe, expect, it } from 'vitest';
-import { grouped, groupedDecided } from '../confirmation-lines.ts';
+import { changeText, grouped, groupedDecided } from '../confirmation-lines.ts';
 
 const row = (kind: string, id: string, siteId: string | null, label = id) => ({
   kind,
@@ -52,7 +52,7 @@ it('accepted answers of one store, person and day are one decided line; a reject
     row('f', { kind: 'commercial' }),
     row('g', { kind: 'commercial' }),
   ]);
-  expect(lines.map(({ r, n }) => [r.id, n])).toEqual([
+  expect(lines.map(({ r, all }) => [r.id, all.length])).toEqual([
     ['a', 2],
     ['c', 1],
     ['d', 1],
@@ -60,4 +60,13 @@ it('accepted answers of one store, person and day are one decided line; a reject
     ['f', 1],
     ['g', 1],
   ]);
+});
+
+it('a decided answer says what changed: the question, the old value and the new one', () => {
+  const change = { labelZh: '层高', type: 'number', before: 3, after: 4.5 };
+  const r = { ...row('formAnswer', 'a', 's1', 'Ceiling height'), change };
+  const say = (_type: string, v: unknown) => `${String(v)} m`;
+  expect(changeText(r, 'en', say)).toBe('Ceiling height: 3 m → 4.5 m');
+  expect(changeText({ ...r, change: { ...change, before: null } }, 'zh', say)).toBe('层高: 4.5 m');
+  expect(changeText(row('commercial', 'b', 's1', 'PO-1'), 'en', say)).toBe('PO-1');
 });
