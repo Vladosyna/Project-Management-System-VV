@@ -1,0 +1,102 @@
+# 6. Devices: plan, ship, install, calibrate
+
+[Contents](user-guide.md) · Next: [Market and installers](07-market-and-installers.md)
+
+## 6.1 The planned devices
+
+Store → **Technical → Installation plan**: the models and counts of this store, with a reference. **Edit the installation plan** makes the next version; earlier ones stay listed. The client quotation, the shipment check and the installer's page use the active version.
+
+![Planned devices](img/store-proposal.jpg)
+
+An open installer job that counts other sensors than the plan raises an action (R12).
+
+## 6.2 Shipments
+
+![Shipments](img/shipments.jpg)
+
+1. **New shipment**: client, market, one or more stores, what it is for (installation, spares, replacement), carrier, AWB, consignee, ETA, declared value.
+2. Open it. Add the devices when you have them: **Scan with the camera**, one QR code after another, read photos, or type one code per line → **Save … devices**.
+3. **Confirm** the shipment. DHL status and ETA then follow by themselves, every 2 hours.
+4. **Arrived today** when it is there, if the carrier did not say so.
+
+<img src="img/form-shipment.jpg" width="420" alt="New shipment">
+
+| Condition | What happens |
+|---|---|
+| No declared value | It cannot be confirmed; type the value right there |
+| No device codes yet | A warning only. The list is optional and can come after the confirmation |
+| **Device ID not linked** | The camera's serial number is saved. It is linked by itself once the factory list knows it |
+| The shipment is confirmed | Its stores can no longer be changed |
+| Held in customs | Action for the PM (R28) |
+| 3 days after the ETA, not received | Action (R2) |
+
+The QR code holds the camera's serial number; device ID, model and MAC come from the **Factory list**. OCS adds what the platform shipped in the last 14 days every night. For older days: **Factory list** → **Shipped from**, **Shipped until** → **Take the devices** → **Load**, or paste the factory's table.
+
+A device belongs to a store only once it is installed or registered there.
+
+## 6.3 Device check
+
+Compares the device list in OCS, the platform and the shipments that arrived, and says what to do. A line goes away once the records agree.
+
+![Device check](img/device-check.jpg)
+
+## 6.4 Installer stock
+
+What each installer holds and what is on its way. **Record a movement**: on its way, received, used for a store, or a corrected count with its reason. Entries are never edited. From 10 working days before an installation, missing devices raise an action (R44).
+
+![Installer stock](img/installer-stock.jpg)
+
+## 6.5 Installation points
+
+Store → **Installation**: which camera hangs where.
+
+![Installation points](img/store-installation.jpg)
+
+**Add device point** for each place, then **Link device** when the camera is up: scan the label or type the number.
+
+![Link a camera to a point](img/form-link-device.jpg)
+
+| Condition | What happens |
+|---|---|
+| The camera is installed elsewhere, or is another model than planned | Refused |
+| The camera is from a shipment for several stores | It joins this store's device list at that moment |
+| A mall | One project. Its shops and entrances are zones: **Add zones**, then choose the **Zone** in each point. A zone the platform lists later is taken over; one in use cannot be taken out |
+
+## 6.6 Device list, network, firmware
+
+![Technical tab](img/store-technical.jpg)
+
+- **Add a device by SN**, or **Import a device list**: paste from Excel or open a CSV → **Preview** shows what each row does → **Import**. An empty cell clears nothing.
+- **Firmware and algorithm version** for the ticked devices.
+- **Known firmware problem (R&D)**: one version, or a batch by the start of its serial numbers.
+- **Network** groups the devices by switch and port, with those offline.
+
+![Import a device list](img/form-import.jpg)
+
+| Condition | What happens |
+|---|---|
+| The serial number is active on another project | Left out, or refused (R6). A MAC may change and is not checked |
+| Offline for more than 24 hours | Action (R15), if **Offline alerts** is on in the store's settings |
+| A device of a bad batch | One action per store (R47), gone once the problem is archived |
+
+## 6.7 Calibration
+
+Store → **Technical → Ask for calibration**: when and in which message it was asked. Then the client opens access (day, hours; 48 unless changed), then the day it was calibrated and the result.
+
+| Condition | What happens |
+|---|---|
+| DPIA not approved | Neither access nor calibration can be recorded (R10). No way around |
+| Less than 6 hours of access left | Action for the PM (R11) |
+| 7 days after the installation, not calibrated | Action for the PM (R3) |
+
+Never write a password or a network link here.
+
+## 6.8 Accuracy tests and the device log
+
+**Record a test**: device, what was counted, from and to, system and manual count. OCS shows the accuracy and, once a PM or director has **Set what the client accepts**, whether it passed.
+
+![Accuracy tests](img/store-accuracy.jpg)
+
+Click a serial number for the log of that device: what was done, when, the result, photos. The log stays with the device when it moves to another store. **Take back** a wrong entry with a reason.
+
+![Device log](img/device-log.jpg)
