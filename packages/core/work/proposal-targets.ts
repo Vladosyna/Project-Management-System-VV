@@ -21,7 +21,7 @@ import {
   requestSupplierPayment,
 } from '../installers/index.ts';
 import { setHandoverNeeded } from '../intake/index.ts';
-import { recordStep } from '../lifecycle/index.ts';
+import { correctStep, recordStep } from '../lifecycle/index.ts';
 import { setSiteStatus } from '../org/index.ts';
 import { markSent, saveProposal } from '../quotations/index.ts';
 import { confirmArrival, confirmShipment, importDeviceCodes, recordMovement } from '../shipments/index.ts';
@@ -65,6 +65,7 @@ export const proposalTargets = {
   'work.owner.transfer': transferOwner,
   'org.site.setStatus': setSiteStatus,
   'lifecycle.step.record': recordStep,
+  'lifecycle.step.correct': correctStep,
   'cases.caseStatus.set': setCaseStatus,
   'work.action.complete': completeAction,
   'commercial.record.confirm': confirmRecord,
@@ -108,6 +109,7 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'work.owner.transfer',
   'org.site.setStatus',
   'lifecycle.step.record',
+  'lifecycle.step.correct',
   'cases.caseStatus.set',
   'work.action.complete',
 ]);
