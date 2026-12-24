@@ -2624,7 +2624,7 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   await director.getByRole('button', { name: 'Filter: Decision' }).click();
   await director
     .getByRole('dialog', { name: 'Filter: Decision' })
-    .getByLabel(/^Accepted/)
+    .getByRole('checkbox', { name: /^Accepted \d+$/ })
     .check();
   await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toBeHidden();
   await expect(director.getByText(/^\d+ of \d+ shown/)).toBeVisible();
