@@ -47,8 +47,8 @@ export const shipmentsPermissions = {
   }),
   importDeviceCodes: permission('shipments.deviceCode.import', {
     description:
-      'Import device IDs with their serial numbers (E14): a factory list or manual entry. A device ID already linked to another SN is reported, never overwritten.',
-    roles: ['director', 'pm'],
+      "Import device IDs with their serial numbers (E14): a factory list or manual entry. A device ID already linked to another SN is reported, never overwritten. The system loads the platform's list once a day (D-86).",
+    roles: ['director', 'pm', 'system'],
   }),
   recordMovement: permission('shipments.device.recordMovement', {
     description:

@@ -75,7 +75,7 @@ stores; one project can have several contracts.
 ## 6. Open before building
 
 1. ~~Which number is on the label?~~ Answered 23 Dec: the serial number; OCS shows the device ID. D-77 to be corrected.
-2. **Who imports.** A person: they take the days they need from the platform and press Load. A daily read without a
-   person would need Vlad's decision to allow the system actor (a decision entry).
+2. ~~Who imports.~~ Answered 24 Dec (D-86): the system reads the last 14 days once a day; a person may still take other
+   days and press Load.
 3. What `status=1` is (platform team).
 4. Where the contract ↔ project link lives in OCS (with the commercial module's contracts, or its own table).
