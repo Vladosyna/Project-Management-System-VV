@@ -93,6 +93,9 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
 
+/** D-96: who writes the wiki; the server checks again. */
+const mayWrite = (roles: readonly string[]) => ['director', 'pm', 'rnd'].some((r) => roles.includes(r));
+
 /** Old addresses of the store lists (bookmarks, links in mail) open Projects. */
 function ToProjects() {
   return <Navigate to="/projects" replace />;
@@ -122,7 +125,9 @@ const SCREENS: Record<string, RouteComponent> = {
     const me = useMe();
     return <TicketsPage userId={me.id} roles={me.roles} />;
   },
-  '/knowledge': WikiPage,
+  '/knowledge': function WikiScreen() {
+    return <WikiPage canWrite={mayWrite(useMe().roles)} />;
+  },
   '/capabilities': function KnowledgeScreen() {
     return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
   },
@@ -282,7 +287,7 @@ const wikiRoute = createRoute({
   path: '/knowledge/w/$title',
   component: function WikiArticleScreen() {
     const title = wikiRoute.useParams({ select: (p: { title: string }) => p.title });
-    return <WikiArticlePage title={title} />;
+    return <WikiArticlePage key={title} title={title} canWrite={mayWrite(useMe().roles)} />;
   },
 });
 
