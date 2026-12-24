@@ -722,6 +722,24 @@ a.ocs-source {
   margin: 0;
   padding: 0;
 }
+/* A form with its suggested answers: the store on top, then the list over the whole width, buttons in one column. */
+.ocs-facts li.ocs-facts__form {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ocs-facts li.ocs-suggestion,
+.ocs-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ocs-space-2);
+}
+.ocs-suggestion__text {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .ocs-facts li {
   display: flex;
   justify-content: space-between;

@@ -1,27 +1,28 @@
-// Issue 295 follow-up (Vlad, 21 Dec): many suggested form answers of one store show as one line with their number.
+// Issue 295 follow-up (Vlad, 21 Dec): many suggested answers of one form show as one line with their number;
+// a store with two forms has two lines (24 Dec).
 import { describe, expect, it } from 'vitest';
 import { grouped, groupedDecided } from '../confirmation-lines.ts';
 
-const row = (kind: string, id: string, siteId: string | null) => ({
+const row = (kind: string, id: string, siteId: string | null, label = id) => ({
   kind,
   id,
   clientId: 'c1',
   siteId,
-  label: id,
+  label,
 });
 
 describe('grouped', () => {
-  it('keeps each confirmable record and folds form answers per store', () => {
+  it('keeps each confirmable record and folds form answers per form', () => {
     const out = grouped([
-      row('formAnswer', 'a1', 's1'),
+      row('formAnswer', 'a1', 's1', 'form1'),
       row('commercial', 'p1', 's1'),
-      row('formAnswer', 'a2', 's1'),
-      row('formAnswer', 'a3', 's2'),
+      row('formAnswer', 'a2', 's1', 'form1'),
+      row('formAnswer', 'a3', 's1', 'form2'),
     ]);
-    expect(out.map((g) => [g.r.id, g.n])).toEqual([
-      ['a1', 2],
-      ['p1', 1],
-      ['a3', 1],
+    expect(out.map((g) => [g.r.id, g.ids])).toEqual([
+      ['a1', ['a1', 'a2']],
+      ['p1', ['p1']],
+      ['a3', ['a3']],
     ]);
   });
 });
