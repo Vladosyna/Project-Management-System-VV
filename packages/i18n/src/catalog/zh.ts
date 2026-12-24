@@ -999,6 +999,11 @@ export const zh = {
   'installationCosts.perStore': '按门店（欧元）',
   'installationCosts.quoted': '报价',
   'installationCosts.invoiced': '发票',
+  'installationCosts.po': '客户 PO（EUR）',
+  'installationCosts.left': 'PO 减安装费',
+  'installationCosts.leftTotal':
+    '{stores} 家门店两项齐全：客户 PO {po} EUR − 安装商 {installer} EUR = {left} EUR。',
+  'installationCosts.leftHint': '不是毛利：未含设备、运费和我方工时。',
   'installationCosts.difference': '差额',
   'installerPage.open': '给安装商的现场信息页',
   'installerPage.title': '安装现场信息页',
