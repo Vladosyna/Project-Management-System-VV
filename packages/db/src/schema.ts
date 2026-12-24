@@ -1820,3 +1820,31 @@ export const caseMail = pgTable('case_mail', {
   decidedAt: timestamp('decided_at', { withTimezone: true }),
   dismissReason: text('dismiss_reason'),
 });
+
+export const NETWORK_PLATFORMS = ['mall', 'store', 'footfall'] as const;
+export const NETWORK_PURPOSES = ['data', 'control'] as const;
+/** I10 (0086): an address and ports a store's firewall must let the sensors reach. Internal only; never in the code. */
+export const networkEndpoint = pgTable('network_endpoint', {
+  id: uuid('id').primaryKey(),
+  platform: text('platform', { enum: NETWORK_PLATFORMS }).notNull(),
+  region: text('region').notNull(),
+  purpose: text('purpose', { enum: NETWORK_PURPOSES }).notNull(),
+  hosts: text('hosts').array().notNull(),
+  ip: inet('ip').notNull(),
+  ports: integer('ports').array().notNull(),
+  note: text('note'),
+  recordedBy: uuid('recorded_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+/** I10 (0086): the platform and region a client's stores in a country report to. */
+export const clientNetwork = pgTable('client_network', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code').notNull(),
+  platform: text('platform', { enum: NETWORK_PLATFORMS }).notNull(),
+  region: text('region').notNull(),
+  setBy: uuid('set_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
