@@ -201,6 +201,7 @@ export function PoCheck(props: { siteId: string; projectId: string; record: Comm
           {
             key: 'calculated',
             label: t('poCheck.calculated'),
+            wrap: true,
             render: ({ amounts: a }) =>
               a?.calculated
                 ? `${a.calculated.amount} ${a.calculated.currency}`
@@ -209,6 +210,7 @@ export function PoCheck(props: { siteId: string; projectId: string; record: Comm
           {
             key: 'quoted',
             label: t('poCheck.quoted'),
+            wrap: true,
             render: ({ amounts: a }) =>
               a && a.quotations.length > 0
                 ? a.quotations.map((q) => `${q.number} · ${q.total} ${q.currency}`).join('; ')

@@ -1359,7 +1359,6 @@ export const en = {
   'commercial.col.status': 'Status',
   'commercial.col.date': 'Date',
   'commercial.col.amount': 'Amount',
-  'commercial.col.eur': 'In EUR',
   'commercial.col.do': 'Actions',
   'clientQuotes.title': 'Client quotations',
   'clientQuotes.list': 'Quotations drafted in OCS',

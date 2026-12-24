@@ -106,11 +106,17 @@ export function DeviceCheckPage() {
               {
                 key: 'what',
                 label: t('deviceCheck.what'),
+                wrap: true,
                 sortValue: (f) => f.kind,
                 render: (f) =>
                   t(`deviceCheck.kind.${f.kind}`, { awb: f.awb ?? '', store: f.otherStore ?? '' }),
               },
-              { key: 'do', label: t('deviceCheck.do'), render: (f) => t(`deviceCheck.do.${f.kind}`) },
+              {
+                key: 'do',
+                label: t('deviceCheck.do'),
+                wrap: true,
+                render: (f) => t(`deviceCheck.do.${f.kind}`),
+              },
             ]}
           />
         ) : null}

@@ -1328,7 +1328,6 @@ export const zh = {
   'commercial.col.status': '状态',
   'commercial.col.date': '日期',
   'commercial.col.amount': '金额',
-  'commercial.col.eur': '欧元金额',
   'commercial.col.do': '操作',
   'clientQuotes.title': '客户报价',
   'clientQuotes.list': '在 OCS 起草的报价',

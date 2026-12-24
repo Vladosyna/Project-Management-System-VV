@@ -208,43 +208,44 @@ export function SiteCommercial(props: { siteId: string }) {
             {
               key: 'amount',
               label: t('commercial.col.amount'),
-              render: (r) => (r.money ? `${r.money.amount} ${r.money.currency}` : ''),
-            },
-            {
-              key: 'eur',
-              label: t('commercial.col.eur'),
+              wrap: true,
               sortValue: (r) => Number(r.money?.eur ?? 0),
               render: (r) => (
-                <>
-                  {r.money
-                    ? t('commercial.eurLine', {
+                <div>
+                  {r.money ? `${r.money.amount} ${r.money.currency}` : ''}
+                  {r.money && r.money.currency !== 'EUR' ? (
+                    <div className="ocs-muted">
+                      {t('commercial.eurLine', {
                         eur: r.money.eur,
                         rate: r.money.fxRate,
                         date: dayLabel(r.money.fxDate, language),
-                      })
-                    : ''}
-                  {r.share ? (
-                    <strong>
-                      {' '}
-                      {r.share.eur === null
-                        ? t('commercial.shareNone')
-                        : t('commercial.share', { eur: r.share.eur })}
-                    </strong>
+                      })}
+                    </div>
                   ) : null}
-                </>
+                  {r.share ? (
+                    <div>
+                      <strong>
+                        {r.share.eur === null
+                          ? t('commercial.shareNone')
+                          : t('commercial.share', { eur: r.share.eur })}
+                      </strong>
+                    </div>
+                  ) : null}
+                </div>
               ),
             },
             {
               key: 'stores',
               label: t('commercial.col.stores'),
+              wrap: true,
               render: (r) => (
-                <>
+                <div>
                   {r.linkedFrom
                     ? t('commercial.coveredFrom', {
                         project: `${r.linkedFrom.projectId} · ${r.linkedFrom.name}`,
                       })
                     : r.linkedSites.map((l) => (
-                        <span key={l.siteId}>
+                        <div key={l.siteId}>
                           {`${l.projectId} · ${l.name}`}{' '}
                           {removing === `${r.id}/${l.siteId}` ? (
                             <>
@@ -290,14 +291,15 @@ export function SiteCommercial(props: { siteId: string }) {
                               </Button>{' '}
                             </>
                           )}
-                        </span>
+                        </div>
                       ))}
-                </>
+                </div>
               ),
             },
             {
               key: 'do',
               label: t('commercial.col.do'),
+              wrap: true,
               render: (r) => (
                 <>
                   {files ? (
