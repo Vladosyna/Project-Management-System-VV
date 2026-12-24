@@ -12,12 +12,15 @@ import {
   LoadFailed,
   PageHeader,
   StatusChip,
+  TextField,
   useI18n,
   type Column,
 } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
+  archiveCommercial,
   canConfirmHere,
+  canRejectHere,
   confirmPending,
   loadAiProposals,
   loadConfirmations,
@@ -102,6 +105,12 @@ export function ProposalsPage() {
   const [failed, setFailed] = useState<Record<string, MessageKey>>({});
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [sending, setSending] = useState(false);
+  /** The reason typed for the ticked records; null while nobody is rejecting. */
+  const [reason, setReason] = useState<string | null>(null);
+  const clear = () => {
+    setPicked([]);
+    setReason(null);
+  };
   useEffect(() => {
     if (version > 0) refreshNavCounts();
     void Promise.all([
@@ -151,9 +160,22 @@ export function ProposalsPage() {
         refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused';
     }
     setFailed(refused);
-    setPicked([]);
+    clear();
     setSending(false);
     if (accepted || Object.keys(refused).length < list.length) reload();
+  };
+  const reject = async (list: readonly Confirmation[], why: string) => {
+    setSending(true);
+    const refused: Record<string, MessageKey> = {};
+    for (const r of list) {
+      const outcome = await archiveCommercial(r.id, why).catch(() => 'refused' as const);
+      if (outcome !== 'ok')
+        refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.notRejected';
+    }
+    setFailed(refused);
+    clear();
+    setSending(false);
+    reload();
   };
   const siteOf = new Map(names.sites.map((x) => [x.id, x]));
   const ofClient = (p: AiProposal) => !clientId || p.clientId === clientId;
@@ -371,14 +393,30 @@ export function ProposalsPage() {
                     {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}
                   </span>
                   {canConfirmHere(r.kind) ? (
-                    <Button
-                      size="sm"
-                      aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
-                      disabled={sending}
-                      onClick={() => void confirm([r])}
-                    >
-                      {t('proposals.confirmOne')}
-                    </Button>
+                    <span>
+                      <Button
+                        size="sm"
+                        aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
+                        disabled={sending}
+                        onClick={() => void confirm([r])}
+                      >
+                        {t('proposals.confirmOne')}
+                      </Button>
+                      {canRejectHere(r.kind) ? (
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          aria-label={`${t('mi.proposal.reject')}: ${r.label}`}
+                          disabled={sending}
+                          onClick={() => {
+                            setPicked([r.id]);
+                            setReason('');
+                          }}
+                        >
+                          {t('mi.proposal.reject')}
+                        </Button>
+                      ) : null}
+                    </span>
                   ) : r.kind === 'formReview' || r.kind === 'poLetter' ? null : r.kind === 'marketStore' ? (
                     <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
                   ) : (
@@ -398,16 +436,36 @@ export function ProposalsPage() {
           {chosen.length > 0 ? (
             <div className="ocs-batch ui-table" role="region" aria-label={t('table.selected')}>
               <strong>{t('table.count', { count: String(chosen.length) })}</strong>
-              <Button size="sm" variant="primary" disabled={sending} onClick={() => void confirm(chosen)}>
-                {t('proposals.confirmChosen')}
-              </Button>
-              <Button
-                size="sm"
-                variant="quiet"
-                onClick={() => {
-                  setPicked([]);
-                }}
-              >
+              {reason === null ? (
+                <Button size="sm" variant="primary" disabled={sending} onClick={() => void confirm(chosen)}>
+                  {t('proposals.confirmChosen')}
+                </Button>
+              ) : (
+                <TextField
+                  id="proposals-reject-reason"
+                  label={t('mi.proposal.reason')}
+                  value={reason}
+                  autoFocus
+                  maxLength={500}
+                  onChange={(e) => {
+                    setReason(e.currentTarget.value);
+                  }}
+                />
+              )}
+              {chosen.every((r) => canRejectHere(r.kind)) ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={sending || reason?.trim() === ''}
+                  onClick={() => {
+                    if (reason === null) setReason('');
+                    else void reject(chosen, reason.trim());
+                  }}
+                >
+                  {t('proposals.rejectChosen')}
+                </Button>
+              ) : null}
+              <Button size="sm" variant="quiet" onClick={clear}>
                 {t('table.cancel')}
               </Button>
             </div>
