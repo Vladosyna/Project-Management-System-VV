@@ -13,6 +13,7 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { PlanDateForm } from './plan-date-form.tsx';
 import { baseStepsLeft } from './next-steps.ts';
 import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
@@ -57,7 +58,6 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const [openReason, setOpenReason] = useState('');
   const [poReason, setPoReason] = useState('');
   const [kind, setKind] = useState<EvidenceKind | ''>('');
-  const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -390,23 +390,10 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             show('');
           }}
         >
-          <Form onSubmit={() => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}>
-            <TextField
-              id="lifecycle-install"
-              type="date"
-              label={t('lifecycle.planned')}
-              {...(cardMissing ? { hint: t('lifecycle.cardFirst') } : {})}
-              value={date}
-              onChange={(e) => {
-                setDate(e.currentTarget.value);
-              }}
-            />
-            <div>
-              <Button type="submit" disabled={date === '' || cardMissing}>
-                {t('lifecycle.planSave')}
-              </Button>
-            </div>
-          </Form>
+          <PlanDateForm
+            cardMissing={cardMissing}
+            onSave={(date) => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}
+          />
           {result}
         </SidePanel>
       ) : null}
