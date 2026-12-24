@@ -13,6 +13,7 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { CorrectStepForm, EVIDENCE_KINDS } from './correct-step-form.tsx';
 import { PlanDateForm } from './plan-date-form.tsx';
 import { baseStepsLeft } from './next-steps.ts';
 import { StepChecklistNote } from './step-checklist.tsx';
@@ -34,13 +35,12 @@ export const STEP_LABELS: Record<
   accepted: 'lifecycle.step.accepted',
 };
 
-const KINDS: readonly EvidenceKind[] = ['email', 'file', 'record'];
 /** SOP-DEL-04 §3, D-70: the client confirms these, so the proof is needed. */
 const CONFIRMED = ['readiness_confirmed', 'accepted'];
 
 type Outcome = 'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid' | 'failed';
 
-export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) {
+export function SiteLifecycle(props: { siteId: string; roles: readonly string[]; onChange?: () => void }) {
   const { t, language } = useI18n();
   /** `form` in the address: the open form, so Record a step in the store header leads straight to it. */
   const address = useAddress();
@@ -81,11 +81,30 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const options = [...left.open, ...openGates];
   const step = chosen || left.next;
   const installed = done.has('installed');
+  /** D-92: `form=correct:<step>` in the address opens the correction of that step, for a director or PM. */
+  const mayCorrect = props.roles.some((r) => r === 'director' || r === 'pm');
+  const correcting = mayCorrect && form.startsWith('correct:') ? form.slice('correct:'.length) : '';
+  const wrong = done.get(correcting);
+  const panel = form === 'step' || form === 'date' || wrong !== undefined;
   const label = (key: string) => {
     const gate = data.gates.find((g) => g.key === key)?.name;
     const base = STEP_LABELS[key];
     return gate ?? (base ? t(base) : key);
   };
+  const correct = (key: string) =>
+    mayCorrect && done.has(key) ? (
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-label={`${t('lifecycle.correct')}: ${label(key)}`}
+        aria-expanded={correcting === key}
+        onClick={() => {
+          show(`correct:${key}`);
+        }}
+      >
+        {t('lifecycle.correct')}
+      </Button>
+    ) : null;
   const proof = (key: string) => {
     const s = done.get(key);
     const evidence = s?.evidenceKind
@@ -196,7 +215,7 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           </Button>
         )}
       </div>
-      <div className={form === 'step' || form === 'date' ? 'ocs-split ocs-split--panel' : undefined}>
+      <div className={panel ? 'ocs-split ocs-split--panel' : undefined}>
         <table className="ocs-table">
           <thead>
             <tr>
@@ -216,7 +235,9 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                     <Day on={done.get(key)?.doneOn} />
                   )}
                 </td>
-                <td>{proof(key)}</td>
+                <td>
+                  {proof(key)} {correct(key)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -333,10 +354,10 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 value={kind}
                 options={[
                   { value: '', label: '—' },
-                  ...KINDS.map((k) => ({ value: k, label: t(`lifecycle.evidenceKind.${k}`) })),
+                  ...EVIDENCE_KINDS.map((k) => ({ value: k, label: t(`lifecycle.evidenceKind.${k}`) })),
                 ]}
                 onChange={(e) => {
-                  setKind(KINDS.find((k) => k === e.currentTarget.value) ?? '');
+                  setKind(EVIDENCE_KINDS.find((k) => k === e.currentTarget.value) ?? '');
                 }}
               />
               <TextField
@@ -368,6 +389,25 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
             {result}
           </SidePanel>
         ) : null}
+        {wrong ? (
+          <SidePanel
+            title={`${t('lifecycle.correct')}: ${label(correcting)}`}
+            onClose={() => {
+              show('');
+            }}
+          >
+            <CorrectStepForm
+              key={wrong.id}
+              recorded={wrong}
+              onSave={(body) =>
+                send(() =>
+                  writeLifecycle('POST', props.siteId, 'steps/correct', { step: correcting, ...body }),
+                )
+              }
+            />
+            {result}
+          </SidePanel>
+        ) : null}
         {form === 'date' ? (
           <SidePanel
             title={t('lifecycle.planOpen')}
@@ -393,14 +433,14 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
                 <div className="ocs-board__meta">
                   {t(`lifecycle.gate.${g.status}`)}
                   {g.doneOn ? ` · ${dayLabel(g.doneOn, language)}` : ''}
-                  {g.status === 'passed' && proof(g.key) ? ` · ${proof(g.key)}` : ''}
+                  {g.status === 'passed' && proof(g.key) ? ` · ${proof(g.key)}` : ''} {correct(g.key)}
                 </div>
               </li>
             ))}
           </ul>
         </>
       ) : null}
-      {form === 'step' || form === 'date' ? null : result}
+      {panel ? null : result}
     </div>
   );
 }
