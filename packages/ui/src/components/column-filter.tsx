@@ -1,6 +1,6 @@
 // Filter by the values of a column, in its head: the values with their numbers, a search when they are many. The rows left
 // are those that fit every column. On a phone a list has no heads: there the filters above it do this.
-import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 import { Button } from './basics.tsx';
 import type { Column } from './data-table.tsx';
@@ -75,7 +75,7 @@ export function FilterButton(props: {
   label: string;
   active: boolean;
   open: boolean;
-  onOpen: (at: DOMRect) => void;
+  onOpen: (at: HTMLElement) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -85,9 +85,7 @@ export function FilterButton(props: {
       aria-haspopup="dialog"
       aria-expanded={props.open}
       onClick={(e) => {
-        // Safari does not focus a button on a click; the list gives the focus back to it.
-        e.currentTarget.focus();
-        props.onOpen(e.currentTarget.getBoundingClientRect());
+        props.onOpen(e.currentTarget);
       }}
     >
       <Icon name="filter" size={12} />
@@ -98,7 +96,8 @@ export function FilterButton(props: {
 
 export function FilterMenu(props: {
   label: string;
-  at: DOMRect;
+  /** The button in the head: the list stays under it when the table moves. */
+  at: HTMLElement;
   values: readonly { value: string; count: number }[];
   chosen: readonly string[];
   onChange: (values: readonly string[]) => void;
@@ -111,19 +110,24 @@ export function FilterMenu(props: {
   useEffect(() => {
     close.current = props.onClose;
   });
+  const { at: opener } = props;
+  useLayoutEffect(() => {
+    const at = opener.getBoundingClientRect();
+    const left = Math.max(8, Math.min(at.left, document.documentElement.clientWidth - WIDTH - 8));
+    Object.assign(box.current?.style ?? {}, { top: `${String(at.bottom + 4)}px`, left: `${String(left)}px` });
+  });
   useEffect(() => {
-    const opener = document.activeElement;
     box.current?.querySelector('input')?.focus({ preventScroll: true });
     const away = (e: Event) => {
       const at = e.target;
       // The button in the head closes the list itself.
-      if (at instanceof Node && (box.current?.contains(at) || opener?.contains(at))) return;
+      if (at instanceof Node && (box.current?.contains(at) || opener.contains(at))) return;
       close.current();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       close.current();
-      if (opener instanceof HTMLElement) opener.focus();
+      opener.focus();
     };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', key);
@@ -131,7 +135,7 @@ export function FilterMenu(props: {
       document.removeEventListener('pointerdown', away);
       document.removeEventListener('keydown', key);
     };
-  }, []);
+  }, [opener]);
   const shown = props.values.filter((v) => v.value.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <div
@@ -140,8 +144,6 @@ export function FilterMenu(props: {
       aria-label={t('table.filter', { name: props.label })}
       className="ocs-colfilter ui-table"
       style={{
-        top: props.at.bottom + 4,
-        left: Math.max(8, Math.min(props.at.left, document.documentElement.clientWidth - WIDTH - 8)),
         width: WIDTH,
       }}
     >

@@ -59,7 +59,9 @@ export function DataTable<R>(props: {
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [closed, setClosed] = useState<readonly string[]>([]);
   const [filters, setFilters] = useState<Chosen>({});
-  const [filterOpen, setFilterOpen] = useState<{ readonly key: string; readonly at: DOMRect } | null>(null);
+  const [filterOpen, setFilterOpen] = useState<{ readonly key: string; readonly at: HTMLElement } | null>(
+    null,
+  );
   const list = filterRows(props.rows, props.columns, filters);
   const filtering = props.columns.find((c) => c.key === filterOpen?.key);
   const filtered = props.columns.some((c) => (filters[c.key] ?? []).length > 0);
