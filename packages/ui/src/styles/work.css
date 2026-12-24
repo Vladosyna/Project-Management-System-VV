@@ -1567,3 +1567,26 @@ a.ocs-source {
 .ocs-guide nav a[data-level='3'] {
   padding-left: var(--ocs-space-4);
 }
+#wiki-body {
+  max-width: 100%;
+  width: 860px;
+}
+.ocs-wiki__preview {
+  border: 1px solid var(--ocs-rule);
+  padding: var(--ocs-space-4);
+}
+.ocs-wiki__history li {
+  padding: var(--ocs-space-2) 0;
+}
+.ocs-wiki__history :is(ins, del) {
+  display: block;
+  padding: 0 var(--ocs-space-2);
+  overflow-wrap: anywhere;
+}
+.ocs-wiki__history ins {
+  background: var(--ocs-success-tint);
+  text-decoration: none;
+}
+.ocs-wiki__history del {
+  background: var(--ocs-danger-tint);
+}

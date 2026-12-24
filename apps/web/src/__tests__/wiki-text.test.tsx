@@ -1,6 +1,7 @@
 // D-96: the text of an article as people and agents write it: lists under their line, links by title, no foreign addresses.
 import { expect, it } from 'vitest';
 import { inline } from '../guide-markdown.tsx';
+import { changedLines } from '../wiki-editor.tsx';
 import { wikiBlocks } from '../wiki.tsx';
 
 it('a list or a table right under its line, and bullets with a star, are read', () => {
@@ -25,4 +26,13 @@ it('[[Title]] and [[Title|words]] are links of the wiki', () => {
     ['wiki:Mounting', 'Mounting'],
     ['wiki:Cables', 'the **cable** page'],
   ]);
+});
+
+it('says which lines a version took out and put in', () => {
+  expect(changedLines('One\nTwo\n\nThree', 'One\nTwo and a half\n\nThree\nFour')).toEqual([
+    { gone: true, line: 'Two' },
+    { gone: false, line: 'Two and a half' },
+    { gone: false, line: 'Four' },
+  ]);
+  expect(changedLines('', 'First')).toEqual([{ gone: false, line: 'First' }]);
 });

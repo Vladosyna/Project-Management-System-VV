@@ -1,8 +1,8 @@
 // /knowledge — the internal wiki (D-96): its contents by section with search, and /knowledge/w/$title — one article with
 // links to others, its contents and what links here. Staff only.
 import { useEffect, useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { LoadFailed, PageHeader, TextField, useI18n } from '@ocs/ui';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Button, LoadFailed, PageHeader, TextField, useI18n } from '@ocs/ui';
 import { Day } from '../day.tsx';
 import {
   loadArticle,
@@ -14,9 +14,17 @@ import {
   type WikiArticle,
   type WikiList,
 } from '../wiki.tsx';
+import { WikiEditor, WikiHistory } from '../wiki-editor.tsx';
 
-export function WikiPage() {
+function useOpenArticle() {
+  const navigate = useNavigate();
+  return (title: string) => void navigate({ to: '/knowledge/w/$title', params: { title } });
+}
+
+export function WikiPage({ canWrite }: { canWrite: boolean }) {
   const { t } = useI18n();
+  const open = useOpenArticle();
+  const [writing, setWriting] = useState(false);
   const [search, setSearch] = useState('');
   const [list, setList] = useState<WikiList | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
@@ -48,9 +56,38 @@ export function WikiPage() {
       {words && a.found ? <div className="ocs-muted">{a.found}</div> : null}
     </li>
   );
+  if (writing)
+    return (
+      <>
+        <PageHeader eyebrow={t('nav.knowledge')} title={t('wiki.new')} />
+        <WikiEditor
+          article={null}
+          title=""
+          onSaved={open}
+          onCancel={() => {
+            setWriting(false);
+          }}
+        />
+      </>
+    );
   return (
     <>
-      <PageHeader eyebrow={t('nav.knowledge')} title={t('nav.knowledge')} />
+      <PageHeader
+        eyebrow=""
+        title={t('nav.knowledge')}
+        actions={
+          canWrite ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setWriting(true);
+              }}
+            >
+              {t('wiki.new')}
+            </Button>
+          ) : null
+        }
+      />
       <TextField
         id="wiki-search"
         label={t('wiki.search')}
@@ -111,8 +148,12 @@ export function WikiPage() {
   );
 }
 
-export function WikiArticlePage({ title }: { readonly title: string }) {
+type Mode = 'read' | 'write' | 'history' | WikiArticle['versions'][number];
+
+export function WikiArticlePage({ title, canWrite }: { readonly title: string; canWrite: boolean }) {
   const { t } = useI18n();
+  const open = useOpenArticle();
+  const [mode, setMode] = useState<Mode>('read');
   const [shown, setShown] = useState<{ title: string; article: WikiArticle | 'missing' | 'failed' } | null>(
     null,
   );
@@ -140,9 +181,34 @@ export function WikiArticlePage({ title }: { readonly title: string }) {
       <PageHeader
         eyebrow={article ? t(`wiki.section.${article.section}`) : t('nav.knowledge')}
         title={name}
+        actions={
+          mode === 'read' || mode === 'history' ? (
+            <>
+              {canWrite && (article ?? a === 'missing') ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setMode('write');
+                  }}
+                >
+                  {t(article ? 'wiki.edit' : 'wiki.writeIt')}
+                </Button>
+              ) : null}
+              {article ? (
+                <Button
+                  onClick={() => {
+                    setMode(mode === 'read' ? 'history' : 'read');
+                  }}
+                >
+                  {t(mode === 'read' ? 'wiki.history' : 'wiki.read')}
+                </Button>
+              ) : null}
+            </>
+          ) : null
+        }
       />
       {a === null ? <p>{t('common.loading')}</p> : null}
-      {a === 'missing' ? <p>{t('wiki.missing')}</p> : null}
+      {a === 'missing' && mode === 'read' ? <p>{t('wiki.missing')}</p> : null}
       {a === 'failed' ? (
         <LoadFailed
           onRetry={() => {
@@ -150,7 +216,25 @@ export function WikiArticlePage({ title }: { readonly title: string }) {
           }}
         />
       ) : null}
-      {article ? (
+      {mode === 'read' || mode === 'history' ? null : (
+        <WikiEditor
+          article={article}
+          title={title}
+          {...(mode === 'write' ? {} : { from: mode })}
+          onSaved={(saved) => {
+            setMode('read');
+            if (saved === title) setVersion((n) => n + 1);
+            else open(saved);
+          }}
+          onCancel={() => {
+            setMode('read');
+          }}
+        />
+      )}
+      {article && mode === 'history' ? (
+        <WikiHistory article={article} {...(canWrite ? { onRestore: setMode } : {})} />
+      ) : null}
+      {article && mode === 'read' ? (
         <div className="ocs-guide">
           <WikiContents body={article.body} label={t('wiki.contents')} />
           <article className="ocs-wiki__text">
