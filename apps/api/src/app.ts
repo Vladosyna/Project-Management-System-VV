@@ -37,6 +37,9 @@ import {
   archiveFirmwareIssue,
   archiveTest,
   capabilities,
+  network,
+  saveNetwork,
+  setClientNetwork,
   recordCapability,
   withdrawCapability,
   confirmLiveChange,
@@ -1159,6 +1162,16 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/facts/settle', async (c) =>
     c.json(await rt.kernel.execute(settleStoreFact, c.get('actor'), await factInput(c), 'web')),
   );
+
+  // Firewall lists (I10, D-87).
+  api.get('/network', async (c) => c.json(await rt.kernel.read(network, c.get('actor'), {})));
+  api.post('/network', async (c) =>
+    c.json(await rt.kernel.execute(saveNetwork, c.get('actor'), await c.req.json(), 'web'), 201),
+  );
+  api.post('/clients/:clientId/network', async (c) => {
+    const input = { ...(await c.req.json<object>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(setClientNetwork, c.get('actor'), input, 'web'), 201);
+  });
 
   // Capability matrix (D-34 C9, R21).
   api.get('/capabilities', async (c) => c.json(await rt.kernel.read(capabilities, c.get('actor'), {})));

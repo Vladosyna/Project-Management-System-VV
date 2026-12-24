@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { AgentResourceSetup } from './agent-resource.tsx';
 import { ClientSystems } from './client-systems.tsx';
 import { DingtalkLinks } from './dingtalk-links.tsx';
+import { NetworkCard } from './network-card.tsx';
 import { PartnersCard } from './partners.tsx';
 
 import { LeavingCard } from './leaving.tsx';
@@ -58,6 +59,7 @@ const ADMIN_TABS = [
   'gates',
   'marketInput',
   'quotation',
+  'network',
   'dingtalk',
   'ai',
 ] as const;
@@ -377,6 +379,7 @@ export function AdminPage() {
       {tab === 'marketInput' ? <MarketInputTemplateCard /> : null}
       {tab === 'quotation' ? <QuotationSettingsPage embedded /> : null}
       {tab === 'clientSystems' ? <ClientSystems /> : null}
+      {tab === 'network' ? <NetworkCard clients={clients} /> : null}
       {tab === 'dingtalk' ? <DingtalkLinks /> : null}
       {tab === 'users' ? <UserRoles /> : null}
       {tab === 'partners' ? <PartnersCard /> : null}
