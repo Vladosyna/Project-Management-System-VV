@@ -6,7 +6,13 @@ import { z } from 'zod';
 import { moveOpenCaseOwnership } from '../../cases/index.ts';
 import { defineCommand, Forbidden, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { activeStaffAmong, lockActiveLeaver, moveOpenActions, moveSitePm } from '../repository.ts';
+import {
+  activeStaffAmong,
+  lockActiveLeaver,
+  moveExtraPm,
+  moveOpenActions,
+  moveSitePm,
+} from '../repository.ts';
 
 const CITE = 'D-34 C8';
 
@@ -29,10 +35,11 @@ export const transferOwner = defineCommand({
     if (!(await activeStaffAmong(ctx.tx, [to])).has(to)) throw new NotFound('user', to);
     const actions = await moveOpenActions(ctx.tx, i.fromUserId, to);
     const sites = await moveSitePm(ctx.tx, i.fromUserId, to);
+    const extraSites = await moveExtraPm(ctx.tx, i.fromUserId, to);
     const { cases, workItems } = await moveOpenCaseOwnership(ctx.tx, i.fromUserId, to);
     ctx.emit(
       'work.owner.transferred',
-      { fromUserId: i.fromUserId, toUserId: to, actions, sites, cases, workItems },
+      { fromUserId: i.fromUserId, toUserId: to, actions, sites, extraSites, cases, workItems },
       null,
     );
     return {
@@ -47,7 +54,7 @@ export const transferOwner = defineCommand({
         objectType: 'staff_leaver',
         objectId: i.fromUserId,
         clientId: null,
-        before: { ownerId: i.fromUserId, actions, sites, cases, workItems },
+        before: { ownerId: i.fromUserId, actions, sites, extraSites, cases, workItems },
         after: { ownerId: to, handoverNote: leaver.handoverNote },
       },
     };

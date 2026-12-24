@@ -243,6 +243,7 @@ import {
   setNextStep,
   assignPm,
   assignPmBulk,
+  setExtraPm,
   decide,
   decisions,
   openDecision,
@@ -1618,6 +1619,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Vlad (22 Dec): one PM for all the stores shown on the Projects page.
   api.post('/sites/pm', async (c) =>
     c.json(await rt.kernel.execute(assignPmBulk, c.get('actor'), await c.req.json(), 'web')),
+  );
+  // D-89: a PM beside the main one, for one store or many.
+  api.post('/sites/extra-pm', async (c) =>
+    c.json(await rt.kernel.execute(setExtraPm, c.get('actor'), await c.req.json(), 'web')),
   );
   // I2 (D-58): work an installer bills outside its approved quote.
   api.get('/sites/:siteId/installer-changes', async (c) =>

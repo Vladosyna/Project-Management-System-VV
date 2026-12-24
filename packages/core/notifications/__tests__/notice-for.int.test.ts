@@ -6,8 +6,9 @@ import type { Actor } from '@ocs/contracts';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { Forbidden, openTestKernel, systemActor, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
-import { completeAction, createAction } from '../../work/index.ts';
+import { assignPm, completeAction, createAction, setExtraPm } from '../../work/index.ts';
 import { linkDingtalk } from '../commands/link-dingtalk.ts';
+import { dueToday } from '../queries/due-today.ts';
 import { noticeFor } from '../queries/notice-for.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -67,7 +68,7 @@ describe('notifications.noticeFor.read — E9 AC1', () => {
   it('gives the linked owner, the title, due date and project of an open action', async () => {
     const id = await act({ userId: pm.id });
     expect(await t.kernel.read(noticeFor, worker, { actionId: id })).toMatchObject({
-      dingtalkUserId: 'staff01',
+      dingtalkUserIds: ['staff01'],
       kind: 'action',
       title: 'Check the switch',
       due: '2026-12-03',
@@ -87,5 +88,26 @@ describe('notifications.noticeFor.read — E9 AC1', () => {
 
   it('only the notice worker reads it', async () => {
     await expect(t.kernel.read(noticeFor, pm, { actionId: randomUUID() })).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it('also to the PMs beside the main one, for what the main PM has to do; not for others (D-89)', async () => {
+    const director = aStaffActor({ roles: ['director'] });
+    const beside = aStaffActor({ roles: ['pm'] });
+    await account(beside);
+    t.grant(director, assignPm.permission, setExtraPm.permission, createAction.permission);
+    t.grant(worker, dueToday.permission);
+    const link = { action: 'link', userId: beside.id, dingtalkUserId: 'staff02' };
+    await t.kernel.execute(linkDingtalk, admin, link, 'test');
+    await t.kernel.execute(assignPm, director, { siteId, pmId: pm.id }, 'test');
+    await t.kernel.execute(setExtraPm, director, { siteIds: [siteId], userId: beside.id, on: true }, 'test');
+    const actionId = await act({ userId: pm.id });
+    expect((await t.kernel.read(noticeFor, worker, { actionId }))?.dingtalkUserIds).toEqual([
+      'staff01',
+      'staff02',
+    ]);
+    const digest = await t.kernel.read(dueToday, worker, { day: '2026-12-03' });
+    expect(digest.map((d) => d.dingtalkUserId)).toEqual(['staff01', 'staff02']);
+    await t.kernel.execute(setExtraPm, director, { siteIds: [siteId], userId: beside.id, on: false }, 'test');
+    expect((await t.kernel.read(noticeFor, worker, { actionId }))?.dingtalkUserIds).toEqual(['staff01']);
   });
 });

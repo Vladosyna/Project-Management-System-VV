@@ -25,6 +25,7 @@ export const siteList = defineQuery({
             platformRef: s.platformRef,
             deviceAlertsEnabled: s.deviceAlertsEnabled,
             pmId: s.pmId,
+            extraPmIds: s.extraPmIds,
             status: s.status,
             statusReason: s.statusReason,
             statusSince: s.statusSince,

@@ -304,5 +304,6 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.search.run` | Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
 | `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `work.site.assignPmBulk` | Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
+| `work.site.setExtraPm` | Add a project manager beside the main one of one or many stores, or take them off (on: false); they get the same reminders and read the restricted notes (D-89) | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `work.staff.list` | See active staff to @mention or assign (E5 AC2) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
 | `work.visit.record` | Record a site visit and its action items the same day (SOP-DEL-03 §5.1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
