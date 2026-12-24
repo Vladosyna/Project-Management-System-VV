@@ -1,7 +1,7 @@
 // /device-check — E4 AC3: every device on which the list in OCS, the platform and the arrived shipments do not agree.
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Card, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import { Card, DataTable, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
 import { loadDeviceCheck, type DeviceCheck } from '../api.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -77,37 +77,42 @@ export function DeviceCheckPage() {
         ) : null}
         {loaded && stores.length === 0 && waiting.size === 0 ? <p>{t('deviceCheck.none')}</p> : null}
         {stores.length > 0 ? (
-          <table className="ocs-table">
-            <thead>
-              <tr>
-                {(['store', 'code', 'model', 'what', 'do'] as const).map((c) => (
-                  <th key={c} scope="col">
-                    {t(`deviceCheck.${c}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {stores.flatMap((s) =>
-                s.findings.map((f) => (
-                  <tr key={`${s.siteId}:${f.kind}:${f.code}`}>
-                    <td>
-                      <Link to="/sites/$siteId/$tab" params={{ siteId: s.siteId, tab: 'technical' }}>
-                        {s.projectId}
-                      </Link>
-                      <div className="ocs-muted">{s.name}</div>
-                    </td>
-                    <td>{f.code}</td>
-                    <td>{f.model ?? '—'}</td>
-                    <td>
-                      {t(`deviceCheck.kind.${f.kind}`, { awb: f.awb ?? '', store: f.otherStore ?? '' })}
-                    </td>
-                    <td>{t(`deviceCheck.do.${f.kind}`)}</td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            caption={t('deviceCheck.title')}
+            rows={stores.flatMap((s) => s.findings.map((f) => ({ ...f, store: s })))}
+            rowId={(f) => `${f.store.siteId}:${f.kind}:${f.code}`}
+            columns={[
+              {
+                key: 'store',
+                label: t('deviceCheck.store'),
+                phone: 'title',
+                sortValue: (f) => f.store.projectId,
+                render: (f) => (
+                  <>
+                    <Link to="/sites/$siteId/$tab" params={{ siteId: f.store.siteId, tab: 'technical' }}>
+                      {f.store.projectId}
+                    </Link>
+                    <div className="ocs-muted">{f.store.name}</div>
+                  </>
+                ),
+              },
+              { key: 'code', label: t('deviceCheck.code'), sortValue: (f) => f.code, render: (f) => f.code },
+              {
+                key: 'model',
+                label: t('deviceCheck.model'),
+                sortValue: (f) => f.model ?? '',
+                render: (f) => f.model ?? '—',
+              },
+              {
+                key: 'what',
+                label: t('deviceCheck.what'),
+                sortValue: (f) => f.kind,
+                render: (f) =>
+                  t(`deviceCheck.kind.${f.kind}`, { awb: f.awb ?? '', store: f.otherStore ?? '' }),
+              },
+              { key: 'do', label: t('deviceCheck.do'), render: (f) => t(`deviceCheck.do.${f.kind}`) },
+            ]}
+          />
         ) : null}
         {[...waiting].map(([awb, codes]) => (
           <p key={awb}>
