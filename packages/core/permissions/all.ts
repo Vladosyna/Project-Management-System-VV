@@ -16,3 +16,4 @@ import '../shipments/index.ts';
 import '../notifications/index.ts';
 import '../cases/index.ts';
 import '../tickets/index.ts';
+import '../knowledge/index.ts';
