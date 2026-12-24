@@ -145,7 +145,7 @@ test('pictures of the guide', async ({ browser }) => {
     ['client-overview', 'director', '/client-overview', choose(['Client', 1])],
     ['company-feed', 'director', '/company-feed', choose(['Company', 1])],
     ['intake-register', 'director', '/intake-register'],
-    ['knowledge', 'pm', '/knowledge'],
+    ['knowledge', 'pm', '/capabilities'],
     ['agents', 'pm', '/agents'],
     ['store-overview', 'pm', site(ids.mill, 'overview')],
     ['store-installation', 'pm', site(ids.mill, 'installation')],

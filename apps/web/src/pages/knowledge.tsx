@@ -1,4 +1,4 @@
-// /knowledge — the capability matrix (January roadmap, D-34 C9): what each device model can do, by feature, with the
+// /capabilities — the capability matrix (January roadmap, D-34 C9): what each device model can do, by feature, with the
 // evidence and the person who answers for it. One answer per question; a new one that differs says why (R21). Staff only.
 import { useEffect, useState } from 'react';
 import {

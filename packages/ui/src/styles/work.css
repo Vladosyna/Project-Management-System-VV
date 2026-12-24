@@ -1544,3 +1544,19 @@ a.ocs-source {
     position: static;
   }
 }
+
+/* The wiki: sections side by side, a link nobody has written yet stands out */
+.ocs-wiki__sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--ocs-space-6);
+}
+.ocs-wiki__missing {
+  color: var(--ocs-danger-ink);
+}
+.ocs-wiki__text {
+  grid-column: 2;
+}
+.ocs-guide nav a[data-level='3'] {
+  padding-left: var(--ocs-space-4);
+}
