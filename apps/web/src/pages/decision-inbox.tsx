@@ -6,7 +6,7 @@ import type { MessageKey } from '@ocs/i18n';
 import { decideAiProposal, type AiProposal } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { useHeldDecisions } from '../held-decisions.ts';
-import { bySource, proposalTitle } from '../proposal-text.ts';
+import { inWords, bySource, proposalTitle } from '../proposal-text.ts';
 import { sourceIcon } from '../work-row.tsx';
 import { DecisionCard, useProposalNames, type Decision, type DecisionOutcome } from './decision-card.tsx';
 
@@ -35,7 +35,8 @@ export function DecisionInbox(props: { proposals: readonly AiProposal[]; onSent:
   );
   const open = flat[at];
   const chosen = picked.filter((id) => flat.some((p) => p.id === id));
-  const title = (p: AiProposal) => proposalTitle(p.input, names, t('aiProposals.unknown'));
+  const title = (p: AiProposal) =>
+    proposalTitle(inWords(p.targetCommand, p.input, t), names, t('aiProposals.unknown'));
 
   const leave = (ids: readonly string[]) => {
     const rest = flat.filter((p) => !ids.includes(p.id));

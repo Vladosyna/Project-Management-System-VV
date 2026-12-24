@@ -101,6 +101,11 @@ export async function lockCase(tx: Tx, id: string) {
       .for('update')
   )[0];
 }
+/** The store a case is about; undefined: it is about none, or there is no such case. */
+export async function storeOfCase(tx: Tx, id: string): Promise<string | undefined> {
+  const [c] = await tx.select({ siteId: supportCase.siteId }).from(supportCase).where(eq(supportCase.id, id));
+  return c?.siteId ?? undefined;
+}
 export async function lockWorkItem(tx: Tx, id: string) {
   return (
     await tx

@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { Button, FormMessage, SourceTag, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
+  loadActions,
+  loadCases,
   loadInstallerPartners,
   loadNotes,
   loadPortfolio,
@@ -15,10 +17,11 @@ import {
   loadStaff,
   loadTickets,
   type AiProposal,
+  type CaseRow,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
-import { isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
+import { inWords, isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
 import { loadQuotations } from '../quotations-api.ts';
 import { sourceIcon } from '../work-row.tsx';
 
@@ -94,6 +97,12 @@ const FIELDS = [
   'currency',
   'fxRate',
   'fxDate',
+  'step',
+  'doneOn',
+  'evidenceKind',
+  'withEarlier',
+  'waitingOn',
+  'actionId',
   'team',
   'sn',
   'mac',
@@ -124,6 +133,8 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
   const noteStores = storesWith(['noteId']);
   const feedStores = storesWith(['itemId']);
   const shipped = list.some((p) => 'shipmentId' in p.input);
+  const cased = list.some((p) => 'caseId' in p.input);
+  const acted = list.some((p) => 'actionId' in p.input);
   const quoted = list.some((p) => 'quotationId' in p.input);
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
@@ -139,37 +150,45 @@ export function useProposalNames(list: readonly AiProposal[]): ReadonlyMap<strin
       shipped ? loadPart(loadShipments(), []) : null,
       Promise.all(ids(noteStores).map((id) => loadPart(loadNotes(id), []))),
       Promise.all(ids(feedStores).map((id) => loadPart(loadFeed(id), null))),
-    ]).then(([staff, p, partners, tickets, records, jobs, quotations, shipments, notes, feeds]) => {
-      const work = jobs.flatMap((j) => j.value);
-      setNames(
-        new Map([
-          ...staff.value.map((x) => [x.id, x.name] as const),
-          ...p.value.clients.map((x) => [x.id, x.name] as const),
-          ...p.value.sites.map((x) => [x.id, x.projectId] as const),
-          ...partners.value.map((x) => [x.id, x.name] as const),
-          ...(tickets.value?.tickets ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
-          ...records
-            .flatMap((r) => r.value)
-            .map((x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const),
-          ...(shipments?.value ?? []).map((x) => [x.id, `${x.carrier} ${x.awb}`] as const),
-          ...feeds.flatMap((f) => f.value?.items ?? []).map((x) => [x.id, x.text] as const),
-          ...notes.flatMap((n) => n.value).map((x) => [x.id, x.body] as const),
-          ...work.map(
-            (j) => [j.id, `${t(`installers.scope.${j.scope}`)}, ${String(j.sensorCount)}`] as const,
-          ),
-          ...work.flatMap((j) => [
-            ...j.quotes.map((q) => [q.id, `${q.installer}, ${q.amount} ${q.currency}`] as const),
-            ...j.invoices.map(
-              (v) => [v.id, `${v.reference}, ${v.installer}, ${v.amount} ${v.currency}`] as const,
+      cased ? loadPart(loadCases(), [] as CaseRow[]) : null,
+      acted ? loadPart(loadActions(false), []) : null,
+    ]).then(
+      ([staff, p, partners, tickets, records, jobs, quotations, shipments, notes, feeds, cases, actions]) => {
+        const work = jobs.flatMap((j) => j.value);
+        setNames(
+          new Map([
+            ...staff.value.map((x) => [x.id, x.name] as const),
+            ...p.value.clients.map((x) => [x.id, x.name] as const),
+            ...p.value.sites.map((x) => [x.id, x.projectId] as const),
+            ...partners.value.map((x) => [x.id, x.name] as const),
+            ...(tickets.value?.tickets ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
+            ...records
+              .flatMap((r) => r.value)
+              .map(
+                (x) => [x.id, `${t(`commercial.kind.${x.kind}`)} ${x.reference ?? x.recordDate}`] as const,
+              ),
+            ...(shipments?.value ?? []).map((x) => [x.id, `${x.carrier} ${x.awb}`] as const),
+            ...feeds.flatMap((f) => f.value?.items ?? []).map((x) => [x.id, x.text] as const),
+            ...(cases?.value ?? []).map((x) => [x.id, `${x.number} ${x.title}`] as const),
+            ...(actions?.value ?? []).map((x) => [x.id, x.title] as const),
+            ...notes.flatMap((n) => n.value).map((x) => [x.id, x.body] as const),
+            ...work.map(
+              (j) => [j.id, `${t(`installers.scope.${j.scope}`)}, ${String(j.sensorCount)}`] as const,
+            ),
+            ...work.flatMap((j) => [
+              ...j.quotes.map((q) => [q.id, `${q.installer}, ${q.amount} ${q.currency}`] as const),
+              ...j.invoices.map(
+                (v) => [v.id, `${v.reference}, ${v.installer}, ${v.amount} ${v.currency}`] as const,
+              ),
+            ]),
+            ...(Array.isArray(quotations?.value) ? quotations.value : []).map(
+              (q) => [q.id, `${q.number}, ${q.total} ${q.currency}`] as const,
             ),
           ]),
-          ...(Array.isArray(quotations?.value) ? quotations.value : []).map(
-            (q) => [q.id, `${q.number}, ${q.total} ${q.currency}`] as const,
-          ),
-        ]),
-      );
-    });
-  }, [needed, recordStores, jobStores, noteStores, feedStores, quoted, shipped, t]);
+        );
+      },
+    );
+  }, [needed, recordStores, jobStores, noteStores, feedStores, quoted, shipped, cased, acted, t]);
   return names;
 }
 
@@ -196,9 +215,10 @@ export function DecisionCard(props: {
     props.error && props.error !== 'ok' ? `aiProposals.outcome.${props.error}` : null,
   );
   const what = t(`aiProposals.target.${p.targetCommand}` as MessageKey);
-  const title = proposalTitle(p.input, props.names, t('aiProposals.unknown'));
+  const input = inWords(p.targetCommand, p.input, t);
+  const title = proposalTitle(input, props.names, t('aiProposals.unknown'));
   // The title is the heading already.
-  const lines = proposalLines(p.input, props.names, t('aiProposals.unknown')).filter(
+  const lines = proposalLines(input, props.names, t('aiProposals.unknown')).filter(
     (l) => !(['title', 'summary', 'body'].includes(l.key) && l.value === title),
   );
   const decide = async (d: Decision) => {

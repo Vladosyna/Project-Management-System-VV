@@ -1,7 +1,7 @@
 // UX audit (22 Dec), items 1 and 2: no id or JSON on a proposal; an error is never an empty list. Invented data only.
 import { describe, expect, it } from 'vitest';
 import { loadPart } from '../load-part.ts';
-import { bySource, proposalTitle, proposalLines } from '../proposal-text.ts';
+import { bySource, inWords, proposalTitle, proposalLines } from '../proposal-text.ts';
 
 const PERSON = '01a20000-0000-4000-8000-000000000001';
 const names = new Map([[PERSON, 'Person 01']]);
@@ -30,6 +30,15 @@ describe('proposalLines', () => {
       { key: 'partnerId', value: 'unknown record' },
     ]);
   });
+});
+
+it('a step and a status are shown in words, a gate of a template by its key', () => {
+  const t = (key: string) => `<${key}>`;
+  expect(inWords('org.site.setStatus', { status: 'on_hold' }, t)).toEqual({
+    status: '<site.status.on_hold>',
+  });
+  expect(inWords('lifecycle.step.record', { step: 'g1' }, t)).toEqual({ step: 'g1' });
+  expect(inWords('devices.device.register', { status: 'active' }, t)).toEqual({ status: 'active' });
 });
 
 describe('loadPart', () => {

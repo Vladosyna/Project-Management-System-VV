@@ -36,7 +36,7 @@ import { grouped, groupedDecided } from '../confirmation-lines.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { refreshNavCounts } from '../nav-counts.ts';
-import { proposalTitle } from '../proposal-text.ts';
+import { inWords, proposalTitle } from '../proposal-text.ts';
 import { useAddress } from '../use-address.ts';
 import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
@@ -172,7 +172,7 @@ export function ProposalsPage() {
       .filter((p) => ofClient(p))
       .map((p) => ({
         id: p.id,
-        what: proposalTitle(p.input, byId, t('aiProposals.unknown')),
+        what: proposalTitle(inWords(p.targetCommand, p.input, t), byId, t('aiProposals.unknown')),
         type: p.targetCommand,
         typeLabel: kind(p.targetCommand),
         store: p.siteId ? (

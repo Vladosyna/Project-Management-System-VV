@@ -3,7 +3,7 @@
 export { casesPermissions } from './permissions.ts';
 export { openCase } from './commands/open-case.ts';
 export { caseDetail } from './queries/case-detail.ts';
-export { caseNumber, moveOpenCaseOwnership, openCaseWorkOf } from './repository.ts';
+export { caseNumber, moveOpenCaseOwnership, openCaseWorkOf, storeOfCase } from './repository.ts';
 export { saveCaseFacts } from './commands/save-case-facts.ts';
 export { addWorkItem } from './commands/add-work-item.ts';
 export { setWorkItemEta } from './commands/set-work-item-eta.ts';
