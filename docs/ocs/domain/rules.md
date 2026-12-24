@@ -54,6 +54,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R46 | PO promised by a letter is late | The sponsor accepted a letter of commitment instead of the client PO (SOP-DEL-01 §8 C2) and the PO is not recorded by its due date; until then R14 rests for that store (I3, D-58) | P0 | V1 |
 | R47 | Device from a bad batch | A store has a device whose SN starts like a batch with a known problem (degraded or critical); to its PM, one action per store (I9, D-58) | P1 | V1 |
 | R48 | PO gate without a PO | The PO gate of a store passes only when a confirmed client PO covers it (own or linked); a director (never an AI agent) may close it with a reason (SOP-DEL-01 §8 C2, D-84) | P0 | V1 |
+| R49 | Value to confirm | A mail, file or record states another number of sensors or installation date for a store than OCS uses: the value is "to confirm" until a director or PM (never an AI agent) settles which is valid; settled on another value, it stays marked until the plan or the date is changed (D-85) | P1 | V1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

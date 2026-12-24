@@ -21,10 +21,12 @@ import {
   siteStep,
   sql,
   storedFile,
+  storeFact,
   type Tx,
 } from '@ocs/db';
 import { overrideOf, requirementOf } from '../forms/index.ts';
 
+export { FACT_SOURCES, STORE_FACTS } from '@ocs/db';
 export type { Tx };
 
 export async function savedSchedule(tx: Tx, siteId: string) {
@@ -491,4 +493,33 @@ export async function calibrationsOf(tx: Tx, siteId?: string) {
 /** For the alert run: every calibration, the withdrawn ones too, so that their warnings end. */
 export async function everyCalibration(tx: Tx) {
   return tx.select().from(calibration);
+}
+
+// D-85: what sources state about a store, beside the value OCS uses.
+/** False when the same source already states the same value and it is still open (index store_fact_open). */
+export async function insertStoreFact(tx: Tx, row: typeof storeFact.$inferInsert): Promise<boolean> {
+  const added = await tx.insert(storeFact).values(row).onConflictDoNothing().returning({ id: storeFact.id });
+  return added.length > 0;
+}
+/** Every statement about these stores, settled ones too, by the day it was stated. */
+export async function storeFactsOf(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return [];
+  return tx
+    .select()
+    .from(storeFact)
+    .where(inArray(storeFact.siteId, [...siteIds]))
+    .orderBy(asc(storeFact.statedOn), asc(storeFact.recordedAt));
+}
+export async function settleStoreFacts(
+  tx: Tx,
+  ids: readonly string[],
+  set: Pick<
+    typeof storeFact.$inferInsert,
+    'settledValue' | 'usedValue' | 'settledBy' | 'settledAt' | 'settleReason'
+  >,
+): Promise<void> {
+  await tx
+    .update(storeFact)
+    .set(set)
+    .where(inArray(storeFact.id, [...ids]));
 }
