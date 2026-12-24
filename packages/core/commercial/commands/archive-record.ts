@@ -25,7 +25,12 @@ export const archiveRecord = defineCommand({
         objectId: current.id,
         clientId: current.clientId,
         before: current,
-        after: { archivedAt: ctx.now, reason: i.reason },
+        after: {
+          archivedAt: ctx.now,
+          reason: i.reason,
+          // Nobody had confirmed it: the person refused the proposal, and Decisions shows it as rejected.
+          ...(current.confirmedAt === null ? { decision: 'rejected' } : {}),
+        },
       },
     };
   },

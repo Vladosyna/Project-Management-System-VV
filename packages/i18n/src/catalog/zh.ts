@@ -125,6 +125,8 @@ export const zh = {
   'proposals.answers': '{n} 条答案',
   'proposals.selectAll': '全选可在此确认的 {count} 条',
   'proposals.confirmChosen': '确认所选',
+  'proposals.rejectChosen': '拒绝所选',
+  'proposals.notRejected': '未能拒绝：请打开其页面查看该记录。',
   'proposals.confirmOne': '确认',
   'proposals.forbidden': '你的角色不能确认此项。',
   'proposals.someLeft': '部分答案未接受：请在下方逐条处理。',

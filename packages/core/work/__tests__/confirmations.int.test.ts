@@ -2,7 +2,7 @@
 // shows only to roles that may confirm it. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
-import { confirmRecord, proposeRecord } from '../../commercial/index.ts';
+import { archiveRecord, confirmRecord, proposeRecord } from '../../commercial/index.ts';
 import { openConfirmations } from '../queries/confirmations.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
@@ -13,7 +13,13 @@ let w: WorkWorld;
 
 beforeAll(async () => {
   w = await openWorkWorld();
-  w.t.grant(pm, proposeRecord.permission, confirmRecord.permission, openConfirmations.permission);
+  w.t.grant(
+    pm,
+    archiveRecord.permission,
+    proposeRecord.permission,
+    confirmRecord.permission,
+    openConfirmations.permission,
+  );
   w.t.grant(rnd, openConfirmations.permission);
   for (const reference of ['PO-1', 'PO-2']) {
     await w.t.kernel.execute(
@@ -54,5 +60,32 @@ describe('work.confirmation.list', () => {
       { ...record, decided: { decision: 'confirmed', by: pm.id, reason: null } },
     ]);
     expect(await w.t.kernel.read(openConfirmations, rnd, { state: 'decided' })).toEqual([]);
+  });
+
+  it('a refused record leaves the list and shows as rejected with its reason; an archived confirmed one does not', async () => {
+    const make = (reference: string) =>
+      w.t.kernel.execute(
+        proposeRecord,
+        agent,
+        {
+          ...{ siteId: w.siteId, kind: 'client_po', reference },
+          ...{ recordDate: '2026-11-20', sourceRef: 'Message 0001' },
+        },
+        'test',
+      );
+    const [wrong, right] = [await make('PO-8'), await make('PO-9')];
+    await w.t.kernel.execute(confirmRecord, pm, { recordId: right.id }, 'test');
+    for (const [recordId, reason] of [
+      [wrong.id, 'Not our PO'],
+      [right.id, 'Replaced'],
+    ] as const)
+      await w.t.kernel.execute(archiveRecord, pm, { recordId, reason }, 'test');
+    const open = await w.t.kernel.read(openConfirmations, pm, {});
+    expect(open.some((r) => r.id === wrong.id)).toBe(false);
+    const decided = await w.t.kernel.read(openConfirmations, pm, { state: 'decided' });
+    expect(decided.filter((r) => r.id === wrong.id).map((r) => r.decided)).toMatchObject([
+      { decision: 'rejected', by: pm.id, reason: 'Not our PO' },
+    ]);
+    expect(decided.filter((r) => r.id === right.id).map((r) => r.decided?.decision)).toEqual(['confirmed']);
   });
 });
