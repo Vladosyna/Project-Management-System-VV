@@ -33,6 +33,7 @@ import {
 import { withBase } from '../base-path.ts';
 import { dayLabel } from '../dates.ts';
 import { CaseWorkItems } from './case-work-items.tsx';
+import { CaseLetters } from './case-mail.tsx';
 import { CaseStatusForm } from './case-status.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'internal';
@@ -197,6 +198,7 @@ export function CasePanel(props: {
           </Form>
         </details>
       )}
+      <CaseLetters key={`mail-${c.id}`} caseId={c.id} />
       {thread.length === 0 ? <p className="ocs-muted">{t('cases.noComments')}</p> : null}
       <Thread
         label={t('cases.thread')}

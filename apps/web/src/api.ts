@@ -1532,6 +1532,21 @@ export const unlinkTicket = (linkId: string): Promise<WriteOutcome> =>
 
 export const loadCases = () => getOrForbidden<CaseRow[]>('/api/cases');
 export const loadCase = (id: string) => getOrForbidden<CaseDetail>(`/api/cases/${encodeURIComponent(id)}`);
+/** E7: a letter of the case mailbox, as plain text. */
+export interface CaseLetter {
+  readonly id: string;
+  readonly direction: 'in' | 'out';
+  readonly subject: string;
+  readonly body: string;
+  readonly fromAddress: string;
+  readonly fromName: string | null;
+  readonly attachmentNames: readonly string[];
+  readonly sentAt: string;
+  readonly receivedAt: string;
+}
+export const loadCaseLetters = (id: string) =>
+  getOrForbidden<CaseLetter[]>(`/api/cases/${encodeURIComponent(id)}/mail`);
+export const loadMailInbox = () => getOrForbidden<CaseLetter[]>('/api/case-mail');
 export const loadCaseThread = (id: string) =>
   getOrForbidden<CaseComment[]>(`/api/cases/${encodeURIComponent(id)}/thread`);
 export const addCaseComment = (id: string, input: { team: string; body: string }) =>
