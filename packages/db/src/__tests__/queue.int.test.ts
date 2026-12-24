@@ -33,6 +33,13 @@ describe('scheduled jobs (pg-boss, P-05)', () => {
     expect([cronEvery(15), cronEvery(1)]).toEqual(['*/15 * * * *', '* * * * *']);
     // Hourly jobs (alerts, digests) run at minute 0; the worker failed to start before this (pilot deploy, 30 Nov).
     expect(cronEvery(60)).toBe('0 * * * *');
+    // DHL tracking asks every 2 hours: with its key set, the worker did not start before this (24 Dec).
+    expect([cronEvery(120), cronEvery(720), cronEvery(1440)]).toEqual([
+      '0 */2 * * *',
+      '0 */12 * * *',
+      '0 22 * * *',
+    ]);
+    expect(() => cronEvery(300)).toThrow(); // does not divide a day
     expect(() => cronEvery(0)).toThrow();
     expect(() => cronEvery(90)).toThrow();
   });
