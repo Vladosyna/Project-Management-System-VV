@@ -33,9 +33,15 @@ export function checkGoNoGo(input: {
 }): string | null {
   if (input.open.length === 0) return null;
   const items = input.open.join(', ');
+  // An agent that goes step by step through a store already installed learns the one call that is open to it.
+  if (input.isAgent)
+    throw new RuleViolation(
+      rule.cite,
+      `Readiness items still open: ${items}. Only a PM or a director may record the go/no-go all the same. If the cameras are already up, record the step "installed" instead, in one call with withEarlier: true, the day of installation and the evidence (${rule.pastCite})`,
+    );
   if (input.reason === null)
     throw new RuleViolation(rule.cite, `Readiness items still open: ${items}. Settle them, or give a reason`);
-  if (input.isAgent || !input.roles.some((r) => (rule.overrideRoles as readonly string[]).includes(r)))
+  if (!input.roles.some((r) => (rule.overrideRoles as readonly string[]).includes(r)))
     throw new RuleViolation(
       rule.cite,
       `Readiness items still open: ${items}. Only a PM or a director may record the go/no-go all the same`,
