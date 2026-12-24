@@ -6,7 +6,7 @@ import { PgBoss } from 'pg-boss';
 export interface ScheduledJob {
   /** Queue name, e.g. "device-platform". */
   readonly name: string;
-  /** How often, in minutes (1–59), or 60 for hourly. */
+  /** How often, in minutes: 1–59, or whole hours that divide a day (60, 120, … 1440 = once a day). */
   readonly everyMinutes: number;
   readonly run: () => Promise<unknown>;
 }
@@ -15,10 +15,15 @@ export interface JobScheduler {
   stop(): Promise<void>;
 }
 
+/** Daily jobs run at 22:00 UTC: the day is over in China, and the result is there before work starts there and in Europe. */
+const DAILY = '0 22 * * *';
+
 export function cronEvery(minutes: number): string {
+  if (minutes === 1440) return DAILY;
   if (minutes === 60) return '0 * * * *'; // hourly, at minute 0
+  if (minutes > 60 && 1440 % minutes === 0 && minutes % 60 === 0) return `0 */${String(minutes / 60)} * * *`;
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 59) {
-    throw new Error('a job interval must be a whole number of minutes from 1 to 59, or 60 (hourly)');
+    throw new Error('a job interval must be 1 to 59 minutes, or whole hours that divide a day (60 to 1440)');
   }
   return minutes === 1 ? '* * * * *' : `*/${String(minutes)} * * * *`;
 }
