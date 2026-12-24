@@ -75,3 +75,12 @@ to send files by e-mail. Do this once, as root, before market access is switched
    The files of letters (D-95) use the same two settings with `OCS_FILE_STORE_DIR`: also `pm2 restart ocs-worker --update-env`.
 
 If the scanner stops, uploads fail and nothing unscanned is kept.
+
+## Room on the disk: copies of files that are in DingTalk (D-97)
+
+Off by default: every copy stays. Switch it on only after the DingTalk app may read files (Q5) and
+`apps/worker/src/smoke/dingtalk.ts` printed `result: same`. In `~/ocs-shared/ocs.env`: `OCS_FILE_COPY_DAYS=90` (days without use),
+next to the `OCS_DT_*` settings and `OCS_FILE_STORE_DIR`, then `pm2 restart ocs-worker ocs-api --update-env`. The worker logs one line an hour,
+`"job":"file-copies"`, with how many copies were due, removed and kept. To switch it off, empty the setting; removed copies
+still come back when someone opens the file, so the `OCS_DT_*` settings must stay. The nightly backup holds only the copies on the
+server at that time; the files themselves are then in DingTalk.

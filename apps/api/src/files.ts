@@ -7,7 +7,8 @@ import { mailFile } from '@ocs/core/cases';
 import { kindOfFile, storedCopy, storeFile } from '@ocs/core/files';
 import { addPicture, type wikiPicture, wikiPicturePolicy } from '@ocs/core/knowledge';
 import type { Runtime } from '@ocs/core/runtime';
-import type { ObjectStore } from '../../worker/src/index.ts';
+import type { DingtalkDrive, ObjectStore } from '../../worker/src/index.ts';
+import { cachedFile, FileNotFetched } from './cached-file.ts';
 
 /** The multipart fields besides the file itself; everything else is checked by the command. */
 const FIELDS = ['ownerType', 'ownerId', 'sopFolder', 'arrivedVia', 'sourceRef', 'supersedesId'] as const;
@@ -87,10 +88,22 @@ export async function fileResponse(
   actor: Actor,
   fileId: string,
   of: typeof storedCopy | typeof mailFile | typeof wikiPicture = storedCopy,
+  drive?: DingtalkDrive,
 ): Promise<Response> {
   const file = await rt.kernel.read(of, actor, { fileId });
   const shown = SHOWN.includes(file.mimeType);
-  return new Response(await store.get(file.objectKey), {
+  // Only a project file can be in DingTalk; the files of letters and the wiki's pictures stay in OCS (D-97).
+  let data;
+  try {
+    data =
+      of === storedCopy
+        ? await cachedFile(rt, store, drive, { ...file, fileId })
+        : await store.get(file.objectKey);
+  } catch (e) {
+    if (e instanceof FileNotFetched) return Response.json({ error: 'dingtalk_unavailable' }, { status: 502 });
+    throw e;
+  }
+  return new Response(data, {
     headers: {
       'content-type': shown ? file.mimeType : 'application/octet-stream',
       'content-disposition': `${shown ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,

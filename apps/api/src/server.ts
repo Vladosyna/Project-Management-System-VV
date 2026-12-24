@@ -5,6 +5,7 @@ import { createApp } from './app.ts';
 import { smtpMailer } from './mailer.ts';
 import {
   clamavScanner,
+  dingtalkDriveFromEnv,
   localObjectStore,
   createDhlPush,
   createPlatformStorage,
@@ -79,7 +80,10 @@ const platformStorage =
     : undefined;
 // D-73: the mail account for registration and access links; without it, the inviter passes the link on.
 const mailer = smtpMailer(process.env);
+// D-97: the same DingTalk settings as the worker; without them a file whose copy was removed opens only in DingTalk.
+const drive = dingtalkDriveFromEnv((name) => process.env[name] ?? '');
 const options = {
+  ...(drive ? { drive } : {}),
   ...(mailer ? { mailer } : {}),
   clientIpHeader: process.env.OCS_CLIENT_IP_HEADER,
   ...(process.env.OCS_CASE_IMAP_USER ? { caseMailbox: process.env.OCS_CASE_IMAP_USER } : {}),

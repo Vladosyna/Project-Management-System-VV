@@ -6,7 +6,7 @@ import type { DingtalkDrive } from './port.ts';
 
 export type ReadBack =
   /** The version OCS put there, byte for byte. */
-  | { readonly state: 'same' }
+  | { readonly state: 'same'; readonly sha256: string }
   /** Someone put another version there; it is in DingTalk as `version`. */
   | { readonly state: 'changed'; readonly version: string }
   /** The version OCS put there came back with other bytes. */
@@ -25,5 +25,5 @@ export async function readBack(
   if (now.size !== expected.sizeBytes) return { state: 'damaged' };
   const data = await drive.download(dentryId, now.version, expected.sizeBytes);
   const sha256 = createHash('sha256').update(data).digest('hex');
-  return { state: sha256 === expected.sha256 ? 'same' : 'damaged' };
+  return sha256 === expected.sha256 ? { state: 'same', sha256 } : { state: 'damaged' };
 }

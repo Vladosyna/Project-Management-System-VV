@@ -281,7 +281,7 @@ import { offeredOperations, operationsFor, type Runtime } from '@ocs/core/runtim
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
 import { createMcpHttpHandler } from '@ocs/mcp';
 import { platformDevices } from './platform-devices.ts';
-import type { PlatformStorage, FileScanner, ObjectStore } from '../../worker/src/index.ts';
+import type { DingtalkDrive, PlatformStorage, FileScanner, ObjectStore } from '../../worker/src/index.ts';
 import { confirmReadings } from './confirm-readings.ts';
 import { errorResponse } from './errors.ts';
 import { receiveVisitFile } from './market-files.ts';
@@ -294,7 +294,7 @@ import { submissionXlsx, workbookXlsx } from './form-file.ts';
 import { letterToAction } from './letter-action.ts';
 import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
-import { confirmFile, requestUpload, siteFiles } from '@ocs/core/files';
+import { confirmFile, requestUpload, siteFiles, storedCopy } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';
 
@@ -307,6 +307,8 @@ export interface AppOptions {
   readonly introspection?: IntrospectionClient;
   /** D-46: EU object storage for attached files; without it, uploads answer 503. */
   readonly fileStore?: ObjectStore;
+  /** D-97: fetches back a file whose copy left the server. */
+  readonly drive?: DingtalkDrive;
   /** 03 §7: the virus scan of files from outside; without it, the market's page takes no files. */
   readonly fileScanner?: FileScanner;
   /** D-77: the platform's shipped devices, read only; without it, the factory list is pasted by hand. */
@@ -1431,7 +1433,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
   api.get('/files/:fileId/content', async (c) =>
     options.fileStore
-      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('fileId'))
+      ? fileResponse(rt, options.fileStore, c.get('actor'), c.req.param('fileId'), storedCopy, options.drive)
       : c.json({ error: 'file storage is not configured' }, 503),
   );
   api.post('/files/:fileId/confirm', async (c) =>
