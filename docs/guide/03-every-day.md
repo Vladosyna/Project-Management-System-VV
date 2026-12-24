@@ -1,0 +1,155 @@
+# 3. Every day: Today, Projects, the schedule, Decisions
+
+[Contents](user-guide.md) · Next: [Cases](04-cases.md)
+
+## 3.1 Today
+
+![Mine](img/today.jpg)
+
+**Mine** is one list; the first line is the first thing to do: late actions and alerts, your stores with readiness at risk, your cases, then the rest by date.
+
+- The figures on top: **Overdue** and **Due this week** filter the list; **Proposals to decide** and **Installing in 14 days** open their screens.
+- **Projects**: all your work, only stores where you are the main PM, or only those you were added to.
+- **Done** closes an action (its owner, a director or a PM). An alert goes away by itself once the gap is closed: closing it by hand does not close the gap.
+- **Next installations** and **Waiting on others** (who outside OCS owes us something) stand on the right.
+
+**Team** is every open action of everybody. **Blockers** is what blocks projects, worst first, each with its owner: use it for the Monday meeting.
+
+![Team](img/today-team.jpg)
+
+![Blockers](img/blockers.jpg)
+
+Every alert and who gets it: [alerts](10-rules.md#102-alerts).
+
+## 3.2 Projects
+
+![Projects](img/projects.jpg)
+
+- **Clients** opens the summary per client; **Add a store** the [form](02-store-journey.md#21-add-a-store).
+- The views count: **Installing in 14 days**, **Readiness at risk**, **Date passed**, **No date**, **No PM**, **No next step**, **No client PO**, **On hold, closed**. A store on hold or closed is in no other view.
+- Filter by **Client**, **Country**, **PM**. View and filters are in the address: copy it to send a colleague the same list.
+- **Export CSV** is what you see; **Download full tracker** follows client and country and adds PO, DPIA and LPA if your role sees them.
+
+Tick stores for a bulk change:
+
+![Two stores ticked](img/projects-selected.jpg)
+
+| Button | Who | Note |
+|---|---|---|
+| **Assign to N projects** | Director | Stores that have a PM stay as they are unless you tick **Replace the current project manager too** |
+| **Add beside the main one** | Director | Adds a second project manager |
+| **Mark as installed** | PM, director | [Only for cameras that are already up](02-store-journey.md#26-installed-one-store-or-many) |
+
+## 3.3 A store
+
+Click a Project ID. The header is the same on every tab: stage, installation date and whether the market agreed it, project manager, next gate, **Next step**.
+
+![Overview of a store](img/store-overview.jpg)
+
+| Tab | What is there |
+|---|---|
+| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals |
+| **Installation** | Installation points, zones, what the installer scanned and who comes |
+| **Technical** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
+| **Commercial** | Quotations, POs, invoices, DPIA, store pricing, letter of commitment |
+| **Open items** | Actions, cases and platform tickets of this store |
+| **Discussion** | Comments, visits and the timeline |
+| **Files**, **Lifecycle**, **Intake**, **Market input**, **Settings** | As named |
+
+### Next step and tasks
+
+**Open items → New task**: **Task**, **For whom**, **Due date** → **Create task**. **Make next step** puts it into the header. Without a choice the header shows the earliest task a person set; an automatic alert is never the next step.
+
+![Open items](img/store-open.jpg)
+
+### Values to check (R49)
+
+A mail, file or order states another number of sensors or another date than OCS uses? **Another source says…** → the value, where it is stated, its date → **Save what it says**.
+
+![Two sources, two values](img/store-values.jpg)
+
+| Condition | What happens |
+|---|---|
+| Two values stand | OCS keeps using its own and marks the store; the client report says "Date to be confirmed" |
+| A PM or director knows which is right | Picks it, writes why, **Confirm**. Never an AI agent |
+| The other value is right | **Change it** opens the plan or the date; the mark stays until it is changed there |
+| Nobody knows | **Text to ask the market** gives a text to copy. It names no source; you send it |
+
+### Notes, comments, visits
+
+**Project notes** on the Overview hold what matters now; **Shown to the client** marks a note the client may see; every save is kept in **History**.
+
+![Project notes](img/store-notes.jpg)
+
+**Discussion** has the timeline: everything that happened, newest first, each with its source. Tick people to mention them; **Make it an action** turns a comment into a task; **Hide from the client** takes an item out of the client's view.
+
+![Discussion](img/store-discussion.jpg)
+
+**Record a visit** the same day (SOP-DEL-03): type, attendees and their side, summary, what was decided and with whom, what was only discussed, coverage (X of Y), action items → **Save visit record**. A shortfall needs a reason. A client's new wish on site is not promised: it becomes an action or a case.
+
+![Record a visit](img/form-visit.jpg)
+
+### Files (SOP-DEL-02)
+
+![Files](img/store-files.jpg)
+
+**Add a file**: what it **Belongs to**, the **Folder**, the file (PDF, Office, image, DWG, zip; up to 100 MB). Attach the file of a PO, quotation, invoice or DPIA on its own line under **Commercial**.
+
+| Condition | What happens |
+|---|---|
+| You attach it | Confirmed at once |
+| It came from an AI agent, the market or an installer | Waits for **Confirm** |
+| **Put in folder** | Uploads the confirmed file into the store's DingTalk folder; missing folders are made. Then **Open in DingTalk** |
+| The upload fails five times | The PM gets an action |
+
+## 3.4 Installation schedule
+
+![Installation schedule](img/schedule.jpg)
+
+Four weeks, one line per market. Blue: **Confirmed**. Dashed: **Tentative**. Yellow: readiness not confirmed. Red: **Blocked / delayed** or on a public holiday. Stores whose date has passed stand above the board. **List view** shows the same as a list.
+
+**Plan a store**, or click a bar or a store under **Ready to plan**:
+
+![Plan a store](img/form-schedule.jpg)
+
+| Status | When | Condition |
+|---|---|---|
+| **Unscheduled** | No date known | None |
+| **Tentative** | A candidate date | None |
+| **Confirmed** | The market confirmed | A **Market confirmation reference** and *Card complete* |
+| **Blocked / delayed** | It will not happen | Keeps the original date for reference |
+
+**Quoted, no date** names stores with a quotation or PO but no date.
+
+## 3.5 Decisions
+
+Everything that waits for a person. The number in the menu is AI proposals and records to confirm together. You see only the kinds your role may confirm.
+
+### AI proposals
+
+![AI proposals](img/decisions.jpg)
+
+Grouped by the message or file they were read from. **Accept** records it as you, with your rights. **Edit** changes values first. **Reject** needs a reason. Tick several, or a whole source, for **Accept all** or **Reject as already in OCS**. **Undo** stands for 6 seconds: only then is it sent. Keys: J and K move, A accepts, E edits, R rejects, Z undoes.
+
+What a rule forbids is not offered to you: OCS tries the change when the agent proposes it.
+
+### Records to confirm
+
+![Records to confirm](img/decisions-records.jpg)
+
+Commercial records, country DPIA and LPA, installer quotes and invoices, files, shipments, stores and forms from a market, suggested form answers.
+
+| You want to | Do |
+|---|---|
+| Confirm one or many | **Confirm**, or tick and **Confirm selected**. Each is confirmed on its own; a refused one stays with the reason |
+| Refuse a wrong commercial record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week** |
+| Refuse another kind | Open it by its link; a suggested form answer has **Reject** right there |
+| Clear the ticks | **Cancel**. It decides nothing |
+
+### Questions and Decided this week
+
+**Ask for a decision**: the question, two to six options, who decides and by when. Only that person answers, with a reason. The answer stays on the list.
+
+![Questions](img/decisions-questions.jpg)
+
+**Decided this week** lists proposals and records decided in the last seven days: by whom, when, why.
