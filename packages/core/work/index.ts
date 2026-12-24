@@ -32,6 +32,7 @@ export { unhideFeedItem } from './commands/unhide-feed-item.ts';
 export { companyFeed } from './queries/company-feed.ts';
 export { createAiProposal } from './commands/create-proposal.ts';
 export { decideAiProposal } from './commands/decide-proposal.ts';
+export { openFields, type OpenField } from './queries/open-fields.ts';
 export { openAiProposals } from './queries/open-proposals.ts';
 export { openConfirmations, type Confirmation } from './queries/confirmations.ts';
 export { search, type SearchHit } from './queries/search.ts';

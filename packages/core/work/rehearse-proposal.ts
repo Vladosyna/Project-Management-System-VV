@@ -41,6 +41,8 @@ export async function rehearse(
   if (!REHEARSED.has(target)) return;
   // A person decides, also when the central agent (a system actor) proposes.
   const person = { ...structuredClone(ctx.actor), kind: 'staff' } as { via?: string } & typeof ctx.actor;
+  // Its own role decides nothing; a PM does (D-91).
+  if (person.roles.includes('ai_agent')) person.roles = ['pm'];
   if (!REHEARSED_AS_AGENT.has(target)) delete person.via;
   const handle = proposalTargets[target].handle as (c: CommandContext, i: unknown) => Promise<unknown>;
   await ctx.tx

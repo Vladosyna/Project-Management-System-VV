@@ -12,6 +12,7 @@ import {
   type CommandOutcome,
 } from '../../kernel/index.ts';
 import { alreadyRecorded, type RecordedAs } from '../already-recorded.ts';
+import { checkConfirmation, recordToConfirm } from '../confirm-targets.ts';
 import { workPermissions } from '../permissions.ts';
 import {
   CENTRAL_AGENT_TARGETS,
@@ -74,13 +75,15 @@ export const createAiProposal = defineCommand({
     // The person sees the store of the proposal: the command inside it may not name another one.
     if (i.input.siteId !== undefined && i.input.siteId !== i.siteId)
       throw new ValidationFailed([{ path: 'input.siteId', message: 'must be the store of the proposal' }]);
+    const toConfirm = await recordToConfirm(ctx.tx, i.targetCommand, i.input);
     const clientId =
       (siteId === undefined
-        ? (parsed.data as { clientId?: string }).clientId
+        ? (toConfirm ?? (parsed.data as { clientId?: string })).clientId
         : await siteClient(ctx.tx, siteId)) ?? null;
     if (siteId !== undefined && !clientId) throw new NotFound('site', siteId);
     const recorded = await alreadyRecorded(ctx.tx, siteId, i.targetCommand, i.input, parsed.data);
     if (!recorded) await rehearse(ctx, siteId, i.targetCommand, parsed.data);
+    checkConfirmation(toConfirm, siteId, i.source.ref);
     if (recorded) {
       return {
         result: { proposalId: null, duplicate: false, alreadyRecorded: recorded },

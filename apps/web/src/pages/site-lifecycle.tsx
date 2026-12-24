@@ -13,6 +13,9 @@ import {
   TextField,
   useI18n,
 } from '@ocs/ui';
+import { CorrectStepForm, EVIDENCE_KINDS } from './correct-step-form.tsx';
+import { PlanDateForm } from './plan-date-form.tsx';
+import { baseStepsLeft } from './next-steps.ts';
 import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 import { Day } from '../day.tsx';
@@ -32,13 +35,12 @@ export const STEP_LABELS: Record<
   accepted: 'lifecycle.step.accepted',
 };
 
-const KINDS: readonly EvidenceKind[] = ['email', 'file', 'record'];
 /** SOP-DEL-04 §3, D-70: the client confirms these, so the proof is needed. */
 const CONFIRMED = ['readiness_confirmed', 'accepted'];
 
 type Outcome = 'ok' | 'forbidden' | 'rule' | 'conflict' | 'invalid' | 'failed';
 
-export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) {
+export function SiteLifecycle(props: { siteId: string; roles: readonly string[]; onChange?: () => void }) {
   const { t, language } = useI18n();
   /** `form` in the address: the open form, so Record a step in the store header leads straight to it. */
   const address = useAddress();
@@ -49,14 +51,13 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   };
   const [data, setData] = useState<Lifecycle | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
-  const [step, setStep] = useState('');
+  const [chosen, setStep] = useState('');
   const [doneOn, setDoneOn] = useState('');
   const [evidence, setEvidence] = useState('');
   const [withEarlier, setWithEarlier] = useState(false);
   const [openReason, setOpenReason] = useState('');
   const [poReason, setPoReason] = useState('');
   const [kind, setKind] = useState<EvidenceKind | ''>('');
-  const [date, setDate] = useState('');
   const [agreedOn, setAgreedOn] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   useEffect(() => {
@@ -76,12 +77,34 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
   const done = new Map(data.steps.map((s) => [s.step, s]));
   // A gate passed by a record (PO, DPIA, readiness) is not typed a second time.
   const openGates = data.gates.filter((g) => g.status !== 'passed').map((g) => g.key);
-  const options = [...data.baseSteps.filter((k) => !done.has(k)), ...openGates];
+  const left = baseStepsLeft(data);
+  const options = [...left.open, ...openGates];
+  const step = chosen || left.next;
+  const installed = done.has('installed');
+  /** D-92: `form=correct:<step>` in the address opens the correction of that step, for a director or PM. */
+  const mayCorrect = props.roles.some((r) => r === 'director' || r === 'pm');
+  const correcting = mayCorrect && form.startsWith('correct:') ? form.slice('correct:'.length) : '';
+  const wrong = done.get(correcting);
+  const panel = form === 'step' || form === 'date' || wrong !== undefined;
   const label = (key: string) => {
     const gate = data.gates.find((g) => g.key === key)?.name;
     const base = STEP_LABELS[key];
     return gate ?? (base ? t(base) : key);
   };
+  const correct = (key: string) =>
+    mayCorrect && done.has(key) ? (
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-label={`${t('lifecycle.correct')}: ${label(key)}`}
+        aria-expanded={correcting === key}
+        onClick={() => {
+          show(`correct:${key}`);
+        }}
+      >
+        {t('lifecycle.correct')}
+      </Button>
+    ) : null;
   const proof = (key: string) => {
     const s = done.get(key);
     const evidence = s?.evidenceKind
@@ -170,43 +193,6 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
           }}
         />
       ) : null}
-      <table className="ocs-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('lifecycle.col.step')}</th>
-            <th scope="col">{t('lifecycle.col.date')}</th>
-            <th scope="col">{t('lifecycle.col.evidence')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.baseSteps.map((key) => (
-            <tr key={key}>
-              <td>{label(key)}</td>
-              <td>
-                <Day on={done.get(key)?.doneOn} />
-              </td>
-              <td>{proof(key)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.template ? (
-        <>
-          <h3>{data.template.name}</h3>
-          <ul className="ocs-board__list">
-            {data.gates.map((g) => (
-              <li key={g.key} className="ocs-board__card">
-                <div className="ocs-board__title">{g.name}</div>
-                <div className="ocs-board__meta">
-                  {t(`lifecycle.gate.${g.status}`)}
-                  {g.doneOn ? ` · ${dayLabel(g.doneOn, language)}` : ''}
-                  {g.status === 'passed' && proof(g.key) ? ` · ${proof(g.key)}` : ''}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
       <div className="ocs-row">
         <Button
           size="sm"
@@ -217,188 +203,244 @@ export function SiteLifecycle(props: { siteId: string; onChange?: () => void }) 
         >
           {t('lifecycle.record')}
         </Button>
-        <Button
-          size="sm"
-          aria-expanded={form === 'date'}
-          onClick={() => {
-            show('date');
-          }}
-        >
-          {t('lifecycle.planOpen')}
-        </Button>
-      </div>
-      {form === 'step' ? (
-        <SidePanel
-          title={t('lifecycle.record')}
-          onClose={() => {
-            show('');
-          }}
-        >
-          <Form
-            onSubmit={() =>
-              send(() =>
-                writeLifecycle('POST', props.siteId, 'steps', {
-                  step,
-                  doneOn,
-                  ...(missing.length > 0 ? { withEarlier } : {}),
-                  ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
-                  ...(kind ? { evidenceKind: kind } : {}),
-                  ...(open.length > 0 ? { openItemsReason: openReason.trim() } : {}),
-                  ...(noPo ? { noPoReason: poReason.trim() } : {}),
-                }),
-              )
-            }
+        {installed ? null : (
+          <Button
+            size="sm"
+            aria-expanded={form === 'date'}
+            onClick={() => {
+              show('date');
+            }}
           >
-            <SelectField
-              id="lifecycle-step"
-              label={t('lifecycle.col.step')}
-              value={step}
-              options={[{ value: '', label: '—' }, ...options.map((k) => ({ value: k, label: label(k) }))]}
-              onChange={(e) => {
-                setStep(e.currentTarget.value);
-                setWithEarlier(false);
-                setOpenReason('');
-                setPoReason('');
-              }}
-            />
-            {missing.length > 0 ? (
-              <CheckboxGroup
-                legend={t('lifecycle.missing', { steps: missing.map(label).join(', ') })}
-                options={[{ id: 'earlier', label: t('lifecycle.withEarlier') }]}
-                value={withEarlier ? ['earlier'] : []}
-                onChange={(v) => {
-                  setWithEarlier(v.length > 0);
+            {t('lifecycle.planOpen')}
+          </Button>
+        )}
+      </div>
+      <div className={panel ? 'ocs-split ocs-split--panel' : undefined}>
+        <table className="ocs-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('lifecycle.col.step')}</th>
+              <th scope="col">{t('lifecycle.col.date')}</th>
+              <th scope="col">{t('lifecycle.col.evidence')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.baseSteps.map((key) => (
+              <tr key={key}>
+                <td>{label(key)}</td>
+                <td>
+                  {left.passedBy.includes(key) ? (
+                    t('lifecycle.stepSkipped')
+                  ) : (
+                    <Day on={done.get(key)?.doneOn} />
+                  )}
+                </td>
+                <td>
+                  {proof(key)} {correct(key)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {form === 'step' ? (
+          <SidePanel
+            title={t('lifecycle.record')}
+            onClose={() => {
+              show('');
+            }}
+          >
+            <Form
+              onSubmit={() =>
+                send(() =>
+                  writeLifecycle('POST', props.siteId, 'steps', {
+                    step,
+                    doneOn,
+                    ...(missing.length > 0 ? { withEarlier } : {}),
+                    ...(evidence.trim() ? { evidence: evidence.trim() } : {}),
+                    ...(kind ? { evidenceKind: kind } : {}),
+                    ...(open.length > 0 ? { openItemsReason: openReason.trim() } : {}),
+                    ...(noPo ? { noPoReason: poReason.trim() } : {}),
+                  }),
+                )
+              }
+            >
+              <SelectField
+                id="lifecycle-step"
+                label={t('lifecycle.col.step')}
+                value={step}
+                options={[
+                  ...(left.next ? [] : [{ value: '', label: '—' }]),
+                  ...options.map((k) => ({ value: k, label: label(k) })),
+                ]}
+                onChange={(e) => {
+                  setStep(e.currentTarget.value);
+                  setWithEarlier(false);
+                  setOpenReason('');
+                  setPoReason('');
                 }}
               />
-            ) : null}
-            {step === 'readiness_confirmed' || step === 'accepted' ? (
-              <StepChecklistNote
-                siteId={props.siteId}
-                checklist={data.checklists[step]}
-                onUse={(proof) => {
-                  setKind('record');
-                  setEvidence(proof);
+              {missing.length > 0 ? (
+                <CheckboxGroup
+                  legend={t('lifecycle.missing', { steps: missing.map(label).join(', ') })}
+                  options={[{ id: 'earlier', label: t('lifecycle.withEarlier') }]}
+                  value={withEarlier ? ['earlier'] : []}
+                  onChange={(v) => {
+                    setWithEarlier(v.length > 0);
+                  }}
+                />
+              ) : null}
+              {step === 'readiness_confirmed' || step === 'accepted' ? (
+                <StepChecklistNote
+                  siteId={props.siteId}
+                  checklist={data.checklists[step]}
+                  onUse={(proof) => {
+                    setKind('record');
+                    setEvidence(proof);
+                  }}
+                />
+              ) : null}
+              {open.length > 0 ? (
+                <>
+                  <FormMessage tone="error">
+                    {t('lifecycle.goNoGo.open', {
+                      items: open.map((o) => (language === 'zh' ? o.labelZh : o.labelEn)).join(', '),
+                    })}{' '}
+                    <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'forms' }}>
+                      {t('lifecycle.checklist.open')}
+                    </Link>
+                  </FormMessage>
+                  <TextField
+                    id="lifecycle-open-reason"
+                    label={t('lifecycle.goNoGo.reason')}
+                    hint={t('lifecycle.goNoGo.reasonHint')}
+                    value={openReason}
+                    onChange={(e) => {
+                      setOpenReason(e.currentTarget.value);
+                    }}
+                  />
+                </>
+              ) : null}
+              {noPo ? (
+                <>
+                  <FormMessage tone="error">
+                    {t('lifecycle.poGate.open')}{' '}
+                    <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'commercial' }}>
+                      {t('lifecycle.poGate.link')}
+                    </Link>
+                  </FormMessage>
+                  <TextField
+                    id="lifecycle-po-reason"
+                    label={t('lifecycle.poGate.reason')}
+                    hint={t('lifecycle.poGate.reasonHint')}
+                    value={poReason}
+                    onChange={(e) => {
+                      setPoReason(e.currentTarget.value);
+                    }}
+                  />
+                </>
+              ) : null}
+              <TextField
+                id="lifecycle-date"
+                type="date"
+                label={t('lifecycle.col.date')}
+                value={doneOn}
+                onChange={(e) => {
+                  setDoneOn(e.currentTarget.value);
                 }}
               />
-            ) : null}
-            {open.length > 0 ? (
-              <>
-                <FormMessage tone="error">
-                  {t('lifecycle.goNoGo.open', {
-                    items: open.map((o) => (language === 'zh' ? o.labelZh : o.labelEn)).join(', '),
-                  })}{' '}
-                  <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'forms' }}>
-                    {t('lifecycle.checklist.open')}
-                  </Link>
-                </FormMessage>
-                <TextField
-                  id="lifecycle-open-reason"
-                  label={t('lifecycle.goNoGo.reason')}
-                  hint={t('lifecycle.goNoGo.reasonHint')}
-                  value={openReason}
-                  onChange={(e) => {
-                    setOpenReason(e.currentTarget.value);
-                  }}
-                />
-              </>
-            ) : null}
-            {noPo ? (
-              <>
-                <FormMessage tone="error">
-                  {t('lifecycle.poGate.open')}{' '}
-                  <Link to="/sites/$siteId/$tab" params={{ siteId: props.siteId, tab: 'commercial' }}>
-                    {t('lifecycle.poGate.link')}
-                  </Link>
-                </FormMessage>
-                <TextField
-                  id="lifecycle-po-reason"
-                  label={t('lifecycle.poGate.reason')}
-                  hint={t('lifecycle.poGate.reasonHint')}
-                  value={poReason}
-                  onChange={(e) => {
-                    setPoReason(e.currentTarget.value);
-                  }}
-                />
-              </>
-            ) : null}
-            <TextField
-              id="lifecycle-date"
-              type="date"
-              label={t('lifecycle.col.date')}
-              value={doneOn}
-              onChange={(e) => {
-                setDoneOn(e.currentTarget.value);
-              }}
+              <SelectField
+                id="lifecycle-evidence-kind"
+                label={t('lifecycle.evidenceKind')}
+                value={kind}
+                options={[
+                  { value: '', label: '—' },
+                  ...EVIDENCE_KINDS.map((k) => ({ value: k, label: t(`lifecycle.evidenceKind.${k}`) })),
+                ]}
+                onChange={(e) => {
+                  setKind(EVIDENCE_KINDS.find((k) => k === e.currentTarget.value) ?? '');
+                }}
+              />
+              <TextField
+                id="lifecycle-evidence"
+                label={t('lifecycle.col.evidence')}
+                hint={t('lifecycle.evidenceHint')}
+                value={evidence}
+                onChange={(e) => {
+                  setEvidence(e.currentTarget.value);
+                }}
+              />
+              <div>
+                <Button
+                  type="submit"
+                  disabled={
+                    step === '' ||
+                    doneOn === '' ||
+                    (missing.length > 0 && !withEarlier) ||
+                    (noPo && poReason.trim() === '') ||
+                    (open.length > 0 && openReason.trim() === '') ||
+                    (CONFIRMED.includes(step) && noProof) ||
+                    (kind !== '' && evidence.trim() === '')
+                  }
+                >
+                  {t('lifecycle.recordSave')}
+                </Button>
+              </div>
+            </Form>
+            {result}
+          </SidePanel>
+        ) : null}
+        {wrong ? (
+          <SidePanel
+            title={`${t('lifecycle.correct')}: ${label(correcting)}`}
+            onClose={() => {
+              show('');
+            }}
+          >
+            <CorrectStepForm
+              key={wrong.id}
+              recorded={wrong}
+              onSave={(body) =>
+                send(() =>
+                  writeLifecycle('POST', props.siteId, 'steps/correct', { step: correcting, ...body }),
+                )
+              }
             />
-            <SelectField
-              id="lifecycle-evidence-kind"
-              label={t('lifecycle.evidenceKind')}
-              value={kind}
-              options={[
-                { value: '', label: '—' },
-                ...KINDS.map((k) => ({ value: k, label: t(`lifecycle.evidenceKind.${k}`) })),
-              ]}
-              onChange={(e) => {
-                setKind(KINDS.find((k) => k === e.currentTarget.value) ?? '');
-              }}
+            {result}
+          </SidePanel>
+        ) : null}
+        {form === 'date' ? (
+          <SidePanel
+            title={t('lifecycle.planOpen')}
+            onClose={() => {
+              show('');
+            }}
+          >
+            <PlanDateForm
+              cardMissing={cardMissing}
+              onSave={(date) => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}
             />
-            <TextField
-              id="lifecycle-evidence"
-              label={t('lifecycle.col.evidence')}
-              hint={t('lifecycle.evidenceHint')}
-              value={evidence}
-              onChange={(e) => {
-                setEvidence(e.currentTarget.value);
-              }}
-            />
-            <div>
-              <Button
-                type="submit"
-                disabled={
-                  step === '' ||
-                  doneOn === '' ||
-                  (missing.length > 0 && !withEarlier) ||
-                  (noPo && poReason.trim() === '') ||
-                  (open.length > 0 && openReason.trim() === '') ||
-                  (CONFIRMED.includes(step) && noProof) ||
-                  (kind !== '' && evidence.trim() === '')
-                }
-              >
-                {t('lifecycle.recordSave')}
-              </Button>
-            </div>
-          </Form>
-          {result}
-        </SidePanel>
+            {result}
+          </SidePanel>
+        ) : null}
+      </div>
+      {data.template ? (
+        <>
+          <h3>{data.template.name}</h3>
+          <ul className="ocs-board__list">
+            {data.gates.map((g) => (
+              <li key={g.key} className="ocs-board__card">
+                <div className="ocs-board__title">{g.name}</div>
+                <div className="ocs-board__meta">
+                  {t(`lifecycle.gate.${g.status}`)}
+                  {g.doneOn ? ` · ${dayLabel(g.doneOn, language)}` : ''}
+                  {g.status === 'passed' && proof(g.key) ? ` · ${proof(g.key)}` : ''} {correct(g.key)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
-      {form === 'date' ? (
-        <SidePanel
-          title={t('lifecycle.planOpen')}
-          onClose={() => {
-            show('');
-          }}
-        >
-          <Form onSubmit={() => send(() => writeLifecycle('PUT', props.siteId, 'installation', { date }))}>
-            <TextField
-              id="lifecycle-install"
-              type="date"
-              label={t('lifecycle.planned')}
-              {...(cardMissing ? { hint: t('lifecycle.cardFirst') } : {})}
-              value={date}
-              onChange={(e) => {
-                setDate(e.currentTarget.value);
-              }}
-            />
-            <div>
-              <Button type="submit" disabled={date === '' || cardMissing}>
-                {t('lifecycle.planSave')}
-              </Button>
-            </div>
-          </Form>
-          {result}
-        </SidePanel>
-      ) : null}
-      {form === 'step' || form === 'date' ? null : result}
+      {panel ? null : result}
     </div>
   );
 }

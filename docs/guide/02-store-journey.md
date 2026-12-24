@@ -1,0 +1,123 @@
+# 2. The way of a store, from handover to acceptance
+
+[Contents](user-guide.md) · Next: [Every day](03-every-day.md)
+
+The example is **Old Mill**, `CLIENTA-PT-OPO-001`. All stores, people, numbers and amounts in this guide are invented.
+
+| # | What happens | Who | Where | What OCS asks for |
+|---|---|---|---|---|
+| 1 | The store is created | Director, admin | **Projects → Add a store** | Client, name, country, city, standard |
+| 2 | Sales hands over | Sales | Store → **Intake** | The Handover Card, every item |
+| 3 | Delivery accepts or returns | Director | Store → **Intake** | A decision, with conditions or reasons |
+| 4 | The market gives its data | PM | Store → **Market input** | The form, then *card complete* |
+| 5 | Quotation, PO, DPIA | PM, finance | Store → **Commercial** | [Money](05-money.md) |
+| 6 | The date is planned and agreed | PM, director | **Lifecycle** or **Installation schedule** | *Card complete* first |
+| 7 | Installer and devices | PM | **Technical**, **Shipments** | [Devices](06-devices.md), [installers](07-market-and-installers.md) |
+| 8 | Readiness, then go/no-go | PM, director | **Lifecycle** | Written proof, no open D−2 item |
+| 9 | Installed | PM, director | **Lifecycle** or **Projects** | Date and proof |
+| 10 | Calibrated and tested | R&D, PM | **Technical** | Approved DPIA |
+| 11 | Accepted | PM, director | **Lifecycle** | Signed form, certificate or e-mail |
+
+## 2.1 Add a store
+
+**Projects → Add a store.** Choose the **Client of the store**, or open **The client is new** first. If the client runs separate programmes, choose or name the **Programme**. Give the name, **Country code**, **City**, **City code** (three letters) and the **Store standard** → **Add store**. OCS makes the Project ID and opens the store.
+
+![Add a store](img/new-store.jpg)
+
+Then a director names the project manager: store → **Settings → Project manager → Save project manager**, or for many stores at once [on Projects](03-every-day.md#32-projects). A store without a PM raises an action for the directors (R26).
+
+## 2.2 Handover from Sales (SOP-DEL-01)
+
+Sales opens **Intake → Fill in the card**: project name and type, the two package questions, and every item A1 to G1 as **Provided** (with a summary or folder link) or **N/A** (with a reason). Below: **Who is who** and **Open items at handover**, or tick **Nothing is open**. **Save draft** at any time.
+
+![A draft: the card says what is still missing](img/store-intake-draft.jpg)
+
+| Condition | What happens |
+|---|---|
+| An item is blank, or N/A has no reason | **Still missing before submission** names it, and **Submit for intake review** is refused |
+| Verbal promises, concessions, relationships (group F) | Only in **Restricted notes** below the card. Read by the Sales owner, the store's PMs, a director and the sponsor. A note is not edited: write a new one and use **Archive note** |
+| The card is submitted | Read-only for everybody |
+
+The **Delivery Director** then decides: **Accepted**, **Accepted with conditions** or **Returned**.
+
+![A submitted card waits for the director](img/store-intake-review.jpg)
+
+| Condition | What happens |
+|---|---|
+| Conditions | **Add condition**: item, what is missing, deadline within 5 working days. After the deadline the Sales owner and the director get an action |
+| A1, A4, A6, C2, D1 or F1 is missing | It can never be a condition: OCS refuses, the card must be returned (§8) |
+| Work must start before acceptance | Only the **sponsor**: tick the missing items, a deadline within 5 working days, the DingTalk reference → **Authorise Conditional Start** (§9) |
+| Sales disagrees with a return | Once: **Why the return is wrong** → **Dispute this return**. The sponsor decides within 2 working days. Meanwhile no Conditional Start |
+| The market needs no handover | A director or the sponsor: **Switch the handover off for …**, with a reason. It holds for all stores of the client in that country. Card steps become optional (D-74) |
+
+![Accepted with conditions](img/store-intake-conditions.jpg)
+
+Every submission stands in the [Intake Register](08-reports.md#84-intake-register).
+
+## 2.3 The market's data (SOP-DEL-04)
+
+Open **Market input → Open a form**, pick the form and a **Due date**. Fill it from what the market writes, let an AI assistant suggest answers from its mail, or load the filled Excel file. Details: [Market Input](07-market-and-installers.md#71-market-input).
+
+When the data is there, **Record a step** → *Card complete*. If a requested card is still incomplete after 10 days, the PM gets an action (R7).
+
+## 2.4 Plan the date
+
+**Lifecycle → Plan the date**, or **Installation schedule → Plan a store**.
+
+![Plan the date](img/form-date.jpg)
+
+| Condition | What happens |
+|---|---|
+| *Card complete* is not recorded | No date can be set, and the form says why. Not asked where the handover is switched off |
+| The market has agreed the date | Press **Date agreed with the market**; if it was earlier, fill **Agreed on (optional)** first. A new date clears the agreement |
+| 20 working days before, date not agreed | Action for the PM (R8) |
+| 20 working days before, readiness not confirmed | Action for the PM; a reminder only, the installer may be booked (R32) |
+| The day is a public holiday there | A warning on the schedule; you may still plan |
+| The store is on hold or closed | No date can be set |
+
+## 2.5 Record a step
+
+**Record a step** is on every tab of the store. Pick the **Step**, the **Date**, **Confirmed by** (e-mail, file or other record) and the **Evidence**: where to find it. OCS offers only the steps still ahead and chooses the next one; a step the store went on without says **Not needed**.
+
+![Record a step](img/form-step.jpg)
+
+| Step | What OCS asks for | Way around |
+|---|---|---|
+| Any | The steps before it | The form names what is missing; tick **Done as well** to record them with the same date and proof |
+| **Readiness confirmed** | The client's written confirmation; the form shows the readiness checklist | When nothing is open: **Use the checklist as proof** |
+| **Go/no-go** | No required readiness item open that is due 2 working days before the installation (R36) | A PM or director writes **Why go all the same**. Never an AI agent on its own |
+| **Installed** | Date and proof | Recorded later with the missed steps, see 2.6 |
+| **Accepted** | S: the signed Installation Acceptance Form. L: the Acceptance Certificate. Or the client's acceptance e-mail | None: without it OCS refuses |
+| Gate **PO** | Passes by itself with a confirmed PO that covers the store (R48) | A director writes **Why close it without a PO** |
+| Gate **DPIA / LPA** | Passes by itself with the approved record | None |
+| Gate **Site readiness** | Passes by itself with *Readiness confirmed* | None |
+
+From two working days before the installation, a readiness item that is no longer in place takes the go/no-go back (R43): settle it and record the go/no-go again.
+
+![The lifecycle of a store on its way](img/store-lifecycle.jpg)
+
+**Wrong date or proof?** A PM or director presses **Correct** beside the recorded step, puts the right date and evidence and writes **Why it is corrected**. The step then says what it was, and the old record stays in the store's history. The day cannot be ahead, and a step cannot be taken back. An AI agent only proposes a correction.
+
+## 2.6 Installed, one store or many
+
+One store: **Record a step → Installed**. Many stores whose cameras are already up: **Projects** → tick them → **Mark as installed** → the day and what shows it → **Record installed**. The steps missed before it, go/no-go included, are recorded with the same date and proof. Stores OCS did not take are named; open each to see why.
+
+![Mark several stores as installed](img/mark-installed.jpg)
+
+After the installation OCS watches: no confirmed PO (R14), no approved DPIA (R24), not calibrated after 7 days (R3), a sensor offline for more than 24 hours (R15).
+
+## 2.7 Accepted
+
+![An installed store waits for acceptance](img/store-installed.jpg)
+
+Open **Installation Acceptance Form** (S) or **Acceptance Certificate** (L) under **Market input → Open a form**. When every item is settled, the *Accepted* step offers **Use the checklist as proof**. Five working days after acceptance without a client invoice the PM gets an action (R5).
+
+## 2.8 On hold, closed, moved to someone else
+
+Store → **Settings**:
+
+![Settings of a store](img/store-settings.jpg)
+
+- **Store status** (PM, director): **On hold** or **Closed** needs a reason. The store leaves counts, alerts and the schedule, and stays under **Projects → On hold, closed**. Set it to **Open** and it comes back with its date. Tasks people gave each other stay.
+- **Added project managers** (director): they see the store as their own, get the same reminders and read the restricted notes. The main PM answers for the store.
+- **Store standard**, **Mall on the device platform** and **Offline alerts**.

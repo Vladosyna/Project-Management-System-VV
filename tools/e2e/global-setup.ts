@@ -65,7 +65,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     { email: ADMIN_EMAIL },
     'system',
   );
-  await loadSeed(runtime.kernel); // the anonymised seed world (F0.11: e2e sees the seed)
+  // The guide's screenshots tell their own story (guide/story.ts) on an empty database.
+  const guide = process.env.OCS_GUIDE === '1';
+  if (!guide) await loadSeed(runtime.kernel); // the anonymised seed world (F0.11: e2e sees the seed)
   // Two platform tickets as the worker would read them (D-65), anonymised.
   const ticket = (externalId: string, title: string) => ({
     ...{ externalId, title, description: null, category: null, priority: 'P1', status: 'ASSIGNED' },
@@ -74,7 +76,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ...{ ticketCreatedAt: '2026-11-28T10:00:00Z', ticketResolvedAt: null, ticketClosedAt: null },
   });
   const tickets = [ticket('9001', 'Counts lower than expected'), ticket('9002', 'No data since Monday')];
-  await runtime.kernel.execute(syncTickets, systemActor('e2e'), { center: 'eu', tickets }, 'system');
+  if (!guide)
+    await runtime.kernel.execute(syncTickets, systemActor('e2e'), { center: 'eu', tickets }, 'system');
   await runtime.close();
   process.env.OCS_E2E_INVITE_TOKEN = invite.token;
   process.env.OCS_E2E_ADMIN_EMAIL = ADMIN_EMAIL;

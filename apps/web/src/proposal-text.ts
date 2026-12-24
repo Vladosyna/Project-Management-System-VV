@@ -6,6 +6,7 @@ import { catalogs, type MessageKey } from '@ocs/i18n';
 /** The words OCS uses elsewhere for a code: a step, the status of a store or of a case. */
 const CODES: Readonly<Record<string, readonly [field: string, words: string]>> = {
   'lifecycle.step.record': ['step', 'lifecycle.step'],
+  'lifecycle.step.correct': ['step', 'lifecycle.step'],
   'org.site.setStatus': ['status', 'site.status'],
   'cases.caseStatus.set': ['status', 'cases.status'],
 };

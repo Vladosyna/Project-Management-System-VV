@@ -168,6 +168,11 @@ export const workPermissions = {
       'Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one',
     roles: ['director'],
   }),
+  openFields: permission('work.openFields.read', {
+    description:
+      "What is not filled in, for one store or a client's market, in one call: the empty questions of its forms and the records it lacks (plan, dates, steps, PO, quotation, invoice, DPIA, installer quote, shipment, devices) or that wait for a person to confirm, each with its format, whether it is required, the tool that takes it and the proposals that already wait. Read it before you go through a letter or a file.",
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
+  }),
   search: permission('work.search.run', {
     description:
       'Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it',

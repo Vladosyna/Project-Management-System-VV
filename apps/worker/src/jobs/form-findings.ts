@@ -6,8 +6,9 @@ import { requestForm } from '@ocs/core/forms';
 import { aiAgentActor, type Kernel } from '@ocs/core/kernel';
 import { siteList } from '@ocs/core/org';
 import type { OutboxHandler } from '@ocs/core/runtime';
+import { openActions } from '@ocs/core/work';
 import { letterReading, type LetterReader } from '../adapters/letter-reader/index.ts';
-import { putFindings } from './agent-findings.ts';
+import { openWorkFor, putFindings } from './agent-findings.ts';
 
 const isPersonal = (f: { key: string; type: string }) => f.type === 'email' || f.key.includes('contact');
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
@@ -37,15 +38,16 @@ export function formFindingHandlers(
             .map((c) => `${f.labelEn}, comment: ${c.body}`),
         ]);
       if (lines.length === 0) return;
-      const cases = await kernel.read(caseList, actor, {});
+      const work = {
+        cases: (await kernel.read(caseList, actor, {})).filter((c) => c.siteId === site.id),
+        tasks: await kernel.read(openActions, actor, { siteId: site.id }),
+      };
       const { projectId, name, cityName: city } = site;
       const label = `${form.template.name}, ${projectId}`;
       const said = await reader.read({
         letter: { subject: label, body: lines.join('\n'), sentAt: last.at },
         stores: [{ projectId, name, city }],
-        openCases: cases
-          .filter((c) => c.status !== 'closed' && c.siteId === site.id)
-          .map((c) => ({ number: c.number, title: c.title, projectId })),
+        ...openWorkFor(work, [site]),
       });
       // Any other shape is an error: the outbox tries again later, and the same proposal is not made twice.
       const { findings } = letterReading.parse(said);
@@ -55,7 +57,7 @@ export function formFindingHandlers(
         label,
         saidAt: new Date(last.at),
       };
-      await putFindings(kernel, { findings, sites: [site], from, now: clock() });
+      await putFindings(kernel, { findings, sites: [site], work, from, now: clock() });
     },
   };
 }

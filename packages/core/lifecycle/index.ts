@@ -2,6 +2,7 @@
 // Public API: other modules and apps may import only what this file exports (02-architecture §2).
 export { lifecyclePermissions } from './permissions.ts';
 export { recordStep } from './commands/record-step.ts';
+export { correctStep } from './commands/correct-step.ts';
 export { planInstallation } from './commands/plan-installation.ts';
 export { siteLifecycle } from './queries/site-lifecycle.ts';
 export { saveGateTemplate } from './commands/save-gate-template.ts';
