@@ -2444,3 +2444,36 @@ export const loadSubmission = (requestId: string, revision: string) =>
   getJson<Submission>(
     `/api/forms/requests/${encodeURIComponent(requestId)}/revisions/${encodeURIComponent(revision)}`,
   );
+
+/** R49 (D-85): a value of a store, what OCS uses and what sources state. */
+export type StatedFact = 'sensor_count' | 'installation_date';
+export type FactSource = 'email' | 'file' | 'record' | 'person';
+export interface StoreFact {
+  readonly fact: StatedFact;
+  readonly used: string | null;
+  /** confirm: a source states another value. change: settled on another value, OCS still uses the old one. */
+  readonly state: 'agreed' | 'confirm' | 'change';
+  readonly statements: readonly {
+    readonly id: string;
+    readonly value: string;
+    readonly sourceKind: FactSource;
+    readonly sourceRef: string;
+    readonly statedOn: string;
+    readonly byAgent: boolean;
+    readonly settledValue: string | null;
+    readonly settledAt: string | null;
+  }[];
+}
+/** undefined when the role may not see them. */
+export async function loadStoreFacts(siteId: string): Promise<StoreFact[] | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/facts`, { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET facts → ${String(res.status)}`);
+  return (await res.json()) as StoreFact[];
+}
+export const recordStoreFact = (
+  siteId: string,
+  input: { fact: StatedFact; value: string; sourceKind: FactSource; sourceRef: string; statedOn: string },
+) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/facts`, input);
+export const settleStoreFact = (siteId: string, input: { fact: StatedFact; value: string; reason: string }) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/facts/settle`, input);

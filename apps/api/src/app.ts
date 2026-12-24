@@ -78,6 +78,9 @@ import {
   saveInstallationPoint,
   planInstallation,
   programmeTracker,
+  recordStoreFact,
+  settleStoreFact,
+  storeFacts,
   recordStep,
   saveGateTemplate,
   saveInstallationSchedule,
@@ -1140,6 +1143,21 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
   api.post('/sites/:siteId/calibration/withdraw', async (c) =>
     c.json(await rt.kernel.execute(withdrawCalibration, c.get('actor'), await calibrationInput(c), 'web')),
+  );
+
+  // R49 (D-85): what sources state about a store beside the value OCS uses; a person settles.
+  api.get('/sites/:siteId/facts', async (c) =>
+    c.json(await rt.kernel.read(storeFacts, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  const factInput = async (c: Context) => ({
+    ...(await c.req.json<object>()),
+    siteId: c.req.param('siteId'),
+  });
+  api.post('/sites/:siteId/facts', async (c) =>
+    c.json(await rt.kernel.execute(recordStoreFact, c.get('actor'), await factInput(c), 'web'), 201),
+  );
+  api.post('/sites/:siteId/facts/settle', async (c) =>
+    c.json(await rt.kernel.execute(settleStoreFact, c.get('actor'), await factInput(c), 'web')),
   );
 
   // Capability matrix (D-34 C9, R21).
