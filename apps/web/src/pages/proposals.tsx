@@ -31,6 +31,7 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { acceptForm } from '../accept-suggestions.ts';
 import { grouped, groupedDecided } from '../confirmation-lines.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
@@ -41,6 +42,9 @@ import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import { StoreProposalReview } from './store-proposal.tsx';
+
+/** Ticked for one press: what is confirmed here, and the suggested answers of a form. */
+const canPick = (kind: string) => canConfirmHere(kind) || kind === 'formAnswer';
 
 const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 
@@ -133,7 +137,15 @@ export function ProposalsPage() {
   const confirm = async (list: readonly Confirmation[]) => {
     setSending(true);
     const refused: Record<string, MessageKey> = {};
+    let accepted = false;
     for (const r of list) {
+      const form = records.find((x) => x.r.id === r.id && r.kind === 'formAnswer');
+      if (form) {
+        const left = await acceptForm(r.label, new Set(form.ids)).catch(() => form.n);
+        if (left > 0) refused[r.label] = 'proposals.someLeft';
+        accepted = accepted || left < form.n;
+        continue;
+      }
       const outcome = await confirmPending(r.kind, r.id).catch(() => 'refused' as const);
       if (outcome !== 'ok')
         refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused';
@@ -141,7 +153,7 @@ export function ProposalsPage() {
     setFailed(refused);
     setPicked([]);
     setSending(false);
-    if (Object.keys(refused).length < list.length) reload();
+    if (accepted || Object.keys(refused).length < list.length) reload();
   };
   const siteOf = new Map(names.sites.map((x) => [x.id, x]));
   const ofClient = (p: AiProposal) => !clientId || p.clientId === clientId;
@@ -151,7 +163,7 @@ export function ProposalsPage() {
   const records = grouped(Array.isArray(rows) ? rows : []).filter(
     ({ r }) => !clientId || r.clientId === clientId,
   );
-  const here = records.flatMap(({ r }) => (canConfirmHere(r.kind) ? [r] : []));
+  const here = records.flatMap(({ r }) => (canPick(r.kind) ? [r] : []));
   const chosen = here.filter((r) => picked.includes(r.id));
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
@@ -330,14 +342,24 @@ export function ProposalsPage() {
           <ul className="ocs-facts ui-table" aria-label={t('proposals.confirm')}>
             {records.map(({ r, n }) => {
               const what = t(`proposals.kind.${r.kind}` as MessageKey);
-              const error = failed[r.id];
+              // A form keeps its line and its message while its answers go one by one.
+              const lineId = r.kind === 'formAnswer' ? r.label : r.id;
+              const error = failed[lineId];
               return (
-                <li key={`${r.kind}:${r.id}`}>
+                <li
+                  key={`${r.kind}:${lineId}`}
+                  className={r.kind === 'formAnswer' ? 'ocs-facts__form' : undefined}
+                >
                   <span>
-                    {canConfirmHere(r.kind) ? (
+                    {canPick(r.kind) ? (
                       <input
                         type="checkbox"
-                        aria-label={t('table.select', { name: r.label })}
+                        aria-label={t('table.select', {
+                          name:
+                            r.kind === 'formAnswer'
+                              ? (siteOf.get(r.siteId ?? '')?.projectId ?? client(r.clientId))
+                              : r.label,
+                        })}
                         checked={picked.includes(r.id)}
                         onChange={(e) => {
                           const on = e.currentTarget.checked;
@@ -362,6 +384,7 @@ export function ProposalsPage() {
                   ) : (
                     <ProposalReview
                       requestId={r.label}
+                      version={version}
                       onDone={() => {
                         setVersion((v) => v + 1);
                       }}
