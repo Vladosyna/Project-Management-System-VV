@@ -23,13 +23,13 @@ export function InstallerDocumentForm(props: {
   clientId: string;
   countryCode: string;
   stores: readonly SiteSummary[];
-  partners: readonly { id: string; name: string }[];
+  partners: readonly { id: string; label: string }[];
   documents: MarketCosts['documents'];
   onDone: () => void;
 }) {
   const { t } = useI18n();
   const [kind, setKind] = useState<'quote' | 'invoice'>('quote');
-  const [partnerId, setPartnerId] = useState(props.partners[0]?.id ?? '');
+  const [partnerId, setPartnerId] = useState('');
   const [reference, setReference] = useState('');
   const [date, setDate] = useState('');
   const [currency, setCurrency] = useState('EUR');
@@ -115,7 +115,10 @@ export function InstallerDocumentForm(props: {
         onChange={(e) => {
           setPartnerId(e.currentTarget.value);
         }}
-        options={props.partners.map((p) => ({ value: p.id, label: p.name }))}
+        options={[
+          { value: '', label: t('cases.open.choose') },
+          ...props.partners.map((p) => ({ value: p.id, label: p.label })),
+        ]}
       />
       <TextField
         id="doc-reference"
