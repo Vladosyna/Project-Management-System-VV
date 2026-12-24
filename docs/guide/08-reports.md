@@ -40,9 +40,40 @@ One row per submitted Handover Card: decision, returns, working days to acceptan
 
 ![Intake Register](img/intake-register.jpg)
 
-## 8.5 Knowledge: what our devices can do
+## 8.5 Knowledge: the wiki
 
-![Knowledge](img/knowledge.jpg)
+![The wiki](img/wiki.jpg)
+
+**Knowledge** holds what we know, as articles in five sections: devices, platform, installation, processes, countries. All staff read them. **Search the articles** looks in titles and texts. **Still to write** lists titles that articles link to and nobody has written yet.
+
+![An article](img/wiki-article.jpg)
+
+An article has its contents on the left, links to other articles in the text, and **What links here** at the end. An article about a device also shows what R&D answered about it (8.6).
+
+### Write and change
+
+Directors, PMs and R&D write.
+
+1. Press **New article**, or **Write it** on one that is only a link so far.
+2. Choose the section. For a device, give its model.
+3. Write the text. `## ` starts a heading, `- ` a list, `**word**` is bold, and `[[Title]]` links to another article.
+4. Look at it with **Preview**, then press **Save**.
+
+To change an article press **Edit** and say in a few words what you changed. If somebody saved it meanwhile, OCS refuses rather than lose their text.
+
+Never write client, partner or person names, passwords or prices here.
+
+![History](img/wiki-history.jpg)
+
+**History** shows every version: who, when, why and which lines changed. **Take this text again** brings an earlier one back. **Take out of the wiki** needs a reason; the history stays.
+
+An AI assistant does not write: its articles and changes wait in **Decisions** until a person accepts them (D-96).
+
+## 8.6 What our devices can do
+
+Open it from **Knowledge**.
+
+![What our devices can do](img/knowledge.jpg)
 
 The answer to "can we?" per feature, model and version: **Available**, **Beta**, **Roadmap** or **Not possible**, with its limits and source. Look here before you answer a client. A feature that is not listed has not been answered: ask R&D.
 

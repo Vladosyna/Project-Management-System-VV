@@ -876,6 +876,48 @@ export async function tellStory(rt: Runtime, people: People) {
     grantedOn: day(-60),
     expiresOn: day(5),
   });
+  // The wiki, and what R&D answered about a model.
+  const articles = [
+    [
+      'Mounting on a beam',
+      'installation',
+      '',
+      '## Before you start\nYou need:\n- a ladder and a level\n- the plan of the entrance\n\n## Steps\n1. Mark the middle of the entrance.\n2. Fix the bracket, then the sensor: see [[G6S sensor]].\n3. Check the height: [[Ceiling height]].',
+    ],
+    [
+      'G6S sensor',
+      'devices',
+      'G6S',
+      'A sensor for one entrance.\n\n## Where it fits\n\n| Ceiling | Entrance |\n|---|---|\n| 2.4 to 4 m | up to 3 m wide |\n\n## Power\nPoE from the switch of the store: [[Power over Ethernet]].',
+    ],
+    [
+      'Power over Ethernet',
+      'installation',
+      '',
+      'One cable carries the data and the power.\n\nWithout a PoE switch, use an injector next to the switch.',
+    ],
+    [
+      'Go-live day',
+      'processes',
+      '',
+      'What happens on the day a store starts to count: first [[Mounting on a beam]], then the check of the figures.',
+    ],
+  ] as const;
+  for (const [title, section, deviceModel, body] of articles)
+    await run('rnd', 'knowledge.article.save', {
+      title,
+      section,
+      body,
+      ...(deviceModel ? { deviceModel } : {}),
+    });
+  const { id: change = '' } = await run('rnd', 'knowledge.article.save', {
+    ...{ title: 'Store network', section: 'platform', body: 'The sensor sends its figures by HTTPS.' },
+  });
+  await run('pm', 'knowledge.article.save', {
+    ...{ articleId: change, basedOn: 1, title: 'Store network', section: 'platform' },
+    body: 'The sensor sends its figures by HTTPS, port 443.\n\nThe store opens nothing towards the inside.',
+    summary: 'Named the port',
+  });
   await run('director', 'work.leaver.flag', {
     userId: people.pm2,
     leftOn: day(15),

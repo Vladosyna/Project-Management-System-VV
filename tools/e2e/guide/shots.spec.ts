@@ -53,6 +53,10 @@ const choose =
       await page.waitForLoadState('networkidle');
     }
   };
+const openHistory: Do = async (page) => {
+  await button('History')(page);
+  await fold('What changed')(page);
+};
 const select: Do = async (page) => {
   for (const name of ['CLIENTA-PT-OPO-001', 'CLIENTA-PT-BRG-001'])
     await page.getByRole('row').filter({ hasText: name }).getByRole('checkbox').check();
@@ -146,6 +150,9 @@ test('pictures of the guide', async ({ browser }) => {
     ['client-overview', 'director', '/client-overview', choose(['Client', 1])],
     ['company-feed', 'director', '/company-feed', choose(['Company', 1])],
     ['intake-register', 'director', '/intake-register'],
+    ['wiki', 'pm', '/knowledge'],
+    ['wiki-article', 'pm', '/knowledge/w/G6S%20sensor'],
+    ['wiki-history', 'rnd', '/knowledge/w/Store%20network', openHistory],
     ['knowledge', 'pm', '/capabilities'],
     ['agents', 'pm', '/agents'],
     ['store-overview', 'pm', site(ids.mill, 'overview')],

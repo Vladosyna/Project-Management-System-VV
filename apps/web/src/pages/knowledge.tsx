@@ -20,7 +20,12 @@ import { dayLabel } from '../dates.ts';
 import { WithPanel } from '../with-panel.tsx';
 
 const STATUSES = ['available', 'beta', 'roadmap', 'not_possible'] as const;
-const TONE = { available: 'ok', beta: 'risk', roadmap: 'wait', not_possible: 'breach' } as const;
+export const CAPABILITY_TONE = {
+  available: 'ok',
+  beta: 'risk',
+  roadmap: 'wait',
+  not_possible: 'breach',
+} as const;
 const FIELDS = ['feature', 'model', 'firmware', 'algorithmVersion', 'countryCode'] as const;
 const EMPTY = {
   feature: '',
@@ -208,7 +213,9 @@ export function KnowledgePage({ canRecord }: { canRecord: boolean }) {
                   label: t('knowledge.status'),
                   render: (r) => (
                     <>
-                      <StatusChip tone={TONE[r.status]}>{t(`knowledge.status.${r.status}`)}</StatusChip>{' '}
+                      <StatusChip tone={CAPABILITY_TONE[r.status]}>
+                        {t(`knowledge.status.${r.status}`)}
+                      </StatusChip>{' '}
                       {r.note}
                     </>
                   ),

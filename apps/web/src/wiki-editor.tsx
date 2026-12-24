@@ -161,9 +161,17 @@ export function WikiHistory(props: {
   article: WikiArticle;
   /** Left out for a reader who may not write. */
   onRestore?: (version: WikiArticle['versions'][number]) => void;
+  onArchived: () => void;
 }) {
   const { t } = useI18n();
-  const { versions, version: current } = props.article;
+  const { id, versions, version: current } = props.article;
+  const [reason, setReason] = useState('');
+  const [failed, setFailed] = useState(false);
+  const archive = async () => {
+    const r = await installerWrite(`wiki/${id}/archive`, { reason }).catch(() => 'failed' as const);
+    if (r === 'ok') props.onArchived();
+    else setFailed(true);
+  };
   return (
     <Card>
       <h2>{t('wiki.history')}</h2>
@@ -194,6 +202,25 @@ export function WikiHistory(props: {
           );
         })}
       </ul>
+      {props.onRestore ? (
+        <details>
+          <summary>{t('wiki.archive')}</summary>
+          {failed ? <FormMessage tone="error">{t('wiki.outcome.failed')}</FormMessage> : null}
+          <Form onSubmit={archive}>
+            <TextField
+              id="wiki-archive"
+              label={t('wiki.archiveWhy')}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.currentTarget.value);
+              }}
+            />
+            <Button type="submit" variant="danger" disabled={reason.trim().length < 3}>
+              {t('wiki.archive')}
+            </Button>
+          </Form>
+        </details>
+      ) : null}
     </Card>
   );
 }

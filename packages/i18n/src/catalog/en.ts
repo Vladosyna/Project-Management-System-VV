@@ -1628,6 +1628,8 @@ export const en = {
   'wiki.outcome.forbidden': 'Your role does not write articles.',
   'wiki.outcome.invalid': 'Check the entries: the title takes no square brackets.',
   'wiki.outcome.failed': 'Something went wrong. Try again.',
+  'wiki.archive': 'Take out of the wiki',
+  'wiki.archiveWhy': 'Why; its history stays',
   'wiki.search': 'Search the articles',
   'wiki.found': 'Found: {count}',
   'wiki.empty': 'No articles yet.',
