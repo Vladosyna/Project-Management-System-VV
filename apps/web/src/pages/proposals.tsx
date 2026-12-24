@@ -393,14 +393,30 @@ export function ProposalsPage() {
                     {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : r.label}
                   </span>
                   {canConfirmHere(r.kind) ? (
-                    <Button
-                      size="sm"
-                      aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
-                      disabled={sending}
-                      onClick={() => void confirm([r])}
-                    >
-                      {t('proposals.confirmOne')}
-                    </Button>
+                    <span>
+                      <Button
+                        size="sm"
+                        aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
+                        disabled={sending}
+                        onClick={() => void confirm([r])}
+                      >
+                        {t('proposals.confirmOne')}
+                      </Button>
+                      {canRejectHere(r.kind) ? (
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          aria-label={`${t('mi.proposal.reject')}: ${r.label}`}
+                          disabled={sending}
+                          onClick={() => {
+                            setPicked([r.id]);
+                            setReason('');
+                          }}
+                        >
+                          {t('mi.proposal.reject')}
+                        </Button>
+                      ) : null}
+                    </span>
                   ) : r.kind === 'formReview' || r.kind === 'poLetter' ? null : r.kind === 'marketStore' ? (
                     <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
                   ) : (
@@ -412,20 +428,6 @@ export function ProposalsPage() {
                       }}
                     />
                   )}
-                  {canRejectHere(r.kind) ? (
-                    <Button
-                      size="sm"
-                      variant="quiet"
-                      aria-label={`${t('mi.proposal.reject')}: ${r.label}`}
-                      disabled={sending}
-                      onClick={() => {
-                        setPicked([r.id]);
-                        setReason('');
-                      }}
-                    >
-                      {t('mi.proposal.reject')}
-                    </Button>
-                  ) : null}
                   {error ? <span role="alert"> {t(error)}</span> : null}
                 </li>
               );
