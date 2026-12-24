@@ -1,4 +1,5 @@
 // Takes the pictures of docs/guide from the real app with the invented programme of story.ts.
+import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +14,7 @@ const IMG = path.resolve(import.meta.dirname, '../../../docs/guide/img');
 const MAX_HEIGHT = 1150;
 /** The bar on top stays in view while scrolling: in the picture of one block it would lie on it. */
 const BAR = '.ocs-topbar { position: static !important; }';
-const PASSWORD = 'correct horse battery staple';
+const PASSWORD = randomUUID();
 /** Made-up people; two of each kind of work are enough. */
 const NAMES: Readonly<Record<Person, [name: string, role: string]>> = {
   admin: ['Ola Admin', 'admin'],
