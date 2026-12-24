@@ -124,7 +124,7 @@ export const workPermissions = {
   createProposal: permission('work.proposal.create', {
     description:
       'Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted',
-    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor', 'system'],
   }),
   decideProposal: permission('work.proposal.decide', {
     description:
@@ -134,7 +134,7 @@ export const workPermissions = {
   openProposals: permission('work.proposal.list', {
     description:
       'See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'system'],
   }),
   confirmations: permission('work.confirmation.list', {
     description:

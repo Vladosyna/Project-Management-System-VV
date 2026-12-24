@@ -12,7 +12,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `cases.caseComment.publish` | Publish a staff or R&D comment to the client, under its team name, never a person's name (D-53, case-rules Visibility). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `cases.caseDetail.read` | The internal view of a case (staff): all fields, devices, work items and the case ETA = latest ETA of its open blocking work items (E6 AC1–AC2). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `cases.caseFacts.save` | Complete the triage facts of an open case: store, device SNs (added, never removed), firmware or algorithm version, time window, evidence; R&D needs them all first (E6 AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
-| `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `cases.caseList.read` | The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `cases.caseMail.read` | The letters of one case with sender and text, oldest first; never shown to a client (E7). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseStatus.set` | Move a case along its states (case-rules States): New, Triaged, In progress, Waiting (on client, partner or other team), Fix ready, Verifying, Resolved; a resolved case may be reopened. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.caseThread.read` | The full internal thread of a case: every comment with author, team, audience and who published it (D-53). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
@@ -23,7 +23,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `cases.mail.dismiss` | Say that a letter of the inbox is not about a case, with the reason; a person only (E7 AC3). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `cases.mail.link` | Put a letter into a case, with the letters of its thread that still wait; a person only (E7 AC3). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `cases.mail.receive` | For the mail job: letters of the case mailbox come in once by Message-ID; a tag [CS-nnnn] or a known thread puts a letter into its case, any other waits for a person (E7 AC1–AC2, D-08). |  |  |  |  |  |  |  |  |  |  |  | ✓ |
-| `cases.mailInbox.read` | The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
+| `cases.mailInbox.read` | The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2). | ✓ | ✓ |  |  |  |  |  |  |  |  |  | ✓ |
 | `cases.teamFigures.read` | One week in figures (staff), per team and never per person: work items added and done, time to the first ETA, on time, ETA slips; cases opened, complete at opening, first answer, reopened (case-rules Metrics). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `cases.workItem.add` | Add a team work item (ALG, PLT, FW, DEL, TST) to a case with owner, blocking flag and first ETA (E6 AC2). An R&D work item needs the triage facts first: store, devices, firmware or algorithm version, time window, evidence (AC6). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `cases.workItemEta.set` | Change a work item's ETA; every change needs a reason and is kept in the ETA history (E6 AC2, case-rules ETA). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
@@ -230,7 +230,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.programme.list` | See a client's programmes, to place a store in one (SOP-DEL-02 §3) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `org.site.changeStandard` | Change a site's standard L ↔ S (D-25) | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `org.site.create` | Create a project/site; generates its Project ID | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
-| `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `org.site.list` | See the projects/sites the signed-in person may see, with Project ID, city and standard (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `org.site.setDeviceAlerts` | Link a project to its mall on the device platform and switch its offline alerts on or off (E4) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `org.site.setStatus` | Put a store on hold, close it (with a reason) or open it again (D-69) | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |
 | `org.systemAccess.extend` | I6: record the new end date of a role in a client's system. | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
@@ -297,9 +297,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `work.note.save` | Add or edit a project note (D-57 (2)): current information on a project, every save kept and shown in the feed; internal unless marked for the client. | ✓ | ✓ | ✓ |  |  |  | ✓ |  |  |  |  |  |
 | `work.owner.transfer` | Move everything a leaver owns to the successor in one audited step (D-34 C8): their open actions, the active sites where they are the PM, and their open cases and work items (E13 AC3), with the handover note. | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `work.projectNotes.read` | A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |
-| `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| `work.proposal.create` | Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  | ✓ |
 | `work.proposal.decide` | Accept, edit then accept, or reject an open proposal; accepting runs its command as you, with your permissions | ✓ | ✓ | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
-| `work.proposal.list` | See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
+| `work.proposal.list` | See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |
 | `work.search.run` | Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |
 | `work.site.assignPm` | Name the project manager of a store (active staff, not leaving; ids from work.staff.list), or null to leave it without one | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `work.site.assignPmBulk` | Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true | ✓ |  |  |  |  |  |  |  |  |  |  |  |

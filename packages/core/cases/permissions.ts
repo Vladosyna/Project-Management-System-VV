@@ -88,7 +88,7 @@ export const casesPermissions = {
   caseList: permission('cases.caseList.read', {
     description:
       'The cases list (staff): number, client, title, priority, status and visibility; open cases first (E6).',
-    roles: [...STAFF],
+    roles: [...STAFF, 'system'],
   }),
   teamFigures: permission('cases.teamFigures.read', {
     description:
@@ -112,7 +112,7 @@ export const casesPermissions = {
   }),
   mailInbox: permission('cases.mailInbox.read', {
     description: 'The letters of the case mailbox that wait for a person, longest waiting first (E7 AC2).',
-    roles: ['director', 'pm'],
+    roles: ['director', 'pm', 'system'],
   }),
   caseLetters: permission('cases.caseMail.read', {
     description: 'The letters of one case with sender and text, oldest first; never shown to a client (E7).',
