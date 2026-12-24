@@ -2981,14 +2981,23 @@ test('Partners: a company gets the next letter of a client; its name stays with 
   await card.getByLabel('Works for the client').selectOption({ label: 'CLIENTN — Client N' });
   await card.getByRole('button', { name: 'Give the next letter' }).click();
   await expect(
-    card.getByRole('row', { name: /^Installer Company Nine PT Not asked yet CLIENTN: Partner A$/ }),
+    card.getByRole('row', { name: /^Installer Company Nine PT — Not asked yet CLIENTN: Partner A$/ }),
   ).toBeVisible();
   await card.getByRole('button', { name: 'Languages of an installer' }).click();
   await card.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company Nine' });
   await card.getByLabel('Languages on site').fill('PT, en');
   await card.getByRole('button', { name: 'Save languages' }).click();
   await expect(
-    card.getByRole('row', { name: /^Installer Company Nine PT English, Portuguese / }),
+    card.getByRole('row', { name: /^Installer Company Nine PT — English, Portuguese / }),
+  ).toBeVisible();
+  await card.getByRole('button', { name: 'Countries of an installer' }).click();
+  await card.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company Nine' });
+  await card.getByLabel('Also works in').fill('es, ee lt');
+  await card.getByRole('button', { name: 'Save countries' }).click();
+  await expect(
+    card.getByRole('row', {
+      name: /^Installer Company Nine PT Estonia, Spain, Lithuania English, Portuguese /,
+    }),
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });
 });
