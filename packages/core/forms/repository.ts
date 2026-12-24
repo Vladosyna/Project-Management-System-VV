@@ -265,10 +265,26 @@ export async function decideProposalRow(
   await tx.update(formAnswerProposal).set(set).where(eq(formAnswerProposal.id, id));
 }
 
+/** What an answer changed: the question, the value given and the one it replaced (null: there was none). */
+export interface AnswerChange {
+  readonly labelZh: string;
+  readonly type: string;
+  readonly before: unknown;
+  readonly after: unknown;
+}
 export async function pendingFormAnswers(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    change?: AnswerChange;
+  }[]
+> {
   const rows = await tx
     .select({
       id: formAnswerProposal.id,
@@ -276,12 +292,29 @@ export async function pendingFormAnswers(
       siteId: formRequest.siteId,
       // The Proposals page opens the request's own review block with it (decided field by field).
       label: ids ? formField.labelEn : sql<string>`${formAnswerProposal.requestId}`,
+      change: {
+        labelZh: formField.labelZh,
+        type: formField.type,
+        before: formAnswer.value,
+        after: formAnswerProposal.value,
+      },
     })
     .from(formAnswerProposal)
     .innerJoin(formRequest, eq(formRequest.id, formAnswerProposal.requestId))
     .innerJoin(formField, eq(formField.id, formAnswerProposal.fieldId))
+    // Accepting a value ends the answer before it at that very moment.
+    .leftJoin(
+      formAnswer,
+      and(
+        eq(formAnswerProposal.decision, 'accepted'),
+        eq(formAnswer.requestId, formAnswerProposal.requestId),
+        eq(formAnswer.fieldId, formAnswerProposal.fieldId),
+        eq(formAnswer.supersededAt, formAnswerProposal.decidedAt),
+      ),
+    )
     .where(ids ? inArray(formAnswerProposal.id, [...ids]) : isNull(formAnswerProposal.decidedAt));
-  return rows.map((r) => ({ kind: 'formAnswer', ...r }));
+  // One that still waits is shown with its form.
+  return rows.map(({ change, ...r }) => ({ kind: 'formAnswer', ...r, ...(ids ? { change } : {}) }));
 }
 
 /** D-37 decision 4: the active settings of these fields for a store, its market and its client, newest first. */

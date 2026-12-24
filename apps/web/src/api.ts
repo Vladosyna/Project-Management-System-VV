@@ -429,6 +429,13 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  /** A decided form answer: `label` is the question, `before` is null when it had no answer. */
+  readonly change?: {
+    readonly labelZh: string;
+    readonly type: string;
+    readonly before: unknown;
+    readonly after: unknown;
+  };
   readonly decided?: {
     readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
     readonly by: string;

@@ -154,4 +154,6 @@ Commercial records, country DPIA and LPA, installer quotes and invoices, files, 
 
 ![Questions](img/decisions-questions.jpg)
 
-**Decided this week** lists proposals and records decided in the last seven days: by whom, when, why.
+**Decided this week** lists proposals and records decided in the last seven days: by whom, when, why. For the answers of a form it names each question with its new value, and the old one when there was one: *Ceiling height: 3 → 4.5*.
+
+![Decided this week](img/decisions-decided.jpg)
