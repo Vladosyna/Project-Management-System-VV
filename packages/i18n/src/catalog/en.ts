@@ -231,6 +231,9 @@ export const en = {
   'nav.clientPortal': 'Client portal',
   'nav.partnerApp': 'Partner app',
   'nav.knowledge': 'Knowledge',
+  'nav.guide': 'Guide',
+  'guide.chapters': 'Chapters',
+  'guide.contents': 'Contents',
   'nav.admin': 'Admin',
 
   'shell.menu': 'Menu',

@@ -1472,6 +1472,79 @@ a.ocs-source {
   font-variant-numeric: tabular-nums;
 }
 
+/* The user guide: chapters beside the text, above it on a narrow screen */
+.ocs-guide {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 860px);
+  gap: var(--ocs-space-6);
+  align-items: start;
+}
+.ocs-guide nav {
+  position: sticky;
+  top: 80px;
+}
+.ocs-guide nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ocs-guide nav a {
+  display: block;
+  padding: var(--ocs-space-2) 0;
+  color: var(--ocs-ink);
+  text-decoration: none;
+}
+.ocs-guide nav a[aria-current='page'] {
+  color: var(--ocs-brand-text);
+  font-weight: 700;
+}
+.ocs-guide article {
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-rule);
+  padding: var(--ocs-space-6);
+  line-height: 1.6;
+}
+.ocs-guide article h2 {
+  margin: var(--ocs-space-6) 0 var(--ocs-space-3);
+  font-size: 20px;
+  line-height: 28px;
+}
+.ocs-guide :is(h1, h2, h3) {
+  scroll-margin-top: 80px;
+}
+.ocs-guide__scroll {
+  overflow-x: auto;
+}
+.ocs-guide table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ocs-guide :is(th, td) {
+  padding: var(--ocs-space-2) var(--ocs-space-3);
+  border-bottom: 1px solid var(--ocs-rule);
+  text-align: left;
+  vertical-align: top;
+}
+.ocs-guide figure {
+  margin: var(--ocs-space-4) 0;
+}
+.ocs-guide img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--ocs-rule);
+}
+.ocs-guide figcaption {
+  color: var(--ocs-ink-muted);
+}
+@media (max-width: 1000px) {
+  .ocs-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ocs-guide nav {
+    position: static;
+  }
+}
+
 /* Several short facts in one cell of a table */
 .ocs-lines {
   list-style: none;
