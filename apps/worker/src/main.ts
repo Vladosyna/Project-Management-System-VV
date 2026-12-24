@@ -96,19 +96,14 @@ const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CEN
   : [];
 
 // E7 (D-08): the case mailbox, read every 2 minutes, only when its access is in the secret store. Read only.
-const mailboxJobs = has(
-  'OCS_CASE_IMAP_HOST',
-  'OCS_CASE_IMAP_USER',
-  'OCS_CASE_IMAP_PASSWORD',
-  'OCS_OWN_MAIL_DOMAINS',
-)
+const mailboxJobs = has('OCS_CASE_IMAP_HOST', 'OCS_CASE_IMAP_USER', 'OCS_CASE_IMAP_PASSWORD')
   ? (() => {
       const mailbox = createCaseMailbox({
         host: env('OCS_CASE_IMAP_HOST'),
         port: Number(env('OCS_CASE_IMAP_PORT') || '993'),
         user: env('OCS_CASE_IMAP_USER'),
         password: env('OCS_CASE_IMAP_PASSWORD'),
-        ownDomains: env('OCS_OWN_MAIL_DOMAINS')
+        ownDomains: (env('OCS_OWN_MAIL_DOMAINS') || 'vionvision.com,vion-tech.com')
           .toLowerCase()
           .split(/[\s,]+/)
           .filter(Boolean),
