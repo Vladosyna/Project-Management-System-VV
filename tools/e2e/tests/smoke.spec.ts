@@ -3135,6 +3135,27 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await bulk.getByRole('button', { name: /^Take off as added: [1-9]\d* projects$/ }).click();
   await expect(bulk.getByRole('button', { name: /^Take off as added/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
+  // Cameras already up: "installed" with the steps missed before it, on a store made for this.
+  const clients = (await (await page.request.get('/api/clients')).json()) as {
+    id: string;
+    shortCode: string;
+  }[];
+  const made = await page.request.post('/api/sites', {
+    data: {
+      clientId: clients.find((c) => c.shortCode === 'CLIENTA')?.id,
+      ...{ countryCode: 'JP', cityCode: 'TYO', cityName: 'Tokyo', name: 'Store is up', standard: 'S' },
+    },
+  });
+  expect(made.status()).toBe(201);
+  await page.goto('/projects?country=JP');
+  await page.getByRole('checkbox', { name: 'Select all' }).check();
+  await bulk.getByRole('button', { name: 'Mark as installed: 1' }).click();
+  await page.getByLabel('Day of installation').fill('2026-12-01');
+  await page.getByLabel('Confirmed by').selectOption({ label: 'E-mail' });
+  await page.getByLabel('Evidence', { exact: true }).fill('Letter of 1 Dec');
+  await page.getByRole('button', { name: 'Record installed: 1' }).click();
+  await expect(page.getByText('Recorded: 1.')).toBeVisible();
+  await expect(bulk.getByRole('button', { name: 'Mark as installed: 0' })).toBeDisabled();
   await page.goto('/admin');
   await me.getByRole('button', { name: /^Change/ }).click();
   await director.uncheck();

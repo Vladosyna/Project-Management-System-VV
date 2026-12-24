@@ -6,6 +6,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AssignPmBulk } from './assign-pm-bulk.tsx';
+import { MarkInstalledForm } from './mark-installed-form.tsx';
 import { NewStore } from './new-store.tsx';
 import { PortfolioClients } from './portfolio.tsx';
 import {
@@ -32,6 +33,7 @@ import {
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
+import { WithPanel } from '../with-panel.tsx';
 import { countryName, dayLabel } from '../dates.ts';
 import { nextSteps } from '../next-step.ts';
 import {
@@ -72,6 +74,8 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? 'all';
   /** The client list and commercial data do not depend on the filters: loaded once (review of #142). */
   const [lists] = useState(() => Promise.all([loadPortfolio(), loadCommercialPortfolio()]));
+  /** Read again after stores were marked as installed. */
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     const filter = { ...(clientId ? { clientId } : {}), ...(country ? { countryCode: country } : {}) };
     Promise.all([loadProgrammeTracker(filter), lists]).then(
@@ -91,7 +95,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         setData('failed');
       },
     );
-  }, [clientId, country, lists]);
+  }, [clientId, country, lists, version]);
 
   /** Who the PM of each store is: read again after an assignment (Vlad, 22 Dec). */
   const [pms, setPms] = useState<{
@@ -287,6 +291,11 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   ];
   const counts = storeCounts(filtered, facts.today);
   const mayAssign = pms !== null && props.roles.includes('director');
+  /** The stores being marked as installed; null: the panel is closed. */
+  const [marking, setMarking] = useState<readonly string[] | null>(null);
+  const toMark = (ids: readonly string[]) =>
+    (loaded?.rows ?? []).filter((r) => ids.includes(r.siteId) && !isDone(r));
+  const mayMark = props.roles.some((r) => r === 'director' || r === 'pm');
 
   return (
     <>
@@ -394,39 +403,72 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
               <p>{t('projects.empty')}</p>
             </Card>
           ) : (
-            <DataTable
-              caption={t('projects.table')}
-              columns={columns}
-              rows={shown}
-              rowId={(r) => r.siteId}
-              rowLabel={(r) => r.projectId}
-              groupOf={(r) => r.countryCode}
-              groupLabel={(cc) => countryName(cc, language)}
-              groupNote={(rows) =>
-                t('projects.groupNote', {
-                  count: String(rows.length),
-                  undated: String(storeCounts(rows, facts.today).undated),
-                })
-              }
-              onOpen={(r) => {
-                void navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.siteId, tab: 'overview' } });
+            <WithPanel
+              open={marking !== null}
+              title={t('projects.installed.title')}
+              onClose={() => {
+                setMarking(null);
               }}
-              {...(mayAssign
-                ? {
-                    batch: (ids: readonly string[]) => (
-                      <AssignPmBulk
-                        siteIds={ids}
-                        pmOf={pms.of}
-                        besideOf={pms.beside}
-                        staff={pms.staff}
-                        onDone={() => {
-                          setPmVersion((v) => v + 1);
-                        }}
-                      />
-                    ),
-                  }
-                : {})}
-            />
+              panel={
+                <MarkInstalledForm
+                  stores={toMark(marking ?? [])}
+                  today={facts.today}
+                  onDone={() => {
+                    setVersion((v) => v + 1);
+                  }}
+                />
+              }
+            >
+              <DataTable
+                caption={t('projects.table')}
+                columns={columns}
+                rows={shown}
+                rowId={(r) => r.siteId}
+                rowLabel={(r) => r.projectId}
+                groupOf={(r) => r.countryCode}
+                groupLabel={(cc) => countryName(cc, language)}
+                groupNote={(rows) =>
+                  t('projects.groupNote', {
+                    count: String(rows.length),
+                    undated: String(storeCounts(rows, facts.today).undated),
+                  })
+                }
+                onOpen={(r) => {
+                  void navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.siteId, tab: 'overview' } });
+                }}
+                {...(mayAssign || mayMark
+                  ? {
+                      batch: (ids: readonly string[]) => (
+                        <>
+                          {mayAssign ? (
+                            <AssignPmBulk
+                              siteIds={ids}
+                              pmOf={pms.of}
+                              besideOf={pms.beside}
+                              staff={pms.staff}
+                              onDone={() => {
+                                setPmVersion((v) => v + 1);
+                              }}
+                            />
+                          ) : null}
+                          {mayMark ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={toMark(ids).length === 0}
+                              onClick={() => {
+                                setMarking(ids);
+                              }}
+                            >
+                              {t('projects.installed.open', { count: String(toMark(ids).length) })}
+                            </Button>
+                          ) : null}
+                        </>
+                      ),
+                    }
+                  : {})}
+              />
+            </WithPanel>
           )}
         </>
       ) : null}
