@@ -35,7 +35,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R27 | Negative margin | Approved installer cost > client price for the site (P-03, D-34 N2); documents over several stores count by the store's share (D-44 (3), D-66 (5)) | P0 | V1 |
 | R28 | Shipment held in customs | Carrier status shows customs hold (D-34 N3) | P1 | V1 |
 | R29 | Quote above average | Installer quote above the running average of confirmed quotes of the same country and scope, per sensor (labour ÷ sensors, total ÷ sensors), by more than 20 % once at least 3 such quotes exist (D-44; not the time standard) | P1 | V1 |
-| R30 | Reply owed | Client thread awaiting our reply > 2 working days in the store's country; asks the case owner, gone once our reply is in the mailbox (rule of 25 Oct, D-34 C6) | P1 | V1 |
+| R30 | Reply owed | Client thread awaiting our reply > 2 working days in the store's country (a letter from an installer's OCS account address does not count); asks the case owner, gone once our reply is in the mailbox (rule of 25 Oct, D-34 C6) | P1 | V1 |
 | R31 | Readiness evidence missing | Readiness checklist item without photo/written evidence 2 working days before installation (D-34 C3) | P0 | V1 |
 | R32 | Readiness not confirmed at D−20 | A planned installation date exists and readiness is not confirmed 20 days before it (country working calendar). An alert, not a block: an installer may be booked before readiness (D-47) | P1 | V1 |
 | R33 | Item on a departed owner | Open item, site, case or thread owned by a person flagged as leaver (D-34 C8) | P1 | V1 |
