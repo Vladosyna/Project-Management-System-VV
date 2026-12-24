@@ -260,6 +260,32 @@ describe('lifecycle (E3)', () => {
     expect(await gate(ordered)).toMatchObject({ status: 'passed', doneOn: '2026-11-10' });
   });
 
+  it('D-90: an AI agent records a past installation with the steps before it, never a day to come or without proof', async () => {
+    const place = { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
+    const { id } = await t.kernel.execute(createSite, setup, { ...place, name: 'Is up' }, 'test');
+    await step(id, 'readiness_confirmed', { ...mail, withEarlier: true });
+    const agent = (over: object) =>
+      t.kernel.execute(
+        recordStep,
+        { ...pm, via: 'mcp:test-agent' },
+        {
+          siteId: id,
+          step: 'installed',
+          doneOn: '2026-11-13',
+          evidence: 'Photo',
+          withEarlier: true,
+          ...over,
+        },
+        'test',
+      );
+    await expect(agent({ doneOn: '2026-11-30' })).rejects.toThrow('not over');
+    await expect(agent({ evidence: undefined })).rejects.toThrow('what shows');
+    await agent({});
+    expect((await read(id)).steps.map((s) => s.step)).toEqual(
+      expect.arrayContaining(['go_no_go', 'installed']),
+    );
+  });
+
   it('R36, D-79: open D−2 items refuse the go/no-go; a PM goes on only with a reason, kept with the step', async () => {
     const place = { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', standard: 'S' };
     const make = async (name: string) =>

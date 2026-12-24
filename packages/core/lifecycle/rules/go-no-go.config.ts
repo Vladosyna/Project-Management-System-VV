@@ -3,6 +3,7 @@
 export const goNoGoRule = {
   cite: 'R36 (domain/rules.md), D-79',
   sopVersion: '1.0',
+  pastCite: 'D-90',
   step: 'go_no_go',
   /** The readiness checklist items that hold the go/no-go back while they are open. */
   itemDueOffset: 'd_minus_2',
