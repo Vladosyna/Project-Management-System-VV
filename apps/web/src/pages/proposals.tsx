@@ -246,6 +246,7 @@ export function ProposalsPage() {
       label: t('decisions.col.what'),
       phone: 'title',
       wrap: true,
+      filter: (p) => p.what,
       render: (p) => <ShortText text={p.what} />,
     },
     { key: 'type', label: t('decisions.type'), render: (p) => p.typeLabel },
@@ -259,6 +260,8 @@ export function ProposalsPage() {
       key: 'status',
       label: t('decisions.col.decision'),
       wrap: true,
+      // Not the reason: it differs from line to line.
+      filter: (p) => t(`decisions.status.${p.status}`),
       sortValue: (p) => p.status,
       render: (p) => (
         <>

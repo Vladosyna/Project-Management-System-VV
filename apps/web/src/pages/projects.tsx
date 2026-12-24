@@ -236,6 +236,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       label: t('projects.col.gates'),
       clip: true,
       sortValue: (r) => r.gates.filter((g) => g.status === 'passed').length,
+      filter: false,
       render: (r) => <GateTrack gates={gateMarks(r.gates, r.readinessAtRisk)} />,
     },
     {
@@ -256,6 +257,10 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       phone: 'bare',
       label: t('lifecycle.planned'),
       sortValue: (r) => (isDone(r) ? r.stepDates?.installed : r.plannedInstallationDate) ?? '9999',
+      filter: (r) => {
+        const on = isDone(r) ? r.stepDates?.installed : r.plannedInstallationDate;
+        return on ? dayLabel(on, language) : '';
+      },
       render: (r) => <Installation row={r} today={facts.today} />,
     },
     {

@@ -2620,7 +2620,18 @@ test('My desk and Overview: a director rejects one AI proposal on Home and accep
   );
   const reach = await director.getByRole('table').evaluate((el) => el.getBoundingClientRect().right);
   expect(reach).toBeLessThanOrEqual(director.viewportSize()?.width ?? 0);
-  await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
+  // The head of a column filters by its values.
+  await director.getByRole('button', { name: 'Filter: Decision' }).click();
+  await director
+    .getByRole('dialog', { name: 'Filter: Decision' })
+    .getByLabel(/^Accepted/)
+    .check();
+  await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toBeHidden();
+  await expect(director.getByText(/^\d+ of \d+ shown/)).toBeVisible();
+  await director.screenshot({ path: 'test-results/decided-en.png' });
+  await director.keyboard.press('Escape');
+  await director.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(director.getByRole('row', { name: /E2E AI action to reject/ })).toBeVisible();
   await director.goBack();
 
   await desk.getByRole('button', { name: /^E2E AI action to accept/ }).click();
