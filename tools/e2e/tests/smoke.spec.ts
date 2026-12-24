@@ -94,9 +94,17 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Commercial',
     'Reports',
     'Knowledge',
+    'Guide',
     'Admin',
     'AI agents',
   ]);
+  await main.getByRole('link', { name: 'Guide' }).click();
+  await page.getByRole('link', { name: 'The way of a store' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The way of a store');
+  const first = page.getByRole('article').getByRole('img').first();
+  await first.scrollIntoViewIfNeeded();
+  await expect.poll(() => first.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.screenshot({ path: 'test-results/guide-en.png' });
   await main.getByRole('link', { name: 'Reports' }).click();
   await page.getByRole('navigation', { name: 'Reports' }).getByRole('link', { name: 'Company feed' }).click();
   await expect(main.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');

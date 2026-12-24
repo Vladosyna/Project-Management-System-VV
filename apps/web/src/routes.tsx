@@ -44,6 +44,7 @@ import { TicketsPage } from './pages/tickets.tsx';
 import { CaseMailPage } from './pages/case-mail.tsx';
 import { CasesPage } from './pages/cases.tsx';
 import { InstallerStockPage } from './pages/installer-stock.tsx';
+import { GuidePage } from './pages/guide.tsx';
 import { KnowledgePage } from './pages/knowledge.tsx';
 import { LiveChangesPage } from './pages/live-changes.tsx';
 import { InstallerTermsPage } from './pages/installer-terms.tsx';
@@ -87,6 +88,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
     also: ['/client-overview', '/company-feed', '/intake-register'],
   },
   { label: 'nav.knowledge', href: '/knowledge' },
+  { label: 'nav.guide', href: '/guide' },
   { label: 'nav.admin', href: '/admin', also: ['/quotation-settings'] },
 ];
 
@@ -122,6 +124,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/knowledge': function KnowledgeScreen() {
     return <KnowledgePage canRecord={useMe().roles.some((r) => r === 'director' || r === 'rnd')} />;
   },
+  '/guide': () => <GuidePage />,
   '/live-changes': LiveChangesPage,
   '/team-figures': TeamFiguresPage,
   '/shipments': ShipmentsPage,
@@ -263,6 +266,15 @@ const submissionRoute = createRoute({
   },
 });
 
+const guideRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/guide/$chapter',
+  component: function GuideChapter() {
+    const chapter = guideRoute.useParams({ select: (p: { chapter: string }) => p.chapter });
+    return <GuidePage chapter={chapter} />;
+  },
+});
+
 const notYetRoutes = NAV.filter((n) => n.href !== '/' && !(n.href in SCREENS)).map((n) =>
   createRoute({ getParentRoute: () => shellRoute, path: n.href, component: NotYetPage }),
 );
@@ -277,6 +289,7 @@ const routeTree = rootRoute.addChildren([
     installerPageRoute,
 
     submissionRoute,
+    guideRoute,
     ...screenRoutes,
     ...notYetRoutes,
   ]),
