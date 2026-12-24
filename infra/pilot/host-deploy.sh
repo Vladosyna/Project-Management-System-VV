@@ -101,6 +101,16 @@ staging=$webroot/ocs.new
 rm -rf "$staging" && mkdir -p "$staging"
 tar -xzf "$bundle" -C "$staging"
 [ -f "$staging/index.html" ] || { log "bundle has no index.html"; exit 1; }
+# Display font (design system): the files stay on the host, the licence allows use, not redistribution, so they are
+# never in the repo or the bundle. Hard links, not a symlink: the web server cannot enter /home/deploy. No folder, no fonts:
+# the page falls back to Arial / YaHei.
+if [ -f "$shared/fonts/fonts.css" ]; then
+  mkdir -p "$staging/fonts"
+  for f in "$shared"/fonts/fonts.css "$shared"/fonts/*.woff2; do
+    cp -l "$f" "$staging/fonts/" 2>/dev/null || cp "$f" "$staging/fonts/"
+  done
+  chmod 644 "$staging"/fonts/*
+fi
 
 trap rollback ERR
 checkout "$sha"
