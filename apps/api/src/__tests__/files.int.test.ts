@@ -10,7 +10,7 @@ import { Forbidden, openTestKernel, RuleViolation, type TestKernel } from '@ocs/
 import { createClient, createSite } from '@ocs/core/org';
 import { storedCopy, storeFile } from '@ocs/core/files';
 import { receiveFile, fileResponse } from '../files.ts';
-import { localObjectStore } from '../object-store.ts';
+import { localObjectStore } from '../../../worker/src/index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 let testDb: TestDatabase;

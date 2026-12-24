@@ -43,7 +43,27 @@ function Letter({ m }: { m: CaseLetter }) {
       <p className="ocs-muted">{`${sender(m)} · ${dayLabel(m.sentAt.slice(0, 10), language)}`}</p>
       <p className="ocs-letter">{m.body}</p>
       {m.attachmentNames.length > 0 ? (
-        <p className="ocs-muted">{t('caseMail.files', { list: m.attachmentNames.join(', ') })}</p>
+        <>
+          <p className="ocs-muted">{t('caseMail.files')}</p>
+          <ul className="ocs-lines">
+            {m.attachmentNames.map((name, n) => {
+              const kept = m.files.find((f) => f.position === n);
+              return (
+                <li key={n}>
+                  {kept ? (
+                    <a href={`/api/case-mail/files/${kept.id}/content`} target="_blank" rel="noreferrer">
+                      {name}
+                    </a>
+                  ) : (
+                    <>
+                      {name} <span className="ocs-muted">{t('caseMail.notKept')}</span>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : null}
     </>
   );

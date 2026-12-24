@@ -37,6 +37,7 @@ it('reads the text, the thread and the names of the files, never their content',
     subject: '[CS-0012] 无数据',
     body: 'No data since Monday',
     attachmentNames: ['photo.jpg'],
+    files: [],
     sentAt: '2026-12-22T09:00:00.000Z',
   });
 });
@@ -59,4 +60,25 @@ it('HTML becomes text; our own people write out; a wrong clock and a missing id 
 it('a domain that only looks like ours is not ours', async () => {
   for (const from of ['a@own.example.evil.example', 'a@notown.example', '"pm@own.example" <a@evil.example>'])
     expect((await read(`From: ${from}`, '', 'x')).direction).toBe('in');
+});
+
+it('gives the files when asked, by their place among the names (D-95)', async () => {
+  const lines = [
+    'From: person@client-a.example',
+    'Content-Type: multipart/mixed; boundary=X',
+    '',
+    ...['a.png', '', 'b.png'].flatMap((name) => [
+      '--X',
+      'Content-Type: image/png',
+      `Content-Disposition: attachment${name ? `; filename="${name}"` : ''}`,
+      'Content-Transfer-Encoding: base64',
+      '',
+      name === 'a.png' ? '' : 'AAAA',
+    ]),
+    '--X--',
+  ];
+  const letter = await readLetter(Buffer.from(lines.join('\r\n')), arrived, [], true);
+  expect(letter.attachmentNames).toEqual(['a.png', 'b.png']);
+  // The first came empty: only its name.
+  expect(letter.files).toEqual([{ position: 1, data: Buffer.from([0, 0, 0]) }]);
 });

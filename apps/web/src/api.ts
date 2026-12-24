@@ -1553,6 +1553,8 @@ export interface CaseLetter {
   readonly fromAddress: string;
   readonly fromName: string | null;
   readonly attachmentNames: readonly string[];
+  /** D-95: those kept in OCS; of any other only the name. */
+  readonly files: readonly { readonly id: string; readonly position: number }[];
   readonly sentAt: string;
   readonly receivedAt: string;
 }

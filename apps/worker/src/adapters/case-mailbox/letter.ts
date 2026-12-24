@@ -1,4 +1,5 @@
-// One letter as it lies in the mailbox → what OCS keeps: plain text and the names of its files, never the files or the HTML.
+// One letter as it lies in the mailbox → what OCS keeps: plain text, the names of its files and, when asked (D-95),
+// the files; never the HTML.
 import { createHash } from 'node:crypto';
 import { simpleParser } from 'mailparser';
 import type { MailboxLetter } from './port.ts';
@@ -14,6 +15,7 @@ export async function readLetter(
   source: Buffer,
   arrivedAt: Date,
   ownDomains: readonly string[],
+  withFiles = false,
 ): Promise<MailboxLetter> {
   const mail = await simpleParser(source, { skipImageLinks: true, skipTextToHtml: true });
   const from = mail.from?.value[0];
@@ -22,6 +24,10 @@ export async function readLetter(
   const id = clean(mail.messageId, 10_000);
   const refs = [mail.references ?? [], mail.inReplyTo ?? []].flat().map((r) => clean(r, 10_000));
   const { date } = mail;
+  const named = mail.attachments
+    .map((a) => ({ name: clean(a.filename, 255), data: a.content }))
+    .filter((a) => a.name !== '')
+    .slice(0, MAX.files);
   // A sender's clock may be wrong: a letter was never written after it came.
   const sentAt = date && !Number.isNaN(date.getTime()) && date < arrivedAt ? date : arrivedAt;
   return {
@@ -33,10 +39,10 @@ export async function readLetter(
     fromName: clean(from?.name, 200) || null,
     subject: clean(mail.subject, 998),
     body: clean(mail.text, MAX.body),
-    attachmentNames: mail.attachments
-      .map((a) => clean(a.filename, 255))
-      .filter((name) => name !== '')
-      .slice(0, MAX.files),
+    attachmentNames: named.map((a) => a.name),
+    files: withFiles
+      ? named.flatMap((a, position) => (a.data.length > 0 ? [{ position, data: a.data }] : []))
+      : [],
     sentAt: sentAt.toISOString(),
   };
 }

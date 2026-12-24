@@ -7,7 +7,7 @@ import { createClient, createSite } from '@ocs/core/org';
 import { createRuntime, migrateDatabase, type Runtime } from '@ocs/core/runtime';
 import { aStaffActor, createTestDatabase, type TestDatabase } from '@ocs/testing';
 import { createApp } from '../app.ts';
-import type { ObjectStore } from '../object-store.ts';
+import type { ObjectStore } from '../../../worker/src/index.ts';
 
 const O = 'http://localhost:3000';
 const director = aStaffActor({ roles: ['director'] });

@@ -1641,7 +1641,8 @@ export const en = {
   'caseMail.noSubject': '(no subject)',
   'caseMail.from': 'From',
   'caseMail.received': 'Received',
-  'caseMail.files': 'Files named in the letter: {list}',
+  'caseMail.files': 'Files of the letter',
+  'caseMail.notKept': '(only in the mailbox)',
   'caseMail.case': 'Case',
   'caseMail.threadHint':
     'Waiting letters of the same thread go with it, and later ones follow by themselves.',

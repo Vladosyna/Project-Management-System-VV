@@ -5,7 +5,7 @@ import { appendFile } from 'node:fs/promises';
 import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from '../app.ts';
-import { localObjectStore } from '../object-store.ts';
+import { localObjectStore } from '../../../worker/src/index.ts';
 
 const env = (name: string) => {
   const value = process.env[name];

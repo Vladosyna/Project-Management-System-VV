@@ -43,6 +43,8 @@ Views: **Open**, **No ETA**, **Waiting on client**, **Closed**. Filter by **Clie
 
 Letters of the case mailbox that match no case. *The list stays empty until the mailbox is connected.*
 
+A letter shows its files: press a name to open one. **Only in the mailbox** stands by a file OCS did not keep: a type it does not accept, too large, or not passed by the virus scan.
+
 ![Letters to sort](img/letters.jpg)
 
 | The letter is | Do |

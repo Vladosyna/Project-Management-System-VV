@@ -1,7 +1,7 @@
 // 03 §7: only a clear "OK" from the scanner lets a file through. A small server speaks ClamAV's INSTREAM.
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { afterEach, expect, it } from 'vitest';
-import { clamavScanner } from '../file-scanner.ts';
+import { clamavScanner } from '../index.ts';
 
 let server: Server | undefined;
 afterEach(() => {

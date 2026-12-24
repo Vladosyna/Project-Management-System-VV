@@ -3,10 +3,13 @@ import { serve } from '@hono/node-server';
 import { createRuntime } from '@ocs/core/runtime';
 import { createApp } from './app.ts';
 import { smtpMailer } from './mailer.ts';
-import { clamavScanner } from './file-scanner.ts';
-import { localObjectStore } from './object-store.ts';
+import {
+  clamavScanner,
+  localObjectStore,
+  createDhlPush,
+  createPlatformStorage,
+} from '../../worker/src/index.ts';
 import { s3ObjectStore } from './s3-object-store.ts';
-import { createDhlPush, createPlatformStorage } from '../../worker/src/index.ts';
 
 function required(name: string): string {
   const value = process.env[name];
