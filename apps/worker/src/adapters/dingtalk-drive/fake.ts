@@ -6,11 +6,13 @@ interface Node extends DriveEntry {
   readonly parent: string | null;
   version: number;
   size: number;
+  /** Every version's bytes, oldest first. */
+  versions: Uint8Array[];
 }
 
 export function fakeDingtalkDrive(options: { failUploads?: number } = {}) {
   const nodes = new Map<string, Node>([
-    ['root', { id: 'root', name: '', type: 'folder', parent: null, version: 1, size: 0 }],
+    ['root', { id: 'root', name: '', type: 'folder', parent: null, version: 1, size: 0, versions: [] }],
   ]);
   let next = 1;
   let failing = options.failUploads ?? 0;
@@ -29,6 +31,7 @@ export function fakeDingtalkDrive(options: { failUploads?: number } = {}) {
         parent: parentId,
         version: 1,
         size: 0,
+        versions: [],
       };
       nodes.set(n.id, n);
       return Promise.resolve({ id: n.id, name, type: 'folder' });
@@ -46,15 +49,28 @@ export function fakeDingtalkDrive(options: { failUploads?: number } = {}) {
         parent: folderId,
         version: 0,
         size: 0,
+        versions: [],
       };
       n.version += 1;
       n.size = data.byteLength;
+      n.versions.push(data);
       nodes.set(n.id, n);
       return Promise.resolve({
         dentryId: n.id,
         version: String(n.version),
         url: `https://drive.example.invalid/${n.id}`,
       });
+    },
+    state: (dentryId) => {
+      const n = nodes.get(dentryId);
+      return Promise.resolve(n && { version: String(n.version), size: n.size });
+    },
+    download: (dentryId, version, maxBytes) => {
+      const data = nodes.get(dentryId)?.versions[Number(version) - 1];
+      if (!data) return Promise.reject(new DriveError('no such file or version'));
+      if (data.byteLength > maxBytes)
+        return Promise.reject(new DriveError('the file in DingTalk is larger than expected'));
+      return Promise.resolve(new Uint8Array(data));
     },
   };
   /** Folder names from the root, for assertions. */
