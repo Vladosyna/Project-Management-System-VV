@@ -19,7 +19,7 @@ An open installer job that counts other sensors than the plan raises an action (
 3. **Confirm** the shipment. DHL status and ETA then follow by themselves, every 2 hours.
 4. **Arrived today** when it is there, if the carrier did not say so.
 
-![New shipment](img/form-shipment.jpg)
+<img src="img/form-shipment.jpg" width="420" alt="New shipment">
 
 | Condition | What happens |
 |---|---|

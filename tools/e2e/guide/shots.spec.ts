@@ -63,14 +63,29 @@ async function take(page: Page, file: string, block?: string | RegExp) {
   if (process.env.GUIDE_TEXT)
     await appendFile(process.env.GUIDE_TEXT, `\n#### ${file}\n${await page.locator('body').innerText()}\n`);
   if (block) {
-    const part = page.getByRole('region', { name: block }).or(page.getByRole('complementary', { name: block })).first();
-    await part.screenshot({ path: path.join(IMG, `${file}.jpg`), type: 'jpeg', quality: 60, animations: 'disabled', style: BAR });
+    const part = page
+      .getByRole('region', { name: block })
+      .or(page.getByRole('complementary', { name: block }))
+      .first();
+    await part.screenshot({
+      path: path.join(IMG, `${file}.jpg`),
+      type: 'jpeg',
+      quality: 60,
+      animations: 'disabled',
+      style: BAR,
+    });
     return;
   }
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   const { width } = page.viewportSize() ?? { width: 1280 };
   await page.screenshot({
-    ...{ path: path.join(IMG, `${file}.jpg`), type: 'jpeg', quality: 60, fullPage: true, animations: 'disabled' },
+    ...{
+      path: path.join(IMG, `${file}.jpg`),
+      type: 'jpeg',
+      quality: 60,
+      fullPage: true,
+      animations: 'disabled',
+    },
     clip: { x: 0, y: 0, width, height: Math.min(height, MAX_HEIGHT) },
   });
 }
@@ -83,7 +98,8 @@ test('pictures of the guide', async ({ browser }) => {
   });
   const pages = {} as Record<Person, Page>;
   const people = {} as Record<Person, string>;
-  const idOf = async (page: Page) => ((await (await page.request.get('/api/me')).json()) as { id: string }).id;
+  const idOf = async (page: Page) =>
+    ((await (await page.request.get('/api/me')).json()) as { id: string }).id;
   pages.admin = await join(browser, process.env.OCS_E2E_INVITE_TOKEN ?? '', NAMES.admin[0]);
   people.admin = await idOf(pages.admin);
   const inviter = { id: people.admin, kind: 'staff' as const, clientIds: [], roles: ['admin' as const] };
@@ -168,7 +184,12 @@ test('pictures of the guide', async ({ browser }) => {
     ['admin-systems', 'director', '/admin', tab('Client systems')],
     ['admin-gates', 'director', '/admin', tab('Gate templates')],
     ['admin-form', 'director', '/admin', tab('Market Input template')],
-    ['admin-quotation', 'director', '/admin', (p) => tab('Quotation settings')(p).then(() => choose(['Client', 1])(p))],
+    [
+      'admin-quotation',
+      'director',
+      '/admin',
+      (p) => tab('Quotation settings')(p).then(() => choose(['Client', 1])(p)),
+    ],
     ['admin-network', 'admin', '/admin', tab('Network')],
     ['admin-dingtalk', 'admin', '/admin', tab('DingTalk')],
     ['admin-ai', 'admin', '/admin', tab('AI connections')],
@@ -198,7 +219,10 @@ test('pictures of the guide', async ({ browser }) => {
   await Promise.all([work(), work(), work(), work()]);
   const phone = pages.pm;
   await phone.setViewportSize({ width: 390, height: 800 });
-  for (const [file, to] of [['phone-today', '/'], ['phone-store', site(ids.mill, 'overview')]] as const) {
+  for (const [file, to] of [
+    ['phone-today', '/'],
+    ['phone-store', site(ids.mill, 'overview')],
+  ] as const) {
     await phone.goto(to);
     await take(phone, file);
   }
