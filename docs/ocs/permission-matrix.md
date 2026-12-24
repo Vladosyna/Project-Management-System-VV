@@ -52,6 +52,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.capabilities.read` | See the capability matrix: feature, device model, firmware, algorithm, country (D-34 C9). | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |
 | `devices.capability.archive` | Withdraw an answer of the capability matrix, with the reason (D-34 C9). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.capability.record` | Record what a device model can do, with its evidence; another answer to the same question needs a reason (D-34 C9, R21). | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
+| `devices.clientNetwork.set` | Say which platform and region a client's stores in a country report to; a person only (I10, D-87). | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |
 | `devices.device.import` | Register or update the devices of a project from a list: packing list, as-built (E4 AC2); a person, not an AI agent | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
@@ -67,6 +68,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.liveChange.plan` | Plan a change to devices live at one or more stores, with its owner, sign-off and way back (R22, Change-management SOP). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.liveChange.withdraw` | Withdraw a planned change that is not made yet, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `devices.liveChanges.read` | See the change calendar: planned and made changes to live devices (R22). | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |
+| `devices.network.read` | The firewall lists in force and which one each client uses per country (I10, D-87). | ✓ | ✓ |  | ✓ |  |  |  | ✓ |  |  |  |  |
+| `devices.network.save` | Save what a client's firewall must open for one platform and region: address, IP and ports; replaces the list in force. A person only; the plain HTTP upload ports are refused (I10, D-87). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |
 | `devices.offline.due` | Devices offline longer than R15 allows on projects with alerts on (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncDevices` | Sync a project's devices and their online status from the device platform (system only, E4, D-29) |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 | `devices.platform.syncZones` | Sync a project's zones (stores, areas, gates) from the device platform (system only, E4) |  |  |  |  |  |  |  |  |  |  |  | ✓ |

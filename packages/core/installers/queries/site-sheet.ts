@@ -2,6 +2,7 @@
 // what OCS already holds. It leaves the company, so it carries no price, no installer name (rule 5) and no contact person
 // (rule 7). OCS sends nothing: a person prints and sends it (rule 4).
 import { z } from 'zod';
+import { firewallOf } from '../../devices/index.ts';
 import { installerFacts } from '../../forms/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { plannedLines } from '../../quotations/index.ts';
@@ -37,6 +38,8 @@ export const siteSheet = defineQuery({
       devices: await plannedLines(ctx.tx, store.id),
       facts,
       readiness,
+      /** What the store's firewall must open (I10, D-87); null: nobody said which list this client uses here. */
+      firewall: await firewallOf(ctx.tx, store),
       /** What the page still lacks, so the person sees it before sending. */
       missing: facts.filter((f) => f.answer === null).map((f) => f.label),
     };
