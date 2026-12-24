@@ -1579,7 +1579,7 @@ export const openCase = (input: Record<string, unknown>) => send('POST', '/api/c
 
 /** MI-1, D-70: load a form template Vionvision ships; 'conflict' when it is loaded already. */
 export async function loadShippedTemplate(
-  name: 'market-input-v1' | 'acceptance-s' | 'acceptance-l',
+  name: 'market-input-v1' | 'acceptance-s' | 'acceptance-l' | 'installation-checklist',
 ): Promise<'ok' | 'forbidden' | 'conflict'> {
   const res = await fetch(`/api/forms/templates/${name}`, {
     method: 'POST',

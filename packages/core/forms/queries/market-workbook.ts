@@ -59,17 +59,20 @@ export const marketWorkbook = defineQuery({
     return {
       client,
       countryCode: i.countryCode,
-      forms: [...forms.values()].map((form) => {
-        const questions = [...form.questions].sort(([, a], [, b]) => a.order - b.order);
-        return {
-          name: form.name,
-          questions: questions.map(([, q]) => q.label),
-          stores: form.stores.map(({ answers, ...s }) => ({
-            ...s,
-            answers: questions.map(([id]) => answers.get(id) ?? ''),
-          })),
-        };
-      }),
+      // A form without a question for the market is not in its workbook.
+      forms: [...forms.values()]
+        .filter((form) => form.questions.size > 0)
+        .map((form) => {
+          const questions = [...form.questions].sort(([, a], [, b]) => a.order - b.order);
+          return {
+            name: form.name,
+            questions: questions.map(([, q]) => q.label),
+            stores: form.stores.map(({ answers, ...s }) => ({
+              ...s,
+              answers: questions.map(([id]) => answers.get(id) ?? ''),
+            })),
+          };
+        }),
     };
   },
 });

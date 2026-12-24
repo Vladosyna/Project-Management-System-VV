@@ -24,7 +24,8 @@ export function MarketInputTemplateCard() {
       <p>{t('admin.marketInput.intro')}</p>
       <Button onClick={() => void load('market-input-v1')}>{t('admin.marketInput.load')}</Button>{' '}
       <Button onClick={() => void load('acceptance-s')}>{t('admin.marketInput.loadS')}</Button>{' '}
-      <Button onClick={() => void load('acceptance-l')}>{t('admin.marketInput.loadL')}</Button>
+      <Button onClick={() => void load('acceptance-l')}>{t('admin.marketInput.loadL')}</Button>{' '}
+      <Button onClick={() => void load('installation-checklist')}>{t('admin.marketInput.loadDay')}</Button>
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
           {t(`admin.marketInput.outcome.${outcome}`)}
