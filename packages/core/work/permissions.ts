@@ -17,7 +17,7 @@ export const workPermissions = {
   }),
   openActions: permission('work.action.list', {
     description: 'See open actions by project or owner',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   addComment: permission('work.comment.add', {
     description: 'Comment on a project, @mentioning staff (E5 AC2)',
@@ -33,11 +33,22 @@ export const workPermissions = {
   }),
   projectFeed: permission('work.feed.list', {
     description: "A project's feed, source on every item (E5 AC4); clients: own client-visible items only",
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
+    roles: [
+      'director',
+      'pm',
+      'sales',
+      'rnd',
+      'finance',
+      'management',
+      'sponsor',
+      'admin',
+      'client',
+      'ai_agent',
+    ],
   }),
   staffList: permission('work.staff.list', {
     description: 'See active staff to @mention or assign (E5 AC2)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   raiseAlert: permission('work.alert.raise', {
     description:
@@ -105,7 +116,18 @@ export const workPermissions = {
   projectNotes: permission('work.projectNotes.read', {
     description:
       "A project's notes block with each note's history (D-57 (2)); clients: notes marked for them only, no history",
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'client'],
+    roles: [
+      'director',
+      'pm',
+      'sales',
+      'rnd',
+      'finance',
+      'management',
+      'sponsor',
+      'admin',
+      'client',
+      'ai_agent',
+    ],
   }),
   hideFeedItem: permission('work.feedItem.hide', {
     description:
@@ -124,7 +146,7 @@ export const workPermissions = {
   createProposal: permission('work.proposal.create', {
     description:
       'Propose a record for a person to accept (D-58): an AI agent names its source; nothing is live until accepted',
-    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'sponsor', 'ai_agent'],
   }),
   decideProposal: permission('work.proposal.decide', {
     description:
@@ -134,7 +156,7 @@ export const workPermissions = {
   openProposals: permission('work.proposal.list', {
     description:
       'See the open proposals of a store or of all stores, or those decided in the last seven days (D-58, D-69)',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   confirmations: permission('work.confirmation.list', {
     description:
@@ -149,7 +171,7 @@ export const workPermissions = {
   search: permission('work.search.run', {
     description:
       'Search device SN / MAC and PO / invoice references from the top bar; each kind only for roles that may read it',
-    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
   assignPmBulk: permission('work.site.assignPmBulk', {
     description:

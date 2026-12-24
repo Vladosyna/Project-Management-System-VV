@@ -33,7 +33,8 @@ export async function rehearse(
   input: unknown,
 ): Promise<void> {
   if (!REHEARSED.has(target)) return;
-  const person = structuredClone(ctx.actor) as { via?: string } & typeof ctx.actor;
+  // A person decides, also when the central agent (a system actor) proposes.
+  const person = { ...structuredClone(ctx.actor), kind: 'staff' } as { via?: string } & typeof ctx.actor;
   delete person.via;
   const handle = proposalTargets[target].handle as (c: CommandContext, i: unknown) => Promise<unknown>;
   await ctx.tx

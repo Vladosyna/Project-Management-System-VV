@@ -83,7 +83,7 @@ export const devicesPermissions = {
   }),
   siteDevices: permission('devices.siteDevices.read', {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
-    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor'],
+    roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor', 'ai_agent'],
   }),
   setVersions: permission('devices.device.setVersions', {
     description: 'Set firmware and algorithm version on devices of a project (D-31)',

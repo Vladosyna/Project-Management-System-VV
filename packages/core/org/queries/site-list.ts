@@ -20,7 +20,7 @@ export const siteList = defineQuery({
       cityName: s.cityName,
       standard: s.standard,
       // E4, internal: never shown to client users.
-      ...(ctx.actor.kind === 'staff'
+      ...(ctx.actor.kind === 'staff' || ctx.actor.kind === 'system'
         ? {
             platformRef: s.platformRef,
             deviceAlertsEnabled: s.deviceAlertsEnabled,
