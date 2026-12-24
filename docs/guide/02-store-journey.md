@@ -98,6 +98,8 @@ From two working days before the installation, a readiness item that is no longe
 
 **Wrong date or proof?** A PM or director presses **Correct** beside the recorded step, puts the right date and evidence and writes **Why it is corrected**. The step then says what it was, and the old record stays in the store's history. The day cannot be ahead, and a step cannot be taken back. An AI agent only proposes a correction.
 
+![Correcting a recorded step](img/form-correct.jpg)
+
 ## 2.6 Installed, one store or many
 
 One store: **Record a step → Installed**. Many stores whose cameras are already up: **Projects** → tick them → **Mark as installed** → the day and what shows it → **Record installed**. The steps missed before it, go/no-go included, are recorded with the same date and proof. Stores OCS did not take are named; open each to see why.
@@ -120,4 +122,4 @@ Store → **Settings**:
 
 - **Store status** (PM, director): **On hold** or **Closed** needs a reason. The store leaves counts, alerts and the schedule, and stays under **Projects → On hold, closed**. Set it to **Open** and it comes back with its date. Tasks people gave each other stay.
 - **Added project managers** (director): they see the store as their own, get the same reminders and read the restricted notes. The main PM answers for the store.
-- **Store standard**, **Mall on the device platform** and **Offline alerts**.
+- **Store standard**, **Mall on the device platform** and **Offline alerts**. Once a day OCS looks for the malls of stores not linked yet. It links one itself, with alerts off, only when the name is the same and the brand is this client's. A likely one becomes a task for the PM: check it and link it here. The first mall of a client is linked by hand; from then on its brand is known.
