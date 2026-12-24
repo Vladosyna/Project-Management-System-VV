@@ -15,4 +15,6 @@ onlyBuiltDependencies:
 minimumReleaseAgeExclude:
   - cross-spawn
 overrides:
+  # High advisories in domutils <4.1.0, via mailparser: letters are untrusted HTML. Remove once mailparser brings 4.1.
+  domutils: 4.1.2
   cross-spawn: 7.1.2
