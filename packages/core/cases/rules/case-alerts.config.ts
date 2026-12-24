@@ -30,5 +30,11 @@ export const replyRule = {
   level: 'P1',
 } as const;
 
+export const inboxRule = {
+  cite: 'R23 (domain/rules.md); E7 AC3',
+  /** Working days of the team a letter may wait to be sorted. */
+  days: 1,
+} as const;
+
 /** Triage and ETAs are set by the teams in China; the client's rhythm follows the calendar of the store's country. */
 export const teamClock = { calendar: 'CN', timeZone: 'Asia/Shanghai', from: 9, to: 18 } as const;

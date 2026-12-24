@@ -9,6 +9,7 @@ import {
   LoadFailed,
   PageHeader,
   SelectField,
+  StatusChip,
   TextField,
   useI18n,
 } from '@ocs/ui';
@@ -17,13 +18,18 @@ import {
   loadCaseLetters,
   loadCases,
   loadMailInbox,
+  loadPortfolio,
   type CaseLetter,
   type CaseRow,
+  type InboxLetter,
+  type SiteSummary,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { plainSubject, suggestFor } from '../mail-suggest.ts';
 import { loadPart } from '../load-part.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { WithPanel } from '../with-panel.tsx';
+import { OpenCase } from './open-case.tsx';
 
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
 const sender = (m: CaseLetter) => (m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress);
@@ -76,8 +82,9 @@ export function CaseLetters({ caseId }: { caseId: string }) {
 
 export function CaseMailPage() {
   const { t, language } = useI18n();
-  const [rows, setRows] = useState<CaseLetter[] | 'forbidden' | 'failed' | null>(null);
+  const [rows, setRows] = useState<InboxLetter[] | 'forbidden' | 'failed' | null>(null);
   const [cases, setCases] = useState<readonly CaseRow[]>([]);
+  const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [chosen, setChosen] = useState('');
   const [caseId, setCaseId] = useState('');
   const [reason, setReason] = useState('');
@@ -100,6 +107,11 @@ export function CaseMailPage() {
     void loadPart(loadCases(), undefined).then((r) => {
       setCases(r.value ?? []);
     });
+  }, [version]);
+  useEffect(() => {
+    void loadPart(loadPortfolio(), undefined).then((r) => {
+      setSites(r.value?.sites ?? []);
+    });
   }, []);
   const show = (id: string) => {
     setChosen(id);
@@ -111,13 +123,14 @@ export function CaseMailPage() {
     const r = await installerWrite(`case-mail/${encodeURIComponent(chosen)}/${step}`, body).catch(
       () => 'failed' as const,
     );
-    if (r === 'ok') {
-      show('');
-      reload();
-    }
+    if (r === 'ok') show('');
+    // Also after a refusal: a case just opened from the letter must be in the list to choose.
+    reload();
     setOutcome(r);
   };
   const letter = Array.isArray(rows) ? rows.find((m) => m.id === chosen) : undefined;
+  const hint = letter ? suggestFor(letter, cases, sites) : null;
+  const caseName = (c: CaseRow) => `${c.number} · ${c.clientCode} · ${c.title}`;
   const said = outcome ? (
     <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`caseMail.outcome.${outcome}`)}</FormMessage>
   ) : null;
@@ -147,6 +160,20 @@ export function CaseMailPage() {
               <>
                 <Letter m={letter} />
                 {said}
+                {hint?.site ? (
+                  <p>{t('caseMail.store', { store: `${hint.site.projectId} · ${hint.site.name}` })}</p>
+                ) : null}
+                {hint?.cases.map((c) => (
+                  <Button
+                    key={c.id}
+                    size="sm"
+                    onClick={() => {
+                      setCaseId(c.id);
+                    }}
+                  >
+                    {t('caseMail.maybe', { case: caseName(c) })}
+                  </Button>
+                ))}
                 <Form onSubmit={() => decide('link', { caseId })}>
                   <SelectField
                     id="mail-case"
@@ -157,7 +184,7 @@ export function CaseMailPage() {
                       { value: '', label: '—' },
                       ...cases.map((c) => ({
                         value: c.id,
-                        label: `${c.number} · ${c.clientCode} · ${c.title}`,
+                        label: caseName(c),
                       })),
                     ]}
                     onChange={(e) => {
@@ -169,6 +196,19 @@ export function CaseMailPage() {
                     {t('caseMail.link')}
                   </Button>
                 </Form>
+                <details className="ocs-more" key={`new-${letter.id}-${hint?.site?.id ?? ''}`}>
+                  <summary>{t('caseMail.newCase')}</summary>
+                  <OpenCase
+                    start={{
+                      ...{ source: 'mail', title: plainSubject(letter.subject) },
+                      ...(hint?.site ? { siteId: hint.site.id, clientId: hint.site.clientId } : {}),
+                    }}
+                    onOpened={(id) => {
+                      setCaseId(id);
+                      void decide('link', { caseId: id });
+                    }}
+                  />
+                </details>
                 <details className="ocs-more">
                   <summary>{t('caseMail.notCase')}</summary>
                   <Form onSubmit={() => decide('dismiss', { reason })}>
@@ -218,8 +258,14 @@ export function CaseMailPage() {
               {
                 key: 'received',
                 label: t('caseMail.received'),
+                wrap: true,
                 sortValue: (m) => m.receivedAt,
-                render: (m) => dayLabel(m.receivedAt.slice(0, 10), language),
+                render: (m) => (
+                  <>
+                    {dayLabel(m.receivedAt.slice(0, 10), language)}{' '}
+                    {m.late ? <StatusChip tone="risk">{t('caseMail.late')}</StatusChip> : null}
+                  </>
+                ),
               },
             ]}
           />

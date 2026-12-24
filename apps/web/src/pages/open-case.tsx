@@ -36,12 +36,13 @@ const EMPTY = {
   source: 'manual',
 };
 
-export function OpenCase(props: { onOpened: () => void }) {
+/** `start`: what is known already, e.g. from a letter; every field can still be changed. */
+export function OpenCase(props: { start?: Partial<typeof EMPTY>; onOpened: (id: string) => void }) {
   const { t } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState({ ...EMPTY, ...props.start });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -86,11 +87,13 @@ export function OpenCase(props: { onOpened: () => void }) {
           .filter((d) => d !== ''),
         source: { kind: form.source },
       });
-      setOutcome(r);
-      if (r === 'ok') {
-        setForm(EMPTY);
-        props.onOpened();
+      if (typeof r === 'string') {
+        setOutcome(r);
+        return;
       }
+      setOutcome('ok');
+      setForm(EMPTY);
+      props.onOpened(r.id);
     } catch {
       setOutcome('failed');
     }
