@@ -1,5 +1,5 @@
 // The wiki's tables (0091, D-96). RLS: staff and system only.
-import { and, eq, isNull, sql, wikiArticle, wikiArticleVersion, type Tx } from '@ocs/db';
+import { and, asc, authUser, desc, eq, isNull, sql, wikiArticle, wikiArticleVersion, type Tx } from '@ocs/db';
 
 export { WIKI_SECTIONS } from '@ocs/db';
 
@@ -7,6 +7,54 @@ const inForce = and(
   eq(wikiArticleVersion.articleId, wikiArticle.id),
   eq(wikiArticleVersion.version, wikiArticle.version),
 );
+
+/** Every article with its text in force, by title. A wiki of a team is some hundreds of texts: read whole. */
+export async function everyArticle(tx: Tx) {
+  return tx
+    .select({
+      id: wikiArticle.id,
+      title: wikiArticle.title,
+      version: wikiArticle.version,
+      section: wikiArticleVersion.section,
+      deviceModel: wikiArticleVersion.deviceModel,
+      body: wikiArticleVersion.body,
+      savedAt: wikiArticleVersion.savedAt,
+      savedBy: authUser.name,
+    })
+    .from(wikiArticle)
+    .innerJoin(wikiArticleVersion, inForce)
+    .leftJoin(authUser, eq(authUser.id, wikiArticleVersion.savedBy))
+    .where(isNull(wikiArticle.archivedAt))
+    .orderBy(asc(sql`lower(${wikiArticle.title})`));
+}
+
+/** Every title an article in force has had, oldest first: a link to a renamed article still leads there. */
+export async function everyTitle(tx: Tx) {
+  return tx
+    .select({ id: wikiArticle.id, title: wikiArticleVersion.title })
+    .from(wikiArticleVersion)
+    .innerJoin(wikiArticle, eq(wikiArticleVersion.articleId, wikiArticle.id))
+    .where(isNull(wikiArticle.archivedAt))
+    .orderBy(asc(wikiArticleVersion.savedAt));
+}
+
+export async function versionsOf(tx: Tx, articleId: string) {
+  return tx
+    .select({
+      version: wikiArticleVersion.version,
+      title: wikiArticleVersion.title,
+      section: wikiArticleVersion.section,
+      deviceModel: wikiArticleVersion.deviceModel,
+      body: wikiArticleVersion.body,
+      summary: wikiArticleVersion.summary,
+      savedAt: wikiArticleVersion.savedAt,
+      savedBy: authUser.name,
+    })
+    .from(wikiArticleVersion)
+    .leftJoin(authUser, eq(authUser.id, wikiArticleVersion.savedBy))
+    .where(eq(wikiArticleVersion.articleId, articleId))
+    .orderBy(desc(wikiArticleVersion.version));
+}
 
 /** The article with its text in force, held until the end of the transaction; undefined when it is not in the wiki. */
 export async function lockArticle(tx: Tx, id: string) {

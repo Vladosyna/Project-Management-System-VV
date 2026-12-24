@@ -1387,6 +1387,7 @@ export const en = {
   'aiProposals.target.forms.template.create': 'New form template',
   'aiProposals.target.intake.handover.setNeeded': 'Handover needed in a market',
   'aiProposals.target.work.leaver.flag': 'Person who leaves',
+  'aiProposals.target.knowledge.article.save': 'Wiki article',
   'aiProposals.target.work.owner.transfer': 'Move the work of a leaver',
   'aiProposals.field.itemId': 'Feed item',
   'aiProposals.field.codes': 'Codes',

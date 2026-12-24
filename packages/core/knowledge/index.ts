@@ -3,3 +3,5 @@
 export { knowledgePermissions } from './permissions.ts';
 export { saveArticle } from './commands/save-article.ts';
 export { archiveArticle } from './commands/archive-article.ts';
+export { article } from './queries/article.ts';
+export { articles } from './queries/articles.ts';
