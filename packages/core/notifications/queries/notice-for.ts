@@ -7,7 +7,8 @@ import { notificationsPermissions } from '../permissions.ts';
 import { actionNoticeOf } from '../repository.ts';
 
 export interface WorkNoticeData {
-  readonly dingtalkUserId: string;
+  /** The owner's, and those of the PMs beside the main one (D-89). */
+  readonly dingtalkUserIds: readonly string[];
   readonly kind: 'alert' | 'action';
   readonly title: string;
   readonly due: string;
@@ -20,10 +21,11 @@ export const noticeFor = defineQuery({
   permission: notificationsPermissions.noticeFor,
   input: z.object({ actionId: z.uuid() }),
   handle: async (ctx, i): Promise<WorkNoticeData | null> => {
-    const r = await actionNoticeOf(ctx.tx, i.actionId);
+    const rows = await actionNoticeOf(ctx.tx, i.actionId);
+    const r = rows[0];
     if (!r || (r.status !== 'open' && r.status !== 'in_progress')) return null;
     return {
-      dingtalkUserId: r.dingtalkUserId,
+      dingtalkUserIds: rows.map((x) => x.dingtalkUserId),
       kind: r.sourceKind === 'alert' ? 'alert' : 'action',
       title: r.title,
       due: r.due,

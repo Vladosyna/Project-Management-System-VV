@@ -18,7 +18,7 @@ describe('work notices (E9)', () => {
     const notices = fakeDingtalkNotices(ORIGIN);
     const h = workNoticeHandlers(
       kernelWith({
-        dingtalkUserId: 'staff01',
+        dingtalkUserIds: ['staff01'],
         kind: 'alert',
         title: 'Device offline',
         due: '2026-12-03',

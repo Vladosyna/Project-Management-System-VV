@@ -131,7 +131,10 @@ export const site = pgTable('site', {
   standard: text('standard', { enum: ['L', 'S'] }).notNull(),
   programmeId: uuid('programme_id'),
   salesOwnerId: uuid('sales_owner_id'),
+  /** Answers for the store and owns its alerts. */
   pmId: uuid('pm_id'),
+  /** D-89 (0089): the PMs beside the main one. */
+  extraPmIds: uuid('extra_pm_ids').array().notNull().default([]),
   /** Migration 0015: the mall on the device platform (plazaUnid). */
   platformRef: text('platform_ref'),
   /** Migration 0015: offline alerts on or off for this project (checkbox, off by default). */

@@ -1,5 +1,18 @@
 // notifications repository — the only place in this module that touches tables.
-import { action, and, asc, authUser, eq, inArray, isNull, site, sql, staffDingtalk, type Tx } from '@ocs/db';
+import {
+  action,
+  and,
+  asc,
+  authUser,
+  eq,
+  inArray,
+  isNull,
+  or,
+  site,
+  sql,
+  staffDingtalk,
+  type Tx,
+} from '@ocs/db';
 
 /** The user's kind, or undefined when unknown or archived. */
 export async function activeUserKind(tx: Tx, userId: string) {
@@ -71,27 +84,32 @@ export async function dingtalkIdsOf(tx: Tx, userIds: readonly string[]) {
   return new Map(rows.map((r) => [r.userId, r.dingtalkUserId]));
 }
 
+/** Who hears of an action: its owner, and for the main PM's own ones in a store the PMs beside too (D-89). */
+const reminded = and(
+  isNull(staffDingtalk.unlinkedAt),
+  or(
+    eq(staffDingtalk.userId, action.ownerId),
+    sql`(${action.ownerId} = ${site.pmId} AND ${staffDingtalk.userId} = ANY (${site.extraPmIds}))`,
+  ),
+);
+
 /** E9 AC1: what a work notice about this action needs, if its owner is staff with a live DingTalk link. */
 export async function actionNoticeOf(tx: Tx, actionId: string) {
-  return (
-    await tx
-      .select({
-        dingtalkUserId: staffDingtalk.dingtalkUserId,
-        title: action.title,
-        due: action.due,
-        sourceKind: action.sourceKind,
-        status: action.status,
-        siteId: action.siteId,
-        projectId: site.projectId,
-      })
-      .from(action)
-      .innerJoin(
-        staffDingtalk,
-        and(eq(staffDingtalk.userId, action.ownerId), isNull(staffDingtalk.unlinkedAt)),
-      )
-      .leftJoin(site, eq(site.id, action.siteId))
-      .where(and(eq(action.id, actionId), isNull(action.archivedAt)))
-  )[0];
+  return tx
+    .select({
+      dingtalkUserId: staffDingtalk.dingtalkUserId,
+      title: action.title,
+      due: action.due,
+      sourceKind: action.sourceKind,
+      status: action.status,
+      siteId: action.siteId,
+      projectId: site.projectId,
+    })
+    .from(action)
+    .leftJoin(site, eq(site.id, action.siteId))
+    .innerJoin(staffDingtalk, reminded)
+    .where(and(eq(action.id, actionId), isNull(action.archivedAt)))
+    .orderBy(asc(staffDingtalk.dingtalkUserId));
 }
 
 /** E9 AC1: open actions due on this day whose owner is staff with a live DingTalk link, oldest first per owner. */
@@ -104,8 +122,8 @@ export async function dueOnWithLinks(tx: Tx, day: string) {
       projectId: site.projectId,
     })
     .from(action)
-    .innerJoin(staffDingtalk, and(eq(staffDingtalk.userId, action.ownerId), isNull(staffDingtalk.unlinkedAt)))
     .leftJoin(site, eq(site.id, action.siteId))
+    .innerJoin(staffDingtalk, reminded)
     .where(
       and(
         eq(action.due, day),

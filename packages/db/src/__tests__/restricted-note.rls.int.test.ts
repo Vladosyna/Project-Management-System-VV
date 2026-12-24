@@ -25,6 +25,7 @@ const director = staffOf('director');
 const sponsor = staffOf('sponsor');
 const otherSales = staffOf('sales');
 const otherPm = staffOf('pm');
+const besidePm = staffOf('pm');
 const admin = staffOf('admin');
 const system: DbActor = { id: randomUUID(), kind: 'system', clientIds: [], roles: ['system'] };
 const userOfA: DbActor = { id: randomUUID(), kind: 'client', clientIds: [clientA] };
@@ -41,6 +42,7 @@ const siteOf = (id: string, runningNo: number) => ({
   standard: 'S' as const,
   salesOwnerId: salesOwner.id,
   pmId: runningNo === 1 ? pm.id : null,
+  extraPmIds: runningNo === 1 ? [besidePm.id] : [],
 });
 const noteBy = (author: DbActor, siteId = siteA) => ({
   id: randomUUID(),
@@ -78,6 +80,7 @@ afterAll(async () => {
 it("the project's Sales owner and PM, the director and the sponsor read the notes (D-28)", async () => {
   expect(await notesSeenBy(salesOwner)).toBe(2); // Sales owner of both projects
   expect(await notesSeenBy(pm)).toBe(1); // PM of project 1 only
+  expect(await notesSeenBy(besidePm)).toBe(1); // a PM beside the main one, of project 1 (D-89)
   expect(await notesSeenBy(director)).toBe(2);
   expect(await notesSeenBy(sponsor)).toBe(2);
 });
@@ -94,6 +97,17 @@ it('only readers write, and only as themselves', async () => {
   await expect(write(system, noteBy(system))).rejects.toThrow();
   await expect(write(pm, noteBy(salesOwner))).rejects.toThrow();
   await expect(write(pm, noteBy(pm, siteB))).rejects.toThrow();
+});
+
+it('0089: nobody is the main PM and a PM beside at once', async () => {
+  await expect(
+    inActorTransaction(database.db, director, (tx) =>
+      tx
+        .update(site)
+        .set({ extraPmIds: [pm.id] })
+        .where(eq(site.id, siteA)),
+    ),
+  ).rejects.toThrow();
 });
 
 it('a note is never edited, only archived', async () => {

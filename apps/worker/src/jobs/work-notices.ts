@@ -33,7 +33,7 @@ export function workNoticeHandlers(
       const where = n.projectId ? `${n.projectId} · ` : '';
       const path = n.siteId ? `/sites/${encodeURIComponent(n.siteId)}/actions` : '/actions';
       await notices.send({
-        staffUserIds: [n.dingtalkUserId],
+        staffUserIds: n.dingtalkUserIds,
         title: head,
         text: `${where}${n.title.slice(0, 300)}\n\nDue / 截止: ${n.due}`,
         url: `${ocsOrigin.replace(/\/$/, '')}${path}`,

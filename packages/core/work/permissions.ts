@@ -178,5 +178,10 @@ export const workPermissions = {
       'Name one project manager for many stores at once (active staff, not leaving); stores that have a PM are skipped unless replace is true',
     roles: ['director'],
   }),
+  setExtraPm: permission('work.site.setExtraPm', {
+    description:
+      'Add a project manager beside the main one of one or many stores, or take them off (on: false); they get the same reminders and read the restricted notes (D-89)',
+    roles: ['director'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

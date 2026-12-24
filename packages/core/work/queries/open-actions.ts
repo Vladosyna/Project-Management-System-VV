@@ -25,13 +25,15 @@ export const openActions = defineQuery({
   input: z.object({
     siteId: z.uuid().optional(),
     ownerId: z.uuid().optional(),
+    /** Mine, and what the main PM has to do in stores where I am a PM beside (D-89). */
     mine: z.boolean().optional(),
   }),
   handle: async (ctx, i): Promise<OpenAction[]> => {
     const today = ctx.now.toISOString().slice(0, 10);
     const rows = await listOpenActions(ctx.tx, {
       siteId: i.siteId,
-      ownerId: i.mine ? ctx.actor.id : i.ownerId,
+      ownerId: i.ownerId,
+      mineOf: i.mine ? ctx.actor.id : undefined,
     });
     return rows.map(({ action: r, projectId, ownerUserName }) => ({
       id: r.id,

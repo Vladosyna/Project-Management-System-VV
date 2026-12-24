@@ -110,7 +110,7 @@ export async function markActionDone(tx: Tx, id: string, at: Date): Promise<void
 /** Open and in-progress actions the actor may see, earliest due first, with Project ID and owner name. */
 export async function listOpenActions(
   tx: Tx,
-  filter: { siteId?: string | undefined; ownerId?: string | undefined },
+  filter: { siteId?: string | undefined; ownerId?: string | undefined; mineOf?: string | undefined },
 ) {
   return tx
     .select({ action, projectId: site.projectId, ownerUserName: authUser.name })
@@ -125,6 +125,13 @@ export async function listOpenActions(
         sql`(${action.sourceKind} <> 'alert' OR ${site.id} IS NULL OR ${site.status} = 'open')`,
         filter.siteId ? eq(action.siteId, filter.siteId) : undefined,
         filter.ownerId ? eq(action.ownerId, filter.ownerId) : undefined,
+        // D-89: what the main PM of a store has to do there is also on the list of the PMs beside.
+        filter.mineOf
+          ? or(
+              eq(action.ownerId, filter.mineOf),
+              sql`(${action.ownerId} = ${site.pmId} AND ${filter.mineOf}::uuid = ANY (${site.extraPmIds}))`,
+            )
+          : undefined,
       ),
     )
     .orderBy(asc(action.due), asc(action.createdAt));
@@ -502,11 +509,24 @@ export async function moveOpenActions(tx: Tx, from: string, to: string): Promise
 export async function moveSitePm(tx: Tx, from: string, to: string): Promise<string[]> {
   const moved = await tx
     .update(site)
-    .set({ pmId: to })
+    .set({ pmId: to, extraPmIds: without(to) })
     .where(and(eq(site.pmId, from), isNull(site.archivedAt)))
     .returning({ id: site.id });
   return moved.map((m) => m.id);
 }
+/** D-89: where the leaver is a PM beside the main one, the new owner takes the place unless they have one; site ids. */
+export async function moveExtraPm(tx: Tx, from: string, to: string): Promise<string[]> {
+  const beside = and(sql`${from}::uuid = ANY (${site.extraPmIds})`, isNull(site.archivedAt));
+  const rows = await tx.select({ id: site.id, pmId: site.pmId }).from(site).where(beside).for('update');
+  const ids = rows.map((r) => r.id);
+  const gets = rows.filter((r) => r.pmId !== to).map((r) => r.id);
+  await setExtraPm(tx, ids, from, false);
+  await setExtraPm(tx, gets, to, true);
+  return ids;
+}
+
+/** The PMs beside the main one, less this person: nobody is both (0089). */
+const without = (userId: string) => sql<string[]>`array_remove(${site.extraPmIds}, ${userId}::uuid)`;
 
 /** Vlad (22 Dec): an active site with its PM, locked for a change of PM. */
 export async function lockSitePm(tx: Tx, id: string) {
@@ -519,13 +539,16 @@ export async function lockSitePm(tx: Tx, id: string) {
   )[0];
 }
 export async function setSitePm(tx: Tx, id: string, pmId: string | null): Promise<void> {
-  await tx.update(site).set({ pmId }).where(eq(site.id, id));
+  await tx
+    .update(site)
+    .set({ pmId, ...(pmId ? { extraPmIds: without(pmId) } : {}) })
+    .where(eq(site.id, id));
 }
 
 /** Vlad (22 Dec): the active sites among these with their PM, locked in id order (no deadlock between two runs). */
 export async function lockSitePms(tx: Tx, ids: readonly string[]) {
   return tx
-    .select({ id: site.id, clientId: site.clientId, pmId: site.pmId })
+    .select({ id: site.id, clientId: site.clientId, pmId: site.pmId, extraPmIds: site.extraPmIds })
     .from(site)
     .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)))
     .orderBy(asc(site.id))
@@ -534,7 +557,15 @@ export async function lockSitePms(tx: Tx, ids: readonly string[]) {
 export async function setSitePms(tx: Tx, ids: readonly string[], pmId: string): Promise<void> {
   await tx
     .update(site)
-    .set({ pmId })
+    .set({ pmId, extraPmIds: without(pmId) })
+    .where(inArray(site.id, [...ids]));
+}
+/** D-89: a PM beside the main one, on or off these stores. */
+export async function setExtraPm(tx: Tx, ids: readonly string[], userId: string, on: boolean): Promise<void> {
+  if (ids.length === 0) return;
+  await tx
+    .update(site)
+    .set({ extraPmIds: on ? sql`array_append(${without(userId)}, ${userId}::uuid)` : without(userId) })
     .where(inArray(site.id, [...ids]));
 }
 
