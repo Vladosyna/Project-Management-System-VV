@@ -1,6 +1,14 @@
 // R17–R20 (domain/rules.md, case-rules.md): working time in Beijing for the teams, the store's country for the client.
 import { describe, expect, it } from 'vitest';
-import { etaMissing, etaPassed, notTriaged, updateOverdue, workingHours } from '../case-alerts.ts';
+import {
+  etaMissing,
+  etaPassed,
+  notTriaged,
+  replyOverdue,
+  updateOverdue,
+  waitingForReply,
+  workingHours,
+} from '../case-alerts.ts';
 
 const at = (s: string) => new Date(s);
 
@@ -54,5 +62,24 @@ describe('case alerts', () => {
     expect(late('P2', '2026-12-08T10:00:00Z')).toBe(true);
     expect(late('P0', '2026-12-08T10:00:00Z', { visibility: 'internal' })).toBe(false);
     expect(late('P0', '2026-12-08T10:00:00Z', { status: 'resolved' })).toBe(false);
+  });
+
+  it('R30: the first letter after our last one, per thread; late after 2 working days', () => {
+    const m = (id: string, threadId: string, direction: 'in' | 'out', day: string) => ({
+      ...{ id, threadId, direction },
+      sentAt: at(`2026-12-${day}T10:00:00Z`),
+    });
+    const letters = [
+      m('d', 'x', 'in', '04'),
+      m('a', 'x', 'in', '01'),
+      m('b', 'x', 'out', '02'),
+      m('c', 'x', 'in', '03'),
+      m('e', 'y', 'in', '01'),
+      m('f', 'y', 'out', '02'),
+    ];
+    expect(waitingForReply(letters).map((l) => l.id)).toEqual(['c']);
+    // Thursday → Monday is the second working day, Tuesday the third.
+    expect(replyOverdue(at('2026-12-03T10:00:00Z'), at('2026-12-07T10:00:00Z'), 'GB')).toBe(false);
+    expect(replyOverdue(at('2026-12-03T10:00:00Z'), at('2026-12-08T10:00:00Z'), 'GB')).toBe(true);
   });
 });

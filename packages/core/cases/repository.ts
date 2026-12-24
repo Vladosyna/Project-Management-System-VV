@@ -281,7 +281,7 @@ export async function casesForAlerts(tx: Tx, closedSince: Date) {
       ),
     );
   const caseIds = cases.map((x) => x.c.id);
-  if (caseIds.length === 0) return { cases, items: [], etas: [], accepted: [], updates: [] };
+  if (caseIds.length === 0) return { cases, items: [], etas: [], accepted: [], updates: [], letters: [] };
   const items = await tx
     .select()
     .from(workItem)
@@ -323,7 +323,17 @@ export async function casesForAlerts(tx: Tx, closedSince: Date) {
         isNull(caseComment.archivedAt),
       ),
     );
-  return { cases, items, etas, accepted, updates };
+  const letters = await tx
+    .select({
+      caseId: caseMail.caseId,
+      id: caseMail.id,
+      threadId: caseMail.threadId,
+      direction: caseMail.direction,
+      sentAt: caseMail.sentAt,
+    })
+    .from(caseMail)
+    .where(and(eq(caseMail.state, 'linked'), inArray(caseMail.caseId, caseIds)));
+  return { cases, items, etas, accepted, updates, letters };
 }
 
 /** case-rules "Metrics": what one week's figures are counted from. When an item was done and a case moved: the audit log. */
