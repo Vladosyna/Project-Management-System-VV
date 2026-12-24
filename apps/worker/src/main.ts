@@ -23,6 +23,8 @@ import { runCalibrationAlertsJob } from './jobs/calibration-alerts.ts';
 import { runStockCheckJob } from './jobs/stock-check.ts';
 import { createDhlTracking } from './adapters/dhl-tracking/index.ts';
 import { dhlTrackingJob } from './jobs/dhl-tracking.ts';
+import { createPlatformStorage } from './adapters/platform-storage/index.ts';
+import { runDeviceListJob } from './jobs/device-list.ts';
 import { runShipmentAlertsJob } from './jobs/shipment-alerts.ts';
 import { createDingtalkDrive } from './adapters/dingtalk-drive/index.ts';
 import { localObjectReader } from './adapters/object-store/local-read.ts';
@@ -85,6 +87,28 @@ const ticketJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY', 'OCS_TICKETS_CEN
           run: async () => {
             const run = await runPlatformTicketsJob(runtime.kernel, center);
             console.log(JSON.stringify({ job: 'platform-tickets', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
+// D-86: the devices the platform shipped, into the factory list once a day; the same access as the ticket centre.
+const deviceListJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY')
+  ? (() => {
+      const storage = createPlatformStorage({
+        baseUrl: env('OCS_TICKETS_URL'),
+        appkey: env('OCS_TICKETS_APPKEY'),
+      });
+      return [
+        {
+          name: 'device-list',
+          everyMinutes: 1440,
+          run: async () => {
+            const run = await runDeviceListJob(runtime.kernel, storage);
+            console.log(JSON.stringify({ job: 'device-list', ...run }));
+            // Nothing could be read: let the queue try again.
+            if (run.days === 0) throw new Error('device-list: the platform did not answer');
           },
         },
       ];
@@ -187,6 +211,7 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
   ...deviceJobs,
   ...ticketJobs,
   ...dhlJobs,
+  ...deviceListJobs,
   {
     // E2 AC3: hourly is enough for day deadlines; a run finds nothing new until the next expiry.
     name: 'intake-conditions',

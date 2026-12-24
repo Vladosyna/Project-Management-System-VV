@@ -10,6 +10,7 @@ import {
   NotFound,
   openTestKernel,
   RuleViolation,
+  systemActor,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
@@ -158,6 +159,25 @@ describe('device codes and movements — E14', () => {
     await expect(
       move({ code: 'VV-0002', purpose: 'installation', siteId, shipmentId: shipmentB, via: 'web' }),
     ).rejects.toBeInstanceOf(RuleViolation);
+  });
+
+  it('the system loads the daily list (D-86): new pairs only, a clash is reported, a day with nothing new leaves no audit', async () => {
+    const system = systemActor('device-list');
+    t.grant(system, importDeviceCodes.permission);
+    const codes = [
+      { deviceId: 'DAILY-1', sn: 'SN-DAILY-1' },
+      { deviceId: 'DAILY-2', sn: 'SN-DAILY-2' },
+    ];
+    const load = (list: object[]) =>
+      t.kernel.execute(importDeviceCodes, system, { codes: list, source: 'factory_list' }, 'system');
+    expect(await load(codes)).toMatchObject({ added: 2, conflicts: [] });
+    const audits = await countRows(testDb.url, 'audit_event');
+    expect(await load(codes)).toMatchObject({ added: 0, unchanged: 2 });
+    expect(await load([{ deviceId: 'DAILY-1', sn: 'SN-OTHER' }])).toMatchObject({
+      added: 0,
+      conflicts: [{ deviceId: 'DAILY-1' }],
+    });
+    expect(await countRows(testDb.url, 'audit_event')).toBe(audits);
   });
 
   it('refuses an unknown code, an installation without the store, a shipment without the shipment, and an AI agent', async () => {
