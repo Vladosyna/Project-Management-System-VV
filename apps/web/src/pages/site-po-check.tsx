@@ -3,7 +3,7 @@
 // them, a reason required; (2) for each client PO entered here, per covered store: calculated, quoted (sent
 // quotations) and the PO amount, with the check "sum of calculated ≤ PO". Staff only; i18n keys only.
 import { useEffect, useState } from 'react';
-import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, DataTable, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   loadStoreAmounts,
   saveSitePricing,
@@ -186,35 +186,38 @@ export function PoCheck(props: { siteId: string; projectId: string; record: Comm
   return (
     <section aria-label={t('poCheck.title', { po: r.reference ?? '' })}>
       <h4>{t('poCheck.title', { po: r.reference ?? '' })}</h4>
-      <table className="ocs-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('poCheck.store')}</th>
-            <th scope="col">{t('poCheck.calculated')}</th>
-            <th scope="col">{t('poCheck.quoted')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stores.map((s) => {
-            const a = rows.find((x) => x.siteId === s.siteId);
-            return (
-              <tr key={s.siteId}>
-                <td>{s.projectId}</td>
-                <td>
-                  {a?.calculated
-                    ? `${a.calculated.amount} ${a.calculated.currency}`
-                    : t(`pricing.missing.${a?.missing ?? 'plan'}`)}
-                </td>
-                <td>
-                  {a && a.quotations.length > 0
-                    ? a.quotations.map((q) => `${q.number} · ${q.total} ${q.currency}`).join('; ')
-                    : '—'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <DataTable
+        caption={t('poCheck.title', { po: r.reference ?? '' })}
+        rows={stores.map((s) => ({ ...s, amounts: rows.find((x) => x.siteId === s.siteId) }))}
+        rowId={(s) => s.siteId}
+        columns={[
+          {
+            key: 'store',
+            label: t('poCheck.store'),
+            phone: 'title',
+            sortValue: (s) => s.projectId,
+            render: (s) => s.projectId,
+          },
+          {
+            key: 'calculated',
+            label: t('poCheck.calculated'),
+            wrap: true,
+            render: ({ amounts: a }) =>
+              a?.calculated
+                ? `${a.calculated.amount} ${a.calculated.currency}`
+                : t(`pricing.missing.${a?.missing ?? 'plan'}`),
+          },
+          {
+            key: 'quoted',
+            label: t('poCheck.quoted'),
+            wrap: true,
+            render: ({ amounts: a }) =>
+              a && a.quotations.length > 0
+                ? a.quotations.map((q) => `${q.number} · ${q.total} ${q.currency}`).join('; ')
+                : '—',
+          },
+        ]}
+      />
       <p>
         {t('poCheck.sum', {
           sum: sum === null ? '—' : `${sum} ${r.money.currency}`,
