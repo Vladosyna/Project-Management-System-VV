@@ -77,7 +77,7 @@ When the data is there, **Record a step** → *Card complete*. If a requested ca
 
 ## 2.5 Record a step
 
-**Record a step** is on every tab of the store. Pick the **Step**, the **Date**, **Confirmed by** (e-mail, file or other record) and the **Evidence**: where to find it.
+**Record a step** is on every tab of the store. Pick the **Step**, the **Date**, **Confirmed by** (e-mail, file or other record) and the **Evidence**: where to find it. OCS offers only the steps still ahead and chooses the next one; a step the store went on without says **Not needed**.
 
 ![Record a step](img/form-step.jpg)
 
