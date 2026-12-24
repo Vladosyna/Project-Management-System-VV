@@ -1137,6 +1137,11 @@ export const en = {
   'table.selectAll': 'Select all',
   'table.selected': 'Selected rows',
   'table.count': '{count} selected',
+  'table.filter': 'Filter: {name}',
+  'table.findValue': 'Find a value',
+  'table.clearFilter': 'Clear',
+  'table.shown': '{shown} of {all} shown',
+  'table.clearFilters': 'Clear filters',
   'table.cancel': 'Cancel',
   'projects.meta':
     '{installed} installed, {dated} with a date, {passed} with a date that has passed, {undated} without',

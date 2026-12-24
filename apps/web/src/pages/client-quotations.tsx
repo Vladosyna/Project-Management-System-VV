@@ -88,6 +88,7 @@ export function ClientQuotationsPage() {
                     key: 'date',
                     label: t('commercial.col.date'),
                     sortValue: (r) => r.issueDate,
+                    filter: (r) => dayLabel(r.issueDate, language),
                     render: (r) => <Day on={r.issueDate} />,
                   },
                   {

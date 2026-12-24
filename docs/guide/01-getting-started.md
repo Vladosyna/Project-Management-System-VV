@@ -61,5 +61,6 @@ The page comes first; **Menu** opens the menu. A wide table scrolls inside its o
 - **OCS sends nothing to a client, market or installer.** It prepares a draft, a PDF or a text; you send it. The only e-mails OCS sends are sign-in codes and access links.
 - **Installers are Partner A, B or C for the client.** Never write a partner's real name in a text the client can read.
 - **No passwords in OCS**, neither ours nor the client's.
+- **Filter in a column**: the funnel in the head of a column lists its values with their numbers. Tick one or several; filters in several columns work together. The line above the list says how many rows are shown and clears them. A phone has no column heads: use the filters above the list there.
 - **Red message with Try again**: the page could not load everything. An empty list without that message really is empty.
 - **A refusal names the rule.** Read it: it says what is missing. [All rules](10-rules.md).

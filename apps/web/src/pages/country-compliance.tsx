@@ -24,6 +24,7 @@ import {
   type CountryCompliance,
 } from '../api.ts';
 import { FormButton } from '../form-button.tsx';
+import { dayLabel } from '../dates.ts';
 import { Day } from '../day.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -32,7 +33,7 @@ const STATUSES = ['pending', 'approved', 'rejected'] as const;
 const EMPTY = { country: '', kind: 'dpia', status: 'pending', reference: '', date: '' };
 
 export function CountryCompliancePage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
   const [data, setData] = useState<CountryCompliance | 'forbidden' | 'failed' | null>(null);
@@ -221,6 +222,7 @@ export function CountryCompliancePage() {
                   key: 'date',
                   label: t('countryCompliance.date'),
                   render: (r) => <Day on={r.recordDate} />,
+                  filter: (r) => dayLabel(r.recordDate, language),
                   sortValue: (r) => r.recordDate,
                 },
                 {

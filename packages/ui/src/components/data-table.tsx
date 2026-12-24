@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 import { Button } from './basics.tsx';
+import { canFilter, FilterButton, FilterMenu, filterRows, valuesOf, type Chosen } from './column-filter.tsx';
 import { Icon } from './icon.tsx';
 
 export interface Column<R> {
@@ -17,6 +18,8 @@ export interface Column<R> {
   readonly clip?: true;
   /** Text that must be read whole, or several buttons, goes on over more lines. */
   readonly wrap?: true;
+  /** What the filter in the head reads. Not needed when the cell renders its text itself; `false`: no filter. */
+  readonly filter?: ((row: R) => string) | false;
   /** Left out when the window is narrow: 3 below 1600px, 2 below 1440px. A phone shows every column. */
   readonly priority?: 2 | 3;
 }
@@ -55,16 +58,23 @@ export function DataTable<R>(props: {
   const [sort, setSort] = useState<Sort | null>(props.sort ?? null);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [closed, setClosed] = useState<readonly string[]>([]);
+  const [filters, setFilters] = useState<Chosen>({});
+  const [filterOpen, setFilterOpen] = useState<{ readonly key: string; readonly at: HTMLElement } | null>(
+    null,
+  );
+  const list = filterRows(props.rows, props.columns, filters);
+  const filtering = props.columns.find((c) => c.key === filterOpen?.key);
+  const filtered = props.columns.some((c) => (filters[c.key] ?? []).length > 0);
   const by = props.columns.find((c) => c.key === sort?.key)?.sortValue;
   const sorted =
     by && sort
-      ? [...props.rows].sort((a, b) => {
+      ? [...list].sort((a, b) => {
           const [x, y] = [by(a), by(b)];
           return (x < y ? -1 : x > y ? 1 : 0) * (sort.dir === 'asc' ? 1 : -1);
         })
-      : props.rows;
-  const groups = props.groupOf ? [...new Set(props.rows.map(props.groupOf))].sort() : [''];
-  const all = props.rows.map(props.rowId);
+      : list;
+  const groups = props.groupOf ? [...new Set(list.map(props.groupOf))].sort() : [''];
+  const all = list.map(props.rowId);
   // A filter may take a chosen row off the screen: only what is shown stays chosen.
   const chosen = picked.filter((id) => all.includes(id));
   const span = props.columns.length + (props.batch ? 1 : 0);
@@ -132,6 +142,36 @@ export function DataTable<R>(props: {
   };
   return (
     <div className="ocs-table-wrap">
+      {filtered ? (
+        <div className="ocs-colfilter__bar ui-table" role="status">
+          {t('table.shown', { shown: String(list.length), all: String(props.rows.length) })}
+          <Button
+            size="sm"
+            variant="quiet"
+            onClick={() => {
+              setFilters({});
+              setFilterOpen(null);
+            }}
+          >
+            {t('table.clearFilters')}
+          </Button>
+        </div>
+      ) : null}
+      {filtering && filterOpen ? (
+        <FilterMenu
+          key={filtering.key}
+          label={filtering.label}
+          at={filterOpen.at}
+          values={valuesOf(props.rows, props.columns, filters, filtering)}
+          chosen={filters[filtering.key] ?? []}
+          onChange={(values) => {
+            setFilters({ ...filters, [filtering.key]: values });
+          }}
+          onClose={() => {
+            setFilterOpen(null);
+          }}
+        />
+      ) : null}
       <div className="ocs-table-scroll">
         <table className="ocs-table ui-table">
           <caption className="ocs-visually-hidden">{props.caption}</caption>
@@ -162,6 +202,16 @@ export function DataTable<R>(props: {
                   }
                 >
                   {c.sortValue ? head(c) : c.label}
+                  {canFilter(props.rows, c) ? (
+                    <FilterButton
+                      label={c.label}
+                      active={(filters[c.key] ?? []).length > 0}
+                      open={filterOpen?.key === c.key}
+                      onOpen={(at) => {
+                        setFilterOpen(filterOpen?.key === c.key ? null : { key: c.key, at });
+                      }}
+                    />
+                  ) : null}
                 </th>
               ))}
             </tr>

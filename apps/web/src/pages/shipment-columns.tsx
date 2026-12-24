@@ -34,6 +34,7 @@ export function useShipmentColumns(onOpen: () => void): Column<ShipmentRow>[] {
       key: 'status',
       label: t('shipments.col.status'),
       sortValue: (r) => r.status,
+      filter: (r) => t(`shipments.status.${r.status}`),
       render: (r) => <ShipmentStatus row={r} />,
     },
     {
@@ -49,6 +50,7 @@ export function useShipmentColumns(onOpen: () => void): Column<ShipmentRow>[] {
       key: 'inside',
       label: t('shipments.col.inside'),
       sortValue: (r) => r.devices,
+      filter: false,
       render: (r) => (
         <>
           {t('shipments.inside', { devices: String(r.devices), stores: String(r.siteIds.length) })}
