@@ -97,7 +97,7 @@ export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
   'work.owner.transfer',
 ]);
 /**
- * D-88: what the central AI agent may propose beside the records it enters as proposals (commercial, quotes, invoices,
+ * D-88, D-91: what the central AI agent may propose beside the records it enters as proposals (commercial, quotes, invoices,
  * shipments, form answers). Who owns the work, approvals, payments and what the client sees in the feed stay with people
  * and their own agents.
  */
@@ -117,6 +117,10 @@ export const CENTRAL_AGENT_TARGETS: ReadonlySet<ProposalTarget> = new Set([
   'forms.comment.add',
   'work.action.create',
   'work.note.save',
+  'org.site.setStatus',
+  'lifecycle.step.record',
+  'cases.caseStatus.set',
+  'work.action.complete',
 ]);
 export const isProposalTarget = (command: string): command is ProposalTarget =>
   Object.hasOwn(proposalTargets, command);
