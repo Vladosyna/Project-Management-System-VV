@@ -124,10 +124,15 @@ it('R30: a letter of the client waits over 2 working days for our reply; the rep
   const { id: caseId } = await open({ priority: 'P2' });
   await run(cases.setCaseStatus, { caseId, status: 'triaged' });
   const { number } = await t.kernel.read(cases.caseDetail, pm, { caseId });
-  const receive = (messageId: string, direction: 'in' | 'out', references: string[]) => {
+  const receive = (
+    messageId: string,
+    direction: 'in' | 'out',
+    references: string[],
+    fromAddress = 'person@client-a.example',
+  ) => {
     const letter = {
       ...{ messageId, direction, references, subject: `[${number}] Counts`, body: 'A letter' },
-      ...{ fromAddress: 'person@client-a.example', fromName: null, attachmentNames: [] },
+      ...{ fromAddress, fromName: null, attachmentNames: [] },
       sentAt: now.toISOString(),
     };
     return t.kernel.execute(cases.receiveMail, mailbox, { letters: [letter] }, 'system');
@@ -142,4 +147,12 @@ it('R30: a letter of the client waits over 2 working days for our reply; the rep
   await receive('<r30-2@x>', 'out', ['<r30-1@x>']);
   expect(await owed()).toEqual([]);
   expect((await read()).over).toContain(late?.ref);
+  // An installer's letter is not the client's.
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO auth."user" (id, name, email, kind) VALUES (gen_random_uuid(), 'P', 'crew@partner-a.example', 'partner')`,
+  );
+  await receive('<r30-3@x>', 'in', [], 'Crew@partner-a.example');
+  now = new Date('2027-01-20T09:00:00Z');
+  expect(await owed()).toEqual([]);
 });
