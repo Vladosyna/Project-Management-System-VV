@@ -393,13 +393,23 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
 export async function pendingCommercial(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: commercialRecord.id,
       clientId: commercialRecord.clientId,
       siteId: commercialRecord.siteId,
       label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
+      sourceRef: commercialRecord.sourceRef,
     })
     .from(commercialRecord)
     .where(
@@ -413,13 +423,23 @@ export async function pendingCommercial(
 export async function pendingCountryCompliance(
   tx: Tx,
   ids?: readonly string[],
-): Promise<{ kind: string; id: string; clientId: string; siteId: string | null; label: string }[]> {
+): Promise<
+  {
+    kind: string;
+    id: string;
+    clientId: string;
+    siteId: string | null;
+    label: string;
+    sourceRef: string | null;
+  }[]
+> {
   const rows = await tx
     .select({
       id: countryCompliance.id,
       clientId: countryCompliance.clientId,
       siteId: sql<string | null>`null`,
       label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.reference})`,
+      sourceRef: countryCompliance.sourceRef,
     })
     .from(countryCompliance)
     .where(

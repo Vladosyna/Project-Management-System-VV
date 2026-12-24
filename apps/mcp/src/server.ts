@@ -10,6 +10,7 @@ import type { Actor } from '@ocs/contracts';
 import { DomainError, type Kernel } from '@ocs/core/kernel';
 import { operationsFor, type OperationInfo } from '@ocs/core/runtime';
 import { AGENT_GUIDE } from './agent-guide.ts';
+import { emptyFields, FILL, fill, fillable, fillTool } from './fill.ts';
 import { AGENT_INSTRUCTIONS } from './instructions.ts';
 
 export const toolName = (operation: string) => operation.replaceAll('.', '_');
@@ -29,22 +30,32 @@ export function createOcsMcpServer(kernel: Pick<Kernel, 'execute' | 'read'>, act
   const { server } = mcp;
   const tools = new Map<string, OperationInfo>(operationsFor(actor).map((o) => [toolName(o.name), o]));
 
+  const takes = fillable(tools);
+  const asAgent = actor.via !== undefined;
+  const hints = asAgent && tools.has('work_openFields_read');
   server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: [...tools.entries()].map(([name, o]) => ({
-      name,
-      title: o.name,
-      description: `${o.description}${o.kind === 'query' ? '' : ' (changes data; recorded in the audit log)'}`,
-      inputSchema: o.inputSchema as { type: 'object' },
-      annotations: {
-        readOnlyHint: o.kind === 'query',
-        // Records are never deleted (CLAUDE.md rule 10); writes add or update.
-        destructiveHint: false,
-        openWorldHint: false,
-      },
-    })),
+    tools: [
+      ...(asAgent && takes.size > 0 ? [fillTool] : []),
+      ...[...tools.entries()].map(([name, o]) => ({
+        name,
+        title: o.name,
+        description: `${o.description}${o.kind === 'query' ? '' : ' (changes data; recorded in the audit log)'}`,
+        inputSchema: o.inputSchema as { type: 'object' },
+        annotations: {
+          readOnlyHint: o.kind === 'query',
+          // Records are never deleted (CLAUDE.md rule 10); writes add or update.
+          destructiveHint: false,
+          openWorldHint: false,
+        },
+      })),
+    ],
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (request.params.name === FILL && takes.size > 0) {
+      const done = await fill(kernel, actor, takes, request.params.arguments);
+      return { ...('error' in done ? { isError: true } : {}), content: text(done) };
+    }
     const o = tools.get(request.params.name);
     if (!o) return { isError: true, content: text({ error: 'unknown_tool', tool: request.params.name }) };
     const input = request.params.arguments ?? {};
@@ -53,7 +64,11 @@ export function createOcsMcpServer(kernel: Pick<Kernel, 'execute' | 'read'>, act
         o.operation.kind === 'query'
           ? await kernel.read(o.operation, actor, input)
           : await kernel.execute(o.operation, actor, input, 'mcp');
-      return { content: text(result ?? null) };
+      const hint =
+        hints && o.operation.kind === 'query' && request.params.name !== 'work_openFields_read'
+          ? await emptyFields(kernel, actor, input.siteId)
+          : null;
+      return { content: [...text(result ?? null), ...(hint ? text(hint) : [])] };
     } catch (err) {
       // Domain errors are answers the person should see (403, 404, 409, 422 with the SOP clause, 400).
       if (err instanceof DomainError) {
