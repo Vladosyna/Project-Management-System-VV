@@ -1,4 +1,5 @@
 // Calls to the OCS API. Shapes come from the API; only what the screens need is typed here.
+import type { NetworkLine } from './network-lines.ts';
 import type { CardType, Code, SavedLists } from './card-content.ts';
 import type {
   InstallAtPointInput,
@@ -735,6 +736,8 @@ export interface InstallerPage {
   readonly facts: readonly { readonly label: string; readonly answer: string | null }[];
   readonly readiness: readonly { readonly label: string; readonly answer: string | null }[];
   readonly missing: readonly string[];
+  /** I10: what the store's firewall must open; null when no list is chosen for the client and country. */
+  readonly firewall: readonly NetworkLine[] | null;
 }
 export async function loadInstallerPage(siteId: string): Promise<InstallerPage | undefined> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/installer-page`, {
@@ -2255,6 +2258,27 @@ export async function loadLiveChanges(): Promise<LiveChange[] | 'forbidden'> {
   if (res.status === 403) return 'forbidden';
   if (!res.ok) throw new Error(`GET live-changes → ${String(res.status)}`);
   return (await res.json()) as LiveChange[];
+}
+
+/** I10 (D-87): the firewall lists and which one a client's stores in a country use. */
+export interface Network {
+  readonly lists: readonly {
+    readonly platform: 'mall' | 'store' | 'footfall';
+    readonly region: string;
+    readonly lines: readonly NetworkLine[];
+  }[];
+  readonly clients: readonly {
+    readonly clientId: string;
+    readonly countryCode: string;
+    readonly platform: 'mall' | 'store' | 'footfall';
+    readonly region: string;
+  }[];
+}
+export async function loadNetwork(): Promise<Network | 'forbidden'> {
+  const res = await fetch('/api/network', { credentials: 'same-origin' });
+  if (res.status === 403) return 'forbidden';
+  if (!res.ok) throw new Error(`GET network → ${String(res.status)}`);
+  return (await res.json()) as Network;
 }
 
 /** D-34 C9: the answer in force to "can we?", with the ones it replaced. */

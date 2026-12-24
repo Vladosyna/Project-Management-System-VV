@@ -63,6 +63,7 @@ export function InstallerPageScreen(props: { siteId: string }) {
         {page.missing.length > 0 ? (
           <p role="status">{t('installerPage.missing', { list: page.missing.join(', ') })}</p>
         ) : null}
+        {page.firewall === null ? <p role="status">{t('installerPage.noNetwork')}</p> : null}
         <p>
           <Button variant="primary" onClick={print}>
             {t('weeklyReport.print')}
@@ -105,6 +106,18 @@ export function InstallerPageScreen(props: { siteId: string }) {
             <Rows
               title={en('installerPage.site')}
               rows={page.facts.map((f) => [f.label, f.answer ?? open] as const)}
+            />
+          ) : null}
+          {page.firewall !== null && page.firewall.length > 0 ? (
+            <Rows
+              title={en('installerPage.network')}
+              rows={page.firewall.map(
+                (l) =>
+                  [
+                    `${l.hosts.join(', ')} (${l.ip})`,
+                    en('installerPage.ports', { list: l.ports.join(', ') }),
+                  ] as const,
+              )}
             />
           ) : null}
           {page.readiness.length > 0 ? (
