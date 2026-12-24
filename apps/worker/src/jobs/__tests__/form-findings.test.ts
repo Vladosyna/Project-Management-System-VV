@@ -89,3 +89,11 @@ it('another shape of answer is an error, so that the outbox tries again; nothing
   ).rejects.toThrow();
   expect(written).toEqual([]);
 });
+
+it('leaves a form alone that was submitted long before the agent was switched on', async () => {
+  const { written, kernel } = set(form([day(10)]));
+  const { asked, reader } = fakeLetterReader(() => ({ findings: [task] }));
+  await formFindingHandlers(kernel, reader, () => now)['forms.request.submitted']?.(event);
+  expect(asked).toEqual([]);
+  expect(written).toEqual([]);
+});

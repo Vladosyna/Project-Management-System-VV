@@ -3,11 +3,14 @@
 // Scheduling is pg-boss (P-05), one run per tick across all worker instances.
 import { createRuntime, startScheduledJobs } from '@ocs/core/runtime';
 import { createCaseMailbox } from './adapters/case-mailbox/index.ts';
+import { createLetterReader } from './adapters/letter-reader/index.ts';
 import { createPlatformTickets } from './adapters/platform-tickets/index.ts';
 import { combinePlatforms, createDevicePlatform } from './adapters/device-platform/index.ts';
 import { runDevicePlatformJob } from './jobs/device-platform.ts';
 import { runPlatformTicketsJob } from './jobs/platform-tickets.ts';
 import { caseMailJob } from './jobs/case-mail.ts';
+import { formFindingHandlers } from './jobs/form-findings.ts';
+import { letterProposalsJob } from './jobs/letter-proposals.ts';
 import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
@@ -132,6 +135,44 @@ const mailboxJobs = has('OCS_CASE_IMAP_HOST', 'OCS_CASE_IMAP_USER', 'OCS_CASE_IM
     })()
   : [];
 
+// D-93: the central agent, only when a provider's address, model and key are in the secret store. The log holds how much was
+// read and what it cost in tokens, never a text or an answer.
+const agentJobs = has('OCS_AI_BASE_URL', 'OCS_AI_MODEL', 'OCS_AI_API_KEY')
+  ? (() => {
+      const reader = createLetterReader(
+        { baseUrl: env('OCS_AI_BASE_URL'), model: env('OCS_AI_MODEL'), apiKey: env('OCS_AI_API_KEY') },
+        {
+          onUsage: (usage) => {
+            console.log(JSON.stringify({ job: 'central-agent', ...usage }));
+          },
+        },
+      );
+      const letters = letterProposalsJob(runtime.kernel, reader);
+      const forms = formFindingHandlers(runtime.kernel, reader);
+      return [
+        {
+          name: 'agent-letters',
+          everyMinutes: 5,
+          run: async () => {
+            const run = await letters(new Date());
+            if (Object.values(run).some((n) => n > 0))
+              console.log(JSON.stringify({ job: 'agent-letters', ...run }));
+          },
+        },
+        {
+          // Two at a time: the outbox keeps its transaction open while the model answers.
+          name: 'agent-forms',
+          everyMinutes: 5,
+          run: async () => {
+            const run = await runtime.dispatchOutbox('ai-central', forms, { batch: 2 });
+            if (Object.values(run).some((n) => n > 0))
+              console.log(JSON.stringify({ job: 'agent-forms', ...run }));
+          },
+        },
+      ];
+    })()
+  : [];
+
 // D-86: the devices the platform shipped, into the factory list once a day; the same access as the ticket centre.
 const deviceListJobs = has('OCS_TICKETS_URL', 'OCS_TICKETS_APPKEY')
   ? (() => {
@@ -250,6 +291,7 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
   ...deviceJobs,
   ...ticketJobs,
   ...mailboxJobs,
+  ...agentJobs,
   ...dhlJobs,
   ...deviceListJobs,
   {

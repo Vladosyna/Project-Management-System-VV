@@ -38,4 +38,5 @@ Start: everything except exact-match attach is a proposal. Promote a proposal ty
 - Restricted notes (D-28): never available to the central agent. Through MCP only to their readers, since a personal agent has the user's rights (D-07); which model providers may receive them is part of the Q4 policy.
 - Policy needed (Q4): which model providers may be connected to projects with client data.
 - Idempotency: two agents proposing the same case from the same Message-ID produce one proposal.
-- Prompts, responses and tool calls of the central agent are logged (no secrets).
+- The central agent runs in the worker when `OCS_AI_BASE_URL`, `OCS_AI_MODEL` and `OCS_AI_API_KEY` are set (D-93): letters and submitted forms every 5 minutes, at most 20 letters a run, only those of the last 7 days, one question per text. Any provider with the chat completions format fits; the address says where the text goes, so it must be an EU endpoint whose contract rules out training on our data.
+- Its log holds the model, the tokens and the numbers of a run, never a letter, a form or an answer: these stay in OCS, where each proposal names its source.

@@ -10,6 +10,8 @@ import { openActions } from '@ocs/core/work';
 import { letterReading, type LetterReader } from '../adapters/letter-reader/index.ts';
 import { openWorkFor, putFindings } from './agent-findings.ts';
 
+/** Forms submitted before the agent was switched on are not read: people dealt with them. */
+const WEEK_MS = 7 * 86_400_000;
 const isPersonal = (f: { key: string; type: string }) => f.type === 'email' || f.key.includes('contact');
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
@@ -27,6 +29,7 @@ export function formFindingHandlers(
       const site = (await kernel.read(siteList, actor, {})).find((s) => s.id === form.siteId);
       const last = form.revisions[0];
       if (!site || !last) return;
+      if (clock().getTime() - new Date(last.at).getTime() > WEEK_MS) return;
       // A submission has no changed fields of its own; the revisions between two of them are single changes.
       const before = form.revisions.slice(1).find((r) => r.changes.length === 0)?.at ?? '';
       const lines = form.fields
