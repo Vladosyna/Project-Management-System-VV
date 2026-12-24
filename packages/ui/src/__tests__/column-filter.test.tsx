@@ -24,7 +24,7 @@ describe('column filter', () => {
     expect(
       textOf(
         <>
-          <a href="/">{'CLIENTA'}</a> {3} {null}
+          <a href="/">{rows[1]?.store}</a> {3} {null}
         </>,
       ),
     ).toBe('Store 2 3 ');
