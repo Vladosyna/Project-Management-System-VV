@@ -1,8 +1,8 @@
 // Which mall on the device platform is which store in OCS (Vlad, 24 Dec): by name. The platform spells the same store
 // differently (the brand and the kind of store before the place, full-width spaces, a country code in brackets), so names
 // are compared without case, spacing and brackets, and without the words most mall names share. Only a mall no store uses
-// yet is matched. Once a day: one store, one free mall, the same name -> linked by the system, alerts off (a person
-// switches them on). A likely pair -> a P2 action for the store's PM to check and link on the store page.
+// yet is matched. Once a day: one store, one free mall, the same name and no foreign brand -> linked by the system, alerts
+// off (a person switches them on). A likely pair -> a P2 action for the store's PM to check and link on the store page.
 // Logs carry counts, never names.
 import { DomainError, systemActor, type Kernel } from '@ocs/core/kernel';
 import { mallMatch } from '@ocs/core/devices';
@@ -36,6 +36,7 @@ export function genericWords(mallNames: readonly string[]): ReadonlySet<string> 
 export interface StoreToMatch {
   readonly siteId: string;
   readonly projectId: string;
+  readonly clientId: string;
   readonly name: string;
 }
 export interface MallToMatch {
@@ -52,12 +53,22 @@ export interface MallMatches {
 export function matchMalls(
   stores: readonly StoreToMatch[],
   malls: readonly MallToMatch[],
-  usedRefs: ReadonlySet<string>,
+  linked: readonly { readonly clientId: string; readonly platformRef: string }[],
 ): MallMatches {
   const generic = genericWords(malls.map((m) => m.plazaName));
   const words = (name: string) => tokens(name).filter((w) => !generic.has(w));
   const key = (name: string) => words(name).join('');
-  const free = malls.filter((m) => !usedRefs.has(m.plazaUnid));
+  const usedBy = new Map(linked.map((l) => [l.platformRef, l.clientId]));
+  const free = malls.filter((m) => !usedBy.has(m.plazaUnid));
+  // The key leaves the brand out, and the platform holds malls of every client: another client's mall in the same street has
+  // the same key. The system links only when the brand is in the store's name or on the client's malls linked already.
+  const shared = (name: string) => tokens(name).filter((w) => generic.has(w) && !KINDS.includes(w));
+  const sameBrand = (store: StoreToMatch, mall: MallToMatch) => {
+    const own = malls.filter((m) => usedBy.get(m.plazaUnid) === store.clientId).map((m) => m.plazaName);
+    const known = new Set([store.name, ...own].flatMap(shared));
+    const its = shared(mall.plazaName);
+    return its.every((w) => known.has(w)) && shared(store.name).every((w) => its.includes(w));
+  };
   const exact: MallMatches['exact'] = [];
   const likely: MallMatches['likely'] = [];
   for (const store of stores) {
@@ -68,7 +79,7 @@ export function matchMalls(
     // The same name twice on either side is no proof: a person checks.
     const twin = stores.filter((s) => key(s.name) === k).length > 1;
     const [one] = same;
-    if (same.length === 1 && one && !twin) {
+    if (same.length === 1 && one && !twin && sameBrand(store, one)) {
       exact.push({ store, mall: one });
       continue;
     }
@@ -90,8 +101,7 @@ export async function runMallMatchJob(kernel: Pick<Kernel, 'execute' | 'read'>, 
   const actor = systemActor('mall-match');
   const { unlinked, linked } = await kernel.read(mallMatch, actor, {});
   const malls = await platform.malls();
-  const used = new Set(linked.map((l) => l.platformRef));
-  const { exact, likely } = matchMalls(unlinked, malls, used);
+  const { exact, likely } = matchMalls(unlinked, malls, linked);
   let linkedNow = 0;
   for (const { store, mall } of exact) {
     try {

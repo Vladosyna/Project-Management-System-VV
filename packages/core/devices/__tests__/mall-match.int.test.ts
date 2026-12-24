@@ -46,7 +46,7 @@ describe('devices.mallMatch.read', () => {
   it('lists open stores not linked yet and the linked ones', async () => {
     const r = await t.kernel.read(mallMatch, job, {});
     expect(r.unlinked.map((s) => [s.siteId, s.name])).toEqual([[ids[1], 'Open']]);
-    expect(r.linked).toEqual([{ siteId: ids[0], platformRef: 'mall-a' }]);
+    expect(r.linked).toMatchObject([{ siteId: ids[0], platformRef: 'mall-a' }]);
   });
 
   it('the system links a store, alerts off', async () => {

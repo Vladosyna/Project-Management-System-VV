@@ -233,6 +233,7 @@ export async function mallMatchInput(tx: Tx) {
     .select({
       siteId: site.id,
       projectId: site.projectId,
+      clientId: site.clientId,
       name: site.name,
       platformRef: site.platformRef,
       status: site.status,
@@ -243,9 +244,9 @@ export async function mallMatchInput(tx: Tx) {
   return {
     unlinked: rows
       .filter((r) => r.platformRef === null && r.status !== 'closed')
-      .map(({ siteId, projectId, name }) => ({ siteId, projectId, name })),
+      .map(({ siteId, projectId, clientId, name }) => ({ siteId, projectId, clientId, name })),
     linked: rows.flatMap((r) =>
-      r.platformRef === null ? [] : [{ siteId: r.siteId, platformRef: r.platformRef }],
+      r.platformRef === null ? [] : [{ siteId: r.siteId, clientId: r.clientId, platformRef: r.platformRef }],
     ),
   };
 }
