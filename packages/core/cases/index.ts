@@ -22,4 +22,5 @@ export { caseList } from './queries/case-list.ts';
 export { teamFigures } from './queries/team-figures.ts';
 export { receiveMail } from './commands/receive-mail.ts';
 export { linkMail } from './commands/link-mail.ts';
+export { dismissMail } from './commands/dismiss-mail.ts';
 export { caseLetters, mailInbox } from './queries/mail.ts';
