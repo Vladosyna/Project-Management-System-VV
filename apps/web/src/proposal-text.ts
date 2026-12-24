@@ -19,7 +19,8 @@ export function inWords(
   const value = code && input[code[0]];
   if (!code || typeof value !== 'string') return input;
   const key = `${code[1]}.${value}`;
-  return key in catalogs.en ? { ...input, [code[0]]: t(key as MessageKey) } : input;
+  // First, whatever order the database keeps: it is the heading, not the reason beside it.
+  return { [code[0]]: null, ...input, [code[0]]: key in catalogs.en ? t(key as MessageKey) : value };
 }
 
 export interface ProposalLine {

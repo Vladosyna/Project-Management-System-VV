@@ -37,6 +37,8 @@ it('a step and a status are shown in words, a gate of a template by its key', ()
   expect(inWords('org.site.setStatus', { status: 'on_hold' }, t)).toEqual({
     status: '<site.status.on_hold>',
   });
+  const held = inWords('org.site.setStatus', { reason: 'The opening moved', status: 'on_hold' }, t);
+  expect(proposalTitle(held, new Map(), 'unknown')).toBe('<site.status.on_hold>');
   expect(inWords('lifecycle.step.record', { step: 'g1' }, t)).toEqual({ step: 'g1' });
   expect(inWords('devices.device.register', { status: 'active' }, t)).toEqual({ status: 'active' });
 });
