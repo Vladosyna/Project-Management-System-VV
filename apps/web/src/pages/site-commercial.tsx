@@ -5,7 +5,7 @@
 // client and country (a batch); a store it covers shows it too, with the store it was entered on.
 import { useEffect, useState } from 'react';
 import { FormButton } from '../form-button.tsx';
-import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
+import { Button, DataTable, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
 import {
   addCommercial,
   archiveCommercial,
@@ -165,59 +165,87 @@ export function SiteCommercial(props: { siteId: string }) {
         : null}
       {rows.length === 0 ? <p>{t('commercial.none')}</p> : null}
       {rows.length > 0 ? (
-        <table className="ocs-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('commercial.col.kind')}</th>
-              <th scope="col">{t('commercial.col.reference')}</th>
-              <th scope="col">{t('commercial.col.status')}</th>
-              <th scope="col">{t('commercial.col.date')}</th>
-              <th scope="col">{t('commercial.col.amount')}</th>
-              <th scope="col">{t('commercial.col.eur')}</th>
-              <th scope="col">{t('commercial.col.stores')}</th>
-              <th scope="col">{t('commercial.col.do')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>
+        <DataTable
+          caption={t('commercial.title')}
+          rows={rows}
+          rowId={(r) => r.id}
+          columns={[
+            {
+              key: 'kind',
+              label: t('commercial.col.kind'),
+              phone: 'title',
+              sortValue: (r) => r.kind,
+              render: (r) => (
+                <>
                   {t(`commercial.kind.${r.kind}`)}
                   {r.part === 'all' ? '' : ` (${t(`commercial.part.${r.part}`)})`}
-                </td>
-                <td>{r.reference ?? ''}</td>
-                <td>
+                </>
+              ),
+            },
+            {
+              key: 'reference',
+              label: t('commercial.col.reference'),
+              sortValue: (r) => r.reference ?? '',
+              render: (r) => r.reference ?? '',
+            },
+            {
+              key: 'status',
+              label: t('commercial.col.status'),
+              sortValue: (r) => r.status,
+              render: (r) => (
+                <>
                   {t(`commercial.status.${r.status as Status}`)}
                   {r.confirmed ? '' : ` · ${t('commercial.proposed')}`}
-                </td>
-                <td>
-                  <Day on={r.recordDate} />
-                </td>
-                <td>{r.money ? `${r.money.amount} ${r.money.currency}` : ''}</td>
-                <td>
-                  {r.money
-                    ? t('commercial.eurLine', {
+                </>
+              ),
+            },
+            {
+              key: 'date',
+              label: t('commercial.col.date'),
+              sortValue: (r) => r.recordDate,
+              render: (r) => <Day on={r.recordDate} />,
+            },
+            {
+              key: 'amount',
+              label: t('commercial.col.amount'),
+              wrap: true,
+              sortValue: (r) => Number(r.money?.eur ?? 0),
+              render: (r) => (
+                <div>
+                  {r.money ? `${r.money.amount} ${r.money.currency}` : ''}
+                  {r.money && r.money.currency !== 'EUR' ? (
+                    <div className="ocs-muted">
+                      {t('commercial.eurLine', {
                         eur: r.money.eur,
                         rate: r.money.fxRate,
                         date: dayLabel(r.money.fxDate, language),
-                      })
-                    : ''}
-                  {r.share ? (
-                    <strong>
-                      {' '}
-                      {r.share.eur === null
-                        ? t('commercial.shareNone')
-                        : t('commercial.share', { eur: r.share.eur })}
-                    </strong>
+                      })}
+                    </div>
                   ) : null}
-                </td>
-                <td>
+                  {r.share ? (
+                    <div>
+                      <strong>
+                        {r.share.eur === null
+                          ? t('commercial.shareNone')
+                          : t('commercial.share', { eur: r.share.eur })}
+                      </strong>
+                    </div>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              key: 'stores',
+              label: t('commercial.col.stores'),
+              wrap: true,
+              render: (r) => (
+                <div>
                   {r.linkedFrom
                     ? t('commercial.coveredFrom', {
                         project: `${r.linkedFrom.projectId} · ${r.linkedFrom.name}`,
                       })
                     : r.linkedSites.map((l) => (
-                        <span key={l.siteId}>
+                        <div key={l.siteId}>
                           {`${l.projectId} · ${l.name}`}{' '}
                           {removing === `${r.id}/${l.siteId}` ? (
                             <>
@@ -263,10 +291,17 @@ export function SiteCommercial(props: { siteId: string }) {
                               </Button>{' '}
                             </>
                           )}
-                        </span>
+                        </div>
                       ))}
-                </td>
-                <td>
+                </div>
+              ),
+            },
+            {
+              key: 'do',
+              label: t('commercial.col.do'),
+              wrap: true,
+              render: (r) => (
+                <>
                   {files ? (
                     <RecordFiles
                       siteId={r.linkedFrom?.siteId ?? props.siteId}
@@ -296,11 +331,11 @@ export function SiteCommercial(props: { siteId: string }) {
                       {t('commercial.archive')}
                     </Button>
                   )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+          ]}
+        />
       ) : null}
       <FormButton label={t('commercial.add')}>
         {(close) => (

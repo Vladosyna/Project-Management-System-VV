@@ -15,6 +15,8 @@ export interface Column<R> {
   readonly phone?: 'title' | 'hide' | 'bare';
   /** Long text ends in dots instead of widening the table; the whole of it shows on hover. */
   readonly clip?: true;
+  /** Text that must be read whole, or several buttons, goes on over more lines. */
+  readonly wrap?: true;
   /** Left out when the window is narrow: 3 below 1600px, 2 below 1440px. A phone shows every column. */
   readonly priority?: 2 | 3;
 }
@@ -27,6 +29,7 @@ const cellClass = <R,>(c: Column<R>) =>
   [
     c.align === 'end' ? 'ocs-end' : '',
     c.clip ? 'ocs-clip' : '',
+    c.wrap ? 'ocs-wrap' : '',
     c.priority ? `ocs-priority-${String(c.priority)}` : '',
   ]
     .filter(Boolean)

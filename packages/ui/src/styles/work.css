@@ -359,6 +359,7 @@ a.ocs-source {
   text-overflow: ellipsis;
 }
 .ocs-table-wrap .ocs-table td.ocs-wrap {
+  padding-block: var(--ocs-space-1);
   white-space: normal;
 }
 .ocs-table-wrap .ocs-table thead th {
