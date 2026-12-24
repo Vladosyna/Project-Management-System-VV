@@ -2213,7 +2213,8 @@ export const en = {
   'cases.visibility.client': 'Client',
   'cases.clientTitle': 'Client-facing title',
   'cases.draft': 'E-mail draft to the client',
-  'cases.draftHint': 'Opens in your mail program. You check it, add the recipient and send it.',
+  'cases.draftHint':
+    'Opens in your mail program. You check it, add the recipient and send it. Leave the case mailbox in copy: OCS then sees that we answered.',
 
   'caseItems.title': 'Team tasks',
   'caseItems.none': 'No task for a team yet.',

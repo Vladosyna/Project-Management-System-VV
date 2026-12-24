@@ -306,6 +306,8 @@ export interface AppOptions {
    * not at the auth paths better-auth matches, so they must keep the sub-path even when baseURL is the origin.
    */
   readonly publicUrl?: string;
+  /** E7: the address of the case mailbox, in copy on every draft to a client. */
+  readonly caseMailbox?: string;
   /** D-73: technical e-mail (registration and access links); without it, the person passes the link on. */
   readonly mailer?: Mailer;
   /** Audit H1: the header with the client address, for the market page's own limits. */
@@ -750,7 +752,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // E7 AC4: an update to the client as a file the person's own mail program opens; OCS sends nothing.
   api.get('/cases/:caseId/draft.eml', async (c) => {
     const draft = await rt.kernel.read(clientDraft, c.get('actor'), { caseId: c.req.param('caseId') });
-    return c.body(draftEml(draft), 200, {
+    return c.body(draftEml(draft, options.caseMailbox), 200, {
       'Content-Type': 'message/rfc822',
       'Content-Disposition': `attachment; filename="${draft.number}.eml"`,
     });

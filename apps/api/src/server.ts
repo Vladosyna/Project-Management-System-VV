@@ -79,6 +79,7 @@ const mailer = smtpMailer(process.env);
 const options = {
   ...(mailer ? { mailer } : {}),
   clientIpHeader: process.env.OCS_CLIENT_IP_HEADER,
+  ...(process.env.OCS_CASE_IMAP_USER ? { caseMailbox: process.env.OCS_CASE_IMAP_USER } : {}),
   ...(introspection ? { introspection } : {}),
   ...(fileStore ? { fileStore } : {}),
   ...(fileScanner ? { fileScanner } : {}),

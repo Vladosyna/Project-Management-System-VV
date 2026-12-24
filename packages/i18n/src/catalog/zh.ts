@@ -2168,7 +2168,8 @@ export const zh = {
   'cases.visibility.client': '客户',
   'cases.clientTitle': '客户可见标题',
   'cases.draft': '给客户的邮件草稿',
-  'cases.draftHint': '在您的邮件程序中打开。由您检查、填写收件人并发送。',
+  'cases.draftHint':
+    '在您的邮件程序中打开。由您检查、填写收件人并发送。请保留抄送的问题邮箱，OCS 才能知道我们已回复。',
 
   'caseItems.title': '团队任务',
   'caseItems.none': '尚无团队任务。',
