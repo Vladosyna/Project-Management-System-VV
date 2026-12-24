@@ -1087,6 +1087,17 @@ export const dingtalkUpload = pgTable('dingtalk_upload', {
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }),
 });
 
+/** D-97 (0093): the cached copy of a file that is in DingTalk: last use, last read-back, and since when it is off the server. */
+export const fileCopy = pgTable('file_copy', {
+  fileId: uuid('file_id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  checkedAt: timestamp('checked_at', { withTimezone: true }),
+  checkState: text('check_state', { enum: ['same', 'changed', 'damaged', 'gone'] }),
+  removedAt: timestamp('removed_at', { withTimezone: true }),
+  removedSha256: text('removed_sha256'),
+});
+
 /** MI-2 (0033, D-37): a frozen submission of a store's form — answers, who, when, changed fields. Never updated. */
 export const formRevision = pgTable('form_revision', {
   id: uuid('id').primaryKey(),
