@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { decideMarketProposal, loadMarketProposals, type MarketProposal } from '../api.ts';
+import { acceptable, acceptSuggestions } from '../accept-suggestions.ts';
+import { dayLabel } from '../dates.ts';
 import { answerText, decisionInput } from '../market-input.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
@@ -28,13 +30,19 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
     if (r === 'ok') props.onDone();
   };
   return (
-    <li className="ocs-board__card">
-      <div className="ocs-board__title">
-        {label}: {answerText(p.type, p.value, t)}
-      </div>
-      <div className="ocs-board__meta">
-        {t('mi.proposal.current', { value: p.current === null ? '—' : answerText(p.type, p.current, t) })} ·{' '}
-        {t('mi.proposal.from', { agent: p.agent, source: p.sourceMessage, at: p.proposedAt.slice(0, 16) })}
+    <li className="ocs-board__card ocs-suggestion">
+      <div className="ocs-suggestion__text">
+        <div className="ocs-board__title">
+          {label}: {answerText(p.type, p.value, t)}
+        </div>
+        <div className="ocs-board__meta">
+          {t('mi.proposal.current', { value: p.current === null ? '—' : answerText(p.type, p.current, t) })} ·{' '}
+          {t('mi.proposal.from', {
+            agent: p.agent,
+            source: p.sourceMessage,
+            at: dayLabel(p.proposedAt.slice(0, 10), language),
+          })}
+        </div>
       </div>
       {rejecting ? (
         <>
@@ -97,9 +105,11 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
 }
 
 /** The request's open AI suggestions; nothing is shown when there are none or the role may not see them. */
-export function ProposalReview(props: { requestId: string; onDone: () => void }) {
+export function ProposalReview(props: { requestId: string; version?: number; onDone: () => void }) {
   const { t } = useI18n();
   const [list, setList] = useState<readonly MarketProposal[]>([]);
+  const [sending, setSending] = useState(false);
+  const [left, setLeft] = useState(0);
   const headingId = useId(); // several requests can be on one page (Proposals)
   const reload = useCallback(() => {
     loadMarketProposals(props.requestId).then(
@@ -111,11 +121,29 @@ export function ProposalReview(props: { requestId: string; onDone: () => void })
       },
     );
   }, [props.requestId]);
-  useEffect(reload, [reload]);
+  // `version`: the page around it was read again.
+  useEffect(reload, [reload, props.version]);
   if (list.length === 0) return null;
+  const good = acceptable(list);
+  const acceptAll = async () => {
+    setSending(true);
+    setLeft(await acceptSuggestions(good));
+    setSending(false);
+    reload();
+    props.onDone();
+  };
   return (
     <section aria-labelledby={headingId}>
       <h3 id={headingId}>{t('mi.proposal.title', { count: String(list.length) })}</h3>
+      {good.length > 1 ? (
+        <Button type="button" size="sm" variant="primary" disabled={sending} onClick={() => void acceptAll()}>
+          {t('mi.proposal.acceptAll', { count: String(good.length) })}
+        </Button>
+      ) : null}
+      {good.length < list.length ? <p className="ocs-muted">{t('mi.proposal.twice')}</p> : null}
+      {left > 0 ? (
+        <FormMessage tone="error">{t('mi.proposal.left', { count: String(left) })}</FormMessage>
+      ) : null}
       <ul className="ocs-board__list">
         {list.map((p) => (
           <ProposalRow

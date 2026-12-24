@@ -1,18 +1,18 @@
 // The lines of Decisions, for its page and the number in the menu.
 import type { Confirmation } from './api.ts';
 
-/** Suggested form answers are decided field by field on the Forms tab: one line per store, with their number. */
-export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: number }[] {
-  const out: { r: Confirmation; n: number }[] = [];
-  const forms = new Map<string, { r: Confirmation; n: number }>();
+/** Suggested form answers: one line per form (their label is its request), with the ids of its suggestions. */
+export function grouped(rows: readonly Confirmation[]): { r: Confirmation; n: number; ids: string[] }[] {
+  const out: { r: Confirmation; n: number; ids: string[] }[] = [];
+  const forms = new Map<string, { r: Confirmation; n: number; ids: string[] }>();
   for (const r of rows) {
-    if (r.kind !== 'formAnswer') out.push({ r, n: 1 });
+    if (r.kind !== 'formAnswer') out.push({ r, n: 1, ids: [r.id] });
     else {
-      const key = r.siteId ?? r.clientId;
-      const g = forms.get(key) ?? { r, n: 0 };
+      const g = forms.get(r.label) ?? { r, n: 0, ids: [] };
       g.n += 1;
-      if (!forms.has(key)) {
-        forms.set(key, g);
+      g.ids.push(r.id);
+      if (!forms.has(r.label)) {
+        forms.set(r.label, g);
         out.push(g);
       }
     }
