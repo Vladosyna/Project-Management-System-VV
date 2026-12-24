@@ -13,11 +13,14 @@ import {
   ValidationFailed,
 } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
+import { confirmFile } from '../commands/confirm-file.ts';
 import { recordCopy } from '../commands/record-copy.ts';
 import { recordUpload } from '../commands/record-upload.ts';
 import { requestUpload } from '../commands/request-upload.ts';
 import { storeFile } from '../commands/store-file.ts';
+import { takeVersion } from '../commands/take-version.ts';
 import { copies } from '../queries/copies.ts';
+import { siteFiles } from '../queries/site-files.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
 const ocs = systemActor('file-copies');
@@ -53,7 +56,8 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url, { clock: () => now });
   t.grant(pm, createClient.permission, createSite.permission, storeFile.permission, requestUpload.permission);
-  t.grant(ocs, copies.permission, recordCopy.permission, recordUpload.permission);
+  t.grant(pm, siteFiles.permission, confirmFile.permission);
+  t.grant(ocs, takeVersion.permission, copies.permission, recordCopy.permission, recordUpload.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'PT', cityCode: 'LIS', cityName: 'Lisbon', standard: 'S' as const };
   const site = { clientId: a.id, name: 'Store 001', ...place };
@@ -97,6 +101,45 @@ describe('cached copies of files in DingTalk (D-97)', () => {
     expect(await record({ fileId, event: 'restored', readBackSha256: sha })).toMatchObject({
       removed: false,
     });
+  });
+
+  it('a file changed in DingTalk becomes the next version, to be confirmed; the same bytes only move the number', async () => {
+    const old = await stored('contract.pdf');
+    const take = (fileId: string, dentryVersion: string, hash: string) =>
+      t.kernel.execute(
+        takeVersion,
+        ocs,
+        {
+          ...{ fileId, dentryVersion, objectKey: `eu/${randomUUID()}`, sha256: hash },
+          ...{ sizeBytes: 12, mimeType: 'application/pdf' },
+        },
+        'system',
+      );
+    expect(await take(old, '2', sha)).toEqual({ id: old, version: 1, taken: false });
+    await expect(take(old, '2', sha)).rejects.toBeInstanceOf(Conflict);
+    const next = await take(old, '3', 'e'.repeat(64));
+    expect(next).toMatchObject({ version: 2, taken: true });
+    const shown = (await t.kernel.read(siteFiles, pm, { siteId })).filter((f) => f.name === 'contract.pdf');
+    expect(shown).toMatchObject([
+      { id: next.id, version: 2, confirmed: false, stored: true, upload: 'uploaded', ownerType: 'other' },
+    ]);
+    await t.kernel.execute(confirmFile, pm, { fileId: next.id }, 'test');
+    // Every file there, a page at a time, each once.
+    const all = await t.kernel.read(copies, ocs, { everyFile: true });
+    expect(all.find((c) => c.name === 'contract.pdf')).toMatchObject({ fileId: next.id, dentryVersion: '3' });
+    const paged: string[] = [];
+    for (let afterId: string | undefined; ;) {
+      const [one] = await t.kernel.read(copies, ocs, {
+        everyFile: true,
+        limit: 1,
+        ...(afterId && { afterId }),
+      });
+      if (!one) break;
+      paged.push((afterId = one.fileId));
+    }
+    expect(paged).toEqual(all.map((c) => c.fileId));
+    const here = await stored('sketch.pdf', false);
+    await expect(take(here, '2', sha)).rejects.toBeInstanceOf(RuleViolation);
   });
 
   it('a file that is only in OCS has no cached copy; people cannot record one', async () => {

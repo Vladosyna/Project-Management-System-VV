@@ -2,7 +2,7 @@
 // the market link or a mail, "Put in folder" to upload a confirmed file into the DingTalk project folder, and open a
 // file in DingTalk by its link (DingTalk checks the person's access). Staff only. Every string is an i18n key.
 import { useEffect, useState } from 'react';
-import { Button, DataTable, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
+import { Button, DataTable, Form, FormMessage, SelectField, StatusChip, useI18n } from '@ocs/ui';
 import { FormButton } from '../form-button.tsx';
 import { withBase } from '../base-path.ts';
 import { attachFile, confirmFile, loadFiles, putInFolder, type SiteFile } from '../api.ts';
@@ -117,9 +117,24 @@ export function SiteFiles(props: { siteId: string; fixedFolder?: (typeof FOLDERS
               label: t('files.col.dingtalk'),
               render: (f) =>
                 f.dingtalkUrl ? (
-                  <a href={f.dingtalkUrl} target="_blank" rel="noopener noreferrer">
-                    {t('files.open')}
-                  </a>
+                  <>
+                    <a href={f.dingtalkUrl} target="_blank" rel="noopener noreferrer">
+                      {t('files.open')}
+                    </a>
+                    {f.confirmed ? null : (
+                      <>
+                        {' '}
+                        <StatusChip tone="wait">{t('files.changedInDingtalk')}</StatusChip>{' '}
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => void run(() => confirmFile(f.id))}
+                        >
+                          {t('files.confirm')}
+                        </Button>
+                      </>
+                    )}
+                  </>
                 ) : !f.confirmed ? (
                   <Button type="button" variant="secondary" onClick={() => void run(() => confirmFile(f.id))}>
                     {t('files.confirm')}

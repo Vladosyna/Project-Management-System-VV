@@ -2017,6 +2017,7 @@ export const en = {
   'files.versionNo': 'v{version}',
   'files.open': 'Open in DingTalk',
   'files.confirm': 'Confirm',
+  'files.changedInDingtalk': 'Changed in DingTalk, to confirm',
   'files.putInFolder': 'Put in folder',
   'files.upload.pending': 'Uploading…',
   'files.upload.uploaded': 'In DingTalk',

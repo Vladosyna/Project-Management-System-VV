@@ -10,6 +10,7 @@ export { pendingUploads } from './queries/pending-uploads.ts';
 export { MAX_ATTEMPTS, recordUpload } from './commands/record-upload.ts';
 export { copies } from './queries/copies.ts';
 export { recordCopy } from './commands/record-copy.ts';
+export { takeVersion } from './commands/take-version.ts';
 export { linkAudited } from './commands/link-audited.ts';
 export { addOutsideFile, addVisitFile, archiveFile } from './outside-file.ts';
 export { kindOfFile } from './rules/file-kind.ts';

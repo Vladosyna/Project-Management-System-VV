@@ -40,12 +40,17 @@ export const filesPermissions = {
   }),
   copies: permission('files.copies.read', {
     description:
-      'For OCS itself (D-97): the cached copies of files that are in DingTalk — one by its file, or those not used and not checked for a number of days.',
+      'For OCS itself (D-97): the cached copies of files that are in DingTalk — one by its file, those not used and not checked for a number of days, or all.',
     roles: ['system'],
   }),
   recordCopy: permission('files.copy.record', {
     description:
       'For OCS itself (D-97): record that a cached copy was opened, what reading the file back from DingTalk gave, that the copy left the server (only after the same file came back) or was fetched again.',
+    roles: ['system'],
+  }),
+  takeVersion: permission('files.version.take', {
+    description:
+      'For OCS itself (D-97): a file changed in its DingTalk folder becomes the next version of the same file, waiting for a person to confirm it; the version before is archived.',
     roles: ['system'],
   }),
   linkAudited: permission('files.audited.link', {

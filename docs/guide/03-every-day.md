@@ -100,6 +100,8 @@ A mail, file or order states another number of sensors or another date than OCS 
 | You attach it | Confirmed at once |
 | It came from an AI agent, the market or an installer | Waits for **Confirm** |
 | **Put in folder** | Uploads the confirmed file into the store's DingTalk folder; missing folders are made. Then **Open in DingTalk**. From then on the file there is the main one; it still opens from OCS, now and then a moment slower while OCS fetches it back |
+| Someone changes it in the DingTalk folder | Within a day OCS shows the new version: **Changed in DingTalk, to confirm**. Look at it, then **Confirm**. The version before is archived. *Works once the DingTalk app may read files* |
+| It disappears from the DingTalk folder | The PM gets an action; OCS keeps its card |
 | The upload fails five times | The PM gets an action |
 
 ## 3.4 Installation schedule

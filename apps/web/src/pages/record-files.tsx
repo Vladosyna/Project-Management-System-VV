@@ -54,7 +54,9 @@ export function RecordFiles(props: {
               )}
               {f.confirmed ? null : (
                 <>
-                  <StatusChip tone="wait">{t('mi.file.toConfirm')}</StatusChip>
+                  <StatusChip tone="wait">
+                    {t(f.dingtalkUrl ? 'files.changedInDingtalk' : 'mi.file.toConfirm')}
+                  </StatusChip>
                   <Button
                     size="sm"
                     variant="quiet"

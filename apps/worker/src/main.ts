@@ -37,6 +37,7 @@ import { clamavScanner } from './adapters/file-scanner/index.ts';
 import { letterFileKeeper } from './jobs/letter-files.ts';
 import { localObjectStore } from './adapters/object-store/index.ts';
 import { runDingtalkUploadJob } from './jobs/dingtalk-upload.ts';
+import { runDriveVersionsJob } from './jobs/drive-versions.ts';
 import { runFileCopiesJob } from './jobs/file-copies.ts';
 
 const required = ['OCS_DATABASE_URL', 'OCS_AUTH_SECRET', 'OCS_PUBLIC_URL'] as const;
@@ -295,6 +296,15 @@ const uploadJobs =
             console.log(JSON.stringify({ job: 'dingtalk-upload', ...run }));
           },
         };
+        // D-97: a file someone changed in DingTalk becomes the next version in OCS.
+        const versions = {
+          name: 'drive-versions',
+          everyMinutes: 1440,
+          run: async () => {
+            const run = await runDriveVersionsJob(runtime.kernel, drive, store);
+            console.log(JSON.stringify({ job: 'drive-versions', ...run }));
+          },
+        };
         // D-97: off until the deployment says after how many days without use a copy may go.
         const tidy = {
           name: 'file-copies',
@@ -304,7 +314,7 @@ const uploadJobs =
             console.log(JSON.stringify({ job: 'file-copies', ...run }));
           },
         };
-        return copyDays > 0 ? [upload, tidy] : [upload];
+        return copyDays > 0 ? [upload, versions, tidy] : [upload, versions];
       })()
     : [];
 

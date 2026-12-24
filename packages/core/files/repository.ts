@@ -11,6 +11,7 @@ import {
   eq,
   FILE_OWNER_TYPES,
   fileCopy,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -166,10 +167,14 @@ export async function updateUpload(tx: Tx, id: string, set: Partial<typeof dingt
   await tx.update(dingtalkUpload).set(set).where(eq(dingtalkUpload.id, id));
 }
 
-/** D-97: files in their DingTalk folder with their cached copy: one, or those neither used nor checked since `before`. */
-export async function copiesInDingtalk(tx: Tx, which: { fileId: string } | { before: Date; limit: number }) {
+/** D-97: files in their DingTalk folder with their cached copy: one, those neither used nor checked since `before`, or all
+ * by id, a page at a time. */
+export async function copiesInDingtalk(
+  tx: Tx,
+  which:
+    { fileId: string } | { before: Date; limit: number } | { afterId: string | undefined; limit: number },
+) {
   const quietSince = sql<Date>`greatest(${dingtalkUpload.uploadedAt}, ${fileCopy.usedAt}, ${fileCopy.checkedAt})`;
-  const one = 'fileId' in which;
   return tx
     .select({ file: storedFile, dentryVersion: dingtalkUpload.dentryVersion, copy: fileCopy })
     .from(storedFile)
@@ -180,13 +185,20 @@ export async function copiesInDingtalk(tx: Tx, which: { fileId: string } | { bef
         eq(dingtalkUpload.status, 'uploaded'),
         isNull(storedFile.archivedAt),
         isNotNull(storedFile.objectKey),
-        one
+        'fileId' in which
           ? eq(storedFile.id, which.fileId)
-          : and(isNull(fileCopy.removedAt), sql`${quietSince} < ${which.before.toISOString()}::timestamptz`),
+          : 'afterId' in which
+            ? which.afterId
+              ? gt(storedFile.id, which.afterId)
+              : undefined
+            : and(
+                isNull(fileCopy.removedAt),
+                sql`${quietSince} < ${which.before.toISOString()}::timestamptz`,
+              ),
       ),
     )
-    .orderBy(quietSince, storedFile.id)
-    .limit(one ? 1 : which.limit);
+    .orderBy(...('before' in which ? [quietSince] : []), storedFile.id)
+    .limit('fileId' in which ? 1 : which.limit);
 }
 
 export async function saveCopy(tx: Tx, row: typeof fileCopy.$inferInsert) {
