@@ -1002,7 +1002,7 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   await group('Spain').click();
   await expect(pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' })).toBeHidden();
   await group('Spain').click();
-  await pm.getByRole('button', { name: 'Project ID' }).click();
+  await pm.getByRole('button', { name: 'Project ID', exact: true }).click();
   await expect(pm.getByRole('columnheader', { name: 'Project ID' })).toHaveAttribute(
     'aria-sort',
     'ascending',
