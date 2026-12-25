@@ -81,28 +81,30 @@ export function ClientReportSheet(props: {
             : null}
         </p>
         <ReportSection id="co-countries" title={t('clientOverview.byCountry')}>
-          <table className="ocs-table">
-            {head(
-              t('clientOverview.country'),
-              t('clientOverview.installed'),
-              t('clientOverview.dated'),
-              t('clientOverview.preparing'),
-              t('clientOverview.onHold'),
-              t('clientOverview.next'),
-            )}
-            <tbody>
-              {r.countries.map((c) => (
-                <tr key={c.code}>
-                  <td>{countryName(c.code, language)}</td>
-                  <td>{c.installed}</td>
-                  <td>{c.dated}</td>
-                  <td>{c.preparing}</td>
-                  <td>{c.onHold}</td>
-                  <td>{day(c.next?.date ?? null) || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ocs-table-scroll">
+            <table className="ocs-table">
+              {head(
+                t('clientOverview.country'),
+                t('clientOverview.installed'),
+                t('clientOverview.dated'),
+                t('clientOverview.preparing'),
+                t('clientOverview.onHold'),
+                t('clientOverview.next'),
+              )}
+              <tbody>
+                {r.countries.map((c) => (
+                  <tr key={c.code}>
+                    <td>{countryName(c.code, language)}</td>
+                    <td>{c.installed}</td>
+                    <td>{c.dated}</td>
+                    <td>{c.preparing}</td>
+                    <td>{c.onHold}</td>
+                    <td>{day(c.next?.date ?? null) || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </ReportSection>
         <ReportSection id="co-attention" title={t('clientOverview.attention')}>
           {attention.length === 0 ? nothing : null}
@@ -140,24 +142,26 @@ export function ClientReportSheet(props: {
           </ReportSection>
         ) : null}
         <ReportSection id="co-gates" title={t('clientOverview.gates')}>
-          <table className="ocs-table">
-            {head(
-              t('clientOverview.store'),
-              t('clientOverview.city'),
-              t('clientOverview.installation'),
-              t('clientOverview.gate'),
-            )}
-            <tbody>
-              {r.stores.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.name}</td>
-                  <td>{s.city}</td>
-                  <td>{stands(s)}</td>
-                  <td>{s.gate ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ocs-table-scroll">
+            <table className="ocs-table">
+              {head(
+                t('clientOverview.store'),
+                t('clientOverview.city'),
+                t('clientOverview.installation'),
+                t('clientOverview.gate'),
+              )}
+              <tbody>
+                {r.stores.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.name}</td>
+                    <td>{s.city}</td>
+                    <td>{stands(s)}</td>
+                    <td>{s.gate ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </ReportSection>
       </ReportPage>
     </>
