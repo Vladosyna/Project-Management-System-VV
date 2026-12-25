@@ -2206,7 +2206,8 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(acceptance.getByRole('row', { name: /Handover-E2E\.pdf 08/ })).toBeVisible();
   await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
   // Vlad, 25 Dec: confirming something at the bottom of the tab leaves the page where it was, not at its top.
-  const agree = acceptance.getByRole('button', { name: 'Date agreed with the market' });
+  await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  const agree = pm.getByRole('button', { name: 'Date agreed with the market' });
   await agree.scrollIntoViewIfNeeded();
   await agree.click();
   await expect(agree).toHaveCount(0);
