@@ -31,6 +31,7 @@ let app: ReturnType<typeof createApp>;
 let token = '';
 const kept = new Map<string, Uint8Array>();
 const points: { siteId: string; pointId: string }[] = [];
+const jobIds: string[] = [];
 
 const runtime = (externalAccess?: boolean) =>
   createRuntime({
@@ -74,7 +75,7 @@ beforeAll(async () => {
   ] as const) {
     const { id: siteId } = await rt.kernel.execute(createSite, director, { ...place, name }, 'test');
     const job = { siteId, partnerId, scope: 'full', sensorCount: 2 };
-    await rt.kernel.execute(createJob, director, job, 'test');
+    jobIds.push((await rt.kernel.execute(createJob, director, job, 'test')).id);
     const proposal = { siteId, proposalRef: 'P-1', items: [{ code: 'G6S-W', count: 1 }] };
     const { id: proposalId } = await rt.kernel.execute(saveProposal, director, proposal, 'test');
     const point = {
@@ -272,6 +273,26 @@ it('an admin resets the access of an installer: new password, new second factor,
   expect((await call('GET', '/api/partner/jobs')).status).toBe(401); // the lost session is closed
   cookies.clear();
   fresh.forEach((v, k) => cookies.set(k, v));
+});
+
+it("cannot reach the other company's job by its id: points, crew, files, readings (security review, 25 Dec)", async () => {
+  const [foreignJob = '', foreignPoint = ''] = [jobIds[1], points[1]?.pointId];
+  const at = `/api/partner/jobs/${foreignJob}`;
+  const tries = [
+    await call('GET', `${at}/points`),
+    await call('GET', `${at}/crew`),
+    await call('POST', `${at}/crew`, {
+      members: [
+        { firstName: 'Crewfirst', lastName: 'Crewlast', phone: '+34 600 000 009', vehicle: '0000 BBB' },
+      ],
+    }),
+    await call('GET', `${at}/files`),
+    await call('POST', `${at}/points/${foreignPoint}/readings`, { code: 'CODE-9' }),
+  ];
+  for (const r of tries) {
+    expect([403, 404]).toContain(r.status);
+    expect(JSON.stringify(r.json)).not.toMatch(/Store 2|Installer Company 02|CODE-9/);
+  }
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {
