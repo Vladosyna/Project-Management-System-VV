@@ -3242,7 +3242,7 @@ test('Partners: a company gets the next letter of a client; its name stays with 
   await card.getByRole('button', { name: 'Save countries' }).click();
   await expect(
     card.getByRole('row', {
-      name: /^Installer Company Nine PT Estonia, Spain, Lithuania English, Portuguese /,
+      name: /^Installer Company Nine Portugal Estonia, Spain, Lithuania English, Portuguese /,
     }),
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });
