@@ -1,6 +1,6 @@
 // work.owner.transfer — D-34 C8: one audited step moves everything a flagged leaver owns to the new owner (the named
 // successor unless another person is given): their open actions (open or in progress), the active sites where they
-// are the PM, and through the cases module their cases not closed and work items not done or rejected (E13 AC3).
+// are the PM or the engineer (D-98), and through the cases module their cases not closed and work items not done or rejected (E13 AC3).
 // Done and cancelled actions keep their owner (history). Never to someone who is leaving. A person only.
 import { z } from 'zod';
 import { moveOpenCaseOwnership } from '../../cases/index.ts';
@@ -11,6 +11,7 @@ import {
   lockActiveLeaver,
   moveExtraPm,
   moveOpenActions,
+  moveSiteEngineer,
   moveSitePm,
 } from '../repository.ts';
 
@@ -36,10 +37,11 @@ export const transferOwner = defineCommand({
     const actions = await moveOpenActions(ctx.tx, i.fromUserId, to);
     const sites = await moveSitePm(ctx.tx, i.fromUserId, to);
     const extraSites = await moveExtraPm(ctx.tx, i.fromUserId, to);
+    const engineerOf = await moveSiteEngineer(ctx.tx, i.fromUserId, to);
     const { cases, workItems } = await moveOpenCaseOwnership(ctx.tx, i.fromUserId, to);
     ctx.emit(
       'work.owner.transferred',
-      { fromUserId: i.fromUserId, toUserId: to, actions, sites, extraSites, cases, workItems },
+      { fromUserId: i.fromUserId, toUserId: to, actions, sites, extraSites, engineerOf, cases, workItems },
       null,
     );
     return {
@@ -54,7 +56,7 @@ export const transferOwner = defineCommand({
         objectType: 'staff_leaver',
         objectId: i.fromUserId,
         clientId: null,
-        before: { ownerId: i.fromUserId, actions, sites, extraSites, cases, workItems },
+        before: { ownerId: i.fromUserId, actions, sites, extraSites, engineerOf, cases, workItems },
         after: { ownerId: to, handoverNote: leaver.handoverNote },
       },
     };

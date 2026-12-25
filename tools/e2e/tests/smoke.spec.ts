@@ -3242,6 +3242,10 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.getByRole('button', { name: 'Save project manager' }).click();
   await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/assign-pm-en.png' });
+  // D-98: the store has an engineer too.
+  await page.getByLabel('Engineer', { exact: true }).selectOption({ label: 'Person 01' });
+  await page.getByRole('button', { name: 'Save engineer' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toHaveCount(2);
   await page.reload();
   await expect(pm.locator('option:checked')).toHaveText('Person 01');
   // D-89: another PM beside the main one, on and off again.
@@ -3315,6 +3319,9 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await bulk.getByRole('button', { name: /^Add beside the main one: [1-9]\d* projects$/ }).click();
   await bulk.getByRole('button', { name: /^Take off as added: [1-9]\d* projects$/ }).click();
   await expect(bulk.getByRole('button', { name: /^Take off as added/ })).toHaveCount(0);
+  // D-98: the same person as the engineer of the chosen stores.
+  await bulk.getByRole('button', { name: /^As engineer: [1-9]\d* projects$/ }).click();
+  await expect(bulk.getByRole('button', { name: 'As engineer: 0 projects' })).toBeDisabled();
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
   // Cameras already up: "installed" with the steps missed before it, on a store made for this.
   const clients = (await (await page.request.get('/api/clients')).json()) as {

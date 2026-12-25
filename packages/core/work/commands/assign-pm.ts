@@ -6,14 +6,15 @@ import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { workPermissions } from '../permissions.ts';
 import { activeStaffAmong, lockActiveLeaver, lockSitePm, setSitePm } from '../repository.ts';
 
-/** Only active staff who are not leaving may be a store's PM. */
+/** Only active staff who are not leaving may be a store's PM or engineer. */
 export async function assertMayBePm(
   tx: Parameters<typeof activeStaffAmong>[0],
   userId: string,
+  place: 'project manager' | 'engineer' = 'project manager',
 ): Promise<void> {
   if (!(await activeStaffAmong(tx, [userId])).has(userId)) throw new NotFound('user', userId);
   if (await lockActiveLeaver(tx, userId))
-    throw new RuleViolation('D-34 C8', 'the project manager must be someone who stays');
+    throw new RuleViolation('D-34 C8', `the ${place} must be someone who stays`);
 }
 
 export const assignPm = defineCommand({

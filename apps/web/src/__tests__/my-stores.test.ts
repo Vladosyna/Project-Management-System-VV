@@ -25,3 +25,13 @@ it('shows one kind, both or everything', () => {
     beside: '0100',
   });
 });
+
+it("an engineer's stores are theirs too (D-98)", () => {
+  const store = { pmId: 'other', extraPmIds: [], engineerId: 'me' };
+  expect([isMyStore(store, 'me'), isMyStore(store, 'other'), isMyStore(store, 'third')]).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(inMyStores(store, 'main', 'me')).toBe(false);
+});

@@ -2,12 +2,13 @@
 // already have a PM stay as they are unless the box is ticked; the button says how many stores will change.
 import { useState } from 'react';
 import { Button, FormMessage, Icon, useI18n } from '@ocs/ui';
-import { saveExtraPm, savePmBulk, type StaffMember } from '../api.ts';
+import { saveEngineer, saveExtraPm, savePmBulk, type StaffMember } from '../api.ts';
 
 export function AssignPmBulk(props: {
   siteIds: readonly string[];
   pmOf: ReadonlyMap<string, string | null>;
   besideOf: ReadonlyMap<string, readonly string[]>;
+  engineerOf: ReadonlyMap<string, string | null>;
   staff: readonly StaffMember[];
   onDone: () => void;
 }) {
@@ -26,6 +27,16 @@ export function AssignPmBulk(props: {
   const beside = async (ids: readonly string[], on: boolean) => {
     const r = await saveExtraPm(ids, pmId, on).catch(() => null);
     setDone(r ? { assigned: r.changed, skipped: props.siteIds.length - r.changed } : 'failed');
+    if (r) props.onDone();
+  };
+  // D-98: the same person as the engineer of the chosen stores; another engineer stays unless the box is ticked.
+  const engineers = props.siteIds.filter((id) => {
+    const now = props.engineerOf.get(id) ?? null;
+    return pmId !== '' && now !== pmId && (now === null || replace);
+  });
+  const engineer = async () => {
+    const r = await saveEngineer(props.siteIds, pmId, replace).catch(() => null);
+    setDone(r ?? 'failed');
     if (r) props.onDone();
   };
   const submit = async () => {
@@ -68,7 +79,7 @@ export function AssignPmBulk(props: {
         </select>
         <Icon name="down" size={14} />
       </span>
-      {props.siteIds.some((id) => props.pmOf.get(id)) ? (
+      {props.siteIds.some((id) => props.pmOf.get(id) ?? props.engineerOf.get(id)) ? (
         <label className="ocs-row">
           <input
             type="checkbox"
@@ -90,6 +101,9 @@ export function AssignPmBulk(props: {
         onClick={() => void beside(adds, true)}
       >
         {t('projects.pm.beside', { count: String(adds.length) })}
+      </Button>
+      <Button size="sm" variant="secondary" disabled={engineers.length === 0} onClick={() => void engineer()}>
+        {t('projects.engineer.assign', { count: String(engineers.length) })}
       </Button>
       {removes.length > 0 ? (
         <Button size="sm" variant="secondary" onClick={() => void beside(removes, false)}>

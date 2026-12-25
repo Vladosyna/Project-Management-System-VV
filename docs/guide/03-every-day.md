@@ -36,7 +36,7 @@ Tick stores for a bulk change:
 
 | Button | Who | Note |
 |---|---|---|
-| **Assign to N projects** | Director | Stores that have a PM stay as they are unless you tick **Replace the current project manager too** |
+| **Assign to N projects** | Director | Stores that have a PM stay as they are unless you tick **Replace the current one too** |
 | **Add beside the main one** | Director | Adds a second project manager |
 | **Mark as installed** | PM, director | [Only for cameras that are already up](02-store-journey.md#26-installed-one-store-or-many) |
 

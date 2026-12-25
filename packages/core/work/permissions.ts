@@ -188,5 +188,10 @@ export const workPermissions = {
       'Add a project manager beside the main one of one or many stores, or take them off (on: false); they get the same reminders and read the restricted notes (D-89)',
     roles: ['director'],
   }),
+  assignEngineer: permission('work.site.assignEngineer', {
+    description:
+      'Name the engineer of one or many stores: calibration, devices and data (active staff, not leaving; ids from work.staff.list), or null to take them off; stores that have another engineer are skipped unless replace is true (D-98)',
+    roles: ['director'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
