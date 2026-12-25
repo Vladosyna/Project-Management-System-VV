@@ -81,6 +81,18 @@ Store → **Installation**: which camera hangs where.
 | An open store has no entrance on the platform, or a camera on neither an entrance nor a zone | One action for the same person, whatever the switch says |
 | A device of a bad batch | One action per store (R47), gone once the problem is archived |
 
+**Projects → Cameras to check** lists the open stores with something to look at, by the last reading of the platform. An engineer filters it by **Engineer** to see their own:
+
+![Cameras to check](img/cameras-to-check.jpg)
+
+| Column | Meaning |
+|---|---|
+| **Offline** | How many cameras are offline, out of how many, and since when the first of them |
+| **Platform and OCS differ** | Cameras on the platform nobody registered in OCS, and cameras registered in OCS the platform does not list |
+| **Platform read** | When OCS last asked the platform (shown on a wide screen) |
+
+A store leaves the list when its cameras are online and the two lists agree. A store without a link to the platform is never in it. Click a store to go to its Technical tab.
+
 ## 6.7 Calibration
 
 PMs, engineers and directors plan and record calibrations. How it goes depends on the client and the size of the site:

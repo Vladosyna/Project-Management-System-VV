@@ -948,6 +948,30 @@ export async function tellStory(rt: Runtime, people: People) {
       });
     for (const [i, from] of [-6, 26].entries())
       await run('director', 'lifecycle.calibration.openAccess', { siteId: added[i], from: hour(from) });
+    // D-98: what the platform says of three of them: offline, not in OCS, not on the platform.
+    await run('director', 'work.site.assignEngineer', { siteIds: added.slice(0, 4), engineerId: people.rnd });
+    for (const [i, statuses] of [
+      ['offline', 'offline', 'online'],
+      ['online'],
+      ['offline', 'online'],
+    ].entries()) {
+      const siteId = added[i] ?? '';
+      const serial = (n: number) => `EXAMPLE1${String(i)}${String(n)}`;
+      await run('pm', 'org.site.setDeviceAlerts', {
+        ...{ siteId, platformRef: `example-mall-${String(i + 2)}`, alertsEnabled: false },
+      });
+      await run('pm', 'devices.device.import', {
+        ...{ siteId, source: 'Installation report' },
+        // The second has two cameras more in OCS than on the platform, the third one less.
+        rows: Array.from({ length: [3, 3, 1][i] ?? 0 }, (_, n) => ({
+          ...{ sn: serial(n), model: 'G6S', status: 'installed' },
+        })),
+      });
+      await run(system, 'devices.platform.syncDevices', {
+        siteId,
+        devices: statuses.map((status, n) => ({ sn: serial(n), model: 'G6S', status, channels: [] })),
+      });
+    }
   };
   return {
     tellCalibrations,

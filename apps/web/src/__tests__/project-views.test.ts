@@ -34,6 +34,7 @@ const facts: ViewFacts = {
   hasStep: (id) => id === 'CLIENTA-ES-MAD-2',
   hasPo: (id) => id === '1',
   toCalibrate: (id) => id === '5',
+  camerasToCheck: (id) => id === '3' || id === '4',
 };
 
 describe('project views', () => {
@@ -55,6 +56,7 @@ describe('project views', () => {
       noPo: 2,
       paused: 1,
       calibration: 0,
+      cameras: 1,
     });
   });
 
@@ -87,6 +89,7 @@ describe('project views', () => {
       hasStep: undefined,
       hasPo: undefined,
       toCalibrate: undefined,
+      camerasToCheck: undefined,
     }).map((v) => v.view);
     expect(views).toEqual(['all', 'soon', 'atRisk', 'passed', 'noDate', 'paused']);
   });

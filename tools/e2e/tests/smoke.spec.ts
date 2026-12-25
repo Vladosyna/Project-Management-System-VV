@@ -2538,6 +2538,8 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
     .getByRole('navigation', { name: 'Views' })
     .getByRole('link', { name: 'Waiting for calibration 1' })
     .click();
+  // D-98: the cameras to check are a view beside it; the platform reads nothing here.
+  await expect(pm.getByRole('navigation', { name: 'Views' })).toContainText('Cameras to check 0');
   const waiting = pm.getByRole('row', { name: /CLIENTA-ES-MAD-001/ });
   await expect(pm.getByRole('table')).toContainText('Can be calibrated, no approval needed');
   await waiting.getByRole('checkbox').check();
