@@ -924,7 +924,32 @@ export async function tellStory(rt: Runtime, people: People) {
     successorId: people.pm,
     handoverNote: 'Kestrel Centre first',
   });
+  /** Five more stores for the picture of the calibration list; told last, so that no other picture changes. */
+  const tellCalibrations = async () => {
+    const hour = (offset: number) => new Date(Date.now() + offset * 3_600_000).toISOString();
+    const names = ['Tulip Court', 'Canal House', 'Clock Tower', 'Bridge Street', 'North Gate'];
+    const cities = ['AMS', 'RTM', 'UTC', 'HAG', 'ANR'];
+    const towns = ['Amsterdam', 'Rotterdam', 'Utrecht', 'The Hague', 'Antwerp'];
+    const added: string[] = [];
+    for (const [i, name] of names.entries()) {
+      const id = await store(i < 4 ? 'NL' : 'BE', cities[i] ?? '', towns[i] ?? '', name);
+      await step(id, 'installed', -4 - i, { withEarlier: true });
+      added.push(id);
+    }
+    await run('director', 'work.site.assignPmBulk', { siteIds: added, pmId: people.pm });
+    for (const siteId of added.slice(0, 4))
+      await run('director', 'commercial.record.propose', {
+        ...{ siteId, kind: 'dpia', status: 'approved', reference: 'DPIA-EXAMPLE-2', recordDate: day(-15) },
+      });
+    for (const siteId of added.slice(0, 3))
+      await run('pm', 'lifecycle.calibration.request', {
+        ...{ siteId, requestedOn: day(-3), requestRef: 'Request in the client system, example' },
+      });
+    for (const [i, from] of [-6, 26].entries())
+      await run('director', 'lifecycle.calibration.openAccess', { siteId: added[i], from: hour(from) });
+  };
   return {
+    tellCalibrations,
     clientId,
     harbour,
     mill,

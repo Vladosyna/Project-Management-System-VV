@@ -116,7 +116,6 @@ test('pictures of the guide', async ({ browser }) => {
     people[who] = await idOf(pages[who]);
   }
   const ids = await tellStory(rt, people satisfies People);
-  await rt.close();
   const site = (id: string, part: string) => `/sites/${id}/${part}`;
   const shots: Shot[] = [
     ['today', 'pm', '/'],
@@ -236,5 +235,11 @@ test('pictures of the guide', async ({ browser }) => {
     await phone.goto(to);
     await take(phone, file);
   }
+  await ids.tellCalibrations();
+  await rt.close();
+  await pages.rnd.setViewportSize({ width: 1500, height: 800 });
+  await pages.rnd.goto('/projects?view=calibration');
+  await expect(pages.rnd.getByText('Can be calibrated now').first()).toBeVisible();
+  await take(pages.rnd, 'calibration');
   expect(failed).toEqual([]);
 });
