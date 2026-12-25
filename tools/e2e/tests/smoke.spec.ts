@@ -1672,6 +1672,8 @@ test('Projects is never wider than the window, with long names and many gates (v
   await page.screenshot({ path: 'test-results/alerts-one-line.png' });
   await page.getByRole('link', { name: /^Open list/ }).click();
   await expect(page).toHaveURL(/\/projects\?.*view=calibration/);
+  // An answer still on its way when the test ends is not an error.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
