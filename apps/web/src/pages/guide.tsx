@@ -7,8 +7,11 @@ import { useI18n } from '@ocs/ui';
 import { blocksOf, GuideBlock } from '../guide-markdown.tsx';
 
 const TEXTS = import.meta.glob<string>('../../../../docs/guide/*.md', { query: '?raw', import: 'default' });
+// Vite reads these options from the source text: written with a spread they are ignored and no picture loads.
 const PICTURES = import.meta.glob<string>('../../../../docs/guide/img/*.jpg', {
-  ...{ query: '?url', import: 'default', eager: true },
+  query: '?url',
+  import: 'default',
+  eager: true,
 });
 const CONTENTS = 'user-guide';
 const nameOf = (path: string) => path.replace(/^.*\/|\.md$/g, '');
