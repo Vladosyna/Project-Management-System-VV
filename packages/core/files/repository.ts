@@ -283,6 +283,14 @@ export async function filesOfForm(tx: Tx, requestId: string) {
   }));
 }
 
+/** Every file people outside sent for a form or a job, the ones taken back too: these stay in the store. */
+export function outsideFilesSent(tx: Tx, ownerId: string) {
+  return tx.$count(
+    storedFile,
+    and(eq(storedFile.ownerId, ownerId), inArray(storedFile.uploadedVia, ['market_link', 'partner'])),
+  );
+}
+
 /** PC AC4: the active files installers sent for one job, newest first. */
 export function visitFilesOfJob(tx: Tx, jobId: string) {
   return tx

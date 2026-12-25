@@ -1,7 +1,7 @@
 // PC AC4 (D-46): the installer sends photos and papers of the visit of its own job, and takes one back until a person at
 // Vionvision has confirmed it. The API reads the type from the file itself and scans it for viruses first.
 import { z } from 'zod';
-import { addVisitFile, archiveFile, visitFilesOfJob } from '../../files/index.ts';
+import { addVisitFile, archiveFile, outsideFilesSent, visitFilesOfJob } from '../../files/index.ts';
 import { Conflict, defineCommand, Forbidden, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
 import { ownJobPlace } from '../repository.ts';
@@ -24,7 +24,8 @@ export const sendVisitFile = defineCommand({
     const place = await ownJobPlace(ctx.tx, jobId);
     if (!place) throw new NotFound('installer_job', jobId);
     const files = await visitFilesOfJob(ctx.tx, jobId);
-    if (files.length >= visitFilePolicy.perJob)
+    const sent = await outsideFilesSent(ctx.tx, jobId);
+    if (files.length >= visitFilePolicy.perJob || sent >= visitFilePolicy.sentPerJob)
       throw new RuleViolation(visitFilePolicy.cite, 'too many files for this job; send them as one zip');
     if (files.some((f) => f.sha256 === file.sha256)) throw new Conflict('this file is already here');
     const { sopFolder } = visitFilePolicy;

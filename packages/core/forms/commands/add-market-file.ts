@@ -2,7 +2,7 @@
 // of one store's form: a file asked for, or the evidence of a checklist item (D-70). It waits for a person at Vionvision
 // to confirm it. A file asked for counts as included once the first one is there. On a submitted form it is a revision, to be reviewed (D-37 decision 5).
 import { z } from 'zod';
-import { addOutsideFile } from '../../files/index.ts';
+import { addOutsideFile, outsideFilesSent } from '../../files/index.ts';
 import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { writeAnswers } from '../answers.ts';
 import { marketFilePolicy } from '../market-link.config.ts';
@@ -31,7 +31,9 @@ export const addMarketFile = defineCommand({
     if (!field) throw new NotFound('form_field', i.field);
     const files = await filesOfRequest(ctx.tx, request.id);
     const here = files.filter((f) => f.fieldId === field.id);
-    if (here.length >= marketFilePolicy.perQuestion || files.length >= marketFilePolicy.perForm)
+    const sent = await outsideFilesSent(ctx.tx, request.id);
+    const { perQuestion, perForm, sentPerForm } = marketFilePolicy;
+    if (here.length >= perQuestion || files.length >= perForm || sent >= sentPerForm)
       throw new RuleViolation(marketFilePolicy.cite, 'too many files here; send them as one zip');
     if (here.some((f) => f.sha256 === i.sha256)) throw new Conflict('this file is already here');
     const { requestId, field: key, ...stored } = i;

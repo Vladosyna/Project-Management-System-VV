@@ -20,6 +20,8 @@ export const marketFilePolicy = {
   maxBytes: 25 * 1024 * 1024,
   perQuestion: 20,
   perForm: 100,
+  /** With the ones taken back, which stay in the store: sending and taking back cannot fill the disk. */
+  sentPerForm: 200,
   /** SOP-DEL-02 §4: 02_Site Information, where the Market Input belongs. */
   sopFolder: '02',
 } as const;

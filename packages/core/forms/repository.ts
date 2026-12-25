@@ -394,9 +394,19 @@ export async function lockOpenMarketLink(tx: Tx, tokenHash: string, now: Date) {
   const [link] = await tx.select().from(marketLink).where(eq(marketLink.tokenHash, tokenHash)).for('update');
   return link && !link.revokedAt && link.expiresAt > now ? link : undefined;
 }
-/** The person with this e-mail on the link, added when new; a known person keeps the name first given. */
+/**
+ * The person with this e-mail on the link, added when new. Until the e-mail is confirmed the name is the last one given:
+ * someone else may have typed this address before. A confirmed person keeps their name.
+ */
 export async function marketContributorFor(tx: Tx, row: typeof marketContributor.$inferInsert) {
-  await tx.insert(marketContributor).values(row).onConflictDoNothing();
+  await tx
+    .insert(marketContributor)
+    .values(row)
+    .onConflictDoUpdate({
+      target: [marketContributor.linkId, marketContributor.email],
+      set: { name: row.name },
+      setWhere: isNull(marketContributor.verifiedAt),
+    });
   const [person] = await tx
     .select({ id: marketContributor.id })
     .from(marketContributor)
