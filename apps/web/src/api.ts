@@ -464,8 +464,8 @@ const CONFIRM_PATH: Record<string, string> = {
   file: 'files',
   shipment: 'shipments',
 };
-/** A record nobody has confirmed goes to the archive with the reason. A file is not a proposal of this kind. */
-export const canRejectHere = (kind: string) => kind !== 'file' && kind in CONFIRM_PATH;
+/** A record nobody has confirmed goes to the archive with the reason. */
+export const canRejectHere = (kind: string) => kind in CONFIRM_PATH;
 export const rejectPending = (kind: string, id: string, reason: string): Promise<WriteOutcome> =>
   kind === 'commercial'
     ? archiveCommercial(id, reason)

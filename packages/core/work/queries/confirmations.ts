@@ -76,6 +76,7 @@ const REFUSED_BY: Partial<Record<string, PermissionKey>> = {
   [installersPermissions.confirmSupplierInvoice]: installersPermissions.rejectSupplierInvoice,
   [installersPermissions.confirmDocument]: installersPermissions.rejectDocument,
   [shipmentsPermissions.confirmShipment]: shipmentsPermissions.rejectShipment,
+  [filesPermissions.confirmFile]: filesPermissions.rejectFile,
 };
 
 const decisionOf = (e: {

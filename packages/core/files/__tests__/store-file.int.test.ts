@@ -17,6 +17,7 @@ import { createClient, createSite } from '../../org/index.ts';
 import { linkSites, proposeRecord } from '../../commercial/index.ts';
 import { confirmFile } from '../commands/confirm-file.ts';
 import { requestUpload } from '../commands/request-upload.ts';
+import { rejectFile } from '../commands/reject-file.ts';
 import { storeFile } from '../commands/store-file.ts';
 import { siteFiles } from '../queries/site-files.ts';
 
@@ -43,6 +44,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission);
+  t.grant(pm, rejectFile.permission);
   t.grant(pm, storeFile.permission, confirmFile.permission, requestUpload.permission, siteFiles.permission);
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   clientId = a.id;
@@ -122,6 +124,23 @@ describe('files (D-46)', () => {
     expect([await active(first.id), await active(second.id), third.version]).toEqual([1, 0, 3]);
     await t.kernel.execute(confirmFile, pm, { fileId: third.id }, 'test');
     expect([await active(first.id), await active(third.id)]).toEqual([0, 1]);
+  });
+
+  it('a person refuses a new version: the confirmed one stays; a confirmed or a market file is not refused here', async () => {
+    const active = (id: string) =>
+      countRows(testDb.url, 'stored_file WHERE id = $1 AND archived_at IS NULL', [id]);
+    const refuse = (who: typeof pm, fileId: string) =>
+      t.kernel.execute(rejectFile, who, { fileId, reason: 'Another store' }, 'test');
+    const first = await t.kernel.execute(storeFile, pm, file(), 'test');
+    const wrong = file({ supersedesId: first.id, sourceRef: 'Message 0008' });
+    const second = await t.kernel.execute(storeFile, agent, wrong, 'test');
+    await expect(refuse(agent, second.id)).rejects.toBeInstanceOf(Forbidden);
+    await refuse(pm, second.id);
+    expect([await active(first.id), await active(second.id)]).toEqual([1, 0]);
+    await expect(refuse(pm, first.id)).rejects.toBeInstanceOf(Conflict);
+    const sent = file({ ownerType: 'form_request', arrivedVia: 'market_link' });
+    const market = await t.kernel.execute(storeFile, pm, sent, 'test');
+    await expect(refuse(pm, market.id)).rejects.toBeInstanceOf(RuleViolation);
   });
 
   it('refuses a bad type, a too large file, the same stored object twice, and a role without the permission', async () => {

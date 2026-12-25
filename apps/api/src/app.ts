@@ -300,7 +300,7 @@ import { submissionXlsx, workbookXlsx } from './form-file.ts';
 import { letterToAction } from './letter-action.ts';
 import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
-import { confirmFile, requestUpload, siteFiles, storedCopy } from '@ocs/core/files';
+import { confirmFile, rejectFile, requestUpload, siteFiles, storedCopy } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
 import { apiHeaders, requestLimits } from './request-limits.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';
@@ -1481,6 +1481,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/files/:fileId/confirm', async (c) =>
     c.json(await rt.kernel.execute(confirmFile, c.get('actor'), { fileId: c.req.param('fileId') }, 'web')),
   );
+  api.post('/files/:fileId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), fileId: c.req.param('fileId') };
+    return c.json(await rt.kernel.execute(rejectFile, c.get('actor'), input, 'web'));
+  });
   api.post('/files/:fileId/upload', async (c) =>
     c.json(
       await rt.kernel.execute(requestUpload, c.get('actor'), { fileId: c.req.param('fileId') }, 'web'),

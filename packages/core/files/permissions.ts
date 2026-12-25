@@ -13,6 +13,11 @@ export const filesPermissions = {
       'Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent); the version it replaces is archived. Only a confirmed file may go to DingTalk (D-46).',
     roles: ['director', 'pm', 'finance'],
   }),
+  rejectFile: permission('files.file.reject', {
+    description:
+      "Refuse a file an AI agent, a mail or an installer brought in, with a reason (a person only): it is archived, and the confirmed version before it stays in force. Not a market's file of a form, nor a version already in DingTalk.",
+    roles: ['director', 'pm', 'finance'],
+  }),
   requestUpload: permission('files.upload.request', {
     description:
       'Put a confirmed file into its DingTalk project folder by SOP-DEL-02 ("Put in folder", D-46): the worker uploads it and records the DingTalk link. A person only.',
