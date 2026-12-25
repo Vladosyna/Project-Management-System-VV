@@ -1,5 +1,6 @@
 // UX audit (22 Dec): one order across my actions, alerts, stores at risk and cases, so the first line is the first thing
 // to do. Now = late, a P0/P1 case or a store that is at risk or whose date has passed; this week = due in 7 days; the rest is later.
+import { sameWords } from './alert-text.ts';
 import type { CaseRow, OpenAction, ProgrammeTrackerRow } from './api.ts';
 
 export const GROUPS = ['now', 'week', 'later'] as const;
@@ -15,6 +16,10 @@ export interface WorkItem {
   readonly overdue: boolean;
   /** Where an action came from. */
   readonly source?: OpenAction['source'];
+  /** Who has it: an OCS user, or a name outside OCS. */
+  readonly owner?: OpenAction['owner'];
+  /** The stores of one line: the same alert of the same owner (visual audit of 25 Dec). */
+  readonly same?: readonly WorkItem[];
   /** The priority of a case. */
   readonly priority?: string;
 }
@@ -44,6 +49,7 @@ export function workList(
       date: a.due,
       overdue: a.overdue,
       source: a.source,
+      owner: a.owner,
     })),
     ...mine.atRisk.map((r) => ({
       key: `s-${r.siteId}`,
@@ -75,6 +81,25 @@ export function workList(
       (a.date ?? '9999').localeCompare(b.date ?? '9999') ||
       a.key.localeCompare(b.key),
   );
+}
+
+const MANY = 3;
+/** Three stores or more with the same alert and owner are one line, where the most urgent of them stood. */
+export function oneLineEach(items: readonly WorkItem[]): WorkItem[] {
+  const keyOf = (x: WorkItem) => {
+    const rule = x.source && x.projectId ? sameWords(x.source) : null;
+    return rule && x.owner ? `${rule}:${'userId' in x.owner ? x.owner.userId : x.owner.name}` : null;
+  };
+  const by = new Map<string, WorkItem[]>();
+  for (const x of items) {
+    const key = keyOf(x);
+    if (key) by.set(key, [...(by.get(key) ?? []), x]);
+  }
+  return items.flatMap((x) => {
+    const same = by.get(keyOf(x) ?? '') ?? [];
+    if (same.length < MANY) return [x];
+    return same[0] === x ? [{ ...x, key: `g-${x.key}`, same }] : [];
+  });
 }
 
 export interface Waiting {

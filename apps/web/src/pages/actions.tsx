@@ -3,12 +3,14 @@
 // keys; data comes from work.action.list (overdue is computed there, not here).
 import { useEffect, useState } from 'react';
 import { Card, FormMessage, PageHeader, useI18n, WorkList } from '@ocs/ui';
-import { completeActionOf, loadActions, type OpenAction } from '../api.ts';
+import { completeActionOf, loadActions, loadPortfolio, type OpenAction, type SiteSummary } from '../api.ts';
+import { loadPart } from '../load-part.ts';
 import { SectionTabs, TODAY_TABS } from '../section-tabs.tsx';
 import { workList } from '../work-list.ts';
-import { useWorkRow } from '../work-row.tsx';
+import { useWorkRows } from '../work-row.tsx';
 
-type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'loaded'; actions: OpenAction[] };
+type State =
+  { kind: 'loading' } | { kind: 'failed' } | { kind: 'loaded'; actions: OpenAction[]; sites: SiteSummary[] };
 
 /** Open with a colleague, or waiting on someone outside OCS. No command sets "in progress" (UX audit, item 12). */
 const COLUMNS = ['open', 'waiting'] as const;
@@ -26,9 +28,10 @@ export function ActionsPage() {
 
   useEffect(() => {
     setState({ kind: 'loading' });
-    loadActions(false).then(
-      (actions) => {
-        setState({ kind: 'loaded', actions });
+    // The stores only say in which countries many of them are.
+    Promise.all([loadActions(false), loadPart(loadPortfolio(), { clients: [], sites: [] })]).then(
+      ([actions, portfolio]) => {
+        setState({ kind: 'loaded', actions, sites: portfolio.value.sites });
       },
       () => {
         setState({ kind: 'failed' });
@@ -42,7 +45,7 @@ export function ActionsPage() {
     else setRefused(true);
   };
 
-  const row = useWorkRow((id) => void done(id));
+  const rows = useWorkRows((id) => void done(id), state.kind === 'loaded' ? state.sites : []);
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -66,8 +69,9 @@ export function ActionsPage() {
                 {cards.length === 0 ? <p className="ocs-empty">{t('actions.none')}</p> : null}
                 <WorkList
                   label={t(`actions.col.${col}`)}
-                  rows={workList(today, { actions: cards, atRisk: [], cases: [] }).map((x) =>
-                    row(x, cards.find((a) => a.id === x.id)?.owner.name ?? undefined),
+                  rows={rows(
+                    workList(today, { actions: cards, atRisk: [], cases: [] }),
+                    (x) => x.owner?.name ?? undefined,
                   )}
                 />
               </Card>

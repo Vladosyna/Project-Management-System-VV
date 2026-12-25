@@ -20,6 +20,13 @@ export function ClientReportSheet(props: {
   const tickets = clientTickets(props.cases ?? [], props.client.shortCode, sites);
   const day = (date: string | null) => (date ? dayLabel(date, language) : '');
   const names = (stores: readonly ReportStore[]) => stores.map((s) => s.name).join(', ');
+  // A number per market: the names, with their dates, are in the table below.
+  const markets = (stores: readonly ReportStore[]) =>
+    r.countries
+      .map((c) => ({ c, n: stores.filter((s) => s.country === c.code).length }))
+      .filter((x) => x.n > 0)
+      .map((x) => `${countryName(x.c.code, language)} ${String(x.n)}`)
+      .join(', ');
   const stands = (s: ReportStore) =>
     s.state === 'installed' && !s.date
       ? t('clientOverview.installed')
@@ -109,7 +116,8 @@ export function ClientReportSheet(props: {
           <ul>
             {attention.map((k) => (
               <li key={k}>
-                {t(`clientOverview.${k}`, { count: String(r.attention[k].length) })}: {names(r.attention[k])}
+                {t(`clientOverview.${k}`, { count: String(r.attention[k].length) })}
+                {props.country ? '' : `: ${markets(r.attention[k])}`}
               </li>
             ))}
           </ul>

@@ -14,6 +14,7 @@ import {
 } from '../api.ts';
 import { countryName } from '../dates.ts';
 import { ClientReportSheet } from './client-report-sheet.tsx';
+import { useReportClient } from '../report-client.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 interface Data {
@@ -25,7 +26,7 @@ interface Data {
 export function ClientOverviewPage() {
   const { t } = useI18n();
   const [clients, setClients] = useState<readonly ClientSummary[]>([]);
-  const [clientId, setClientId] = useState('');
+  const [clientId, setClientId] = useReportClient(clients);
   const [country, setCountry] = useState('');
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
