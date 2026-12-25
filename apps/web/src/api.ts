@@ -2596,6 +2596,10 @@ export const settleStoreFact = (siteId: string, input: { fact: StatedFact; value
 
 /** A store waiting for its calibration (R3, R10, R11, R50). */
 export interface CalibrationQueueRow {
+  readonly standard: 'L' | 'S';
+  /** D-98: the parts of a large site with a calibration under way, and how many are done. */
+  readonly partsUnderWay: readonly string[];
+  readonly partsDone: number;
   readonly siteId: string;
   readonly projectId: string;
   readonly name: string;
@@ -2606,7 +2610,7 @@ export interface CalibrationQueueRow {
   readonly accessFrom: string | null;
   readonly accessUntil: string | null;
   readonly state:
-    'waiting_dpia' | 'to_request' | 'requested' | 'access_planned' | 'access_open' | 'access_ended';
+    'ready' | 'waiting_dpia' | 'to_request' | 'requested' | 'access_planned' | 'access_open' | 'access_ended';
 }
 /** `undefined`: the role may not see it. */
 export async function loadCalibrationQueue(): Promise<CalibrationQueueRow[] | undefined> {

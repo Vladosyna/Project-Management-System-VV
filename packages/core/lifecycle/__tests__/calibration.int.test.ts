@@ -19,7 +19,7 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { proposeRecord } from '../../commercial/index.ts';
-import { createClient, createSite } from '../../org/index.ts';
+import { createClient, createSite, setCalibrationApproval } from '../../org/index.ts';
 import {
   completeCalibration,
   openCalibrationAccess,
@@ -57,6 +57,8 @@ beforeAll(async () => {
     { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Store 1', standard: 'S' },
     'test',
   ));
+  t.grant(pm, setCalibrationApproval.permission);
+  await t.kernel.execute(setCalibrationApproval, pm, { clientId, required: true }, 'test');
   await runAsOwner(
     testDb.url,
     `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2027-02-01', $4)`,
@@ -69,6 +71,38 @@ afterAll(async () => {
   await testDb.drop();
 });
 
+/** An installed store of a client of its own; Client C approves calibrations. */
+const aStore = async (shortCode: string, standard: 'L' | 'S') => {
+  const { id: clientId } = await t.kernel.execute(
+    createClient,
+    pm,
+    { shortCode, name: `Client ${shortCode.slice(-1)}` },
+    'test',
+  );
+  if (shortCode === 'CLIENTC')
+    await t.kernel.execute(setCalibrationApproval, pm, { clientId, required: true }, 'test');
+  const { id } = await t.kernel.execute(
+    createSite,
+    pm,
+    { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Site 1', standard },
+    'test',
+  );
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2027-02-01', $4)`,
+    [randomUUID(), clientId, id, pm.id],
+  );
+  return id;
+};
+const approve = (id: string) =>
+  t.kernel.execute(
+    proposeRecord,
+    pm,
+    { siteId: id, kind: 'dpia', reference: `DPIA-${id}`, recordDate: '2027-02-01', status: 'approved' },
+    'test',
+  );
+const stateOf = async (id: string) =>
+  (await t.kernel.read(calibrationQueue, pm, {})).find((s) => s.siteId === id);
 const request = () =>
   t.kernel.execute(
     requestCalibration,
@@ -142,4 +176,46 @@ it('R3, R10, R11: a calibrated store is quiet; a new calibration warns under its
   expect(now?.runningId).toBe(other.id);
   expect(now?.endedIds).toContain(id);
   await expect(t.kernel.read(calibrationGaps, pm, {})).rejects.toBeInstanceOf(Forbidden);
+});
+
+it('no approval asked: recorded in one step, or planned without a message (D-98)', async () => {
+  const shop = await aStore('CLIENTB', 'S');
+  const on = { siteId: shop, doneOn: '2027-02-10', result: 'Counts match' };
+  await expect(t.kernel.execute(completeCalibration, pm, on, 'test')).rejects.toBeInstanceOf(RuleViolation);
+  await approve(shop);
+  await expect(
+    t.kernel.execute(completeCalibration, pm, { ...on, part: 'Shop 01' }, 'test'),
+  ).rejects.toBeInstanceOf(ValidationFailed); // only a large site has parts
+  await t.kernel.execute(requestCalibration, pm, { siteId: shop, requestedOn: '2027-02-09' }, 'test');
+  expect(await stateOf(shop)).toMatchObject({ state: 'ready', requestedOn: '2027-02-09' });
+  await t.kernel.execute(completeCalibration, pm, on, 'test');
+  expect(await stateOf(shop)).toBeUndefined();
+});
+
+it('a large site goes part by part, for a client that approves too, until no part is to come (D-98)', async () => {
+  const mall = await aStore('CLIENTC', 'L');
+  await approve(mall);
+  const part = (name: string, more = {}) =>
+    t.kernel.execute(
+      completeCalibration,
+      pm,
+      { siteId: mall, part: name, doneOn: '2027-02-10', result: 'Counts match', ...more },
+      'test',
+    );
+  const ask = (name: string) =>
+    t.kernel.execute(requestCalibration, pm, { siteId: mall, part: name, requestedOn: '2027-02-09' }, 'test');
+  await ask('Shop 01');
+  await ask('Shop 02');
+  await expect(ask('shop 02')).rejects.toBeInstanceOf(Conflict);
+  await part('Shop 01');
+  await part('Shop 03');
+  expect(await stateOf(mall)).toMatchObject({ state: 'ready', partsDone: 2, partsUnderWay: ['Shop 02'] });
+  expect(await t.kernel.read(siteCalibration, pm, { siteId: mall })).toMatchObject({
+    approvalNeeded: false,
+    byParts: true,
+    running: null,
+    partsUnderWay: [{ part: 'Shop 02' }],
+  });
+  await part('Shop 02', { moreToCome: false });
+  expect(await stateOf(mall)).toBeUndefined();
 });

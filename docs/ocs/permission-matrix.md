@@ -198,8 +198,8 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `knowledge.articles.read` | Find wiki articles by words of the title or the text, and the ones still to be written (D-96). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
 | `knowledge.picture.add` | Add a picture (JPEG, PNG) to show in wiki articles; a person only (D-96). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `knowledge.picture.read` | See a picture of a wiki article (D-96). | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |
-| `lifecycle.calibration.complete` | Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
-| `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.complete` | Record that a store, or one part of a large site, was calibrated, with the result; not before the DPIA is approved (D-34 C2, D-98). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `lifecycle.calibration.openAccess` | Record from when and for how many hours the client opens access for the calibration (48 by default), needed where the client approves calibrations (D-98); not before the DPIA is approved (D-34 C2). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.request` | Record that the calibration of a store was asked for, with the message (R10). | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibration.withdraw` | Withdraw a calibration request that will not go on, with the reason. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `lifecycle.calibrationGaps.read` | For the hourly alert run: stores installed with a DPIA and not calibrated (R50), or not 7 days after installation (R3), asked for without a DPIA (R10), access about to end (R11). |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
@@ -236,6 +236,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `notifications.dueToday.read` | Open actions due on a day, grouped by staff owner with a DingTalk link (E9 AC1, ETA due). The notice worker only. |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `notifications.noticeFor.read` | The DingTalk work notice for a new action or alert (E9 AC1): the owner's DingTalk id, text and link. The notice worker only. |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
+| `org.calibrationApproval.set` | Set whether a client approves every calibration in its own system before it starts (D-98); large sites (L) never wait for it. | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `org.client.create` | Create a client (top of the SOP-DEL-02 hierarchy) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.client.list` | See the clients the signed-in person may see: short code and name (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
 | `org.complianceScope.set` | Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store. | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |

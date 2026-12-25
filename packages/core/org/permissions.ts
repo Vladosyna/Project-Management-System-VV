@@ -71,6 +71,11 @@ export const orgPermissions = {
       'Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store.',
     roles: ['director'],
   }),
+  setCalibrationApproval: permission('org.calibrationApproval.set', {
+    description:
+      'Set whether a client approves every calibration in its own system before it starts (D-98); large sites (L) never wait for it.',
+    roles: ['director'],
+  }),
   recordSystemAccess: permission('org.systemAccess.record', {
     description:
       "I6: record who of us holds which role in a client's system, from when and until when. Never a password or token.",

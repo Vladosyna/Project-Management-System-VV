@@ -36,13 +36,23 @@ export function installedDay(steps: readonly { readonly step: string; readonly d
   return on('installed') ?? on('accepted') ?? null;
 }
 
-/** What a store waits for before it is calibrated. */
+/** D-98: only some clients approve a calibration first, and never the parts of a large site (L). */
+export const needsApproval = (i: { readonly clientApproves: boolean; readonly standard: 'L' | 'S' }) =>
+  i.clientApproves && i.standard !== 'L';
+
+/** D-98: a large site is calibrated once a part is recorded with no others to come. */
+export const isCalibrated = (done: readonly { readonly moreToCome: boolean }[]) =>
+  done.some((d) => !d.moreToCome);
+
+/** What a store waits for before it is calibrated. Hours of access that are recorded count for every client. */
 export function calibrationState(i: {
   readonly now: Date;
   readonly dpiaApproved: boolean;
+  readonly approval: boolean;
   readonly running: { readonly accessFrom: Date | null; readonly accessUntil: Date | null } | null;
 }) {
   if (!i.dpiaApproved) return 'waiting_dpia' as const;
+  if (!i.approval && !i.running?.accessFrom) return 'ready' as const;
   if (!i.running) return 'to_request' as const;
   if (!i.running.accessFrom || !i.running.accessUntil) return 'requested' as const;
   if (i.running.accessFrom > i.now) return 'access_planned' as const;

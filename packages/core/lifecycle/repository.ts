@@ -4,6 +4,7 @@ import {
   asc,
   auditEvent,
   calibration,
+  client,
   desc,
   eq,
   formAnswer,
@@ -468,7 +469,27 @@ export async function archiveStep(tx: Tx, id: string, at: Date): Promise<void> {
 }
 
 // R3, R10, R11: a store's calibration.
-/** False when this store already has a running one (index calibration_running). */
+/** D-98: the site's standard, and whether its client approves every calibration first. */
+export async function calibrationSite(tx: Tx, id: string) {
+  return (
+    await tx
+      .select({
+        id: site.id,
+        clientId: site.clientId,
+        standard: site.standard,
+        clientApproves: client.calibrationApproval,
+      })
+      .from(site)
+      .innerJoin(client, eq(client.id, site.clientId))
+      .where(and(eq(site.id, id), isNull(site.archivedAt)))
+  )[0];
+}
+/** D-98: the clients that approve every calibration first. */
+export async function approvingClientIds(tx: Tx): Promise<Set<string>> {
+  const rows = await tx.select({ id: client.id }).from(client).where(eq(client.calibrationApproval, true));
+  return new Set(rows.map((r) => r.id));
+}
+/** False when this store, or this part of a large site, already has a running one (index calibration_running). */
 export async function insertCalibration(tx: Tx, row: typeof calibration.$inferInsert): Promise<boolean> {
   const added = await tx
     .insert(calibration)
@@ -477,12 +498,19 @@ export async function insertCalibration(tx: Tx, row: typeof calibration.$inferIn
     .returning({ id: calibration.id });
   return added.length > 0;
 }
-export async function runningCalibration(tx: Tx, siteId: string) {
+export async function runningCalibration(tx: Tx, siteId: string, part?: string) {
   return (
     await tx
       .select()
       .from(calibration)
-      .where(and(eq(calibration.siteId, siteId), isNull(calibration.doneOn), isNull(calibration.archivedAt)))
+      .where(
+        and(
+          eq(calibration.siteId, siteId),
+          sql`lower(btrim(coalesce(${calibration.part}, ''))) = ${(part ?? '').trim().toLowerCase()}`,
+          isNull(calibration.doneOn),
+          isNull(calibration.archivedAt),
+        ),
+      )
       .for('update')
   )[0];
 }

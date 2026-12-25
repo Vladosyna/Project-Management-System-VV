@@ -2537,15 +2537,16 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
     .getByRole('link', { name: 'Waiting for calibration 1' })
     .click();
   const waiting = pm.getByRole('row', { name: /CLIENTA-ES-MAD-001/ });
-  await expect(pm.getByRole('table')).toContainText('Requested, not approved yet');
-  // Approved by the client from tomorrow 14:00: the calibration team sees when it may begin, and cannot record it before.
+  await expect(pm.getByRole('table')).toContainText('Can be calibrated, no approval needed');
   await waiting.getByRole('checkbox').check();
-  await expect(pm.getByRole('button', { name: 'Calibrated (0)' })).toBeDisabled();
+  await expect(pm.getByRole('button', { name: 'Calibrated (1)' })).toBeEnabled();
+  // Hours of access from tomorrow 14:00: the calibration team sees when it may begin, and cannot record it before.
   await pm.getByRole('button', { name: 'Approved (1)' }).click();
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await pm.getByLabel('Access opens (your time)').fill(`${tomorrow}T14:00`);
   await pm.getByRole('button', { name: 'Approved (1)' }).last().click();
   await expect(pm.getByRole('table')).toContainText('Approved, opens later');
+  await expect(pm.getByRole('button', { name: 'Calibrated (0)' })).toBeDisabled();
   await expect(waiting).toContainText('14:00');
   await pm.screenshot({ path: 'test-results/calibration-queue-en.png', fullPage: true });
   await pm.goto(technicalTab);

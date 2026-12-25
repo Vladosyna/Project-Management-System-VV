@@ -26,12 +26,12 @@ export const lifecyclePermissions = {
   }),
   openCalibrationAccess: permission('lifecycle.calibration.openAccess', {
     description:
-      'Record from when and for how many hours the client opens access for the calibration (48 by default); not before the DPIA is approved (D-34 C2).',
+      'Record from when and for how many hours the client opens access for the calibration (48 by default), needed where the client approves calibrations (D-98); not before the DPIA is approved (D-34 C2).',
     roles: ['director', 'pm', 'rnd'],
   }),
   completeCalibration: permission('lifecycle.calibration.complete', {
     description:
-      'Record that a store was calibrated, with the result; not before the DPIA is approved (D-34 C2).',
+      'Record that a store, or one part of a large site, was calibrated, with the result; not before the DPIA is approved (D-34 C2, D-98).',
     roles: ['director', 'pm', 'rnd'],
   }),
   withdrawCalibration: permission('lifecycle.calibration.withdraw', {
