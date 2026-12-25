@@ -14,6 +14,7 @@ import {
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
+import { saveNetwork, setClientNetwork } from '../../devices/index.ts';
 import { confirmFile } from '../../files/index.ts';
 import { createClient, createSite, siteList } from '../../org/index.ts';
 import {
@@ -524,4 +525,27 @@ it('a form that Vionvision fills in itself stays unknown to the market', async (
   await expect(t.kernel.execute(submitMarketForm, market, { requestId }, 'test')).rejects.toBeInstanceOf(
     NotFound,
   );
+});
+
+it('shows what the firewall of its stores must open, once a list is chosen for the country (I10, D-87)', async () => {
+  const firewall = async () => (await t.kernel.read(marketForms, market, {})).firewall;
+  expect(await firewall()).toEqual([]);
+  t.grant(staff, saveNetwork.permission, setClientNetwork.permission);
+  const [client] = await t.kernel.read(siteList, staff, {});
+  const list = { platform: 'store', region: 'Region 1' };
+  const line = {
+    purpose: 'data',
+    hosts: ['data.example.com'],
+    ip: '192.0.2.10',
+    ports: [443],
+    note: 'Internal',
+  };
+  await t.kernel.execute(saveNetwork, staff, { ...list, lines: [line] }, 'test');
+  await t.kernel.execute(
+    setClientNetwork,
+    staff,
+    { ...list, clientId: client?.clientId, countryCode: 'ES' },
+    'test',
+  );
+  expect(await firewall()).toEqual([{ hosts: ['data.example.com'], ip: '192.0.2.10', ports: [443] }]);
 });

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
   client,
+  clientNetwork,
   createDatabase,
   formAnswer,
   formComment,
@@ -21,6 +22,7 @@ import {
   marketSession,
   marketStoreProposal,
   migrateUp,
+  networkEndpoint,
   site,
   storedFile,
   type Database,
@@ -466,6 +468,47 @@ it('proposes stores of its own client and country only, and never decides them (
     await expect(as(staff, (tx) => tx.update(marketStoreProposal).set(half))).rejects.toThrow();
   await as(staff, (tx) => tx.update(marketStoreProposal).set(refuse));
   expect((await listed(person)).map((p) => p.rejectReason)).toEqual(['Twice']);
+});
+
+it('sees only the firewall lines of its own client and country, and never the lists themselves (0094, D-87)', async () => {
+  const lines = async (actor: DbActor) =>
+    (await as(actor, (tx) => tx.execute(sql`SELECT * FROM app.market_firewall()`))).rows;
+  const line = (ip: string, more: Partial<typeof networkEndpoint.$inferInsert> = {}) => ({
+    ...{ id: randomUUID(), platform: 'store' as const, region: 'Region 1', purpose: 'data' as const, ip },
+    ...{ hosts: ['data.example.com'], ports: [443, 1883], note: 'Internal note', recordedBy: staff.id },
+    ...more,
+  });
+  expect(await lines(person)).toEqual([]);
+  await as(staff, async (tx) => {
+    await tx
+      .insert(networkEndpoint)
+      .values([
+        line('192.0.2.10'),
+        line('192.0.2.11', { purpose: 'control' }),
+        line('192.0.2.12', { archivedAt: new Date() }),
+        line('192.0.2.13', { region: 'Region 2' }),
+        line('192.0.2.14', { platform: 'mall' }),
+      ]);
+    const use = (clientId: string, countryCode: string, region: string) => ({
+      ...{ id: randomUUID(), clientId, countryCode, platform: 'store' as const, region, setBy: staff.id },
+    });
+    await tx
+      .insert(clientNetwork)
+      .values([
+        use(clientA, 'ES', 'region 1'),
+        use(clientA, 'FR', 'Region 2'),
+        use(clientB, 'ES', 'Region 2'),
+      ]);
+  });
+  const shown = { hosts: ['data.example.com'], ports: [443, 1883] };
+  expect(await lines(person)).toEqual([
+    { ...shown, purpose: 'data', ip: '192.0.2.10' },
+    { ...shown, purpose: 'control', ip: '192.0.2.11' },
+  ]);
+  expect((await lines(otherMarket)).map((l) => l.ip)).toEqual(['192.0.2.13']);
+  for (const actor of [unverified, expired, market(), staff]) expect(await lines(actor)).toEqual([]);
+  expect(await as(person, (tx) => tx.select().from(networkEndpoint))).toEqual([]);
+  expect(await as(person, (tx) => tx.select().from(clientNetwork))).toEqual([]);
 });
 
 it('revoking the link closes it at once', async () => {

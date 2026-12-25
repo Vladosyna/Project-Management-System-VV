@@ -3,6 +3,7 @@
 // no staff name, internal question or setting's reason is read here.
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
+import { firewallOfMarket } from '../../devices/index.ts';
 import { marketFormOf } from '../market-form.ts';
 import { filesOfRequest, filesUnder } from '../market-files.ts';
 import { marketCommonFields } from '../market-link.config.ts';
@@ -51,6 +52,6 @@ export const marketForms = defineQuery({
     }
     // An accepted one is in the list of stores already.
     const proposed = (await marketStoreProposals(ctx.tx)).filter((p) => p.status !== 'accepted');
-    return { stores, proposed };
+    return { stores, proposed, firewall: await firewallOfMarket(ctx.tx) };
   },
 });
