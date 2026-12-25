@@ -124,6 +124,8 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   const { life } = facts;
   const next = nextStepOf(facts.actions ?? []);
   const done = life?.stage === 'installed' || life?.stage === 'accepted';
+  /** The real day stands first, the plan beside it only when it differs. */
+  const installedOn = life?.steps.find((s) => s.step === 'installed')?.doneOn;
   const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
   const stepName = (key: string) => {
     const base = STEP_LABELS[key];
@@ -155,7 +157,16 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                 : undefined
         }
         installation={
-          life?.plannedInstallationDate ? (
+          installedOn ? (
+            <>
+              {dayLabel(installedOn, language)}{' '}
+              {life.plannedInstallationDate && life.plannedInstallationDate !== installedOn ? (
+                <span className="ocs-muted">
+                  {t('store.plannedFor', { date: dayLabel(life.plannedInstallationDate, language) })}
+                </span>
+              ) : null}
+            </>
+          ) : life?.plannedInstallationDate ? (
             <>
               {dayLabel(life.plannedInstallationDate, language)}{' '}
               {life.installationAgreedOn ? null : (
