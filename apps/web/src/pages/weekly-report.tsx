@@ -193,7 +193,7 @@ export function WeeklyReportPage() {
       <PageHeader eyebrow={`/ ${t('weeklyReport.title')}`} title={t('weeklyReport.title')} />
       <SectionTabs tabs={REPORT_TABS} section="reports" />
       {/* Printed or saved as PDF on Fridays: the pickers stay on screen, the summary line goes on paper. */}
-      <div className="ocs-no-print">
+      <div className="ocs-no-print ocs-stack">
         <Card>
           <p>{t('weeklyReport.intro')}</p>
           <SelectField
@@ -286,7 +286,7 @@ export function WeeklyReportPage() {
           </Card>
           {/* Internal questions stay on screen: the printed report may reach the client. */}
           {week.questions.length > 0 ? (
-            <div className="ocs-no-print">
+            <div className="ocs-no-print ocs-stack">
               <Card title={t('weeklyReport.questions')} titleId="weekly-questions">
                 <ul className="ocs-board__list">
                   {week.questions.map((q) => (

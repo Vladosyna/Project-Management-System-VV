@@ -1,15 +1,9 @@
-// Vlad (22 Dec): the store's project manager, chosen from staff on the Settings tab. Only a director may change it;
-// others see the name.
+// Vlad (22 Dec): the store's project manager, chosen from staff on the Settings tab. Only a director may change it.
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
 import { savePm, type SiteSummary, type StaffMember } from '../api.ts';
 
-export function AssignPm(props: {
-  site: SiteSummary;
-  staff: readonly StaffMember[];
-  canAssign: boolean;
-  onDone: () => void;
-}) {
+export function AssignPm(props: { site: SiteSummary; staff: readonly StaffMember[]; onDone: () => void }) {
   const { t } = useI18n();
   const [pmId, setPmId] = useState(props.site.pmId ?? '');
   const [outcome, setOutcome] = useState<'saved' | 'forbidden' | 'failed' | null>(null);
@@ -23,14 +17,6 @@ export function AssignPm(props: {
       setOutcome('failed');
     }
   };
-  if (!props.canAssign) {
-    const name = props.staff.find((s) => s.id === props.site.pmId)?.name;
-    return (
-      <p>
-        {t('site.pm')}: {name ?? t('site.pm.none')}
-      </p>
-    );
-  }
   return (
     <Form onSubmit={submit}>
       <SelectField

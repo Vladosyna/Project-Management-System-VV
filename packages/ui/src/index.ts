@@ -30,7 +30,7 @@ export { Icon } from './components/icon.tsx';
 export type { IconName } from './components/icon.tsx';
 export { AppShell } from './components/app-shell.tsx';
 export type { LinkRenderer, NavItem, ShellUser } from './components/app-shell.tsx';
-export { Button, Card, LoadFailed, PageHeader, StatusChip } from './components/basics.tsx';
+export { Button, Card, LoadFailed, PageHeader, usePageTitle, StatusChip } from './components/basics.tsx';
 export type { StatusTone } from './components/basics.tsx';
 export {
   AuthLayout,
@@ -45,6 +45,7 @@ export {
 export { Counters, SourceTag, WorkList } from './components/work-list.tsx';
 export { ValueConflict, type ValueChoice } from './components/value-conflict.tsx';
 export type { SourceIcon, WorkRow } from './components/work-list.tsx';
+export { SettingList, StepList, type Setting, type StepItem } from './components/step-list.tsx';
 export { StoreHeader } from './components/store-header.tsx';
 export { AudienceComposer, SidePanel, Thread } from './components/side-panel.tsx';
 export type { Audience, ThreadMessage } from './components/side-panel.tsx';

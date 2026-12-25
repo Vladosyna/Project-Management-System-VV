@@ -43,7 +43,6 @@ export function SiteStatus(props: { site: SiteSummary; onDone: () => void }) {
           }}
         />
       )}
-      <p className="ui-caption ocs-muted">{t('site.status.note')}</p>
       <Button type="submit">{t('site.status.save')}</Button>
       {outcome ? (
         <FormMessage tone={outcome === 'saved' ? 'ok' : 'error'}>

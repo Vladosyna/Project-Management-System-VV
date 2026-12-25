@@ -26,6 +26,7 @@ Every alert and who gets it: [alerts](10-rules.md#102-alerts).
 ![Projects](img/projects.jpg)
 
 - **Clients** opens the summary per client; **Add a store** the [form](02-store-journey.md#21-add-a-store).
+- It opens with **To install**: the stores still to do. **Installed** and **All** are views of their own; an empty view is not shown.
 - The views count: **Installing in 14 days**, **Readiness at risk**, **Date passed**, **No date**, **No PM**, **No next step**, **No client PO**, **On hold, closed**, **Waiting for calibration** ([6.7](06-devices.md)), **Cameras to check** ([6.6](06-devices.md)). A store on hold or closed is in no other view.
 - Filter by **Client**, **Country**, **PM**, **Engineer**. View and filters are in the address: copy it to send a colleague the same list.
 - **Export CSV** is what you see; **Download full tracker** follows client and country and adds PO, DPIA and LPA if your role sees them.
@@ -42,19 +43,19 @@ Tick stores for a bulk change:
 
 ## 3.3 A store
 
-Click a Project ID. The header is the same on every tab: stage, installation date and whether the market agreed it, project manager, next gate, **Next step**.
+Click a Project ID. The header is the same on every tab: stage, installation date and whether the market agreed it (once installed: the real day, and the planned one if it was another), project manager, next gate, **Next step**.
 
 ![Overview of a store](img/store-overview.jpg)
 
 | Tab | What is there |
 |---|---|
-| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals |
-| **Installation** | Installation points, zones, what the installer scanned and who comes |
-| **Technical** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
+| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals. After the installation: **What is left** (calibrated, accepted, invoiced, paid) with one button for the step that can start. The store's **Settings** are at the end |
+| **Installation** | Four parts: **Points and zones** (with what the installer scanned and who comes), **Lifecycle** (the steps and the date), **Market input**, **Intake**. Once the store is installed this tab is called **History** and stands last |
+| **Devices and network** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
 | **Commercial** | Quotations, POs, invoices, DPIA, store pricing, letter of commitment |
 | **Open items** | Actions, cases and platform tickets of this store |
 | **Discussion** | Comments, visits and the timeline |
-| **Files**, **Lifecycle**, **Intake**, **Market input**, **Settings** | As named |
+| **Files** | The files of the store by SOP folder |
 
 ### Next step and tasks
 

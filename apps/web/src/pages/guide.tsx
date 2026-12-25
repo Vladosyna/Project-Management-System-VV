@@ -3,7 +3,7 @@
 // in NAV and its two routes (routes.tsx), this page and guide-markdown.tsx.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useI18n } from '@ocs/ui';
+import { usePageTitle, useI18n } from '@ocs/ui';
 import { blocksOf, GuideBlock } from '../guide-markdown.tsx';
 
 const TEXTS = import.meta.glob<string>('../../../../docs/guide/*.md', { query: '?raw', import: 'default' });
@@ -45,6 +45,7 @@ function toLink(href: string, text: ReactNode, key: number) {
 export function GuidePage({ chapter }: { readonly chapter?: string }) {
   const { t } = useI18n();
   const current = chapter !== undefined && CHAPTERS.includes(chapter) ? chapter : CONTENTS;
+  usePageTitle(current === CONTENTS ? t('nav.guide') : titleOf(current));
   const [shown, setShown] = useState<{ chapter: string; text: string } | null>(null);
   useEffect(() => {
     let wanted = true;
