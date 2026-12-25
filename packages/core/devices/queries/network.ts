@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { defineQuery, type QueryContext } from '../../kernel/index.ts';
 import { devicesPermissions } from '../permissions.ts';
-import { clientNetworks, networkInForce } from '../repository.ts';
+import { clientNetworks, marketFirewallLines, networkInForce } from '../repository.ts';
 
 type Line = Awaited<ReturnType<typeof networkInForce>>[number];
 const shown = ({ purpose, hosts, ip, ports, note }: Line) => ({ purpose, hosts, ip, ports, note });
@@ -37,3 +37,6 @@ export async function firewallOf(
   const [use] = await clientNetworks(tx, store);
   return use ? (await networkInForce(tx, use.platform, use.region)).map(shown) : null;
 }
+
+/** For the page of a market (D-87 (2)): what its stores' firewall must open; empty when no list is chosen for it. */
+export const firewallOfMarket = (tx: QueryContext['tx']) => marketFirewallLines(tx);

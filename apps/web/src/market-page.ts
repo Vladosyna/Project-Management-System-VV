@@ -46,6 +46,12 @@ export interface ProposedStore {
 export interface MarketData {
   readonly stores: readonly MarketStore[];
   readonly proposed: readonly ProposedStore[];
+  /** I10 (D-87): what the stores' firewall must let the sensors reach; empty when Vionvision has not chosen a list yet. */
+  readonly firewall: readonly {
+    readonly hosts: readonly string[];
+    readonly ip: string;
+    readonly ports: readonly number[];
+  }[];
   /** The server takes photos and files. */
   readonly files: boolean;
 }

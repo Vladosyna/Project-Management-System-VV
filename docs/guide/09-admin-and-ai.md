@@ -43,7 +43,7 @@ Director and sponsor; finance may correct. Per client: **Set up a country** (cur
 
 ## 9.6 Network
 
-What a store's firewall must let the sensors reach. Paste the list per platform and region → **Save the list**, then **Which list a client uses**. The installer's page of these stores then shows it. The lists are internal: pass on only the lines of one store. Plain HTTP upload ports 60806 to 60808 are refused.
+What a store's firewall must let the sensors reach. Paste the list per platform and region → **Save the list**, then **Which list a client uses**. The installer's page of these stores then shows it, and so will the market's own page when it opens (7.3). The lists are internal: pass on only the lines of one store. Plain HTTP upload ports 60806 to 60808 are refused.
 
 ![Network](img/admin-network.jpg)
 

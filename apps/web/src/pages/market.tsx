@@ -289,6 +289,32 @@ function StoreForm(props: {
   );
 }
 
+/** For the market's IT (I10, D-87): the same for all its stores, so it stands under the list and under each store's form. */
+function Firewall({ lines }: { lines: MarketData['firewall'] }) {
+  const { t } = useI18n();
+  if (lines.length === 0) return null;
+  return (
+    <Card title={t('market.firewall')} titleId="market-firewall">
+      <p>{t('market.firewall.hint')}</p>
+      <DataTable
+        caption={t('market.firewall')}
+        rows={lines}
+        rowId={(l) => `${l.ip} ${l.hosts.join(' ')}`}
+        columns={[
+          {
+            key: 'host',
+            label: t('market.firewall.host'),
+            phone: 'title',
+            render: (l) => l.hosts.join(', '),
+          },
+          { key: 'ip', label: t('market.firewall.ip'), render: (l) => l.ip },
+          { key: 'ports', label: t('market.firewall.ports'), render: (l) => l.ports.join(', ') },
+        ]}
+      />
+    </Card>
+  );
+}
+
 function Stores(props: MarketData & { reload: () => void; onSignedOut: () => void }) {
   const { t } = useI18n();
   const address = useAddress();
@@ -326,6 +352,7 @@ function Stores(props: MarketData & { reload: () => void; onSignedOut: () => voi
           <AddStore proposed={props.proposed} onDone={props.reload} onSignedOut={props.onSignedOut} />
         </>
       )}
+      <Firewall lines={props.firewall} />
       {store?.forms.length === 0 ? <p>{t('market.noForm')}</p> : null}
     </PublicPage>
   );

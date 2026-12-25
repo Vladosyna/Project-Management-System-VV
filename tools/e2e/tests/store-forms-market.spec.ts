@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { createMarketLink, createTemplate, openRequest } from '@ocs/core/forms';
+import { saveNetwork, setClientNetwork } from '@ocs/core/devices';
 import { createClient, createSite } from '@ocs/core/org';
 import { createRuntime, type Runtime } from '@ocs/core/runtime';
 import { aStaffActor } from '@ocs/testing';
@@ -46,6 +47,11 @@ test.beforeAll(async () => {
   }
   const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
   const link = { clientId, countryCode: 'PT', lastDay };
+  // I10 (D-87): documentation addresses only.
+  const list = { platform: 'store', region: 'Region 1' };
+  const line = { purpose: 'data', hosts: ['data.example.com'], ip: '192.0.2.10', ports: [443, 1883] };
+  await rt.kernel.execute(saveNetwork, director, { ...list, lines: [line] }, 'test');
+  await rt.kernel.execute(setClientNetwork, director, { ...list, clientId, countryCode: 'PT' }, 'test');
   ({ token } = await rt.kernel.execute(createMarketLink, director, link, 'test'));
 });
 test.afterAll(async () => {
@@ -78,7 +84,12 @@ test('a person of the market signs in with a code, fills a store and then all op
   await page.getByRole('button', { name: 'Open the forms' }).click();
 
   await expect(page.getByRole('heading', { name: 'All stores' })).toBeVisible();
-  await expect(page.getByRole('row')).toHaveCount(3);
+  await expect(page.getByRole('table', { name: 'All stores' }).getByRole('row')).toHaveCount(3);
+  // I10: what the store's firewall must open, for the market's IT; it stays under each store's form.
+  const firewall = page.getByRole('table', { name: 'For your IT: outgoing connections to allow' });
+  await expect(firewall.getByRole('row').last()).toContainText(
+    /data\.example\.com.*192\.0\.2\.10.*443, 1883/,
+  );
   await expect(page.getByRole('row').filter({ hasText: 'Lisbon' })).toContainText('0 of 4');
   await page.screenshot({ path: 'test-results/market-all-en.png', fullPage: true });
 
@@ -86,6 +97,7 @@ test('a person of the market signs in with a code, fills a store and then all op
   await page.screenshot({ path: 'test-results/market-all-phone-en.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('button', { name: 'Store LIS' }).click();
+  await expect(firewall).toBeVisible();
   await page.getByLabel(/^Network contact/).fill('Person 02');
   await page.getByLabel(/^Network contact/).press('Tab');
   await page.getByRole('button', { name: 'Fill for all open stores (1)' }).click();

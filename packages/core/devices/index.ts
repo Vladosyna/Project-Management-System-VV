@@ -34,4 +34,4 @@ export { addDeviceRecord, takeBackDeviceRecord } from './commands/device-record.
 export { deviceLog } from './queries/device-log.ts';
 export { normaliseMac } from './mac.ts';
 export { saveNetwork, setClientNetwork } from './commands/network.ts';
-export { firewallOf, network } from './queries/network.ts';
+export { firewallOf, firewallOfMarket, network } from './queries/network.ts';

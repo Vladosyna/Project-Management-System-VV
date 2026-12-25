@@ -2922,6 +2922,12 @@ export const en = {
   'mi.saveItem': 'Save item',
   'mi.awaiting': 'Blocks until a Vionvision PM agrees',
   'mi.agree': 'Agree: does not block',
+  'market.firewall': 'For your IT: outgoing connections to allow',
+  'market.firewall.hint':
+    'The sensors connect out to these addresses. Please pass this list to whoever manages the network of your stores.',
+  'market.firewall.host': 'Address',
+  'market.firewall.ip': 'IP',
+  'market.firewall.ports': 'Ports',
   'market.title': 'Vionvision store forms',
   'market.signInIntro': 'Enter your name and work e-mail. We send you a one-time code.',
   'market.codeSent': 'We sent a code to {email}. It works for 10 minutes.',

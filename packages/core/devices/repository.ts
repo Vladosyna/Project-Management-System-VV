@@ -733,6 +733,13 @@ export async function networkInForce(tx: Tx, platform?: Platform, region?: strin
     )
     .orderBy(networkEndpoint.platform, networkEndpoint.region, networkEndpoint.purpose, networkEndpoint.ip);
 }
+/** For the market's page: the lines of the link's own client and country, given by the database (0094). */
+export async function marketFirewallLines(tx: Tx) {
+  const { rows } = await tx.execute<{ hosts: string[]; ip: string; ports: number[] }>(
+    sql`SELECT hosts, ip, ports FROM app.market_firewall()`,
+  );
+  return rows;
+}
 export async function archiveNetwork(tx: Tx, ids: readonly string[], archivedAt: Date) {
   if (ids.length > 0)
     await tx
