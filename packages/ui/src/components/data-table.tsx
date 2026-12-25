@@ -14,8 +14,9 @@ export interface Column<R> {
   readonly align?: 'end';
   /** On a phone: the head of the card, left out, or shown without its label beside the others of its kind (`bare`). */
   readonly phone?: 'title' | 'hide' | 'bare';
-  /** Long text ends in dots instead of widening the table; the whole of it shows on hover. */
-  readonly clip?: true;
+  /** Long text ends in dots instead of widening the table; the whole of it shows on hover. `wide`: a name, shown whole
+   *  over two lines and with more room on a wide screen. */
+  readonly clip?: true | 'wide';
   /** Text that must be read whole, or several buttons, goes on over more lines. */
   readonly wrap?: true;
   /** What the filter in the head reads. Not needed when the cell renders its text itself; `false`: no filter. */
@@ -32,6 +33,7 @@ const cellClass = <R,>(c: Column<R>) =>
   [
     c.align === 'end' ? 'ocs-end' : '',
     c.clip ? 'ocs-clip' : '',
+    c.clip === 'wide' ? 'ocs-clip--wide' : '',
     c.wrap ? 'ocs-wrap' : '',
     c.priority ? `ocs-priority-${String(c.priority)}` : '',
   ]

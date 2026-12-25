@@ -26,6 +26,7 @@ Every alert and who gets it: [alerts](10-rules.md#102-alerts).
 ![Projects](img/projects.jpg)
 
 - **Clients** opens the summary per client; **Add a store** the [form](02-store-journey.md#21-add-a-store).
+- It opens with **To install**: the stores still to do. **Installed** and **All** are views of their own; an empty view is not shown.
 - The views count: **Installing in 14 days**, **Readiness at risk**, **Date passed**, **No date**, **No PM**, **No next step**, **No client PO**, **On hold, closed**, **Waiting for calibration** ([6.7](06-devices.md)), **Cameras to check** ([6.6](06-devices.md)). A store on hold or closed is in no other view.
 - Filter by **Client**, **Country**, **PM**, **Engineer**. View and filters are in the address: copy it to send a colleague the same list.
 - **Export CSV** is what you see; **Download full tracker** follows client and country and adds PO, DPIA and LPA if your role sees them.
