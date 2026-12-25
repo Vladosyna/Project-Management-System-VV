@@ -19,13 +19,12 @@ import {
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { newOnMine } from '../ticket-views.ts';
-import { inMyStores, isMyStore, MY_STORES } from '../my-stores.ts';
+import { inMyStores, MY_STORES } from '../my-stores.ts';
+import { myWork } from '../my-work.ts';
 import { nextSteps } from '../next-step.ts';
 import { datePassed, inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
 import { useWorkRow } from '../work-row.tsx';
-
-const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
 interface Desk {
   actions: OpenAction[];
@@ -75,29 +74,22 @@ export function MyDesk(props: { userId: string }) {
         hasStep: undefined,
       };
       const steps = nextSteps(team.value);
-      const mine = new Set(portfolio.value.sites.filter((s) => isMyStore(s, props.userId)).map((s) => s.id));
-      /** A case is mine, or the main PM's in a store where I am a PM beside (D-89). */
-      const isMyCase = (c: CaseRow) =>
-        c.ownerId === props.userId ||
-        portfolio.value.sites.some(
-          (s) => s.id === c.siteId && s.pmId === c.ownerId && isMyStore(s, props.userId),
-        );
+      const mine = myWork(props.userId, facts.today, {
+        sites: portfolio.value.sites,
+        tracker: tracker.value,
+        cases: cases.value,
+      });
       setDesk({
         sites: portfolio.value.sites,
         actions: actions.value,
-        projects: tracker.value.filter(
-          (r) =>
-            r.status === 'open' &&
-            mine.has(r.siteId) &&
-            !installed(r) &&
-            (r.readinessAtRisk || datePassed(r, facts.today) || r.plannedInstallationDate === null),
-        ),
-        cases: cases.value.filter((c) => isMyCase(c) && c.status !== 'closed'),
+        projects: mine.projects,
+        cases: mine.cases,
         next: tracker.value
           .filter((r) => inView(r, 'soon', facts))
           .sort((a, b) => (a.plannedInstallationDate ?? '').localeCompare(b.plannedInstallationDate ?? '')),
         noStep: tracker.value.filter(
-          (r) => mine.has(r.siteId) && inView(r, 'noStep', { ...facts, hasStep: (id) => steps.has(id) }),
+          (r) =>
+            mine.stores.has(r.siteId) && inView(r, 'noStep', { ...facts, hasStep: (id) => steps.has(id) }),
         ).length,
         newTickets: newOnMine(tickets.value?.tickets ?? [], portfolio.value.sites, props.userId, Date.now()),
         waiting: waitingOnOthers(team.value),

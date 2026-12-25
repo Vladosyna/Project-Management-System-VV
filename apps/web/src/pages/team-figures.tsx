@@ -1,12 +1,13 @@
 // /team-figures — domain/case-rules.md "Metrics": one week per team and for the cases. Per team, never per person.
 import { useEffect, useState } from 'react';
+import { dayLabel } from '../dates.ts';
 import { Card, DataTable, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
 import { loadTeamFigures, type TeamFigures } from '../api.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
 import { recentWeeks } from './weekly-report.tsx';
 
 export function TeamFiguresPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [weeks] = useState(() => recentWeeks());
   const [weekStart, setWeekStart] = useState(weeks[0]?.start ?? '');
   const [data, setData] = useState<TeamFigures | 'failed' | 'forbidden' | null>(null);
@@ -42,7 +43,10 @@ export function TeamFiguresPage() {
           id="figures-week"
           label={t('weeklyReport.week')}
           value={weekStart}
-          options={weeks.map((w) => ({ value: w.start, label: `${w.start} – ${w.end}` }))}
+          options={weeks.map((w) => ({
+            value: w.start,
+            label: `${dayLabel(w.start, language)} – ${dayLabel(w.end, language)}`,
+          }))}
           onChange={(e) => {
             setWeekStart(e.currentTarget.value);
           }}
