@@ -2433,7 +2433,10 @@ test('Market input: a director opens the form for a store and edits an answer in
   await checklist();
   await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
   // D-37 decision 4: the director switches an item off for this store; it is listed apart with the reason.
-  const permits = director.getByRole('listitem').filter({ has: director.getByLabel(/^Permits/) });
+  const permits = director
+    .getByRole('listitem')
+    .filter({ has: director.getByLabel(/^Permits/) })
+    .last();
   await permits.getByRole('button', { name: 'Set up item' }).click();
   await permits.getByLabel('Reason', { exact: true }).fill('Never needed here');
   await permits.getByRole('button', { name: 'Save setting' }).click();
