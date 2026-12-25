@@ -81,6 +81,20 @@ describe('commercial.country.propose / confirm (D-45)', () => {
     );
   });
 
+  it("an AI agent's record never takes the place of a confirmed approval; a pending one it may replace", async () => {
+    const it = { countryCode: 'IT' };
+    await t.kernel.execute(proposeCountry, pm, lpa({ ...it, status: 'pending' }), 'test');
+    const { id } = await t.kernel.execute(proposeCountry, agent, lpa(it), 'test');
+    await t.kernel.execute(confirmCountry, pm, { recordId: id }, 'test');
+    await expect(
+      t.kernel.execute(proposeCountry, agent, lpa({ ...it, status: 'rejected' }), 'test'),
+    ).rejects.toBeInstanceOf(Conflict);
+    const kept = 'country_compliance WHERE id = $1 AND archived_at IS NULL';
+    expect(await countRows(testDb.url, kept, [id])).toBe(1);
+    const byPerson = await t.kernel.execute(proposeCountry, pm, lpa({ ...it, status: 'rejected' }), 'test');
+    expect(byPerson.replaced).toBe(id);
+  });
+
   it('refuses a role without the permission, a bad country code and an unknown client', async () => {
     await expect(t.kernel.execute(proposeCountry, sales, lpa(), 'test')).rejects.toBeInstanceOf(Forbidden);
     await expect(

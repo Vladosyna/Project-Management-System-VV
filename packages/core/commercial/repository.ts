@@ -408,7 +408,7 @@ export async function pendingCommercial(
       id: commercialRecord.id,
       clientId: commercialRecord.clientId,
       siteId: commercialRecord.siteId,
-      label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
+      label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, CASE WHEN ${commercialRecord.kind} = 'dpia' THEN ${commercialRecord.status} END, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
       sourceRef: commercialRecord.sourceRef,
     })
     .from(commercialRecord)
@@ -438,7 +438,7 @@ export async function pendingCountryCompliance(
       id: countryCompliance.id,
       clientId: countryCompliance.clientId,
       siteId: sql<string | null>`null`,
-      label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.reference})`,
+      label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.status}, ${countryCompliance.reference})`,
       sourceRef: countryCompliance.sourceRef,
     })
     .from(countryCompliance)
