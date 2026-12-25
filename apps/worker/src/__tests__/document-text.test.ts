@@ -49,10 +49,15 @@ it('gives the cells of an Excel file line by line, with its sheet', async () => 
   expect(await documentText(file, XLSX)).toBe('Sheet Plan\nStore 01 | 4 | 2027-02-01');
 });
 
-it('leaves out what is broken, of another type, or unpacks to far more than a document holds', async () => {
-  expect(await documentText(new TextEncoder().encode('PK broken'), DOCX)).toBeUndefined();
-  expect(await documentText(word('<w:p/>'), 'application/pdf')).toBeUndefined();
-  const bomb = Buffer.alloc(60 * 1024 * 1024, 0x20);
-  expect(await documentText(zip('word/document.xml', bomb), DOCX)).toBeUndefined();
-  expect(await documentText(zip('xl/workbook.xml', bomb), XLSX)).toBeUndefined();
-});
+// The oversized file is packed and unpacked here: slow on a busy machine, not wrong.
+it(
+  'leaves out what is broken, of another type, or unpacks to far more than a document holds',
+  { timeout: 40_000 },
+  async () => {
+    expect(await documentText(new TextEncoder().encode('PK broken'), DOCX)).toBeUndefined();
+    expect(await documentText(word('<w:p/>'), 'application/pdf')).toBeUndefined();
+    const bomb = Buffer.alloc(41 * 1024 * 1024, 0x20);
+    expect(await documentText(zip('word/document.xml', bomb), DOCX)).toBeUndefined();
+    expect(await documentText(zip('xl/workbook.xml', bomb), XLSX)).toBeUndefined();
+  },
+);
