@@ -338,6 +338,9 @@ export interface AppOptions {
   readonly clientIpHeader?: string | undefined;
 }
 
+/** Security review (25 Dec): what an installer's or client's account may call; every other route is for staff. */
+const OUTSIDE_ROUTES = /^\/api\/(me$|partner\/|agents(\/|$))/;
+
 export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   const app = new Hono();
   // Sub-path deployments: pages live under /ocs, the API and MCP are matched on the origin (see server.ts).
@@ -466,6 +469,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     }
     const actor = await rt.identity.loadActor(session.user.id);
     if (!actor) return c.json({ error: 'unauthenticated' }, 401);
+    // Before a route reads a body, a workbook or a file: a person from outside reaches these pages alone. The commands
+    // check their rights again.
+    if (actor.kind !== 'staff' && !OUTSIDE_ROUTES.test(c.req.path))
+      return c.json({ error: 'forbidden' }, 403);
     c.set('actor', actor);
     await next();
     return undefined;

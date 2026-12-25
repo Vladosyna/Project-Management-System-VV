@@ -17,4 +17,4 @@ export { addOutsideFile, addVisitFile, archiveFile } from './outside-file.ts';
 export { kindOfFile } from './rules/file-kind.ts';
 export { filePolicy } from './rules/file-policy.config.ts';
 export { filesOfForm, pendingFiles } from './repository.ts';
-export { visitFilesOfJob } from './repository.ts';
+export { outsideFilesSent, visitFilesOfJob } from './repository.ts';

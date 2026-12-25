@@ -115,6 +115,18 @@ it('five codes an hour for one person', async () => {
   await request();
 });
 
+it('until the e-mail is confirmed the last name counts; then nobody else changes it', async () => {
+  const late = 'person09@example.test';
+  const named = (name: string) =>
+    countRows(testDb.url, 'market_contributor WHERE email = $1 AND name = $2', [late, name]);
+  await request({ email: late, name: 'Someone else' });
+  const { code } = await request({ email: late, name: 'Person 09' });
+  expect(await named('Person 09')).toBe(1);
+  expect(await confirm(code, { email: late })).not.toBeNull();
+  await request({ email: late, name: 'Someone else' });
+  expect(await named('Person 09')).toBe(1);
+});
+
 it('revoking the link ends its sessions and codes at once', async () => {
   const session = await confirm((await request()).code);
   const { code } = await request();

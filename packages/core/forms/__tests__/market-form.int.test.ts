@@ -26,6 +26,7 @@ import {
   createTemplate,
   marketActor,
   installationChecklist,
+  marketFilePolicy,
   marketForms,
   openRequest,
   requestForm,
@@ -548,4 +549,15 @@ it('shows what the firewall of its stores must open, once a list is chosen for t
     'test',
   );
   expect(await firewall()).toEqual([{ hosts: ['data.example.com'], ip: '192.0.2.10', ports: [443] }]);
+});
+
+it('security review: a file sent and taken back still counts, so the store cannot be filled that way', async () => {
+  const { sentPerForm } = marketFilePolicy;
+  const sent = () =>
+    countRows(testDb.url, "stored_file WHERE owner_id = $1 AND uploaded_via = 'market_link'", [requests[1]]);
+  for (let n = await sent(); n < sentPerForm; n++) {
+    const { id: fileId } = await addPhoto(1, 'photos');
+    await t.kernel.execute(takeBackMarketFile, market, { requestId: requests[1], fileId }, 'test');
+  }
+  await expect(addPhoto(1, 'photos')).rejects.toBeInstanceOf(RuleViolation);
 });

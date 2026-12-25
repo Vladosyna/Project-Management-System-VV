@@ -1,6 +1,6 @@
 // Starts PostgreSQL, migrates, invites the first admin, loads the seed, then the API and the web app.
 // The invitation token reaches the tests through process.env (workers inherit it).
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -107,7 +107,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     PORT: String(MARKET_API_PORT),
   });
   const vite = path.join(root, 'apps/web/node_modules/vite/bin/vite.js');
-  const web = start(process.execPath, [vite, '--config', 'apps/web/vite.config.ts', 'apps/web'], {
+  // The built app, as it is deployed: with its content security policy, which the development server does not have.
+  const app = ['--config', 'apps/web/vite.config.ts', 'apps/web'];
+  execFileSync(process.execPath, [vite, 'build', '--logLevel', 'error', ...app], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  const web = start(process.execPath, [vite, 'preview', ...app], {
     OCS_API_URL: `http://localhost:${String(API_PORT)}`,
     PORT: String(WEB_PORT),
   });
