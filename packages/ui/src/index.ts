@@ -45,6 +45,7 @@ export {
 export { Counters, SourceTag, WorkList } from './components/work-list.tsx';
 export { ValueConflict, type ValueChoice } from './components/value-conflict.tsx';
 export type { SourceIcon, WorkRow } from './components/work-list.tsx';
+export { SettingList, StepList, type Setting, type StepItem } from './components/step-list.tsx';
 export { StoreHeader } from './components/store-header.tsx';
 export { AudienceComposer, SidePanel, Thread } from './components/side-panel.tsx';
 export type { Audience, ThreadMessage } from './components/side-panel.tsx';
