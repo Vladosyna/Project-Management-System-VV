@@ -43,13 +43,13 @@ Tick stores for a bulk change:
 
 ## 3.3 A store
 
-Click a Project ID. The header is the same on every tab: stage, installation date and whether the market agreed it, project manager, next gate, **Next step**.
+Click a Project ID. The header is the same on every tab: stage, installation date and whether the market agreed it (once installed: the real day, and the planned one if it was another), project manager, next gate, **Next step**.
 
 ![Overview of a store](img/store-overview.jpg)
 
 | Tab | What is there |
 |---|---|
-| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals |
+| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals. After the installation: **What is left** (calibrated, accepted, invoiced, paid) with one button for the step that can start |
 | **Installation** | Installation points, zones, what the installer scanned and who comes |
 | **Technical** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
 | **Commercial** | Quotations, POs, invoices, DPIA, store pricing, letter of commitment |

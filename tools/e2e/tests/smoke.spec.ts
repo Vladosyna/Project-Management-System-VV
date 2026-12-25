@@ -3432,6 +3432,15 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(page.getByText('Recorded: 1.')).toBeVisible();
   // The store has left To install, so there is nothing more to mark.
   await expect(bulk.getByRole('button', { name: 'Mark as installed: 1' })).toHaveCount(0);
+  // An installed store opens with what is left until it is paid (visual audit of 25 Dec).
+  await page.goto('/projects?view=all');
+  await page.getByRole('link', { name: 'Store is up', exact: true }).first().click();
+  const left = page.getByRole('list', { name: 'What is left' }).getByRole('listitem');
+  await expect(left).toHaveCount(5);
+  await expect(left.first()).toContainText('Tue 1 Dec');
+  await expect(left.nth(1)).toContainText('Needs the DPIA');
+  await expect(left.filter({ has: page.getByRole('link') })).toContainText('Accepted by the client');
+  await page.screenshot({ path: 'test-results/store-installed-en.png', fullPage: true });
   await page.goto('/admin');
   await me.getByRole('button', { name: /^Change/ }).click();
   await director.uncheck();
