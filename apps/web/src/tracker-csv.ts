@@ -1,7 +1,8 @@
 // E11 AC3: the programme tracker as CSV — what the Projects screen shows, one line per project and one column per
 // gate (in the order the templates give them), so the hand-kept Excel tracker can be retired (D-19). UTF-8 with a
-// BOM so Excel opens 中文 headers correctly; RFC 4180: every field quoted, quotes doubled.
+// BOM so Excel opens 中文 headers correctly; RFC 4180: every field quoted, quotes doubled, never a formula (csv-cell.ts).
 import type { ProgrammeTrackerRow } from './api.ts';
+import { csvCell } from './csv-cell.ts';
 
 /** U+FEFF, the UTF-8 byte order mark Excel needs to read the file as UTF-8. */
 const BOM = String.fromCharCode(0xfeff);
@@ -49,5 +50,5 @@ export function trackerCsv(
         ]
       : []),
   ]);
-  return `${BOM}${[head, ...lines].map((l) => l.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
+  return `${BOM}${[head, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n')}`;
 }

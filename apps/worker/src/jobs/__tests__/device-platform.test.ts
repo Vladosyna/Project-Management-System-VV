@@ -1,8 +1,8 @@
-﻿// Device platform job: what it asks core to do, given the fake platform. Core commands have their own
+// Device platform job: what it asks core to do, given the fake platform. Core commands have their own
 // integration tests; here a recording kernel stands in for them.
 import { describe, expect, it } from 'vitest';
 import { fakeDevicePlatform, PlatformError, sampleWorld } from '../../adapters/device-platform/index.ts';
-import { r15Ref, runDevicePlatformJob } from '../device-platform.ts';
+import { r15Ref, runDevicePlatformJob, setupGaps } from '../device-platform.ts';
 
 interface Call {
   name: string;
@@ -10,7 +10,13 @@ interface Call {
 }
 
 function recordingKernel(answers: {
-  sites: { siteId: string; projectId: string; platformRef: string; alertsEnabled: boolean }[];
+  sites: {
+    siteId: string;
+    projectId: string;
+    platformRef: string;
+    alertsEnabled: boolean;
+    status?: string;
+  }[];
   sync?: Partial<{ offlineEnded: unknown[]; notRegistered: string[]; notOnPlatform: string[] }>;
   due?: unknown[];
   failZonesFor?: string;
@@ -160,5 +166,75 @@ describe('device platform job', () => {
     expect(run.failed).toEqual([
       { siteId: 'site-a', error: '/api/v2/base/areaInfo: unexpected response shape' },
     ]);
+  });
+
+  it('an open store not set up on the platform gets one action; set up, it is withdrawn; closed, not checked', async () => {
+    const open = { ...site, status: 'open', alertsEnabled: false };
+    const world = sampleWorld();
+    const bare = {
+      ...world,
+      gates: {},
+      devices: { 'mall-a': [{ serialnum: 'SN-0007', status: 0, channelList: null }] },
+    };
+    const k = recordingKernel({ sites: [open, { ...open, siteId: 'site-x', status: 'closed' }] });
+    const run = await runDevicePlatformJob(k.kernel, fakeDevicePlatform(bare));
+    const raised = of(k.calls, 'work.alert.raise')[0]?.alerts as {
+      ref: string;
+      title: string;
+      level: string;
+    }[];
+    expect(raised).toHaveLength(1);
+    expect(raised[0]?.ref).toMatch(/^SETUP:site-a:[0-9a-f]{16}$/);
+    expect(raised[0]?.title).toBe(
+      'CLIENTA-ES-MAD-001: not set up on the device platform — no entrance; no camera on an entrance or a zone. Set it up on the platform, or ask the platform team',
+    );
+    expect(raised[0]?.level).toBe('P2');
+    expect(run.setupRaised).toBe(1);
+    expect(of(k.calls, 'work.alert.resolve')).toEqual([
+      {
+        refs: [],
+        reason: 'Set-up on the platform changed',
+        superseded: { prefix: 'SETUP:site-a:', keep: raised[0]?.ref },
+      },
+    ]);
+
+    const fixed = recordingKernel({ sites: [open] });
+    await runDevicePlatformJob(fixed.kernel, fakeDevicePlatform(world));
+    expect(of(fixed.calls, 'work.alert.raise')).toEqual([]);
+    expect(of(fixed.calls, 'work.alert.resolve')).toEqual([
+      {
+        refs: [],
+        reason: 'Set up on the device platform',
+        superseded: { prefix: 'SETUP:site-a:', keep: null },
+      },
+    ]);
+  });
+});
+
+describe('setupGaps (Vlad, 25 Dec)', () => {
+  const entrance = { plazaUnid: 'm', gateUnid: 'g1', gateName: 'Entrance', isMallGate: 1, gateStatus: 1 };
+  const cam = (serialnum: string, site: { gateUnid: string; isMallGate: number } | null, status = 1) => ({
+    serialnum,
+    status,
+    channelList: site ? [{ channelNo: '101', site }] : null,
+  });
+
+  it('passes a store with an entrance and every camera on the entrance or a zone', () => {
+    const zone = { gateUnid: 'z1', isMallGate: 0 };
+    expect(setupGaps([entrance], [cam('A', { gateUnid: 'g1', isMallGate: 1 }), cam('B', zone)])).toEqual([]);
+  });
+
+  it('names a store without an entrance, and the cameras on neither', () => {
+    const zone = { gateUnid: 'z1', isMallGate: 0 };
+    expect(setupGaps([], [cam('A', zone), cam('B', null, 0)])).toEqual([
+      'no entrance',
+      'cameras on neither an entrance nor a zone: B',
+    ]);
+  });
+
+  it('does not count a disabled camera', () => {
+    expect(setupGaps([entrance], [cam('A', { gateUnid: 'g1', isMallGate: 1 }), cam('C', null, 3)])).toEqual(
+      [],
+    );
   });
 });
