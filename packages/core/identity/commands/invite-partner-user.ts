@@ -1,6 +1,6 @@
 // identity.partnerUser.invite — PC AC1 (D-10, D-83): a person of an installer company gets an own account, tied to the company.
 // Password or passkey and a second factor as for staff. A person only, never an AI agent. The API issues no such invitation
-// while external access is closed (core/permissions EXTERNAL_ACCESS_ENABLED).
+// while installer access is closed (core/permissions PARTNER_ACCESS_ENABLED).
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound } from '../../kernel/index.ts';
 import { newInvitationToken } from '../invitation-token.ts';
