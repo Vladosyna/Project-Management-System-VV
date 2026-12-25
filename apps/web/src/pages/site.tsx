@@ -440,7 +440,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                       : ''}{' '}
                     {item.detail.escalate === true ? <StatusChip tone="escalated" /> : null}
                   </div>
-                  <div className="ocs-board__title">{feedText(t, item)}</div>
+                  <div className="ocs-board__title">{feedText(t, item, language, site?.projectId)}</div>
                   <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
                   {item.kind === 'comment' ? (
                     <CommentToAction commentId={item.id} staff={staff} onDone={reload} />

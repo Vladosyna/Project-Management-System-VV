@@ -1641,6 +1641,23 @@ test('Projects is never wider than the window, with long names and many gates (v
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: 'test-results/projects-wide.png' });
+  // Blockers with a long alert (visual audit of 25 Dec): it wraps, and no Project ID or database key is in its words.
+  await page.route('**/api/actions*', async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as { projectId: string | null }[];
+    const title = `CLIENTA-ES-MAD-001: installation 2027-01-05, short ${'2 × CAM-100, '.repeat(18)}1 × POE (R44)`;
+    const alert = { title, projectId: 'CLIENTA-ES-MAD-001', source: { kind: 'alert', ref: 'R44:0-1' } };
+    await route.fulfill({ response, json: rows.slice(0, 1).map((r) => ({ ...r, ...alert })) });
+  });
+  await page.goto('/blockers');
+  await expect(page.getByText(/^Installation 2027-01-05, short/)).toBeVisible();
+  for (const width of [1000, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBe(width);
+  }
+  await page.goto('/actions');
+  await expect(page.getByRole('link', { name: 'Source: Rule R44' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/blockers-wide.png' });
 });
 
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
