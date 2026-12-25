@@ -436,6 +436,13 @@ export interface Confirmation {
     readonly before: unknown;
     readonly after: unknown;
   };
+  /** R49: a value of a store that sources state otherwise. */
+  readonly stated?: {
+    readonly fact: StatedFact;
+    readonly used: string | null;
+    readonly values: readonly string[];
+    readonly source: string;
+  };
   readonly decided?: {
     readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
     readonly by: string;

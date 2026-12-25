@@ -14,12 +14,14 @@ import { designSensors } from '../quotations/index.ts';
 import { lifecyclePermissions } from './permissions.ts';
 import {
   FACT_SOURCES,
+  factsSettledSince,
   findActiveSite,
   insertStoreFact,
   lockActiveSite,
   settleStoreFacts,
   STORE_FACTS,
   storeFactsOf,
+  storesWithOpenFacts,
   type Tx,
 } from './repository.ts';
 import { factState } from './rules/store-facts.ts';
@@ -71,6 +73,63 @@ export async function datesInDoubt(tx: Tx, stores: readonly Store[]): Promise<Se
     ) !== 'agreed';
   return new Set(stores.filter(inDoubt).map((s) => s.id));
 }
+
+/** For Decisions: one value of a store that sources state otherwise. */
+const stated = (
+  siteId: string,
+  clientId: string,
+  value: { fact: Fact; used: string | null; values: readonly string[]; source: string },
+) => ({
+  ...{ kind: 'storeFact', id: `${siteId}:${value.fact}`, clientId, siteId },
+  label: `${value.fact} ${value.values.join(' / ')}`,
+  stated: value,
+});
+
+/** The values that wait for a person to settle them. */
+export async function pendingStoreFacts(tx: Tx) {
+  const stores = await storesWithOpenFacts(tx);
+  const inUse = await valuesInUse(tx, stores);
+  const rows = await storeFactsOf(
+    tx,
+    stores.map((s) => s.id),
+  );
+  return stores.flatMap((store) => {
+    const mine = rows.filter((r) => r.siteId === store.id);
+    return STORE_FACTS.flatMap((fact) => {
+      const used = inUse(store)[fact];
+      const ofFact = mine.filter((r) => r.fact === fact);
+      if (factState(used, ofFact) !== 'confirm') return [];
+      const open = ofFact.filter((r) => r.settledAt === null && r.value !== used);
+      const values = [...new Set(open.map((r) => r.value))];
+      const source = [...new Set(open.map((r) => r.sourceRef))].join('; ');
+      return [stated(store.id, store.clientId, { fact, used, values, source })];
+    });
+  });
+}
+
+/** What a person settled since then, once for all the statements settled together. */
+export async function settledStoreFacts(tx: Tx, since: Date) {
+  const done = new Map<string, ReturnType<typeof settledRow>>();
+  for (const r of await factsSettledSince(tx, since)) {
+    const key = `${r.siteId}:${r.fact}:${r.settledAt?.toISOString() ?? ''}`;
+    if (!done.has(key)) done.set(key, settledRow(r));
+  }
+  return [...done.values()];
+}
+const settledRow = (r: Awaited<ReturnType<typeof factsSettledSince>>[number]) => ({
+  ...stated(r.siteId, r.clientId, {
+    fact: r.fact,
+    used: r.usedValue,
+    values: [r.settledValue ?? r.value],
+    source: r.sourceRef,
+  }),
+  decided: {
+    decision: 'confirmed' as const,
+    by: r.settledBy ?? '',
+    at: r.settledAt?.toISOString() ?? '',
+    reason: r.settleReason,
+  },
+});
 
 export const storeFacts = defineQuery({
   name: 'lifecycle.storeFacts.read',

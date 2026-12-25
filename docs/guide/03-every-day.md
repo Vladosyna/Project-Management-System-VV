@@ -141,11 +141,12 @@ What a rule forbids is not offered to you: OCS tries the change when the agent p
 
 ![Records to confirm](img/decisions-records.jpg)
 
-Commercial records, country DPIA and LPA, installer quotes and invoices, files, shipments, stores and forms from a market, suggested form answers.
+Commercial records, country DPIA and LPA, installer quotes and invoices, files, shipments, stores and forms from a market, suggested form answers, values of a store a source states otherwise (R49).
 
 | You want to | Do |
 |---|---|
 | Confirm one or many | **Confirm**, or tick and **Confirm selected**. Each is confirmed on its own; a refused one stays with the reason |
+| Confirm a number of sensors or a date a source states | OCS has no value and one is stated: **Confirm**, or tick many, and write why once for all. Several values, or OCS has its own: **Choose on the store** |
 | Refuse a wrong commercial record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week** |
 | Refuse another kind | Open it by its link; a suggested form answer has **Reject** right there |
 | Clear the ticks | **Cancel**. It decides nothing |

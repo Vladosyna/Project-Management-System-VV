@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
 import { archiveRecord, confirmRecord, proposeRecord } from '../../commercial/index.ts';
+import { recordStoreFact, settleStoreFact } from '../../lifecycle/index.ts';
 import { openConfirmations } from '../queries/confirmations.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
 
@@ -19,6 +20,8 @@ beforeAll(async () => {
     proposeRecord.permission,
     confirmRecord.permission,
     openConfirmations.permission,
+    recordStoreFact.permission,
+    settleStoreFact.permission,
   );
   w.t.grant(rnd, openConfirmations.permission);
   for (const reference of ['PO-1', 'PO-2']) {
@@ -87,5 +90,50 @@ describe('work.confirmation.list', () => {
       { decision: 'rejected', by: pm.id, reason: 'Not our PO' },
     ]);
     expect(decided.filter((r) => r.id === right.id).map((r) => r.decided?.decision)).toEqual(['confirmed']);
+  });
+
+  it('a value a source states waits until a person settles it, one line per value of the store (R49, D-85)', async () => {
+    const say = (fact: string, value: string, sourceRef: string) =>
+      w.t.kernel.execute(
+        recordStoreFact,
+        agent,
+        { ...{ siteId: w.siteId, fact, value, sourceKind: 'file', sourceRef }, statedOn: '2026-01-10' },
+        'test',
+      );
+    await say('sensor_count', '3', 'List row 2');
+    await say('installation_date', '2026-01-13', 'List row 2');
+    await say('installation_date', '2026-01-14', 'Message 0002');
+    const facts = async (state?: 'decided', who = pm) =>
+      (await w.t.kernel.read(openConfirmations, who, state ? { state } : {})).filter(
+        (r) => r.kind === 'storeFact',
+      );
+    const waiting = await facts();
+    expect(waiting).toHaveLength(2);
+    expect(waiting.find((r) => r.stated?.fact === 'sensor_count')).toMatchObject({
+      ...{ siteId: w.siteId, clientId: w.clientId },
+      stated: { used: null, values: ['3'], source: 'List row 2' },
+    });
+    expect(waiting.find((r) => r.stated?.fact === 'installation_date')?.stated?.values).toEqual([
+      '2026-01-13',
+      '2026-01-14',
+    ]);
+    expect(await facts(undefined, rnd)).toEqual([]);
+
+    const settle = {
+      siteId: w.siteId,
+      fact: 'installation_date',
+      value: '2026-01-14',
+      reason: 'Report seen',
+    };
+    await w.t.kernel.execute(settleStoreFact, pm, settle, 'test');
+    expect((await facts()).map((r) => r.stated?.fact)).toEqual(['sensor_count']);
+    // Two statements settled together: one line.
+    expect(await facts('decided')).toMatchObject([
+      {
+        stated: { fact: 'installation_date', used: null, values: ['2026-01-14'] },
+        decided: { decision: 'confirmed', by: pm.id, reason: 'Report seen' },
+      },
+    ]);
+    expect(await facts('decided', rnd)).toEqual([]);
   });
 });
