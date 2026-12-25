@@ -1,5 +1,5 @@
 // Calibration — domain/rules.md R3 (P1, not calibrated 7 days after the installation), R10 (P0, asked for without a DPIA),
-// R11 (P1, access about to end). Internal actions for the store's PM; withdrawn when the reason is gone.
+// R11 (P1, access about to end), R50 (P2, installed with an approved DPIA: may be calibrated). Internal actions for the store's PM; withdrawn when the reason is gone.
 import { calibrationGaps } from '@ocs/core/lifecycle';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -11,13 +11,16 @@ export async function runCalibrationAlertsJob(kernel: Pick<Kernel, 'execute' | '
   const actor = systemActor('calibration-alerts');
   const stores = await kernel.read(calibrationGaps, actor, {});
   const alerts = stores.flatMap((s) => {
-    const of = (ref: string, level: 'P0' | 'P1', rule: string, text: string) => [
+    const of = (ref: string, level: 'P0' | 'P1' | 'P2', rule: string, text: string) => [
       { siteId: s.siteId, ref, level, title: `${s.projectId}: ${text} (${rule})` },
     ];
     const running = s.runningId ?? '';
     const until = s.accessUntil?.slice(0, 16).replace('T', ' ') ?? '';
     return [
       ...(s.r3 ? of(`R3:${s.siteId}`, 'P1', 'R3', 'installed 7 days ago or more and not calibrated') : []),
+      ...(s.r50
+        ? of(`R50:${s.siteId}`, 'P2', 'R50', 'installed with an approved DPIA, not calibrated yet')
+        : []),
       ...(s.r10
         ? of(`R10:${running}`, 'P0', 'R10', 'calibration asked for, but the DPIA is not approved in writing')
         : []),
@@ -28,6 +31,7 @@ export async function runCalibrationAlertsJob(kernel: Pick<Kernel, 'execute' | '
   });
   const refs = stores.flatMap((s) => [
     ...(s.r3 ? [] : [`R3:${s.siteId}`]),
+    ...(s.r50 ? [] : [`R50:${s.siteId}`]),
     ...(s.runningId && !s.r10 ? [`R10:${s.runningId}`] : []),
     ...(s.runningId && !s.r11 ? [`R11:${s.runningId}`] : []),
     ...s.endedIds.flatMap((id) => [`R10:${id}`, `R11:${id}`]),

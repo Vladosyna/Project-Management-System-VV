@@ -48,6 +48,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | Intake | A condition's deadline has passed | Sales owner, director | P1 |
 | **After the installation** | | | |
 | R4 | The planned day has passed, no installation recorded | PM | P2 |
+| R50 | Installed with an approved DPIA, not calibrated yet | PM | P2 |
 | R3 | Not calibrated 7 days after the installation | PM | P1 |
 | R10, R11 | Calibration asked for without a DPIA; access about to end | PM | P0, P1 |
 | R15 | A sensor offline for more than 24 hours | PM | P1 |

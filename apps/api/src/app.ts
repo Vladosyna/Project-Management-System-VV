@@ -76,6 +76,7 @@ import {
   agreeInstallation,
   completeCalibration,
   openCalibrationAccess,
+  calibrationQueue,
   requestCalibration,
   siteCalibration,
   withdrawCalibration,
@@ -1217,6 +1218,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
 
   // R3, R10, R11 (D-34 C2): a store's calibration, one command per step.
+  api.get('/calibration', async (c) => c.json(await rt.kernel.read(calibrationQueue, c.get('actor'), {})));
   api.get('/sites/:siteId/calibration', async (c) =>
     c.json(await rt.kernel.read(siteCalibration, c.get('actor'), { siteId: c.req.param('siteId') })),
   );

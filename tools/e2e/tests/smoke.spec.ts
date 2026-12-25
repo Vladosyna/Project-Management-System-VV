@@ -2526,6 +2526,19 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(
     calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\. No access yet\./),
   ).toBeVisible();
+  // Vlad, 25 Dec: every store waiting for its calibration as a view of Projects, with what it waits for.
+  const technicalTab = pm.url();
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Projects', exact: true })
+    .click();
+  await pm
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('link', { name: 'Waiting for calibration 1' })
+    .click();
+  await expect(pm.getByRole('row', { name: /Access from the client/ })).toHaveCount(1);
+  await pm.screenshot({ path: 'test-results/calibration-queue-en.png', fullPage: true });
+  await pm.goto(technicalTab);
   await calibration.getByRole('button', { name: 'Open the access' }).click();
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();

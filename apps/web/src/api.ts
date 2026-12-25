@@ -2576,3 +2576,23 @@ export const recordStoreFact = (
 ) => send('POST', `/api/sites/${encodeURIComponent(siteId)}/facts`, input);
 export const settleStoreFact = (siteId: string, input: { fact: StatedFact; value: string; reason: string }) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/facts/settle`, input);
+
+/** A store waiting for its calibration (R3, R10, R11, R50). */
+export interface CalibrationQueueRow {
+  readonly siteId: string;
+  readonly projectId: string;
+  readonly name: string;
+  readonly countryCode: string;
+  readonly installedOn: string | null;
+  readonly dpiaOn: string | null;
+  readonly requestedOn: string | null;
+  readonly accessUntil: string | null;
+  readonly state: 'waiting_dpia' | 'to_request' | 'requested' | 'access_open' | 'access_ended';
+}
+/** `undefined`: the role may not see it. */
+export async function loadCalibrationQueue(): Promise<CalibrationQueueRow[] | undefined> {
+  const res = await fetch('/api/calibration', { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET calibration → ${String(res.status)}`);
+  return (await res.json()) as CalibrationQueueRow[];
+}

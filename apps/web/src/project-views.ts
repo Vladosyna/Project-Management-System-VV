@@ -13,6 +13,7 @@ export const PROJECT_VIEWS = [
   'noStep',
   'noPo',
   'paused',
+  'calibration',
 ] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
@@ -24,6 +25,8 @@ export interface ViewFacts {
   readonly hasStep: ((projectId: string) => boolean) | undefined;
   /** Undefined when the role may not see commercial data: no "No client PO" view. */
   readonly hasPo: ((siteId: string) => boolean) | undefined;
+  /** Undefined when the role may not see calibrations: no "Waiting for calibration" view. */
+  readonly toCalibrate: ((siteId: string) => boolean) | undefined;
 }
 const SOON_DAYS = 14;
 export const isDone = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
@@ -50,6 +53,7 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
   if (r.status !== 'open' || view === 'paused') return r.status !== 'open' && view === 'paused';
   if (view === 'all') return true;
   if (view === 'noPm') return f.pmOf !== undefined && !f.pmOf.get(r.siteId);
+  if (view === 'calibration') return f.toCalibrate?.(r.siteId) ?? false;
   if (isDone(r)) return false;
   if (view === 'noStep') return f.hasStep !== undefined && !f.hasStep(r.projectId);
   if (view === 'soon') {
@@ -68,6 +72,7 @@ export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
     (v) =>
       (v !== 'noPm' || f.pmOf !== undefined) &&
       (v !== 'noPo' || f.hasPo !== undefined) &&
+      (v !== 'calibration' || f.toCalibrate !== undefined) &&
       (v !== 'noStep' || f.hasStep !== undefined),
   ).map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }));
 }
