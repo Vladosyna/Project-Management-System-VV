@@ -1,4 +1,4 @@
-// /installer-terms — I1 (D-58): the terms agreed with each installer and what is open against them: confirmed invoices
+// On /installers: I1 (D-58): the terms agreed with each installer and what is open against them: confirmed invoices
 // without a payment request, over the credit limit or past the payment days. New terms replace the old ones. Staff only.
 import { useEffect, useState } from 'react';
 import {
@@ -7,7 +7,6 @@ import {
   Form,
   FormMessage,
   LoadFailed,
-  PageHeader,
   SelectField,
   StatusChip,
   TextField,
@@ -15,7 +14,6 @@ import {
 } from '@ocs/ui';
 import { installerWrite, loadInstallerTerms, type InstallerTerms } from '../api.ts';
 import { dayLabel } from '../dates.ts';
-import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 import { WithPanel } from '../with-panel.tsx';
 
 const EMPTY = {
@@ -33,7 +31,7 @@ type Key = keyof typeof EMPTY;
 const NUMBERS: readonly Key[] = ['creditLimit', 'paymentDays', 'advancePercent'];
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
 
-export function InstallerTermsPage() {
+export function InstallerTermsPart({ only }: { only: { id: string } | undefined }) {
   const { t, language } = useI18n();
   const [rows, setRows] = useState<InstallerTerms[] | 'failed' | 'forbidden' | null>(null);
   const [form, setForm] = useState(EMPTY);
@@ -90,27 +88,25 @@ export function InstallerTermsPage() {
     />
   );
   return (
-    <>
-      <PageHeader
-        eyebrow={t('nav.commercial')}
-        title={t('installerTerms.title')}
-        actions={
-          Array.isArray(rows) ? (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setForm(EMPTY);
-                setOutcome(null);
-                setOpen(true);
-              }}
-            >
-              {t('installerTerms.record')}
-            </Button>
-          ) : null
-        }
-      />
-      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
-      <p>{t('installerTerms.intro')}</p>
+    <section aria-labelledby="installerTerms-title" className="ocs-stack">
+      <div className="ocs-page-header">
+        <h2 id="installerTerms-title" className="ui-heading">
+          {t('installerTerms.title')}
+        </h2>
+        {Array.isArray(rows) ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setForm({ ...EMPTY, partnerId: only?.id ?? '' });
+              setOutcome(null);
+              setOpen(true);
+            }}
+          >
+            {t('installerTerms.record')}
+          </Button>
+        ) : null}
+      </div>
+      <p className="ocs-page-note">{t('installerTerms.intro')}</p>
       {rows === null ? <p>{t('common.loading')}</p> : null}
       {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {rows === 'forbidden' ? <p>{t('installerTerms.noAccess')}</p> : null}
@@ -156,7 +152,7 @@ export function InstallerTermsPage() {
           {rows.length > 0 ? (
             <DataTable
               caption={t('installerTerms.title')}
-              rows={rows}
+              rows={rows.filter((r) => !only || r.partnerId === only.id)}
               rowId={(r) => r.partnerId}
               columns={[
                 {
@@ -245,6 +241,6 @@ export function InstallerTermsPage() {
           ) : null}
         </WithPanel>
       ) : null}
-    </>
+    </section>
   );
 }

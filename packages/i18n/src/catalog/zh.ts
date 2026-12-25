@@ -2538,6 +2538,8 @@ export const zh = {
   'poLetter.outcome.conflict': '有人同时进行了更改，请刷新页面。',
   'poLetter.outcome.failed': '出错了，请重试。',
   'proposals.kind.poLetter': '承诺函',
+  'installers.title': '安装商',
+  'installers.one': '只看一家安装商',
   'installerStock.title': '安装商库存',
   'installerStock.intro': '各安装商手中的库存和在途货物',
   'installerStock.noAccess': '您的角色无权查看安装商库存。',

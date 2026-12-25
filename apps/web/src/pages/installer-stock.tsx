@@ -1,4 +1,4 @@
-// /installer-stock — D-59: what each installer holds and has on its way, per item; the latest entries; and a form to record
+// D-59, on /installers: what each installer holds and has on its way, per item; the latest entries; and a form to record
 // one. The ledger is never edited: a mistake is an adjustment with its reason. Staff only.
 import { useEffect, useState } from 'react';
 import {
@@ -8,7 +8,6 @@ import {
   Form,
   FormMessage,
   LoadFailed,
-  PageHeader,
   SelectField,
   TextField,
   useI18n,
@@ -16,7 +15,6 @@ import {
 import type { MessageKey } from '@ocs/i18n';
 import {
   installerWrite,
-  loadInstallerPartners,
   loadInstallerStock,
   loadPortfolio,
   type InstallerStock,
@@ -24,17 +22,22 @@ import {
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
-import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 import { WithPanel } from '../with-panel.tsx';
 
 const KINDS = ['in_transit', 'received', 'used', 'adjusted'] as const;
 const EMPTY = { partnerId: '', itemCode: '', kind: 'received', quantity: '', siteId: '', reason: '' };
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed';
 
-export function InstallerStockPage() {
+export function InstallerStockPart({
+  only,
+  partners,
+}: {
+  /** The installer chosen on the page; without one, all of them. */
+  only: { id: string; name: string } | undefined;
+  partners: readonly { id: string; name: string }[];
+}) {
   const { t, language } = useI18n();
   const [data, setData] = useState<InstallerStock | 'failed' | 'forbidden' | null>(null);
-  const [partners, setPartners] = useState<{ id: string; name: string }[]>([]);
   const [sites, setSites] = useState<readonly SiteSummary[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -49,11 +52,7 @@ export function InstallerStockPage() {
     });
   }, [version]);
   useEffect(() => {
-    void Promise.all([
-      loadPart(loadInstallerPartners(), []),
-      loadPart(loadPortfolio(), { clients: [], sites: [] }),
-    ]).then(([p, s]) => {
-      setPartners(p.value);
+    void loadPart(loadPortfolio(), { clients: [], sites: [] }).then((s) => {
       setSites(s.value.sites);
     });
   }, []);
@@ -77,28 +76,30 @@ export function InstallerStockPage() {
       reload();
     }
   };
+  const read = data !== null && typeof data !== 'string' ? data : { balances: [], recent: [] };
+  const balances = read.balances.filter((b) => !only || b.partnerId === only.id);
+  const recent = read.recent.filter((e) => !only || e.partner === only.name);
   const none = { value: '', label: '—' };
   return (
-    <>
-      <PageHeader
-        eyebrow={t('installerStock.intro')}
-        title={t('installerStock.title')}
-        actions={
-          data !== null && typeof data !== 'string' ? (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setForm(EMPTY);
-                setOutcome(null);
-                setOpen(true);
-              }}
-            >
-              {t('installerStock.record')}
-            </Button>
-          ) : null
-        }
-      />
-      <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
+    <section aria-labelledby="installerStock-title" className="ocs-stack">
+      <div className="ocs-page-header">
+        <h2 id="installerStock-title" className="ui-heading">
+          {t('installerStock.title')}
+        </h2>
+        {data !== null && typeof data !== 'string' ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setForm({ ...EMPTY, partnerId: only?.id ?? '' });
+              setOutcome(null);
+              setOpen(true);
+            }}
+          >
+            {t('installerStock.record')}
+          </Button>
+        ) : null}
+      </div>
+      <p className="ocs-page-note">{t('installerStock.intro')}</p>
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {data === 'forbidden' ? <p>{t('installerStock.noAccess')}</p> : null}
@@ -168,12 +169,12 @@ export function InstallerStockPage() {
             </>
           }
         >
-          {data.balances.length === 0 ? (
+          {balances.length === 0 ? (
             <p>{t('installerStock.none')}</p>
           ) : (
             <DataTable
               caption={t('installerStock.balances')}
-              rows={data.balances}
+              rows={balances}
               rowId={(b) => `${b.partnerId}:${b.itemCode}`}
               groupOf={(b) => b.partner}
               columns={[
@@ -200,10 +201,10 @@ export function InstallerStockPage() {
               ]}
             />
           )}
-          {data.recent.length === 0 ? null : (
+          {recent.length === 0 ? null : (
             <Card title={t('installerStock.recent')} titleId="installer-stock-recent">
               <ul className="ocs-facts ui-table">
-                {data.recent.map((e) => (
+                {recent.map((e) => (
                   <li key={e.id}>
                     <span>
                       {e.partner}: {kind(e.kind)} {e.quantity > 0 ? '+' : ''}
@@ -219,6 +220,6 @@ export function InstallerStockPage() {
           )}
         </WithPanel>
       )}
-    </>
+    </section>
   );
 }
