@@ -1347,8 +1347,13 @@ export interface WeeklyProject {
   readonly siteId: string;
   readonly projectId: string;
   readonly name: string;
-  readonly steps: readonly { step: string; doneOn: string; recordedOn: string }[];
-  readonly dates: readonly { from: string | null; to: string | null; changedOn: string }[];
+  readonly steps: readonly { step: string; doneOn: string; recordedOn: string; enteredLater: boolean }[];
+  readonly dates: readonly {
+    from: string | null;
+    to: string | null;
+    changedOn: string;
+    enteredLater: boolean;
+  }[];
 }
 export interface WeeklyCommercialChange {
   readonly change: 'added' | 'confirmed' | 'archived';
@@ -1360,6 +1365,7 @@ export interface WeeklyCommercialChange {
   readonly reference: string | null;
   readonly status: string;
   readonly eur: string | null;
+  readonly enteredLater: boolean;
   readonly confirmed: boolean;
 }
 

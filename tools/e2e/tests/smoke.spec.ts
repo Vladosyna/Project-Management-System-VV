@@ -1113,8 +1113,8 @@ test('Weekly report: what changed this week for one client — projects and comm
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
   const projects = pm.getByRole('region', { name: 'Projects' });
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
-  await expect(projects.getByText(/^Step: Card complete/)).toBeVisible();
-  await expect(projects.getByText(/^Installation date set: Tue 15 Dec/)).toBeVisible();
+  await expect(projects.getByRole('row', { name: /^Date set or moved 1 .*Tue 15 Dec/ })).toBeVisible();
+  await expect(pm.getByRole('heading', { name: /^\d+ of \d+ stores are installed/ })).toBeVisible();
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();

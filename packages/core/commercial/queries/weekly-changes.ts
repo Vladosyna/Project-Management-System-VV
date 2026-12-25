@@ -46,6 +46,9 @@ export const weeklyChanges = defineQuery({
             reference: r.reference,
             status: r.status,
             eur: r.eurAmount,
+            recordDate: r.recordDate,
+            /** The document is of an earlier week and only its entry falls into this one. */
+            enteredLater: change !== 'archived' && r.recordDate < i.weekStart,
             /** On an added line: whether it was confirmed when added (an AI proposal is not). */
             confirmed: change === 'added' ? sameAsCreated : r.confirmedAt !== null,
           },
