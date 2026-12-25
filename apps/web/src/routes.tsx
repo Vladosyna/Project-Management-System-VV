@@ -175,7 +175,7 @@ const useMe = (): Me => shellRoute.useRouteContext({ select: (ctx: { me: Me }) =
 function Shell() {
   const me = useMe();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const counts = useNavCounts(path);
+  const counts = useNavCounts(path, me.id);
   return (
     <AppShell
       nav={NAV.map(({ also, ...n }) => ({

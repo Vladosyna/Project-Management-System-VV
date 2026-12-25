@@ -3,12 +3,7 @@ import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, useI18n } from '@ocs/ui';
 import { saveExtraPm, type SiteSummary, type StaffMember } from '../api.ts';
 
-export function ExtraPms(props: {
-  site: SiteSummary;
-  staff: readonly StaffMember[];
-  canAssign: boolean;
-  onDone: () => void;
-}) {
+export function ExtraPms(props: { site: SiteSummary; staff: readonly StaffMember[]; onDone: () => void }) {
   const { t } = useI18n();
   const [userId, setUserId] = useState('');
   const [failed, setFailed] = useState(false);
@@ -21,12 +16,6 @@ export function ExtraPms(props: {
     setUserId('');
     props.onDone();
   };
-  if (!props.canAssign)
-    return beside.length > 0 ? (
-      <p>
-        {t('site.extraPm')}: {beside.map(nameOf).join(', ')}
-      </p>
-    ) : null;
   return (
     <Form onSubmit={() => save(userId, true)}>
       <SelectField
@@ -43,7 +32,6 @@ export function ExtraPms(props: {
           setUserId(e.currentTarget.value);
         }}
       />
-      <p className="ocs-muted">{t('site.extraPm.hint')}</p>
       <Button type="submit" disabled={userId === ''}>
         {t('site.extraPm.add')}
       </Button>

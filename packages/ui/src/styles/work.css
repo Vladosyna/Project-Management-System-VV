@@ -358,6 +358,22 @@ a.ocs-source {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The names of the stores differ at their end: a long one goes on over a second line. */
+.ocs-table-wrap .ocs-table td.ocs-clip--wide {
+  max-width: 180px;
+  padding-block: var(--ocs-space-1);
+  white-space: normal;
+}
+@media (min-width: 1440px) {
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide {
+    max-width: 220px;
+  }
+}
+@media (min-width: 1600px) {
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide {
+    max-width: 380px;
+  }
+}
 .ocs-table-wrap .ocs-table td.ocs-wrap {
   padding-block: var(--ocs-space-1);
   white-space: normal;
@@ -518,6 +534,7 @@ a.ocs-source {
     color: var(--ocs-ink-muted);
   }
   .ocs-table-wrap .ocs-table td.ocs-clip,
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide,
   .ocs-table-wrap .ocs-table td.ocs-clip:has(.ocs-gates) {
     max-width: none;
   }
@@ -1392,6 +1409,98 @@ a.ocs-source {
   }
   .ocs-card h2 {
     break-after: avoid;
+  }
+}
+
+/* The way of a store after its last gate, and its settings: lines to read, one of them open to change. */
+.ocs-steps,
+.ocs-settings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ocs-steps__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  gap: 0 var(--ocs-space-3);
+  align-items: center;
+  min-height: 52px;
+  padding: var(--ocs-space-2) 0;
+  border-bottom: 1px solid var(--ocs-rule);
+}
+.ocs-steps__item:last-child,
+li.ocs-settings__item:last-child {
+  border-bottom: 0;
+}
+.ocs-settings__item > h3 {
+  margin: 0;
+}
+.ocs-steps__mark {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ocs-control-border);
+  border-radius: 50%;
+  color: var(--ocs-success-ink);
+}
+.ocs-steps__item--done .ocs-steps__mark {
+  border-color: transparent;
+  background: var(--ocs-success-tint);
+}
+.ocs-steps__item--now .ocs-steps__mark {
+  border: 5px solid var(--ocs-brand);
+}
+.ocs-steps__item--later strong {
+  font-weight: 400;
+  color: var(--ocs-ink-muted);
+}
+.ocs-steps__main,
+.ocs-settings__value {
+  display: flex;
+  flex-direction: column;
+}
+.ocs-steps__when {
+  text-align: right;
+}
+.ocs-steps__when:last-child {
+  grid-column: 3 / -1;
+}
+.ocs-settings__item {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: var(--ocs-space-1) var(--ocs-space-4);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--ocs-space-2) 0;
+  border-bottom: 1px solid var(--ocs-rule);
+}
+.ocs-settings__item.is-open {
+  align-items: start;
+}
+.ocs-settings__edit {
+  grid-column: 2 / -1;
+  max-width: 420px;
+}
+@media (max-width: 800px) {
+  .ocs-steps__item {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+  .ocs-steps__action {
+    grid-column: 2 / -1;
+    margin-top: var(--ocs-space-2);
+  }
+  .ocs-settings__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ocs-settings__item > .ui-label,
+  .ocs-settings__edit {
+    grid-column: 1 / -1;
+  }
+  .ocs-steps__action .ocs-button,
+  .ocs-settings__item > .ocs-button {
+    min-height: var(--ocs-control-touch);
   }
 }
 

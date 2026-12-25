@@ -15,6 +15,24 @@ export function shownFields<F extends MarketField>(form: {
   ];
 }
 
+/** The same fields by section, in template order: how many are answered, and how many required answers are missing. */
+export function formSections<F extends MarketField>(form: {
+  readonly missing: readonly string[];
+  readonly fields: readonly F[];
+}) {
+  const shown = shownFields(form);
+  const keys = [...new Set(form.fields.filter((f) => f.applies).map((f) => f.section))];
+  return keys.map((key) => {
+    const fields = shown.filter((x) => x.field.section === key);
+    return {
+      key,
+      fields,
+      answered: fields.filter((x) => x.field.answer !== null).length,
+      missing: fields.filter((x) => x.missing).length,
+    };
+  });
+}
+
 /** The questions that take files: a file asked for, and a checklist item's evidence (D-70). */
 export const takesFiles = (type: string) => type === 'attachment_slot' || type === 'checklist_item';
 

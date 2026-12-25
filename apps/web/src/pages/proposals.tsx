@@ -37,6 +37,7 @@ import { acceptForm } from '../accept-suggestions.ts';
 import { changeText, grouped, groupedDecided, onlyValue } from '../confirmation-lines.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
+import { recordWords } from '../record-words.ts';
 import { refreshNavCounts } from '../nav-counts.ts';
 import { answerText } from '../market-input.ts';
 import { inWords, proposalTitle } from '../proposal-text.ts';
@@ -235,7 +236,7 @@ export function ProposalsPage() {
   const byId = new Map(staff.map((x) => [x.id, x.name]));
   /** A value of a store as "Sensors: No value yet → 3"; everything else by its own label. */
   const labelOf = (r: Confirmation) => {
-    if (!r.stated) return r.label;
+    if (!r.stated) return recordWords({ t, language }, r.label);
     const { fact, used, values } = r.stated;
     const said = (v: string) => (fact === 'installation_date' ? dayLabel(v, language) : v);
     const after = values.map(said).join(' / ');
@@ -244,7 +245,7 @@ export function ProposalsPage() {
   };
   const wordsOf = (many: readonly Confirmation[]) => {
     const lines = many.map((r) =>
-      r.stated ? labelOf(r) : changeText(r, language, (k, v) => answerText(k, v, t)),
+      r.stated || !r.change ? labelOf(r) : changeText(r, language, (k, v) => answerText(k, v, t)),
     );
     const [only = ''] = lines;
     return lines.length > 1
@@ -358,7 +359,7 @@ export function ProposalsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={t('proposals.intro')}
+        eyebrow=""
         title={t('proposals.title')}
         {...(Array.isArray(open) && Array.isArray(rows) ? { count: waiting } : {})}
       />
@@ -377,6 +378,7 @@ export function ProposalsPage() {
           </Link>
         ))}
       </nav>
+      <p className="ocs-page-note">{t('proposals.intro')}</p>
       <FilterBar
         value={{ client: clientId, type: untyped ? '' : type }}
         onChange={address.set}

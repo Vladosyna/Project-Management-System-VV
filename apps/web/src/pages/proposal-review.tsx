@@ -7,6 +7,7 @@ import { Button, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { decideMarketProposal, loadMarketProposals, type MarketProposal } from '../api.ts';
 import { acceptable, acceptSuggestions } from '../accept-suggestions.ts';
 import { dayLabel } from '../dates.ts';
+import { agentName } from '../record-words.ts';
 import { answerText, decisionInput } from '../market-input.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
@@ -38,7 +39,7 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
         <div className="ocs-board__meta">
           {t('mi.proposal.current', { value: p.current === null ? '—' : answerText(p.type, p.current, t) })} ·{' '}
           {t('mi.proposal.from', {
-            agent: p.agent,
+            agent: agentName(p.agent),
             source: p.sourceMessage,
             at: dayLabel(p.proposedAt.slice(0, 10), language),
           })}

@@ -4,7 +4,7 @@
 
 ## 6.1 The planned devices
 
-Store → **Technical → Installation plan**: the models and counts of this store, with a reference. **Edit the installation plan** makes the next version; earlier ones stay listed. The client quotation, the shipment check and the installer's page use the active version.
+Store → **Devices and network → Installation plan**: the models and counts of this store, with a reference. **Edit the installation plan** makes the next version; earlier ones stay listed. The client quotation, the shipment check and the installer's page use the active version.
 
 ![Planned devices](img/store-proposal.jpg)
 
@@ -99,7 +99,7 @@ PMs, engineers and directors plan and record calibrations. How it goes depends o
 
 | Site | Way |
 |---|---|
-| The client approves every calibration first | Store → **Technical → Ask for calibration** (when, in which message). The directors get the task to obtain the approval in the client's system (R51). Then **Open the access** (day, hours; 48 unless changed): the engineer of the store is told (R52). Then **Calibration is done** with day and result |
+| The client approves every calibration first | Store → **Devices and network → Ask for calibration** (when, in which message). The directors get the task to obtain the approval in the client's system (R51). Then **Open the access** (day, hours; 48 unless changed): the engineer of the store is told (R52). Then **Calibration is done** with day and result |
 | Any other client | **Ask for calibration** to plan it (no message needed), or **Calibration is done** at once. The directors see that it is under way, the engineer is told that it can start |
 | Large site (L), any client | At once, or shop by shop as they open: then name the **shop or area** each time. With the last one, untick **Other shops or areas still have to follow**; the site then leaves the list |
 
