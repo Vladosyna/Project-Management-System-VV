@@ -27,19 +27,21 @@ import {
   loadActions,
   loadCalibrationQueue,
   loadCommercialPortfolio,
+  loadDeviceGaps,
   loadPortfolio,
   loadProgrammeTracker,
   loadStaff,
   type CalibrationQueueRow,
   type ClientSummary,
   type CommercialPortfolioRow,
+  type DeviceGapsRow,
   type ProgrammeTrackerRow,
   type SiteSummary,
   type StaffMember,
 } from '../api.ts';
 import { WithPanel } from '../with-panel.tsx';
 import { canRecord, hoursLeft, stateOfRank, stateRank, type CalibrationStep } from '../calibration-view.ts';
-import { countryName, dayLabel } from '../dates.ts';
+import { countryName, dayLabel, momentLabel } from '../dates.ts';
 import { nextSteps } from '../next-step.ts';
 import {
   datePassed,
@@ -76,6 +78,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const clientId = address.get('client');
   const country = address.get('country');
   const pm = address.get('pm');
+  const engineer = address.get('engineer');
   const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? 'all';
   /** The client list and commercial data do not depend on the filters: loaded once (review of #142). */
   const [lists] = useState(() => Promise.all([loadPortfolio(), loadCommercialPortfolio()]));
@@ -149,11 +152,26 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       },
     );
   }, [version]);
+  /** The stores whose cameras need a look (D-98); null while not loaded or not allowed. */
+  const [gaps, setGaps] = useState<ReadonlyMap<string, DeviceGapsRow> | null>(null);
+  useEffect(() => {
+    loadDeviceGaps().then(
+      (rows) => {
+        setGaps(rows ? new Map(rows.map((g) => [g.siteId, g])) : null);
+      },
+      () => {
+        setGaps(null);
+      },
+    );
+  }, []);
   const pmsOf = (siteId: string) => [pms?.of.get(siteId) ?? null, ...(pms?.beside.get(siteId) ?? [])];
   const pmName = (siteId: string) =>
     pmsOf(siteId)
       .flatMap((id) => pms?.staff.find((s) => s.id === id)?.name ?? [])
       .join(', ') || '—';
+
+  const engineerName = (siteId: string) =>
+    pms?.staff.find((s) => s.id === pms.engineer.get(siteId))?.name ?? '—';
 
   const loaded = typeof data === 'object' && data !== null ? data : null;
   /** Countries of the selected client's projects. */
@@ -169,8 +187,11 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     hasStep: steps ? (projectId) => steps.has(projectId) : undefined,
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
     toCalibrate: calibration ? (siteId) => calibration.has(siteId) : undefined,
+    camerasToCheck: gaps ? (siteId) => gaps.has(siteId) : undefined,
   };
-  const filtered = (loaded?.rows ?? []).filter((r) => !pm || pmsOf(r.siteId).includes(pm));
+  const filtered = (loaded?.rows ?? []).filter(
+    (r) => (!pm || pmsOf(r.siteId).includes(pm)) && (!engineer || pms?.engineer.get(r.siteId) === engineer),
+  );
   const shown = filtered.filter((r) => inView(r, view, facts));
   const poText = (money: CommercialPortfolioRow | undefined) =>
     money && money.poCount > 0
@@ -341,6 +362,47 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     },
     ...columns.filter((c) => c.key === 'pm'),
   ];
+  /** In this view the cameras take the place of the gates, the date and the next step (D-98). */
+  const cameraColumns: Column<ProgrammeTrackerRow>[] = [
+    ...columns.filter((c) => ['store', 'id'].includes(c.key)),
+    {
+      key: 'offline',
+      label: t('cameras.offline'),
+      phone: 'bare',
+      sortValue: (r) => gaps?.get(r.siteId)?.offlineSince ?? '9999',
+      filter: false,
+      render: (r) => <CamerasOffline row={gaps?.get(r.siteId)} />,
+    },
+    {
+      key: 'differ',
+      label: t('cameras.differ'),
+      sortValue: (r) => {
+        const g = gaps?.get(r.siteId);
+        return g ? g.notInOcs + g.notOnPlatform : 0;
+      },
+      filter: false,
+      render: (r) => <CamerasDiffer row={gaps?.get(r.siteId)} />,
+    },
+    {
+      key: 'read',
+      label: t('cameras.read'),
+      priority: 3,
+      sortValue: (r) => gaps?.get(r.siteId)?.readAt ?? '',
+      filter: false,
+      render: (r) => {
+        const at = gaps?.get(r.siteId)?.readAt;
+        return at ? momentLabel(at, language) : '—';
+      },
+    },
+    {
+      key: 'engineer',
+      label: t('site.engineer'),
+      clip: true,
+      sortValue: (r) => engineerName(r.siteId),
+      render: (r) => engineerName(r.siteId),
+    },
+    ...columns.filter((c) => c.key === 'pm'),
+  ];
   const counts = storeCounts(filtered, facts.today);
   const mayAssign = pms !== null && props.roles.includes('director');
   /** The stores being marked as installed; null: the panel is closed. */
@@ -353,8 +415,9 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     (loaded?.rows ?? []).filter((r) => ids.includes(r.siteId) && canRecord(calibration?.get(r.siteId), step));
   const mayCalibrate = props.roles.some((r) => r === 'director' || r === 'pm' || r === 'rnd');
   const inCalibration = view === 'calibration';
+  const inCameras = view === 'cameras';
   const calibrating = inCalibration ? chosen : null;
-  const mayMark = !inCalibration && props.roles.some((r) => r === 'director' || r === 'pm');
+  const mayMark = !inCalibration && !inCameras && props.roles.some((r) => r === 'director' || r === 'pm');
 
   return (
     <>
@@ -408,7 +471,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             />
           ) : null}
           <FilterBar
-            value={{ client: clientId, country, pm }}
+            value={{ client: clientId, country, pm, engineer }}
             onChange={(change) => {
               address.set('client' in change ? { ...change, country: ALL } : change);
             }}
@@ -434,6 +497,13 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                             x.id === pm ||
                             [...pms.of.values(), ...[...pms.beside.values()].flat()].includes(x.id),
                         )
+                        .map((x) => ({ value: x.id, label: x.name })),
+                    },
+                    {
+                      key: 'engineer',
+                      label: t('site.engineer'),
+                      options: pms.staff
+                        .filter((x) => x.id === engineer || [...pms.engineer.values()].includes(x.id))
                         .map((x) => ({ value: x.id, label: x.name })),
                     },
                   ]
@@ -501,7 +571,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             >
               <DataTable
                 caption={t('projects.table')}
-                columns={inCalibration ? calibrationColumns : columns}
+                columns={inCalibration ? calibrationColumns : inCameras ? cameraColumns : columns}
                 rows={shown}
                 rowId={(r) => r.siteId}
                 rowLabel={(r) => r.projectId}
@@ -512,7 +582,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                   inCalibration ? t(`calibration.queue.state.${stateOfRank(g)}`) : countryName(g, language)
                 }
                 groupNote={(rows) =>
-                  inCalibration
+                  inCalibration || inCameras
                     ? String(rows.length)
                     : t('projects.groupNote', {
                         count: String(rows.length),
@@ -522,7 +592,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                 onOpen={(r) => {
                   void navigate({
                     to: '/sites/$siteId/$tab',
-                    params: { siteId: r.siteId, tab: inCalibration ? 'technical' : 'overview' },
+                    params: { siteId: r.siteId, tab: inCalibration || inCameras ? 'technical' : 'overview' },
                   });
                 }}
                 {...(mayAssign || mayMark || (inCalibration && mayCalibrate)
@@ -582,6 +652,34 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       ) : null}
     </>
   );
+}
+
+/** How many of the store's cameras are offline, and since when the first of them. */
+function CamerasOffline(props: { row: DeviceGapsRow | undefined }) {
+  const { t, language } = useI18n();
+  const g = props.row;
+  if (!g || g.offline === 0) return <>—</>;
+  return (
+    <>
+      <StatusChip tone="breach">
+        {t('cameras.offlineOf', { count: String(g.offline), all: String(g.cameras) })}
+      </StatusChip>{' '}
+      {g.offlineSince ? (
+        <span className="ocs-muted">{t('devices.since', { at: momentLabel(g.offlineSince, language) })}</span>
+      ) : null}
+    </>
+  );
+}
+
+/** Cameras only the platform or only OCS knows. */
+function CamerasDiffer(props: { row: DeviceGapsRow | undefined }) {
+  const { t } = useI18n();
+  const g = props.row;
+  const parts = [
+    ...(g?.notInOcs ? [t('cameras.notInOcs', { count: String(g.notInOcs) })] : []),
+    ...(g?.notOnPlatform ? [t('cameras.notOnPlatform', { count: String(g.notOnPlatform) })] : []),
+  ];
+  return <>{parts.join(', ') || '—'}</>;
 }
 
 /** When the client's access opens and ends, in the reader's own time, and the hours left. */

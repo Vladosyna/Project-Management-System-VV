@@ -71,6 +71,7 @@ export function MyDesk(props: { userId: string }) {
         pmOf: undefined,
         hasPo: undefined,
         toCalibrate: undefined,
+        camerasToCheck: undefined,
         hasStep: undefined,
       };
       const steps = nextSteps(team.value);

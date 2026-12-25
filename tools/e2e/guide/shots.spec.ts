@@ -241,5 +241,8 @@ test('pictures of the guide', async ({ browser }) => {
   await pages.rnd.goto('/projects?view=calibration');
   await expect(pages.rnd.getByText('Can be calibrated now').first()).toBeVisible();
   await take(pages.rnd, 'calibration');
+  await pages.rnd.goto('/projects?view=cameras');
+  await expect(pages.rnd.getByText('2 not on the platform').first()).toBeVisible();
+  await take(pages.rnd, 'cameras-to-check');
   expect(failed).toEqual([]);
 });

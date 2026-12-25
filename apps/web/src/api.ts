@@ -2625,6 +2625,25 @@ export interface CalibrationQueueRow {
   readonly state:
     'ready' | 'waiting_dpia' | 'to_request' | 'requested' | 'access_planned' | 'access_open' | 'access_ended';
 }
+/** D-98: an open store with cameras offline, or known only to the platform or only to OCS. */
+export interface DeviceGapsRow {
+  readonly siteId: string;
+  readonly cameras: number;
+  readonly offline: number;
+  readonly offlineSince: string | null;
+  readonly notInOcs: number;
+  readonly notOnPlatform: number;
+  /** The last reading of the platform. */
+  readonly readAt: string;
+}
+/** `undefined`: the role may not see it. */
+export async function loadDeviceGaps(): Promise<DeviceGapsRow[] | undefined> {
+  const res = await fetch('/api/device-gaps', { credentials: 'same-origin' });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET device gaps → ${String(res.status)}`);
+  return (await res.json()) as DeviceGapsRow[];
+}
+
 /** `undefined`: the role may not see it. */
 export async function loadCalibrationQueue(): Promise<CalibrationQueueRow[] | undefined> {
   const res = await fetch('/api/calibration', { credentials: 'same-origin' });
