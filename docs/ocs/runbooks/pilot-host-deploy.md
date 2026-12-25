@@ -94,8 +94,8 @@ review of that scope (03-engineering-rules §7). On the host first:
    A `location` with its own `add_header` no longer takes those of the `server` block: repeat any it needs. Then
    `sudo nginx -t && sudo systemctl reload nginx`, and look: `curl -sI https://<host>/ocs/`.
 
-   Leave out `Strict-Transport-Security` while anything on this host name is served over plain HTTP, on any port: the
-   browser would then refuse to open it for everyone who has visited OCS.
+   `Strict-Transport-Security` is not in the list: the API already sends it, and it holds for the whole host name. A
+   browser that has used OCS therefore opens nothing on this host over plain HTTP, on any port.
 3. `OCS_SMTP_*` in `~/ocs-shared/ocs.env`: the one-time codes go by e-mail. Try it with a code to your own address.
 4. **Admin → Users**: end the access of test accounts.
 
