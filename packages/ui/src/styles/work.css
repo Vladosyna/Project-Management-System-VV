@@ -358,11 +358,18 @@ a.ocs-source {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The names of the stores: they differ at their end. */
+/* The names of the stores differ at their end: a long one goes on over a second line. */
 .ocs-table-wrap .ocs-table td.ocs-clip--wide {
-  max-width: 280px;
+  max-width: 180px;
+  padding-block: var(--ocs-space-1);
+  white-space: normal;
 }
 @media (min-width: 1440px) {
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide {
+    max-width: 220px;
+  }
+}
+@media (min-width: 1600px) {
   .ocs-table-wrap .ocs-table td.ocs-clip--wide {
     max-width: 380px;
   }
