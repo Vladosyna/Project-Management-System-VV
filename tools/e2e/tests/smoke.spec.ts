@@ -3217,7 +3217,8 @@ test('A client and a store are added by hand; the store gets its Project ID (E1)
   await page.getByRole('button', { name: 'Add store' }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText('CLIENTN-PT-OPO-001').first()).toBeVisible();
-  await page.getByLabel('Store standard').selectOption('L');
+  await page.getByRole('button', { name: 'Change: Store standard' }).click();
+  await page.getByLabel('Store standard', { exact: true }).selectOption('L');
   await page.getByRole('button', { name: 'Save standard' }).click();
   await expect(page.getByText('Standard L').first()).toBeVisible();
 });
