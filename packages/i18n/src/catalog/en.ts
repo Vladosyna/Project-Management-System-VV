@@ -649,6 +649,8 @@ export const en = {
   'store.blocks.none': 'Nothing blocks the date.',
   'store.block.noDate': 'No installation date',
   'store.block.atRisk': 'Readiness is not confirmed',
+  'store.installedOn': 'Installed',
+  'store.plannedFor': 'planned for {on}',
   'store.block.notAgreed': 'The date is not agreed with the market',
   'store.block.action': 'Late action',
   'store.block.case': 'Urgent case',

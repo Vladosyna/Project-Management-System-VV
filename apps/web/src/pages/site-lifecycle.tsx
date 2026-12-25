@@ -20,6 +20,7 @@ import { StepChecklistNote } from './step-checklist.tsx';
 import { loadLifecycle, writeLifecycle, type EvidenceKind, type SiteLifecycle as Lifecycle } from '../api.ts';
 import { Day } from '../day.tsx';
 import { dayLabel } from '../dates.ts';
+import { installationDay } from '../store-facts.ts';
 import { useAddress } from '../use-address.ts';
 
 export const STEP_LABELS: Record<
@@ -81,6 +82,7 @@ export function SiteLifecycle(props: { siteId: string; roles: readonly string[];
   const options = [...left.open, ...openGates];
   const step = chosen || left.next;
   const installed = done.has('installed');
+  const day = installationDay(data);
   /** D-92: `form=correct:<step>` in the address opens the correction of that step, for a director or PM. */
   const mayCorrect = props.roles.some((r) => r === 'director' || r === 'pm');
   const correcting = mayCorrect && form.startsWith('correct:') ? form.slice('correct:'.length) : '';
@@ -150,38 +152,45 @@ export function SiteLifecycle(props: { siteId: string; roles: readonly string[];
 
   return (
     <div className="ocs-stack">
-      <p>
-        {t('lifecycle.planned')}: <Day on={data.plannedInstallationDate} />
-        {data.workingDaysToInstallation !== null
-          ? ` · ${t('lifecycle.daysTo', { days: String(data.workingDaysToInstallation) })}`
-          : ''}
-        {data.readinessAtRisk ? (
-          <>
-            {' '}
-            <StatusChip tone="escalated" /> {t('lifecycle.readinessAtRisk')}
-          </>
-        ) : null}
-        {/* R8 (D-44 (4)): the planned date must be agreed with the market by D−20; a new date clears it. */}
-        {data.plannedInstallationDate && data.installationAgreedOn
-          ? ` · ${t('lifecycle.agreedOn', { on: dayLabel(data.installationAgreedOn, language) })}`
-          : null}
-        {data.plannedInstallationDate && !data.installationAgreedOn ? (
-          <>
-            {` · ${t('lifecycle.notAgreed')} `}
-            <Button
-              variant="secondary"
-              onClick={() =>
-                void send(() =>
-                  writeLifecycle('POST', props.siteId, 'installation/agree', agreedOn ? { agreedOn } : {}),
-                )
-              }
-            >
-              {t('lifecycle.agree')}
-            </Button>
-          </>
-        ) : null}
-      </p>
-      {data.plannedInstallationDate && !data.installationAgreedOn ? (
+      {day.installed ? (
+        <p>
+          {t('store.installedOn')}: <Day on={day.on} />
+          {day.planned ? ` · ${t('store.plannedFor', { on: dayLabel(day.planned, language) })}` : ''}
+        </p>
+      ) : (
+        <p>
+          {t('lifecycle.planned')}: <Day on={data.plannedInstallationDate} />
+          {data.workingDaysToInstallation !== null
+            ? ` · ${t('lifecycle.daysTo', { days: String(data.workingDaysToInstallation) })}`
+            : ''}
+          {data.readinessAtRisk ? (
+            <>
+              {' '}
+              <StatusChip tone="escalated" /> {t('lifecycle.readinessAtRisk')}
+            </>
+          ) : null}
+          {/* R8 (D-44 (4)): the planned date must be agreed with the market by D−20; a new date clears it. */}
+          {data.plannedInstallationDate && data.installationAgreedOn
+            ? ` · ${t('lifecycle.agreedOn', { on: dayLabel(data.installationAgreedOn, language) })}`
+            : null}
+          {data.plannedInstallationDate && !data.installationAgreedOn ? (
+            <>
+              {` · ${t('lifecycle.notAgreed')} `}
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void send(() =>
+                    writeLifecycle('POST', props.siteId, 'installation/agree', agreedOn ? { agreedOn } : {}),
+                  )
+                }
+              >
+                {t('lifecycle.agree')}
+              </Button>
+            </>
+          ) : null}
+        </p>
+      )}
+      {!day.installed && data.plannedInstallationDate && !data.installationAgreedOn ? (
         <TextField
           id="lifecycle-agreed-on"
           type="date"

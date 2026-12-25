@@ -53,6 +53,24 @@ export function useStoreFacts(siteId: string, version: string): StoreFacts {
   return state.siteId === siteId ? state.facts : {};
 }
 
+export interface InstallationDay {
+  readonly installed: boolean;
+  /** The day it took place; before that, the planned one. Null: neither is known. */
+  readonly on: string | null;
+  /** After the installation, the plan only when it was another day. */
+  readonly planned: string | null;
+}
+
+/** Once a store is installed the day it happened counts; the plan is history (audit of 25 Dec). */
+export function installationDay(
+  life: Pick<SiteLifecycle, 'stage' | 'steps' | 'plannedInstallationDate'>,
+): InstallationDay {
+  const step = life.steps.find((s) => s.step === 'installed');
+  const plan = life.plannedInstallationDate;
+  if (step) return { installed: true, on: step.doneOn, planned: plan === step.doneOn ? null : plan };
+  return { installed: life.stage === 'accepted', on: plan, planned: null };
+}
+
 export type BlockerKey = 'action' | 'noDate' | 'notAgreed' | 'atRisk' | 'case';
 export interface DateBlocker {
   readonly key: string;
