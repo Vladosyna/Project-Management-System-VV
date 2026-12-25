@@ -382,10 +382,10 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByRole('checkbox', { name: /offline more than 24 h/ }).check();
   await pm.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(pm.getByText('Link the mall first: alerts need it.')).toBeVisible();
-  await pm.getByLabel('Mall on the device platform').fill('mall-a');
+  await pm.getByRole('textbox', { name: 'Mall on the device platform' }).fill('mall-a');
   await pm.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(pm.getByText('Offline alerts: On')).toBeVisible();
-  await expect(pm.getByLabel('Mall on the device platform')).toBeHidden();
+  await expect(pm.getByRole('textbox', { name: 'Mall on the device platform' })).toBeHidden();
 });
 
 test('a director sets the gates of a client and a country; an admin may not see them (D-32)', async ({
