@@ -26,6 +26,10 @@ export function errorResponse(err: unknown, c: Context): Response {
       statusOf[err.code],
     );
   }
+  // c.req.json() on a body that is not JSON: the caller's mistake, not ours (security review, 25 Dec).
+  if (err instanceof SyntaxError) {
+    return c.json({ error: 'invalid_json', message: 'The request body is not valid JSON' }, 400);
+  }
   if (isApiError(err)) {
     return c.json({ error: 'auth', message: err.message }, err.statusCode as ContentfulStatusCode);
   }

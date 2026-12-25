@@ -35,8 +35,12 @@ function App() {
   );
 }
 
+// Security review (25 Dec): never inside another site's frame, where a hidden page could take the person's clicks
+// (clickjacking). The web server's X-Frame-Options / frame-ancestors is the main guard; this one ships with the app.
+const framed = window.top !== window.self;
 const root = document.getElementById('root');
 if (!root) throw new Error('#root missing in index.html');
+if (framed) throw new Error('OCS does not run inside a frame');
 createRoot(root).render(
   <StrictMode>
     <App />

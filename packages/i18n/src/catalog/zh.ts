@@ -834,6 +834,10 @@ export const zh = {
   'oauth.consent.audited': '每次修改都以您的名义记录，并标注为通过 AI 完成。',
   'oauth.consent.never': '它绝不能向客户发送任何内容，也不能删除记录。',
   'oauth.consent.offline': '在您或管理员撤销之前，它将保持连接。',
+  'oauth.consent.to': '访问权限将交给：',
+  'oauth.consent.toLocal': '访问权限将交给您本人电脑上的应用。',
+  'oauth.consent.unknownSite':
+    '{host} 不是 OCS 已知的 AI 服务。仅当您本人发起此连接并信任该网站时才允许——任何人都可以给应用起任何名字。',
   'oauth.consent.allow': '允许',
   'oauth.consent.deny': '拒绝',
   'oauth.consent.failed': '无法完成请求。请从助手重新开始。',

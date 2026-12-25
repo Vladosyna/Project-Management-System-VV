@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { AuthLayout, Button, FormMessage, useI18n } from '@ocs/ui';
 import { authClient } from '../auth-client.ts';
+import { redirectTarget } from '../oauth-redirect.ts';
 
 interface PublicClient {
   readonly client_name?: string;
@@ -15,6 +16,7 @@ export function OAuthConsentPage() {
   const params = new URLSearchParams(window.location.search);
   const clientId = params.get('client_id') ?? '';
   const scopes = (params.get('scope') ?? '').split(' ').filter(Boolean);
+  const target = redirectTarget(params.get('redirect_uri'));
   const [client, setClient] = useState<PublicClient | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -47,6 +49,15 @@ export function OAuthConsentPage() {
         {scopes.includes('offline_access') ? <li>{t('oauth.consent.offline')}</li> : null}
       </ul>
       {client?.client_uri ? <p>{client.client_uri}</p> : null}
+      {target?.kind === 'local' ? <p>{t('oauth.consent.toLocal')}</p> : null}
+      {target && target.kind !== 'local' ? (
+        <p>
+          {t('oauth.consent.to')} <strong>{target.host}</strong>
+        </p>
+      ) : null}
+      {target?.kind === 'unknown' ? (
+        <FormMessage tone="error">{t('oauth.consent.unknownSite', { host: target.host })}</FormMessage>
+      ) : null}
       {failed ? <FormMessage tone="error">{t('oauth.consent.failed')}</FormMessage> : null}
       <div>
         <Button type="button" onClick={() => void answer(true)}>
