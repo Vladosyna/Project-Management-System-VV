@@ -1275,6 +1275,8 @@ export const en = {
   'tickets.none': 'No tickets here.',
   'tickets.failed': 'Tickets could not be loaded.',
   'tickets.site.none': 'No open platform ticket for this store.',
+  'projects.view.toInstall': 'To install',
+  'projects.view.installed': 'Installed',
   'projects.view.all': 'All',
   'projects.view.soon': 'Installing in 14 days',
   'projects.view.atRisk': 'Readiness at risk',
