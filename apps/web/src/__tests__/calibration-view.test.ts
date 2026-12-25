@@ -27,6 +27,6 @@ it('puts what can be calibrated now first, and never shows more hours than are l
 it('one refused store stops nobody else', async () => {
   const stores = ['1', '2'].map((n) => ({ siteId: n, projectId: `CLIENTA-ES-MAD-00${n}` }));
   const write = (id: string) => Promise.resolve(id === '1' ? ('invalid' as const) : ('ok' as const));
-  const result = await recordCalibration(stores, 'request', {}, write as never);
+  const result = await recordCalibration(stores, 'request', {}, write);
   expect(result).toEqual({ done: 1, refused: ['CLIENTA-ES-MAD-001'] });
 });
