@@ -2,16 +2,23 @@
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 
-/** `eyebrow` says where the page belongs; it stands under the title and is left out when it only repeats it (D-69). */
-export function PageHeader(props: { eyebrow: string; title: string; count?: number; actions?: ReactNode }) {
-  // The browser tab says which page it is (UX audit, item 19).
+/** The browser tab says which page it is (UX audit, item 19). */
+export function usePageTitle(title: string) {
   useEffect(() => {
-    document.title = `${props.title} · OCS`;
-  }, [props.title]);
+    if (title) document.title = `${title} · OCS`;
+  }, [title]);
+}
+
+/**
+ * `eyebrow` says where the page belongs; it stands beside the title, so the tabs below are at one height on every page, and
+ * is left out when it only repeats the title (D-69). A sentence about the page goes under the tabs (`ocs-page-note`).
+ */
+export function PageHeader(props: { eyebrow: string; title: string; count?: number; actions?: ReactNode }) {
+  usePageTitle(props.title);
   const where = (props.eyebrow.startsWith('/') ? props.eyebrow.slice(1) : props.eyebrow).trim();
   return (
     <div className="ocs-page-header">
-      <div>
+      <div className="ocs-page-header__name">
         <h1 className="ocs-page-header__title">
           {props.title}
           {props.count === undefined ? null : <span className="ocs-page-header__count">{props.count}</span>}

@@ -189,8 +189,9 @@ export function BlockersPage(props: { userId: string }) {
 
   return (
     <>
-      <PageHeader eyebrow={t('blockers.intro')} title={t('blockers.title')} />
+      <PageHeader eyebrow="" title={t('blockers.title')} />
       <SectionTabs tabs={TODAY_TABS} section="today" />
+      <p className="ocs-page-note">{t('blockers.intro')}</p>
       {data.failed ? (
         <LoadFailed
           onRetry={() => {

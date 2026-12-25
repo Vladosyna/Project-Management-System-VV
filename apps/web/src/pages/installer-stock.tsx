@@ -81,7 +81,7 @@ export function InstallerStockPage() {
   return (
     <>
       <PageHeader
-        eyebrow={t('installerStock.intro')}
+        eyebrow=""
         title={t('installerStock.title')}
         actions={
           data !== null && typeof data !== 'string' ? (
@@ -99,6 +99,7 @@ export function InstallerStockPage() {
         }
       />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
+      <p className="ocs-page-note">{t('installerStock.intro')}</p>
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'failed' ? <LoadFailed onRetry={reload} /> : null}
       {data === 'forbidden' ? <p>{t('installerStock.noAccess')}</p> : null}
