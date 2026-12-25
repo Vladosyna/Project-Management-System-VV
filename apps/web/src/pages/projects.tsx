@@ -320,14 +320,12 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       key: 'dpia',
       label: t('commercial.kind.dpia'),
       sortValue: (r) => calibration?.get(r.siteId)?.dpiaOn ?? '9999',
-      filter: (r) => day(calibration?.get(r.siteId)?.dpiaOn),
       render: (r) => day(calibration?.get(r.siteId)?.dpiaOn),
     },
     {
       key: 'requested',
       label: t('calibration.date'),
       sortValue: (r) => calibration?.get(r.siteId)?.requestedOn ?? '9999',
-      filter: (r) => day(calibration?.get(r.siteId)?.requestedOn),
       render: (r) => day(calibration?.get(r.siteId)?.requestedOn),
     },
     {
@@ -352,7 +350,6 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     (loaded?.rows ?? []).filter((r) => ids.includes(r.siteId) && canRecord(calibration?.get(r.siteId), step));
   const mayCalibrate = props.roles.some((r) => r === 'director' || r === 'pm' || r === 'rnd');
   const inCalibration = view === 'calibration';
-  /** Its panel belongs to this view only. */
   const calibrating = inCalibration ? chosen : null;
   const mayMark = !inCalibration && props.roles.some((r) => r === 'director' || r === 'pm');
 
@@ -497,10 +494,9 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                 rows={shown}
                 rowId={(r) => r.siteId}
                 rowLabel={(r) => r.projectId}
-                groupOf={(r) => {
-                  const state = inCalibration ? calibration?.get(r.siteId)?.state : undefined;
-                  return state ? stateRank(state) : r.countryCode;
-                }}
+                groupOf={(r) =>
+                  inCalibration ? stateRank(calibration?.get(r.siteId)?.state ?? 'to_request') : r.countryCode
+                }
                 groupLabel={(g) =>
                   inCalibration ? t(`calibration.queue.state.${stateOfRank(g)}`) : countryName(g, language)
                 }
