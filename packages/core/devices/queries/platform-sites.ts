@@ -11,6 +11,8 @@ export interface PlatformSite {
   /** The mall's plazaUnid on the device platform. */
   readonly platformRef: string;
   readonly alertsEnabled: boolean;
+  /** open, on_hold or closed (D-69): only an open store is checked for its set-up on the platform. */
+  readonly status?: string;
 }
 
 export const platformSites = defineQuery({
