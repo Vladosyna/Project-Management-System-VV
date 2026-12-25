@@ -92,6 +92,8 @@ Store → **Technical → Ask for calibration**: when and in which message it wa
 
 **Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, grouped by status, what can be done now first:
 
+![Stores waiting for calibration](img/calibration.jpg)
+
 | Status | Meaning |
 |---|---|
 | **Can be calibrated now** | The client's access is open; **Access** shows until when and the hours left |
