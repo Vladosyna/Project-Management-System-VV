@@ -2523,9 +2523,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await calibration.getByLabel('Asked for on').fill('2026-01-09');
   await calibration.getByLabel('Message it was asked in').fill('Message 0003');
   await calibration.getByRole('button', { name: 'Record request' }).click();
-  await expect(
-    calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\. No access yet\./),
-  ).toBeVisible();
+  await expect(calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\./)).toBeVisible();
   // Vlad, 25 Dec: every store waiting for its calibration as a view of Projects, with what it waits for.
   const technicalTab = pm.url();
   await pm
@@ -2554,6 +2552,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();
   await calibration.getByRole('button', { name: 'Calibration is done' }).click();
+  await pm.screenshot({ path: 'test-results/calibration-store-en.png', fullPage: true });
   await calibration.getByLabel('Calibrated on').fill('2026-01-10');
   await calibration.getByLabel('Result').fill('Counts match the video');
   await calibration.getByRole('button', { name: 'Record calibration' }).click();
@@ -3314,6 +3313,14 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await bulk.getByRole('button', { name: /^As engineer: [1-9]\d* projects$/ }).click();
   await expect(bulk.getByRole('button', { name: 'As engineer: 0 projects' })).toBeDisabled();
   await page.screenshot({ path: 'test-results/assign-pm-bulk-en.png', fullPage: true });
+  // D-98: a client that approves every calibration in its own system first.
+  await page.goto('/projects?view=calibration');
+  await page.getByText(/^Clients that approve every calibration first: \d+$/).click();
+  await page.getByRole('checkbox', { name: /^CLIENTC — / }).click();
+  await expect(page.getByText('Clients that approve every calibration first: 1')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^CLIENTC — / })).toBeChecked();
+  await page.screenshot({ path: 'test-results/calibration-clients-en.png' });
+  await page.goto('/projects');
   // Cameras already up: "installed" with the steps missed before it, on a store made for this.
   const clients = (await (await page.request.get('/api/clients')).json()) as {
     id: string;

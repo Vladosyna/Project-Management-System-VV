@@ -81,7 +81,15 @@ Store → **Installation**: which camera hangs where.
 
 ## 6.7 Calibration
 
-Store → **Technical → Ask for calibration**: when and in which message it was asked. Then the client opens access (day, hours; 48 unless changed), then the day it was calibrated and the result.
+PMs, engineers and directors plan and record calibrations. How it goes depends on the client and the size of the site:
+
+| Site | Way |
+|---|---|
+| The client approves every calibration first | Store → **Technical → Ask for calibration** (when, in which message). The directors get the task to obtain the approval in the client's system (R51). Then **Open the access** (day, hours; 48 unless changed): the engineer of the store is told (R52). Then **Calibration is done** with day and result |
+| Any other client | **Ask for calibration** to plan it (no message needed), or **Calibration is done** at once. The directors see that it is under way, the engineer is told that it can start |
+| Large site (L), any client | At once, or shop by shop as they open: then name the **shop or area** each time. With the last one, untick **Other shops or areas still have to follow**; the site then leaves the list |
+
+A director ticks the clients that approve first: **Projects → Waiting for calibration → Clients that approve every calibration first**. A director names the engineer in the store's **Settings** or for many stores on **Projects**.
 
 | Condition | What happens |
 |---|---|
@@ -96,6 +104,7 @@ Store → **Technical → Ask for calibration**: when and in which message it wa
 
 | Status | Meaning |
 |---|---|
+| **Can be calibrated, no approval needed** | DPIA approved, and this client or site needs no approval |
 | **Can be calibrated now** | The client's access is open; **Access** shows until when and the hours left |
 | **Approved, opens later** | The client approved it; **Access** shows from when |
 | **Requested, not approved yet** | Asked for, no answer recorded |

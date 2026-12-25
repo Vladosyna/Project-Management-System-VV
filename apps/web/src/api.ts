@@ -54,6 +54,8 @@ export interface ClientSummary {
   readonly id: string;
   readonly shortCode: string;
   readonly name: string;
+  /** D-98: the client approves every calibration first. */
+  readonly calibrationApproval?: boolean;
 }
 
 export interface SiteSummary {
@@ -612,6 +614,10 @@ export const confirmCountryRecord = (recordId: string) =>
   send('POST', `/api/country-compliance/${encodeURIComponent(recordId)}/confirm`, {});
 export const setComplianceScope = (clientId: string, scope: string) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/compliance-scope`, { scope });
+
+/** D-98: whether this client approves every calibration first. */
+export const saveCalibrationApproval = (clientId: string, required: boolean) =>
+  send('POST', `/api/clients/${encodeURIComponent(clientId)}/calibration-approval`, { required });
 
 /** D-60: one line of a store's installation plan — a catalogue code, or a free-text model before D-60. */
 export type PlanLine =
@@ -2301,9 +2307,16 @@ interface CalibrationRow {
   readonly accessUntil: string | null;
   readonly doneOn: string | null;
   readonly result: string | null;
+  /** D-98: the shop or area of a large site, and whether others still have to follow. */
+  readonly part: string | null;
+  readonly moreToCome: boolean;
 }
 export interface SiteCalibration {
   readonly dpiaApproved: boolean;
+  /** D-98: the client approves first; a large site goes part by part. */
+  readonly approvalNeeded: boolean;
+  readonly byParts: boolean;
+  readonly partsUnderWay: readonly CalibrationRow[];
   readonly running: CalibrationRow | null;
   readonly done: readonly CalibrationRow[];
 }

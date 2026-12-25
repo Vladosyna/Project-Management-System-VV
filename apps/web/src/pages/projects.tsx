@@ -6,6 +6,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AssignPmBulk } from './assign-pm-bulk.tsx';
+import { CalibrationClients } from './calibration-clients.tsx';
 import { CalibrationBulkForm } from './calibration-bulk-form.tsx';
 import { MarkInstalledForm } from './mark-installed-form.tsx';
 import { NewStore } from './new-store.tsx';
@@ -398,6 +399,14 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
               </Link>
             ))}
           </nav>
+          {inCalibration && props.roles.includes('director') ? (
+            <CalibrationClients
+              clients={loaded.clients}
+              onDone={() => {
+                setVersion((v) => v + 1);
+              }}
+            />
+          ) : null}
           <FilterBar
             value={{ client: clientId, country, pm }}
             onChange={(change) => {
@@ -579,7 +588,12 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
 function CalibrationAccess(props: { row: CalibrationQueueRow | undefined }) {
   const { t, language } = useI18n();
   const { accessFrom, accessUntil, state } = props.row ?? {};
-  if (!accessFrom || !accessUntil) return <>—</>;
+  if (!accessFrom || !accessUntil)
+    return props.row?.partsDone ? (
+      <>{t('calibration.partsDone', { count: String(props.row.partsDone) })}</>
+    ) : (
+      <>—</>
+    );
   const at = (iso: string) => {
     const on = new Date(iso);
     const time = on.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

@@ -936,6 +936,7 @@ export async function tellStory(rt: Runtime, people: People) {
       await step(id, 'installed', -4 - i, { withEarlier: true });
       added.push(id);
     }
+    await run('director', 'org.calibrationApproval.set', { clientId, required: true });
     await run('director', 'work.site.assignPmBulk', { siteIds: added, pmId: people.pm });
     for (const siteId of added.slice(0, 4))
       await run('director', 'commercial.record.propose', {
