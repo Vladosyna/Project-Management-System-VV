@@ -2958,7 +2958,7 @@ test('Letter of commitment: a PM asks, the sponsor finds it in Decisions and acc
 
   const sponsor = await join(browser, page, 'sponsor.letter.e2e@example.com', 'Person 63', ['sponsor']);
   await sponsor.goto('/proposals?tab=records');
-  await expect(sponsor.getByText('Letter in 02_Commercial 2099-01-15')).toBeVisible();
+  await expect(sponsor.getByText('Letter in 02_Commercial Thu 15 Jan 2099')).toBeVisible();
   await sponsor.goto(new URL(pm.url()).pathname);
   const same = sponsor.getByRole('region', { name: /^Letter of commitment/ });
   await same.getByRole('button', { name: 'Accept the letter' }).click();

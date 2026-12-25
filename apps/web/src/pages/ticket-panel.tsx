@@ -9,6 +9,7 @@ import {
   type PlatformTicket,
   type SiteSummary,
 } from '../api.ts';
+import { platformWord } from '../record-words.ts';
 import { countryName } from '../dates.ts';
 
 export function TicketPanel(props: {
@@ -46,7 +47,7 @@ export function TicketPanel(props: {
   return (
     <SidePanel
       title={ticket.title}
-      meta={[ticket.number, ticket.priority, ticket.status].filter(Boolean).join(' · ')}
+      meta={[ticket.number, ticket.priority, platformWord(ticket.status)].filter(Boolean).join(' · ')}
       onClose={props.onClose}
     >
       <ul className="ocs-facts ui-table">

@@ -1,7 +1,7 @@
 // D-61 tier C: personal tokens for agents that cannot sign in with OAuth. Created by the person for themselves,
 // shown once (with a ready config), at most 90 days, revoked in one click. Never stored in the browser.
 import { useEffect, useState } from 'react';
-import { Button, Card, DataTable, FormMessage, useI18n } from '@ocs/ui';
+import { Button, Card, DataTable, Form, FormMessage, TextField, useI18n } from '@ocs/ui';
 import { createAgentToken, loadAgentTokens, revokeAgentToken, type AgentTokenInfo } from '../api.ts';
 import { Day } from '../day.tsx';
 import { bridgeJson, CopyBlock, mcpUrl } from './connect-agent.tsx';
@@ -40,37 +40,30 @@ export function AgentTokens() {
     <Card>
       <h2>{t('tokens.title')}</h2>
       <p>{t('tokens.intro')}</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void create();
-        }}
-      >
-        <label>
-          {t('tokens.name')}
-          <input
-            value={name}
-            maxLength={100}
-            required
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-          />
-        </label>{' '}
-        <label>
-          {t('tokens.days')}
-          <input
-            type="number"
-            min={1}
-            max={90}
-            value={days}
-            onChange={(e) => {
-              setDays(Number(e.target.value));
-            }}
-          />
-        </label>{' '}
+      <Form onSubmit={create}>
+        <TextField
+          id="token-name"
+          label={t('tokens.name')}
+          value={name}
+          maxLength={100}
+          required
+          onChange={(e) => {
+            setName(e.currentTarget.value);
+          }}
+        />
+        <TextField
+          id="token-days"
+          label={t('tokens.days')}
+          type="number"
+          min={1}
+          max={90}
+          value={String(days)}
+          onChange={(e) => {
+            setDays(Number(e.currentTarget.value));
+          }}
+        />
         <Button type="submit">{t('tokens.create')}</Button>
-      </form>
+      </Form>
       {invalid ? <FormMessage tone="error">{t('tokens.invalid')}</FormMessage> : null}
       {created ? (
         <div>

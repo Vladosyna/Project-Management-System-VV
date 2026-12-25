@@ -20,7 +20,8 @@ import {
   type AiProposal,
   type CaseRow,
 } from '../api.ts';
-import { dayLabel } from '../dates.ts';
+import { datesInWords, dayLabel } from '../dates.ts';
+import { agentName } from '../record-words.ts';
 import { loadPart } from '../load-part.ts';
 import { inWords, isPlain, proposalLines, proposalTitle } from '../proposal-text.ts';
 import { loadQuotations } from '../quotations-api.ts';
@@ -317,7 +318,7 @@ export function DecisionCard(props: {
             {lines.map((l) => (
               <tr key={l.key}>
                 <th scope="row">{label(l.key)}</th>
-                <td>{l.value}</td>
+                <td>{datesInWords(l.value, language)}</td>
               </tr>
             ))}
           </tbody>
@@ -325,7 +326,7 @@ export function DecisionCard(props: {
       )}
       <div className="ocs-decision__source">
         <SourceTag kind={sourceIcon(p.source.kind)}>
-          {t('aiProposals.from', { agent: p.agent, source: p.source.label ?? p.source.ref })}
+          {t('aiProposals.from', { agent: agentName(p.agent), source: p.source.label ?? p.source.ref })}
         </SourceTag>
         <span className="ui-caption ocs-muted">{dayLabel(p.proposedAt.slice(0, 10), language)}</span>
       </div>

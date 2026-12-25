@@ -20,6 +20,13 @@ export function dayLabel(date: string, language: Language, today = new Date()): 
     .replace(',', '');
 }
 
+/** A text with its dates as people say them: only a word that is a date, never a part of a reference. */
+export const datesInWords = (text: string, language: Language): string =>
+  text
+    .split(' ')
+    .map((w) => (/^\d{4}-\d{2}-\d{2}$/.test(w) ? dayLabel(w, language) : w))
+    .join(' ');
+
 /** A moment, to the minute, in the time of the person who reads it. */
 export function momentLabel(iso: string, language: Language): string {
   const at = new Date(iso);
