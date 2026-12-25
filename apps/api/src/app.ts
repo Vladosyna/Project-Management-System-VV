@@ -59,6 +59,7 @@ import {
   importDevices,
   setVersions,
   siteDevices,
+  deviceGapsOfStores,
   planZone,
   withdrawZone,
 } from '@ocs/core/devices';
@@ -1187,6 +1188,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   });
 
   // E4: the project's devices, platform status and the gate each channel counts (site page, Devices).
+  api.get('/device-gaps', async (c) => c.json(await rt.kernel.read(deviceGapsOfStores, c.get('actor'), {})));
   api.get('/sites/:siteId/devices', async (c) =>
     c.json(await rt.kernel.read(siteDevices, c.get('actor'), { siteId: c.req.param('siteId') })),
   );

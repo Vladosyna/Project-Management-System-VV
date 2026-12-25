@@ -9,6 +9,7 @@ export { offlineDue } from './queries/offline-due.ts';
 export { platformSites } from './queries/platform-sites.ts';
 export { mallMatch } from './queries/mall-match.ts';
 export { siteDevices } from './queries/site-devices.ts';
+export { deviceGapsOfStores } from './queries/device-gaps.ts';
 export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
 export { deviceForInstallation } from './register-installed.ts';
