@@ -1461,8 +1461,8 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/capabilities', heading: 'What our devices can do' },
   { path: '/shipments', heading: 'Shipments' },
   { path: '/device-check', heading: 'Device check' },
-  { path: '/installer-stock', heading: 'Installer stock' },
-  { path: '/installer-terms', heading: 'Installer terms' },
+  { path: '/installers', heading: 'Installers' },
+  { path: '/installer-stock', heading: 'Installers' },
   { path: '/blockers', heading: 'Blockers' },
   { path: '/proposals', heading: 'Decisions' },
   { path: '/client-overview', heading: 'Client overview' },
@@ -1932,7 +1932,11 @@ test('Installer terms: a director records them; a change starts from the terms i
   await expect(row).toContainText('5000.00 EUR');
   await row.getByRole('button', { name: 'Change' }).click();
   await expect(director.getByLabel('Payment days')).toHaveValue('30');
-  await director.screenshot({ path: 'test-results/installer-terms-en.png', fullPage: true });
+  // One page per installer (visual audit of 25 Dec): its terms and what it holds.
+  await director.getByLabel('Show one installer').selectOption({ label: 'Installer Company 01' });
+  await expect(row).toBeVisible();
+  await expect(director.getByRole('region', { name: 'Installer stock' })).toBeVisible();
+  await director.screenshot({ path: 'test-results/installers-en.png', fullPage: true });
 });
 
 test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
@@ -2241,8 +2245,7 @@ test('the side navigation is one flat list of areas, no folding sections (interf
     'Installation costs',
     'Shipments',
     'Device check',
-    'Installer stock',
-    'Installer terms',
+    'Installers',
   ]);
   await tabs.getByRole('link', { name: 'Shipments' }).click();
   await expect(nav.getByRole('link', { name: 'Commercial' })).toHaveAttribute('aria-current', 'page');

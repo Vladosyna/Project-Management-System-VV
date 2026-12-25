@@ -43,12 +43,11 @@ import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CaseMailPage } from './pages/case-mail.tsx';
 import { CasesPage } from './pages/cases.tsx';
-import { InstallerStockPage } from './pages/installer-stock.tsx';
 import { GuidePage } from './pages/guide.tsx';
 import { KnowledgePage } from './pages/knowledge.tsx';
 import { WikiArticlePage, WikiPage } from './pages/wiki.tsx';
 import { LiveChangesPage } from './pages/live-changes.tsx';
-import { InstallerTermsPage } from './pages/installer-terms.tsx';
+import { InstallersPage } from './pages/installers.tsx';
 import { ShipmentsPage } from './pages/shipments.tsx';
 import { BlockersPage } from './pages/blockers.tsx';
 import { ClientOverviewPage } from './pages/client-overview.tsx';
@@ -79,6 +78,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
       '/installation-costs',
       '/shipments',
       '/device-check',
+      '/installers',
       '/installer-stock',
       '/installer-terms',
     ],
@@ -136,8 +136,10 @@ const SCREENS: Record<string, RouteComponent> = {
   '/team-figures': TeamFiguresPage,
   '/shipments': ShipmentsPage,
   '/device-check': DeviceCheckPage,
-  '/installer-stock': InstallerStockPage,
-  '/installer-terms': InstallerTermsPage,
+  '/installers': InstallersPage,
+  // The two pages it was before.
+  '/installer-stock': InstallersPage,
+  '/installer-terms': InstallersPage,
   '/blockers': function Blockers() {
     return <BlockersPage userId={useMe().id} />;
   },

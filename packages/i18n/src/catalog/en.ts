@@ -2561,6 +2561,8 @@ export const en = {
   'poLetter.outcome.conflict': 'Somebody changed it at the same time. Reload the page.',
   'poLetter.outcome.failed': 'Something went wrong. Try again.',
   'proposals.kind.poLetter': 'Letter of commitment',
+  'installers.title': 'Installers',
+  'installers.one': 'Show one installer',
   'installerStock.title': 'Installer stock',
   'installerStock.intro': 'What each installer holds, and what is on its way to them',
   'installerStock.noAccess': 'Your role cannot see installer stock.',
