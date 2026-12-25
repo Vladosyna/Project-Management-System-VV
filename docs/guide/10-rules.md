@@ -28,7 +28,7 @@ Source of truth: the SOPs (`docs/ocs/domain/sop/`), the rule list (`docs/ocs/dom
 
 ## 10.2 Alerts
 
-An alert is an action OCS raises by itself, once per store and rule. It goes away when the gap is closed. P0: the same day. P1: within 2 working days. P2: within the week. Stores on hold or closed raise none.
+An alert is an action OCS raises by itself, once per store and rule. It goes away when the gap is closed. P0: the same day. P1: within 2 working days. P2: within the week. Stores on hold or closed raise none. The same alert in three stores or more is one line with their number; **Open list** or **Show stores** names them.
 
 | Rule | Fires when | Goes to | Level |
 |---|---|---|---|
