@@ -133,6 +133,33 @@ describe('lifecycle.programmeTracker.read (E11 AC3)', () => {
     });
   });
 
+  it('R4: cameras linked and the day passed, but no installation recorded: both screens ask for the record', async () => {
+    const siteId = ids['Store 002'] ?? '';
+    const both = async () => [
+      (await read({ clientId: clientA, countryCode: 'ES' }))[0]?.camerasToRecord,
+      (await t.kernel.read(siteLifecycle, pm, { siteId })).camerasToRecord,
+    ];
+    const plan = (on: string | null) =>
+      runAsOwner(testDb.url, 'UPDATE site SET planned_installation_date = $2 WHERE id = $1', [siteId, on]);
+    expect(await both()).toEqual([0, 0]);
+    for (const [sn, status] of [
+      ['SN-T1', 'planned'],
+      ['SN-T2', 'installed'],
+      ['SN-T3', 'lost'],
+    ])
+      await runAsOwner(
+        testDb.url,
+        `INSERT INTO device (id, client_id, site_id, sn, model, status) VALUES ($1, $2, $3, $4, 'M1', $5)`,
+        [randomUUID(), clientA, siteId, sn, status],
+      );
+    await plan('2030-01-15');
+    expect(await both()).toEqual([0, 0]);
+    await plan('2026-11-02');
+    expect(await both()).toEqual([2, 2]);
+    await plan(null);
+    expect(await both()).toEqual([1, 1]);
+  });
+
   it('filters by client, programme and country', async () => {
     const names = async (input: Record<string, unknown>) => (await read(input)).map((r) => r.name);
     expect(await names({ clientId: clientA })).toEqual(['Store 002', 'Store 001']);

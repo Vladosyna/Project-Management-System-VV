@@ -533,6 +533,10 @@ export const en = {
   'lifecycle.checklist.none': 'No checklist is open for this step.',
   'lifecycle.checklist.open': 'Open the forms',
   'lifecycle.checklist.use': 'Use the checklist as proof',
+  'lifecycle.toRecord': 'Installation to record',
+  'lifecycle.toRecord.cameras':
+    'Cameras linked to the store: {count}, but the installation is not recorded. Record the day and what shows it.',
+  'lifecycle.toRecord.button': 'Record the installation',
   'lifecycle.missing': 'Not recorded yet: {steps}',
   'lifecycle.withEarlier': 'Done as well: record them with the same date and evidence',
   'lifecycle.cardFirst':

@@ -13,7 +13,7 @@ export { setVersions } from './commands/set-versions.ts';
 export { recordFirmwareIssue } from './commands/record-firmware-issue.ts';
 export { deviceForInstallation } from './register-installed.ts';
 export { recordedDevice } from './recorded-device.ts';
-export { activeZonesOf, searchDevices } from './repository.ts';
+export { activeZonesOf, linkedCameras, searchDevices } from './repository.ts';
 export { archiveTest, recordAccuracyTest, setAccuracyThreshold } from './commands/accuracy.ts';
 export { accuracy } from './queries/accuracy.ts';
 export { archiveFirmwareIssue } from './commands/archive-firmware-issue.ts';

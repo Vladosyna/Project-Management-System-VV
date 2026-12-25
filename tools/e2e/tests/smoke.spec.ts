@@ -2066,6 +2066,15 @@ test('a PM adds and edits an installation schedule for an existing store', async
     await pm.getByRole('button', { name: 'Record step' }).click();
     await expect(pm.getByRole('row', { name: new RegExp(`^${name} Mon 16 Nov`) })).toBeVisible();
   }
+  // Vlad, 25 Dec: a camera that is up while the installation is not recorded: the store says so instead of its stage.
+  const camera = { sn: 'SN-TO-RECORD-1', model: 'M1', status: 'installed' };
+  expect((await pm.request.post(`/api/sites/${siteId}/devices`, { data: camera })).ok()).toBeTruthy();
+  await pm.reload();
+  await expect(pm.getByText('Installation to record', { exact: true })).toBeVisible();
+  await expect(pm.getByText(/^Cameras linked to the store: 1/)).toBeVisible();
+  await pm.screenshot({ path: 'test-results/installation-to-record-en.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Record the installation' }).click();
+  await expect(pm.getByLabel('Step', { exact: true })).toHaveValue('installed');
   await pm
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Installation schedule' })

@@ -193,6 +193,21 @@ export function SiteLifecycle(props: { siteId: string; roles: readonly string[];
           }}
         />
       ) : null}
+      {data.camerasToRecord ? (
+        <FormMessage tone="error">
+          {t('lifecycle.toRecord.cameras', { count: String(data.camerasToRecord) })}{' '}
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setStep('installed');
+              if (form !== 'step') show('step');
+            }}
+          >
+            {t('lifecycle.toRecord.button')}
+          </Button>
+        </FormMessage>
+      ) : null}
       <div className="ocs-row">
         <Button
           size="sm"

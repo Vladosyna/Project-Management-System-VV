@@ -42,7 +42,21 @@ export function createAgentTokenCheck(rt: Runtime, introspection: IntrospectionC
     return info?.sub ? { userId: info.sub, via: channel } : null;
   };
 
-  return async (token: string, channel: 'mcp' | 'api', audience?: string): Promise<AgentToken | null> => {
+  /** Security review (25 Dec): an agent acts for a person who has set up MFA, like the web app requires. */
+  const withMfa = async (agent: AgentToken | null): Promise<AgentToken | null> => {
+    if (!agent) return null;
+    const { adapter } = await rt.auth.$context;
+    const user = await adapter.findOne<{ twoFactorEnabled?: boolean | null }>({
+      model: 'user',
+      where: [{ field: 'id', value: agent.userId }],
+    });
+    return user?.twoFactorEnabled === true ? agent : null;
+  };
+
+  return async (token: string, channel: 'mcp' | 'api', audience?: string): Promise<AgentToken | null> =>
+    withMfa(await check(token, channel, audience));
+
+  async function check(token: string, channel: 'mcp' | 'api', audience?: string): Promise<AgentToken | null> {
     try {
       if (isAgentToken(token)) {
         const pat = await rt.identity.personOfAgentToken(token);
@@ -68,5 +82,5 @@ export function createAgentTokenCheck(rt: Runtime, introspection: IntrospectionC
     } catch {
       return null;
     }
-  };
+  }
 }

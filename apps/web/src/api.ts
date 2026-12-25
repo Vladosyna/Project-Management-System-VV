@@ -1043,6 +1043,8 @@ export interface SiteLifecycle {
   }[];
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;
+  /** Linked cameras while the installation, whose day has come, is not recorded; 0 = nothing to record. */
+  readonly camerasToRecord?: number;
   readonly readinessAtRisk: boolean;
   /** R8: when the planned date was agreed with the market; null = not agreed. */
   readonly installationAgreedOn: string | null;
@@ -1091,6 +1093,7 @@ export interface ProgrammeTrackerRow {
   readonly gates: readonly SiteLifecycle['gates'][number][];
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;
+  readonly camerasToRecord?: number;
   readonly readinessAtRisk: boolean;
   readonly status: StoreStatus;
   /** R49: a source states another installation date and nobody settled it yet. */

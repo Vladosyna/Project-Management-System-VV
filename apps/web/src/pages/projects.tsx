@@ -248,6 +248,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       priority: 3,
       render: (r) => {
         if (r.status !== 'open') return <StatusChip tone="wait">{t(`site.status.${r.status}`)}</StatusChip>;
+        if (r.camerasToRecord) return <StatusChip tone="wait">{t('lifecycle.toRecord')}</StatusChip>;
         const stage = r.stage ? STEP_LABELS[r.stage] : undefined;
         return stage ? t(stage) : <span className="ocs-muted">{t('projects.notStarted')}</span>;
       },
