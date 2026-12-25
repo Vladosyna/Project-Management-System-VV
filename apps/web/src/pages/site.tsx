@@ -53,7 +53,7 @@ import { SitePoLetter } from './site-po-letter.tsx';
 import { SiteOpenCases } from './site-open-cases.tsx';
 import { SiteSettings } from './site-settings.tsx';
 import { SiteValues } from './site-values.tsx';
-import { SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
+import { INSTALLATION_PARTS, SITE_TABS, SiteOverview, type SiteTab } from './site-overview.tsx';
 import { Link } from '@tanstack/react-router';
 import { VisitForm } from './visit-form.tsx';
 
@@ -126,6 +126,13 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   const done = life?.stage === 'installed' || life?.stage === 'accepted';
   /** The real day stands first, the plan beside it only when it differs. */
   const installedOn = life?.steps.find((s) => s.step === 'installed')?.doneOn;
+  /** One tab for the way to the installation; once installed it is the history and stands last. */
+  const inInstallation = (INSTALLATION_PARTS as readonly string[]).includes(tab);
+  const installationTab: SiteTab = showInstallation && !installedOn ? 'installation' : 'lifecycle';
+  const rest = SITE_TABS.filter((k) => !(INSTALLATION_PARTS as readonly string[]).includes(k));
+  const bar = installedOn
+    ? [...rest, installationTab]
+    : [...rest.slice(0, 1), installationTab, ...rest.slice(1)];
   const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
   const stepName = (key: string) => {
     const base = STEP_LABELS[key];
@@ -215,12 +222,15 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         }
         tabs={
           <nav className="ocs-tabs" aria-label={t('site.tabs')}>
-            {SITE_TABS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
+            {bar.map((key) => (
               <SiteTabLink
                 key={key}
                 siteId={props.siteId}
                 tab={key}
-                current={tab}
+                current={inInstallation && key === installationTab ? key : tab}
+                {...(key === installationTab
+                  ? { label: t(installedOn ? 'site.tab.history' : 'site.tab.installation') }
+                  : {})}
                 {...(key === 'open' ? { count: openItems } : {})}
               />
             ))}
@@ -228,6 +238,19 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         }
       />
       <div className="ocs-stack">
+        {inInstallation ? (
+          <nav className="ocs-tabs ocs-tabs--sub" aria-label={t('site.parts')}>
+            {INSTALLATION_PARTS.filter((key) => key !== 'installation' || showInstallation).map((key) => (
+              <SiteTabLink
+                key={key}
+                siteId={props.siteId}
+                tab={key}
+                current={tab}
+                {...(key === 'installation' ? { label: t('site.part.points') } : {})}
+              />
+            ))}
+          </nav>
+        ) : null}
         {tab === 'overview' ? (
           <AiProposalList
             key={props.siteId}
@@ -243,6 +266,16 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
             site={site}
             feed={feed}
             facts={facts}
+            settings={
+              <Card title={t('site.tab.settings')} titleId="site-settings">
+                <SiteSettings
+                  site={site}
+                  staff={staff}
+                  isDirector={props.roles.includes('director')}
+                  onDone={reload}
+                />
+              </Card>
+            }
             values={<SiteValues key={props.siteId} site={site} roles={props.roles} />}
             notes={
               <Card title={t('notes.title')} titleId="site-notes">
@@ -267,7 +300,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         {tab === 'intake' ? <RestrictedNotes key={cardSaved} siteId={props.siteId} /> : null}
         {tab === 'installation' ? (
           showInstallation ? (
-            <SiteInstallation key={props.siteId} site={site} roles={props.roles} canSetUp={setsRules} />
+            <SiteInstallation key={props.siteId} site={site} />
           ) : (
             <FormMessage tone="error">{t('workbench.forbidden')}</FormMessage>
           )
@@ -378,16 +411,6 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
             <SiteFiles siteId={props.siteId} />
           </Card>
         ) : null}
-        {tab === 'settings' ? (
-          <Card title={t('site.tab.settings')} titleId="site-settings">
-            <SiteSettings
-              site={site}
-              staff={staff}
-              isDirector={props.roles.includes('director')}
-              onDone={reload}
-            />
-          </Card>
-        ) : null}
         {tab === 'discussion' ? (
           <Card title={t('site.timeline')} titleId="site-timeline">
             <VisitForm siteId={props.siteId} staff={staff} onDone={reload} />
@@ -460,7 +483,13 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
 }
 
 /** One link of the section bar; Overview's path is a prefix of every section's, so it matches exactly. */
-function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab; count?: number }) {
+function SiteTabLink(props: {
+  siteId: string;
+  tab: SiteTab;
+  current: SiteTab;
+  label?: string;
+  count?: number;
+}) {
   const { t } = useI18n();
   return (
     <Link
@@ -469,7 +498,7 @@ function SiteTabLink(props: { siteId: string; tab: SiteTab; current: SiteTab; co
       aria-current={props.tab === props.current ? 'page' : undefined}
       activeOptions={{ exact: true }}
     >
-      {t(`site.tab.${props.tab}`)}
+      {props.label ?? t(`site.tab.${props.tab}`)}
       {props.count ? (
         <span className="ocs-tabs__count" aria-hidden="true">
           {props.count}
