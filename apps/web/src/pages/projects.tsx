@@ -485,9 +485,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
           ) : (
             <WithPanel
               open={marking !== null || calibrating !== null}
-              title={t(
-                calibrating ? `calibration.bulk.title.${calibrating.step}` : 'projects.installed.title',
-              )}
+              title={t(calibrating ? 'projects.view.calibration' : 'projects.installed.title')}
               onClose={() => {
                 setMarking(null);
                 setCalibrating(null);

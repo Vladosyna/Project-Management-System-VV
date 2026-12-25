@@ -1792,9 +1792,6 @@ export const en = {
   'calibration.bulk.request': 'Requested ({count})',
   'calibration.bulk.access': 'Approved ({count})',
   'calibration.bulk.complete': 'Calibrated ({count})',
-  'calibration.bulk.title.request': 'Calibration requested',
-  'calibration.bulk.title.access': 'Calibration approved',
-  'calibration.bulk.title.complete': 'Stores calibrated',
   'calibration.bulk.intro.request':
     'The client was asked for access to these stores, and for the role that goes with it.',
   'calibration.bulk.intro.access':
