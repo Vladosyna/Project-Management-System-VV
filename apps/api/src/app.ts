@@ -483,7 +483,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // PC (D-83): the account of an installer's person; no link is issued while external access is closed.
   api.post('/partners/:partnerId/users', async (c) => {
-    if (!rt.externalAccess) return c.json({ error: 'closed' }, 409);
+    if (!rt.partnerAccess) return c.json({ error: 'closed' }, 409);
     const input = { ...(await c.req.json<{ email: string }>()), partnerId: c.req.param('partnerId') };
     const { token, ...sent } = await rt.kernel.execute(invitePartnerUser, c.get('actor'), input, 'web');
     const link = `${publicUrl}/accept-invitation#${token}`;

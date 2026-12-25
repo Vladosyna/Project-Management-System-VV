@@ -16,7 +16,7 @@ const runtime = createRuntime({
   databaseUrl: env('OCS_DATABASE_URL'),
   auth: { secret: env('OCS_AUTH_SECRET'), baseURL: env('OCS_PUBLIC_URL') },
   marketAccess: true,
-  externalAccess: true,
+  partnerAccess: true,
 });
 const app = createApp(runtime, {
   fileStore: localObjectStore(env('OCS_FILE_STORE_DIR')),
