@@ -3377,5 +3377,6 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await save.click();
   await expect(save).toBeDisabled();
   await page.goto(settings);
-  await expect(page.getByText('Project manager: Person 01')).toBeVisible();
+  await expect(line('Project manager').first()).toContainText('Person 01');
+  await expect(page.getByRole('button', { name: 'Change: Project manager' })).toHaveCount(0);
 });
