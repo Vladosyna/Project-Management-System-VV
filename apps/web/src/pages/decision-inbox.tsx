@@ -21,7 +21,7 @@ export function DecisionInbox(props: { proposals: readonly AiProposal[]; onSent:
   const [current, setCurrent] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const active = useRef(false);
-  const { held, hold, undo } = useHeldDecisions((failed) => {
+  const { held, hold, undo } = useHeldDecisions<Decision, DecisionOutcome>(decideAiProposal, (failed) => {
     setErrors(failed);
     setGone((g) => g.filter((id) => !failed.has(id)));
     props.onSent();
