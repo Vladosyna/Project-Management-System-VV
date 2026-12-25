@@ -5,12 +5,12 @@ import { permission } from '../kernel/index.ts';
 export const filesPermissions = {
   storeFile: permission('files.file.store', {
     description:
-      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). A new version archives the previous one. From a person it is confirmed at once; from an AI agent it waits for a person. R&D: only the files of a device log (D-76).',
+      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). From a person it is confirmed at once and a new version archives the previous one; from an AI agent it waits for a person, and the confirmed version stays in force until then. R&D: only the files of a device log (D-76).',
     roles: ['director', 'pm', 'finance', 'sales', 'rnd'],
   }),
   confirmFile: permission('files.file.confirm', {
     description:
-      'Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent): only a confirmed file may go to DingTalk (D-46).',
+      'Confirm a file an AI agent, the market link or a mail brought in (a person only, never an agent); the version it replaces is archived. Only a confirmed file may go to DingTalk (D-46).',
     roles: ['director', 'pm', 'finance'],
   }),
   requestUpload: permission('files.upload.request', {
