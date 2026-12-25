@@ -1192,15 +1192,15 @@ test('Quotation settings: a director sets a client’s settings for a country (E
   await director.getByLabel('Terms (one per line)', { exact: true }).fill('Prices are net.\nDelivery DDP.');
   await director.getByLabel('Number prefix', { exact: true }).fill('QA');
   await director.getByRole('button', { name: 'Save settings' }).click();
-  await expect(director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA/ })).toBeVisible();
+  await expect(director.getByRole('row', { name: /^Spain EUR 120\.00 Reverse charge QA/ })).toBeVisible();
   // D-63: the time standard is client data — Edit starts from the saved settings; only the changed value is typed.
   await expect(director.getByRole('row', { name: /full 2 h\/sensor/ })).toBeVisible();
-  await director.getByRole('button', { name: 'Edit: ES' }).click();
+  await director.getByRole('button', { name: 'Edit: Spain' }).click();
   await expect(director.getByLabel('Number prefix', { exact: true })).toHaveValue('QA');
   await director.getByLabel('Hours per sensor, full installation', { exact: true }).fill('1.5');
   await director.getByRole('button', { name: 'Save settings' }).click();
   await expect(
-    director.getByRole('row', { name: /^ES EUR 120\.00 Reverse charge QA.*full 1\.5 h\/sensor/ }),
+    director.getByRole('row', { name: /^Spain EUR 120\.00 Reverse charge QA.*full 1\.5 h\/sensor/ }),
   ).toBeVisible();
   // A model price, then a corrected one: the new price replaces it.
   const prices = director.getByRole('region', { name: 'Model prices' });
@@ -1506,7 +1506,7 @@ test('DPIA / LPA by country: a director sets a client to per country and records
   await director.getByLabel('Date', { exact: true }).fill('2026-11-20');
   await director.getByRole('button', { name: 'Save record' }).click();
   await expect(
-    director.getByRole('row', { name: /^ES DPIA Approved DPIA-ES-E2E Fri 20 Nov( 2026)? Yes$/ }),
+    director.getByRole('row', { name: /^Spain DPIA Approved DPIA-ES-E2E Fri 20 Nov( 2026)? Yes$/ }),
   ).toBeVisible();
   await director.screenshot({ path: 'test-results/country-compliance-en.png', fullPage: true });
   // Back to per store, as the other tests expect.
@@ -3253,18 +3253,20 @@ test('Partners: a company gets the next letter of a client; its name stays with 
   await card.getByLabel('Country (two letters)').fill('pt');
   await card.getByRole('button', { name: 'Add partner' }).click();
   await card.getByRole('button', { name: 'Give a partner a letter for a client' }).click();
-  await card.getByLabel('Partner', { exact: true }).selectOption({ label: 'Installer Company Nine (PT)' });
+  await card
+    .getByLabel('Partner', { exact: true })
+    .selectOption({ label: 'Installer Company Nine (Portugal)' });
   await card.getByLabel('Works for the client').selectOption({ label: 'CLIENTN — Client N' });
   await card.getByRole('button', { name: 'Give the next letter' }).click();
   await expect(
-    card.getByRole('row', { name: /^Installer Company Nine PT — Not asked yet CLIENTN: Partner A$/ }),
+    card.getByRole('row', { name: /^Installer Company Nine Portugal — Not asked yet CLIENTN: Partner A$/ }),
   ).toBeVisible();
   await card.getByRole('button', { name: 'Languages of an installer' }).click();
   await card.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company Nine' });
   await card.getByLabel('Languages on site').fill('PT, en');
   await card.getByRole('button', { name: 'Save languages' }).click();
   await expect(
-    card.getByRole('row', { name: /^Installer Company Nine PT — English, Portuguese / }),
+    card.getByRole('row', { name: /^Installer Company Nine Portugal — English, Portuguese / }),
   ).toBeVisible();
   await card.getByRole('button', { name: 'Countries of an installer' }).click();
   await card.getByLabel('Installer', { exact: true }).selectOption({ label: 'Installer Company Nine' });
@@ -3272,7 +3274,7 @@ test('Partners: a company gets the next letter of a client; its name stays with 
   await card.getByRole('button', { name: 'Save countries' }).click();
   await expect(
     card.getByRole('row', {
-      name: /^Installer Company Nine PT Estonia, Spain, Lithuania English, Portuguese /,
+      name: /^Installer Company Nine Portugal Estonia, Spain, Lithuania English, Portuguese /,
     }),
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/partners-en.png', fullPage: true });

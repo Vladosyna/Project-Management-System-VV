@@ -24,7 +24,7 @@ import {
   type CountryCompliance,
 } from '../api.ts';
 import { FormButton } from '../form-button.tsx';
-import { dayLabel } from '../dates.ts';
+import { countryName, dayLabel } from '../dates.ts';
 import { Day } from '../day.tsx';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
 
@@ -197,8 +197,8 @@ export function CountryCompliancePage() {
                 {
                   key: 'country',
                   label: t('countryCompliance.country'),
-                  render: (r) => r.countryCode,
-                  sortValue: (r) => r.countryCode,
+                  render: (r) => countryName(r.countryCode, language),
+                  sortValue: (r) => countryName(r.countryCode, language),
                   phone: 'title',
                 },
                 {
@@ -234,7 +234,7 @@ export function CountryCompliancePage() {
                     ) : (
                       <Button
                         size="sm"
-                        aria-label={`${t('countryCompliance.confirm')}: ${r.countryCode} ${t(`countryCompliance.kind.${r.kind}`)}`}
+                        aria-label={`${t('countryCompliance.confirm')}: ${countryName(r.countryCode, language)} ${t(`countryCompliance.kind.${r.kind}`)}`}
                         onClick={() => void run(() => confirmCountryRecord(r.id))}
                       >
                         {t('countryCompliance.aiProposal')}

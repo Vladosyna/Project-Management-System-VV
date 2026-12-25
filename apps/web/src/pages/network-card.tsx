@@ -14,6 +14,7 @@ import {
   useI18n,
 } from '@ocs/ui';
 import { installerWrite, loadNetwork, type ClientSummary, type Network } from '../api.ts';
+import { countryName } from '../dates.ts';
 import { readNetworkLines, writeNetworkLines } from '../network-lines.ts';
 
 const PLATFORMS = ['store', 'mall', 'footfall'] as const;
@@ -21,7 +22,7 @@ type Platform = (typeof PLATFORMS)[number];
 type Outcome = Awaited<ReturnType<typeof installerWrite>> | 'failed' | 'lines';
 
 export function NetworkCard({ clients }: { clients: readonly ClientSummary[] }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [data, setData] = useState<Network | 'forbidden' | 'failed' | null>(null);
   const [version, setVersion] = useState(0);
   const [list, setList] = useState({ platform: 'store' as Platform, region: '', text: '' });
@@ -152,7 +153,11 @@ export function NetworkCard({ clients }: { clients: readonly ClientSummary[] }) 
           rowId={(c) => `${c.clientId} ${c.countryCode}`}
           columns={[
             { key: 'client', label: t('network.client'), render: (c) => code(c.clientId) },
-            { key: 'country', label: t('network.country'), render: (c) => c.countryCode },
+            {
+              key: 'country',
+              label: t('network.country'),
+              render: (c) => countryName(c.countryCode, language),
+            },
             { key: 'list', label: t('network.list'), render: nameOf },
           ]}
         />
