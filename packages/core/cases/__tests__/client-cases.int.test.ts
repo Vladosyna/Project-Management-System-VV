@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aClientActor, aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { NotFound, openTestKernel, RuleViolation, type TestKernel } from '../../kernel/index.ts';
-import { createClient } from '../../org/index.ts';
+import { createClient, createPartner } from '../../org/index.ts';
 import * as cases from '../index.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -108,6 +108,17 @@ describe('client cases — D-53, E6 AC4', () => {
     expect(text).not.toMatch(/Internal|We are looking|When is it fixed/);
     await as(pm, cases.setCaseVisibility, { caseId: c, visibility: 'internal' });
     await expect(draft()).rejects.toBeInstanceOf(RuleViolation);
+  });
+
+  it("an installer's name does not reach the client: neither in a comment nor in the title (rule 5)", async () => {
+    t.grant(pm, createPartner.permission);
+    await as(pm, createPartner, { realName: 'Installer Company 01 S.L.', countryCode: 'ES' });
+    const c = await shared(clientA, 'Camera offline');
+    const body = 'Installer Company 01 visits on Monday.';
+    const m = await as(pm, cases.addCaseComment, { caseId: c, team: 'delivery', body });
+    await expect(as(pm, cases.publishCaseComment, { commentId: m.id })).rejects.toThrow(/the installer/);
+    const title = { caseId: c, visibility: 'client', clientTitle: 'Visit of Installer Company 01' };
+    await expect(as(pm, cases.setCaseVisibility, title)).rejects.toBeInstanceOf(RuleViolation);
   });
 
   it("refuses another client's case, an internal case and a closed one", async () => {

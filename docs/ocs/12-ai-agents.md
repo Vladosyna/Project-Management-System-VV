@@ -23,7 +23,7 @@ Two audiences. **Part A** is for any AI agent that works *in* OCS for a person (
 
 ### Never
 - Send anything to a client or partner, or draft as if it was sent. OCS never sends to clients; neither do you (CLAUDE.md rule 4).
-- Put a partner's name in anything a client might see (rule 5).
+- Put a partner's name in anything a client might see (rule 5). OCS refuses a known installer's name in a comment to the market, a published case comment and a client-facing title; write "the installer" or Partner A, B, C.
 - Copy client personal data into another system or chat unless the person explicitly asks and it is theirs to share (rule 7).
 - Put restricted-notes content (verbal commitments, concessions, relationship notes — group F, D-28) into the Handover Card or any open field.
 - Delete anything. Business records are archived, never deleted (rule 10).

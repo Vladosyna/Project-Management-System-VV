@@ -16,7 +16,7 @@ import {
 } from '../../kernel/index.ts';
 import { saveNetwork, setClientNetwork } from '../../devices/index.ts';
 import { confirmFile } from '../../files/index.ts';
-import { createClient, createSite, siteList } from '../../org/index.ts';
+import { createClient, createPartner, createSite, siteList } from '../../org/index.ts';
 import {
   addFormComment,
   addMarketComment,
@@ -313,6 +313,16 @@ it('MI-6: the PM returns it with what to fix; the market answers, submits again,
     ValidationFailed,
   );
   await expect(review('reviewed', [], { ...staff, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
+  // Partners are anonymous to clients (CLAUDE.md §3 rule 5): the market would read the name.
+  t.grant(staff, createPartner.permission);
+  const company = { realName: 'Installer Company 01 Ltd', countryCode: 'ES' };
+  await t.kernel.execute(createPartner, staff, company, 'test');
+  const named = 'Ask Installer Company 01 for it';
+  await expect(review('returned', [{ field: 'contact', body: named }])).rejects.toBeInstanceOf(RuleViolation);
+  const comment = { requestId: requests[1], field: 'contact', body: named };
+  await expect(t.kernel.execute(addFormComment, staff, comment, 'test')).rejects.toBeInstanceOf(
+    RuleViolation,
+  );
   await review('returned', fix);
   await t.kernel.execute(
     addMarketComment,

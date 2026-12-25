@@ -125,6 +125,11 @@ export async function insertPartner(tx: Tx, row: typeof partner.$inferInsert): P
   await tx.insert(partner).values(row);
 }
 
+/** Every installer's real name, archived ones too. */
+export async function partnerNames(tx: Tx): Promise<string[]> {
+  return (await tx.select({ name: partner.realName }).from(partner)).map((p) => p.name);
+}
+
 export async function findActivePartner(tx: Tx, id: string) {
   return (
     await tx
