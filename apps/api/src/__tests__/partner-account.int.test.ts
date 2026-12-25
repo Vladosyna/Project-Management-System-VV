@@ -31,6 +31,7 @@ let app: ReturnType<typeof createApp>;
 let token = '';
 const kept = new Map<string, Uint8Array>();
 const points: { siteId: string; pointId: string }[] = [];
+const jobIds: string[] = [];
 
 const runtime = (externalAccess?: boolean) =>
   createRuntime({
@@ -74,7 +75,7 @@ beforeAll(async () => {
   ] as const) {
     const { id: siteId } = await rt.kernel.execute(createSite, director, { ...place, name }, 'test');
     const job = { siteId, partnerId, scope: 'full', sensorCount: 2 };
-    await rt.kernel.execute(createJob, director, job, 'test');
+    jobIds.push((await rt.kernel.execute(createJob, director, job, 'test')).id);
     const proposal = { siteId, proposalRef: 'P-1', items: [{ code: 'G6S-W', count: 1 }] };
     const { id: proposalId } = await rt.kernel.execute(saveProposal, director, proposal, 'test');
     const point = {
@@ -272,6 +273,30 @@ it('an admin resets the access of an installer: new password, new second factor,
   expect((await call('GET', '/api/partner/jobs')).status).toBe(401); // the lost session is closed
   cookies.clear();
   fresh.forEach((v, k) => cookies.set(k, v));
+});
+
+it("cannot reach the other company's job by its id: points, crew, files, readings (security review, 25 Dec)", async () => {
+  const [foreignJob = '', foreignPoint = ''] = [jobIds[1], points[1]?.pointId];
+  const at = `/api/partner/jobs/${foreignJob}`;
+  // Reads: row-level security hides the other company's rows, so the answer is as empty as for no job at all.
+  expect((await call('GET', `${at}/points`)).json).toEqual({ points: [] });
+  expect((await call('GET', `${at}/crew`)).json).toEqual({ crew: null });
+  expect((await call('GET', `${at}/files`)).json).toMatchObject({ files: [] });
+  // Writes are refused and leave nothing.
+  const member = {
+    firstName: 'Crewfirst',
+    lastName: 'Crewlast',
+    phone: '+34 600 000 009',
+    vehicle: '0000 BBB',
+  };
+  const writes = [
+    await call('POST', `${at}/crew`, { members: [member] }),
+    await call('POST', `${at}/points/${foreignPoint}/readings`, { code: 'CODE-9' }),
+  ];
+  for (const r of writes) expect([403, 404]).toContain(r.status);
+  const pm = aStaffActor({ roles: ['pm'] });
+  const theirs = await rt.kernel.read(installerReadings, pm, { siteId: points[1]?.siteId ?? '' });
+  expect(JSON.stringify(theirs)).not.toMatch(/CODE-9/);
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {

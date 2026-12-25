@@ -1,7 +1,7 @@
 // Device platform client (VION Footfall 2.0 OpenAPI v2) — read only: malls, stores/areas, gates, devices.
 // OCS never writes to the platform (07-integrations.md). Credentials come from the secret store through
 // the caller; nothing here logs them, the token or response bodies.
-import type { z } from 'zod';
+import { z } from 'zod';
 import { encryptPassword } from './crypto.ts';
 import { Device, envelope, Gate, LoginData, Plaza } from './schema.ts';
 
@@ -40,6 +40,8 @@ export interface ClientOptions {
   /** Attempts per request on network errors and 5xx (with backoff). Default 3. */
   readonly attempts?: number;
   readonly sleep?: (ms: number) => Promise<void>;
+  /** The rows as they came, before the schema drops the fields it does not know (smoke/platform-fields.ts only). */
+  readonly onRaw?: (path: string, rows: readonly unknown[]) => void;
 }
 
 export function createDevicePlatform(
@@ -98,7 +100,10 @@ export function createDevicePlatform(
     }
     // retail.europe has no areaInfo (404, 24 Dec): its malls have no stores/areas to list.
     if (res.status === 404 && missingIsEmpty) return [];
-    const parsed = envelope(schema.array()).safeParse(await res.json());
+    const body = await res.json();
+    const raw = options.onRaw ? envelope(z.array(z.unknown())).safeParse(body) : null;
+    if (raw?.success) options.onRaw?.(path, raw.data.data);
+    const parsed = envelope(schema.array()).safeParse(body);
     if (!parsed.success) throw new PlatformError(`${path}: unexpected response shape`);
     if (!parsed.data.success) throw new PlatformError(`${path}: refused (code ${String(parsed.data.code)})`);
     return parsed.data.data;
