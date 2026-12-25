@@ -3018,6 +3018,10 @@ export const zh = {
   // R49 (D-85): two sources, two values.
   'proposals.kind.storeFact': '待核对的数值',
   'proposals.chooseValue': '在门店页面选择',
+  'facts.model': '计划中的传感器型号',
+  'facts.noModel': '暂不清楚：仅确认数量',
+  'proposals.notWritten':
+    '未确认：OCS 暂不能写入此数值（日期：站点信息卡未完成，或门店已暂停/关闭）。请打开该门店。',
   'facts.title': '待核对的数值',
   'facts.none': '没有来源给出不同的数值。',
   'facts.fact.sensor_count': '传感器数量',

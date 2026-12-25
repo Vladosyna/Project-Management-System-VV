@@ -3087,6 +3087,10 @@ export const en = {
   // R49 (D-85): two sources, two values.
   'proposals.kind.storeFact': 'Value to check',
   'proposals.chooseValue': 'Choose on the store',
+  'facts.model': 'Sensor model for the plan',
+  'facts.noModel': 'Not known yet: confirm the number only',
+  'proposals.notWritten':
+    'Not confirmed: OCS does not take this value yet (for a date: site card not complete, or the store is on hold or closed). Open the store.',
   'facts.title': 'Values to check',
   'facts.none': 'No source states another value.',
   'facts.fact.sensor_count': 'Sensors',

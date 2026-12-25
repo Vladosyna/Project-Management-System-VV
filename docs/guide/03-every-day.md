@@ -72,6 +72,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 |---|---|
 | Two values stand | OCS keeps using its own and marks the store; the client report says "Date to be confirmed" |
 | A PM or director knows which is right | Picks it, writes why, **Confirm**. Never an AI agent |
+| OCS had no value | **Confirm** writes it at once: the date as the planned installation date, the sensors as the first installation plan with the model you choose. Without the model only the number is confirmed |
 | The other value is right | **Change it** opens the plan or the date; the mark stays until it is changed there |
 | Nobody knows | **Text to ask the market** gives a text to copy. It names no source; you send it |
 
@@ -146,7 +147,7 @@ Commercial records, country DPIA and LPA, installer quotes and invoices, files, 
 | You want to | Do |
 |---|---|
 | Confirm one or many | **Confirm**, or tick and **Confirm selected**. Each is confirmed on its own; a refused one stays with the reason |
-| Confirm a number of sensors or a date a source states | OCS has no value and one is stated: **Confirm**, or tick many, and write why once for all. Several values, or OCS has its own: **Choose on the store** |
+| Confirm a number of sensors or a date a source states | OCS has no value and one is stated: **Confirm**, or tick many, write why once for all, and choose the sensor model for the plan. A line OCS refuses, for example a date without a complete site card, stays with the reason. Several values, or OCS has its own: **Choose on the store** |
 | Refuse a wrong commercial record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week** |
 | Refuse another kind | Open it by its link; a suggested form answer has **Reject** right there |
 | Clear the ticks | **Cancel**. It decides nothing |
