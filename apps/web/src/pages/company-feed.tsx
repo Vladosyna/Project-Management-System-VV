@@ -11,7 +11,7 @@ import { sourceLabel } from '../source.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 export function CompanyFeedPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
   const [country, setCountry] = useState('');
@@ -85,7 +85,7 @@ export function CompanyFeedPage() {
                     {item.project.projectId ?? t('companyFeed.project')}
                   </Link>
                 </div>
-                <div className="ocs-board__title">{feedText(t, item)}</div>
+                <div className="ocs-board__title">{feedText(t, item, language, item.project.projectId)}</div>
                 <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
               </li>
             ))}
