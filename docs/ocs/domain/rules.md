@@ -20,7 +20,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R12 | Quote ≠ design | Quoted sensor count differs from current design | P0 | V1 |
 | R13 | Site in two POs | Same site in more than one open PO for the same part of the work (all, hardware, installation; D-45) | P0 | V1 |
 | R14 | Installed without PO | Installation recorded, no PO linked | P0 | V1 |
-| R15 | Sensor offline after go-live | Offline > 24 h (device platform) | P1 | Jan |
+| R15 | Sensor offline after go-live | Offline > 24 h (device platform); the action goes to the store's engineer, to its PM where there is none (D-98) | P1 | Jan |
 | R16 | Partner update overdue | No partner update 48 h after installation day; until partners work in OCS, R4 asks the PM | P2 | V1.1 |
 | R17 | Case not triaged | No owner after 4 working hours (P0) / 1 working day (others) | P0 | V1 |
 | R18 | Work item without ETA | No ETA 2 working days after acceptance or assignment | P1 | V1 |

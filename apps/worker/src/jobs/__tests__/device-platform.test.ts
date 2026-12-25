@@ -16,6 +16,7 @@ function recordingKernel(answers: {
     platformRef: string;
     alertsEnabled: boolean;
     status?: string;
+    engineerId?: string | null;
   }[];
   sync?: Partial<{ offlineEnded: unknown[]; notRegistered: string[]; notOnPlatform: string[] }>;
   due?: unknown[];
@@ -118,6 +119,29 @@ describe('device platform job', () => {
       ],
     });
     expect(run.offlineRaised).toBe(1);
+  });
+
+  it("D-98: the store's engineer gets the actions about its devices, the PM only where there is none", async () => {
+    const due = { sn: 'SN-0002', projectId: 'CLIENTA-ES-MAD-001', pmId: 'pm', offlineSince: new Date(0) };
+    const k = recordingKernel({
+      sites: [{ ...site, engineerId: 'eng', status: 'open' }],
+      sync: { notRegistered: ['SN-0002'] },
+      due: [
+        { ...due, deviceId: 'd2', siteId: 'site-a', engineerId: 'eng' },
+        { ...due, deviceId: 'd3', siteId: 'site-b', engineerId: null },
+      ],
+    });
+    const bare = { ...sampleWorld(), gates: {} };
+    await runDevicePlatformJob(k.kernel, fakeDevicePlatform(bare));
+    const owners = of(k.calls, 'work.alert.raise')
+      .flatMap((c) => c.alerts as { ref: string; ownerId?: string }[])
+      .map((a) => [a.ref.split(':').slice(0, 2).join(':'), a.ownerId]);
+    expect(owners).toEqual([
+      ['SETUP:site-a', 'eng'],
+      ['RECON:site-a', 'eng'],
+      ['R15:d2', 'eng'],
+      ['R15:d3', undefined],
+    ]);
   });
 
   it('reconciliation: one action per centre that names both lists, replacing older versions', async () => {

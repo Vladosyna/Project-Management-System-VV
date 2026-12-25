@@ -14,6 +14,7 @@ import { offlineDue } from '../queries/offline-due.ts';
 
 const job = systemActor('alerts');
 const pm = aStaffActor({ roles: ['pm'] });
+const engineer = aStaffActor({ roles: ['rnd'] });
 const clock = createFakeClock(new Date('2026-11-04T12:00:00Z'));
 const hoursAgo = (h: number) => new Date(clock.now().getTime() - h * 3_600_000);
 let testDb: TestDatabase;
@@ -40,10 +41,11 @@ beforeAll(async () => {
   const place = { countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Mall A', standard: 'L' };
   ({ id: live } = await t.kernel.execute(createSite, setup, { clientId: a.id, ...place }, 'test'));
   ({ id: notLive } = await t.kernel.execute(createSite, setup, { clientId: a.id, ...place }, 'test'));
-  await runAsOwner(testDb.url, `UPDATE site SET device_alerts_enabled = true, pm_id = $2 WHERE id = $1`, [
-    live,
-    pm.id,
-  ]);
+  await runAsOwner(
+    testDb.url,
+    `UPDATE site SET device_alerts_enabled = true, pm_id = $2, engineer_id = $3 WHERE id = $1`,
+    [live, pm.id, engineer.id],
+  );
   for (const [siteId, sn] of [
     [live, 'SN-0001'],
     [live, 'SN-0002'],
@@ -70,9 +72,15 @@ describe('devices.offline.due', () => {
     await expect(t.kernel.read(offlineDue, pm, {})).rejects.toBeInstanceOf(Forbidden);
   });
 
-  it('lists devices offline more than 24 h, only on projects whose alerts are on, with the PM', async () => {
+  it('lists devices offline more than 24 h, only on projects whose alerts are on, with the PM and the engineer', async () => {
     expect(await t.kernel.read(offlineDue, job, {})).toEqual([
-      expect.objectContaining({ sn: 'SN-0001', siteId: live, pmId: pm.id, offlineSince: hoursAgo(30) }),
+      expect.objectContaining({
+        sn: 'SN-0001',
+        siteId: live,
+        pmId: pm.id,
+        engineerId: engineer.id,
+        offlineSince: hoursAgo(30),
+      }),
     ]);
   });
 

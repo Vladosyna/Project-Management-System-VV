@@ -17,7 +17,7 @@ Accepted work after the 4 Dec review. Development runs in parallel with the pilo
 | 6 | MI-5 country link, MI-6 revisions | As planned in `market-input-in-ocs.md` | After the scoped security review | Built and off (`MARKET_ACCESS_ENABLED`): waits for the security review and a decision |
 | 7 | I4 Store hold / NG with reason | Excluded from plan and quotation | Japan rollout | Done: store status (D-69) |
 | 7 | I5 Sensor positions approved by client | Gate step with the drawing as evidence; client complaint as a case type with a response clock; installer language capability | Japan rollout | Done: complaint as a case type; "positions approved" is a gate of the gate template; installer languages in Admin → Partners |
-| 7 | I10 Network requirements per deployment type | Ports, hosts, protocols in the MI IT section and the installer SOW | Container PoC port problem | In progress: D-87, list received 24 Dec |
+| 7 | I10 Network requirements per deployment type | Ports, hosts, protocols in the MI IT section and the installer SOW | Container PoC port problem | Done: D-87; the address lists are entered in Admin → Network |
 | 7 | I11 Shipment purpose; per-platform deployment line | Installation / spares / replacement shipments; quotation line per platform instance | Spares shipped separately; two platforms | Done: shipment purpose. No quotation line per platform for now: that price is not shown to the client (Vlad, 25 Dec) |
 | — | I7 Security finding case type | Evidence pack and fix states | With I6 | Done: case type "security" with its evidence and work items |
 | — | Client feed for shipments, devices, published cases | Client read rights in RLS (D-57 (3)) | After the pilot, with the client portal | Backlog |
