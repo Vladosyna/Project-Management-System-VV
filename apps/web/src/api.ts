@@ -2586,8 +2586,10 @@ export interface CalibrationQueueRow {
   readonly installedOn: string | null;
   readonly dpiaOn: string | null;
   readonly requestedOn: string | null;
+  readonly accessFrom: string | null;
   readonly accessUntil: string | null;
-  readonly state: 'waiting_dpia' | 'to_request' | 'requested' | 'access_open' | 'access_ended';
+  readonly state:
+    'waiting_dpia' | 'to_request' | 'requested' | 'access_planned' | 'access_open' | 'access_ended';
 }
 /** `undefined`: the role may not see it. */
 export async function loadCalibrationQueue(): Promise<CalibrationQueueRow[] | undefined> {

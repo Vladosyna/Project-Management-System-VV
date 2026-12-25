@@ -90,7 +90,18 @@ Store → **Technical → Ask for calibration**: when and in which message it wa
 | Installed, DPIA approved, not calibrated | A reminder for the PM until it is (R50) |
 | 7 days after the installation, not calibrated | Action for the PM (R3), in place of the reminder |
 
-**Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, with what each waits for: the DPIA, the request, the client's access or the calibration itself. Click a store to go to its Technical tab.
+**Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, grouped by status, what can be done now first:
+
+| Status | Meaning |
+|---|---|
+| **Can be calibrated now** | The client's access is open; **Access** shows until when and the hours left |
+| **Approved, opens later** | The client approved it; **Access** shows from when |
+| **Requested, not approved yet** | Asked for, no answer recorded |
+| **To be asked for** | Installed, DPIA approved, nobody asked yet |
+| **Access ended, ask again** | The hours passed without a calibration |
+| **Waits for the DPIA** | Nothing can be approved before it |
+
+Tick the stores, then **Requested**, **Approved** (from when, for how many hours; one approval covers the store and the role for it) or **Calibrated**. Times are in your own time zone. A calibration cannot be recorded before its access opens. A calibrated store leaves the list. Click a store to go to its Technical tab.
 
 Never write a password or a network link here.
 

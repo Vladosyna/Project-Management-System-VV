@@ -44,6 +44,7 @@ export function calibrationState(i: {
 }) {
   if (!i.dpiaApproved) return 'waiting_dpia' as const;
   if (!i.running) return 'to_request' as const;
-  if (!i.running.accessUntil) return 'requested' as const;
+  if (!i.running.accessFrom || !i.running.accessUntil) return 'requested' as const;
+  if (i.running.accessFrom > i.now) return 'access_planned' as const;
   return i.running.accessUntil > i.now ? ('access_open' as const) : ('access_ended' as const);
 }

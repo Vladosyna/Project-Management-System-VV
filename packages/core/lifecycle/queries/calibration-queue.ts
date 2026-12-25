@@ -34,6 +34,7 @@ export const calibrationQueue = defineQuery({
           installedOn,
           dpiaOn,
           requestedOn: running?.requestedOn ?? null,
+          accessFrom: running?.accessFrom?.toISOString() ?? null,
           accessUntil: running?.accessUntil?.toISOString() ?? null,
           state: calibrationState({ now: ctx.now, dpiaApproved: dpiaOn !== null, running }),
         },

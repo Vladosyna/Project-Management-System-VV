@@ -6,6 +6,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AssignPmBulk } from './assign-pm-bulk.tsx';
+import { CalibrationBulkForm } from './calibration-bulk-form.tsx';
 import { MarkInstalledForm } from './mark-installed-form.tsx';
 import { NewStore } from './new-store.tsx';
 import { PortfolioClients } from './portfolio.tsx';
@@ -36,6 +37,7 @@ import {
   type StaffMember,
 } from '../api.ts';
 import { WithPanel } from '../with-panel.tsx';
+import { canRecord, hoursLeft, stateOfRank, stateRank, type CalibrationStep } from '../calibration-view.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { nextSteps } from '../next-step.ts';
 import {
@@ -63,12 +65,13 @@ interface Data {
 
 type Dpia = 'pending' | 'approved' | 'rejected';
 const ALL = '';
-/** What a store waits for before its calibration: red where it cannot go on (D-34 C2: no DPIA; the access has ended). */
+/** Where the calibration of a store stands: red where it cannot go on (D-34 C2: no DPIA; the access has ended). */
 const CALIBRATION_TONE = {
   waiting_dpia: 'escalated',
   to_request: 'wait',
-  requested: 'progress',
-  access_open: 'progress',
+  requested: 'wait',
+  access_planned: 'progress',
+  access_open: 'ok',
   access_ended: 'escalated',
 } as const;
 
@@ -348,6 +351,14 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       filter: (r) => day(calibration?.get(r.siteId)?.requestedOn),
       render: (r) => day(calibration?.get(r.siteId)?.requestedOn),
     },
+    {
+      key: 'access',
+      label: t('calibration.queue.access'),
+      phone: 'bare',
+      sortValue: (r) => calibration?.get(r.siteId)?.accessFrom ?? '9999',
+      filter: false,
+      render: (r) => <CalibrationAccess row={calibration?.get(r.siteId)} />,
+    },
     ...columns.filter((c) => c.key === 'pm'),
   ];
   const counts = storeCounts(filtered, facts.today);
@@ -356,7 +367,15 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const [marking, setMarking] = useState<readonly string[] | null>(null);
   const toMark = (ids: readonly string[]) =>
     (loaded?.rows ?? []).filter((r) => ids.includes(r.siteId) && !isDone(r));
-  const mayMark = props.roles.some((r) => r === 'director' || r === 'pm');
+  /** The calibration step being recorded for the ticked stores. */
+  const [chosen, setCalibrating] = useState<{ step: CalibrationStep; ids: readonly string[] } | null>(null);
+  const toRecord = (step: CalibrationStep, ids: readonly string[]) =>
+    (loaded?.rows ?? []).filter((r) => ids.includes(r.siteId) && canRecord(calibration?.get(r.siteId), step));
+  const mayCalibrate = props.roles.some((r) => r === 'director' || r === 'pm' || r === 'rnd');
+  const inCalibration = view === 'calibration';
+  /** Its panel belongs to this view only. */
+  const calibrating = inCalibration ? chosen : null;
+  const mayMark = !inCalibration && props.roles.some((r) => r === 'director' || r === 'pm');
 
   return (
     <>
@@ -465,42 +484,64 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             </Card>
           ) : (
             <WithPanel
-              open={marking !== null}
-              title={t('projects.installed.title')}
+              open={marking !== null || calibrating !== null}
+              title={t(
+                calibrating ? `calibration.bulk.title.${calibrating.step}` : 'projects.installed.title',
+              )}
               onClose={() => {
                 setMarking(null);
+                setCalibrating(null);
               }}
               panel={
-                <MarkInstalledForm
-                  stores={toMark(marking ?? [])}
-                  today={facts.today}
-                  onDone={() => {
-                    setVersion((v) => v + 1);
-                  }}
-                />
+                calibrating ? (
+                  <CalibrationBulkForm
+                    key={`${calibrating.step}-${calibrating.ids.join()}`}
+                    step={calibrating.step}
+                    stores={toRecord(calibrating.step, calibrating.ids)}
+                    today={facts.today}
+                    onDone={() => {
+                      setVersion((v) => v + 1);
+                    }}
+                  />
+                ) : (
+                  <MarkInstalledForm
+                    stores={toMark(marking ?? [])}
+                    today={facts.today}
+                    onDone={() => {
+                      setVersion((v) => v + 1);
+                    }}
+                  />
+                )
               }
             >
               <DataTable
                 caption={t('projects.table')}
-                columns={view === 'calibration' ? calibrationColumns : columns}
+                columns={inCalibration ? calibrationColumns : columns}
                 rows={shown}
                 rowId={(r) => r.siteId}
                 rowLabel={(r) => r.projectId}
-                groupOf={(r) => r.countryCode}
-                groupLabel={(cc) => countryName(cc, language)}
+                groupOf={(r) => {
+                  const state = inCalibration ? calibration?.get(r.siteId)?.state : undefined;
+                  return state ? stateRank(state) : r.countryCode;
+                }}
+                groupLabel={(g) =>
+                  inCalibration ? t(`calibration.queue.state.${stateOfRank(g)}`) : countryName(g, language)
+                }
                 groupNote={(rows) =>
-                  t('projects.groupNote', {
-                    count: String(rows.length),
-                    undated: String(storeCounts(rows, facts.today).undated),
-                  })
+                  inCalibration
+                    ? String(rows.length)
+                    : t('projects.groupNote', {
+                        count: String(rows.length),
+                        undated: String(storeCounts(rows, facts.today).undated),
+                      })
                 }
                 onOpen={(r) => {
                   void navigate({
                     to: '/sites/$siteId/$tab',
-                    params: { siteId: r.siteId, tab: view === 'calibration' ? 'technical' : 'overview' },
+                    params: { siteId: r.siteId, tab: inCalibration ? 'technical' : 'overview' },
                   });
                 }}
-                {...(mayAssign || mayMark
+                {...(mayAssign || mayMark || (inCalibration && mayCalibrate)
                   ? {
                       batch: (ids: readonly string[]) => (
                         <>
@@ -515,6 +556,24 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                               }}
                             />
                           ) : null}
+                          {inCalibration && mayCalibrate
+                            ? (['request', 'access', 'complete'] as const).map((step) => (
+                                <Button
+                                  key={step}
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={toRecord(step, ids).length === 0}
+                                  onClick={() => {
+                                    setMarking(null);
+                                    setCalibrating({ step, ids });
+                                  }}
+                                >
+                                  {t(`calibration.bulk.${step}`, {
+                                    count: String(toRecord(step, ids).length),
+                                  })}
+                                </Button>
+                              ))
+                            : null}
                           {mayMark ? (
                             <Button
                               size="sm"
@@ -538,6 +597,32 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       ) : null}
     </>
   );
+}
+
+/** When the client's access opens and ends, in the reader's own time, and the hours left. */
+function CalibrationAccess(props: { row: CalibrationQueueRow | undefined }) {
+  const { t, language } = useI18n();
+  const { accessFrom, accessUntil, state } = props.row ?? {};
+  if (!accessFrom || !accessUntil) return <>—</>;
+  const at = (iso: string) =>
+    new Date(iso).toLocaleString(language, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  if (state === 'access_open')
+    return (
+      <>
+        {t('calibration.queue.until', { until: at(accessUntil) })}{' '}
+        <span className="ocs-muted">
+          {t('calibration.queue.left', { hours: String(hoursLeft(accessUntil, new Date())) })}
+        </span>
+      </>
+    );
+  return <>{t('calibration.queue.window', { from: at(accessFrom), until: at(accessUntil) })}</>;
 }
 
 function Installation(props: { row: ProgrammeTrackerRow; today: string }) {
