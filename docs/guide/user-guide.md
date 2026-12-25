@@ -2,7 +2,7 @@
 
 How to use OCS today, with pictures: what is there, where to click, what a step asks for and who may do it. Button and menu names are exactly as on screen in English; **中文** at the top right switches the language.
 
-Last updated: 24 Dec 2026. Every store, person, number and amount in the pictures is invented.
+Last updated: 25 Dec 2026. Every store, person, number and amount in the pictures is invented.
 
 ## Contents
 
