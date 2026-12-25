@@ -1681,6 +1681,7 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
   await page.goto('/installation-schedule');
   await expect(page.getByRole('button', { name: 'Board' })).toBeVisible();
   await page.goto('/client-overview');
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   await expect(page.getByRole('article', { name: 'Store installations' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   // A store takes a few short lines, so a long list stays readable (visual audit, step 4).
