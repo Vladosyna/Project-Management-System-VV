@@ -110,7 +110,7 @@ export function InstallationCostsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={t('installationCosts.intro')}
+        eyebrow=""
         title={t('installationCosts.title')}
         actions={
           costs !== null && typeof costs === 'object' ? (
@@ -126,6 +126,7 @@ export function InstallationCostsPage() {
         }
       />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
+      <p className="ocs-page-note">{t('installationCosts.intro')}</p>
       <FilterBar
         value={{ client: clientId, country }}
         onChange={(change) => {

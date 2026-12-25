@@ -183,11 +183,22 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: 0 12px;
+  min-height: var(--ocs-control-md);
+}
+.ocs-page-header__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.ocs-page-note {
+  margin: 0;
+  color: var(--ocs-ink-muted);
 }
 .ocs-page-header__eyebrow {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: var(--ocs-type-ui-table-size);
   line-height: var(--ocs-type-ui-table-line);
   font-weight: var(--ocs-type-ui-table-weight);
@@ -619,10 +630,23 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Text and subheadings inside a card keep one rhythm. */
-.ocs-card p,
-.ocs-card h3 {
+/* Text and subheadings inside a card keep one rhythm; :where, so the distance between blocks below wins over it. */
+:where(.ocs-card) p,
+:where(.ocs-card) h3 {
   margin: 0 0 var(--ocs-space-2);
+}
+/* Two blocks never touch, in a card and in a part of it without a layout of its own. Words of one line are not blocks. */
+.ocs-card > * + :not(span, a, strong, em, small, code, button),
+.ocs-card
+  :is(div, section, form, article, details):not([class])
+  > *
+  + :not(span, a, strong, em, small, code, button),
+.ocs-card :is(p, div, section, form, table, ul, ol, dl) + :is(button, .ocs-button),
+.ocs-content > div:not([class]) > * + :not(span, a, strong, em, small, code, button) {
+  margin-top: 12px;
+}
+.ocs-card :is(label, .ui-label) + :is(input, select, textarea, .ocs-select) {
+  margin-top: 4px;
 }
 .ocs-card h3 {
   font-size: var(--ocs-type-ui-table-size);

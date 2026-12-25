@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n-context.tsx';
 import type { StatusTone } from './basics.tsx';
-import { StatusChip } from './basics.tsx';
+import { StatusChip, usePageTitle } from './basics.tsx';
 import { GateTrack, type GateMark } from './gate-track.tsx';
 
 export function StoreHeader(props: {
@@ -31,6 +31,7 @@ export function StoreHeader(props: {
   tabs: ReactNode;
 }) {
   const { t } = useI18n();
+  usePageTitle(props.name);
   const fact = (label: string, value: ReactNode, className?: string) => (
     <div className={className}>
       <dt className="ui-label">{label}</dt>
