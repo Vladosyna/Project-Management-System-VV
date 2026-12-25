@@ -376,13 +376,16 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByRole('link', { name: 'Technical', exact: true }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Network', exact: true })).toBeVisible();
   await pm.getByRole('link', { name: 'Settings', exact: true }).click();
+  // The settings are text to read; one line opens to change it (visual audit of 25 Dec).
   // E4 (Vlad, 3 Nov): alerts need the mall; linking it and ticking the box saves both.
+  await pm.getByRole('button', { name: 'Change: Mall on the device platform' }).click();
   await pm.getByRole('checkbox', { name: /offline more than 24 h/ }).check();
   await pm.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(pm.getByText('Link the mall first: alerts need it.')).toBeVisible();
   await pm.getByLabel('Mall on the device platform').fill('mall-a');
   await pm.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(pm.getByText('Saved.')).toBeVisible();
+  await expect(pm.getByText('Offline alerts: On')).toBeVisible();
+  await expect(pm.getByLabel('Mall on the device platform')).toBeHidden();
 });
 
 test('a director sets the gates of a client and a country; an admin may not see them (D-32)', async ({
@@ -3199,6 +3202,7 @@ test('Somebody leaves: a director records it and hands everything over in one st
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
   await expect(director).toHaveURL(/\/overview$/);
   await director.goto(director.url().replace(/overview$/, 'settings'));
+  await director.getByRole('button', { name: 'Change: Project manager' }).click();
   const pm = director.getByLabel('Project manager', { exact: true });
   await pm.selectOption({ label: 'Person 67' });
   await director.getByRole('button', { name: 'Save project manager' }).click();
@@ -3241,34 +3245,44 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(page).toHaveURL(/\/overview$/);
   const settings = page.url().replace(/overview$/, 'settings');
   await page.goto(settings);
+  const line = (name: string) =>
+    page.getByRole('list', { name: 'Settings' }).getByRole('listitem').filter({ hasText: name });
+  const change = (name: string) => page.getByRole('button', { name: `Change: ${name}` }).click();
+  await change('Project manager');
   const pm = page.getByLabel('Project manager', { exact: true });
   await pm.selectOption({ label: 'Person 01' });
   await page.getByRole('button', { name: 'Save project manager' }).click();
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await expect(pm).toBeHidden();
+  await expect(line('Project manager').first()).toContainText('Person 01');
   await page.screenshot({ path: 'test-results/assign-pm-en.png' });
   // D-98: the store has an engineer too.
+  await change('Engineer');
   await page.getByLabel('Engineer', { exact: true }).selectOption({ label: 'Person 01' });
+  await page.screenshot({ path: 'test-results/store-settings-en.png' });
   await page.getByRole('button', { name: 'Save engineer' }).click();
-  await expect(page.getByText('Saved.', { exact: true })).toHaveCount(2);
+  await expect(line('Engineer')).toContainText('Person 01');
   await page.reload();
-  await expect(pm.locator('option:checked')).toHaveText('Person 01');
+  await expect(line('Project manager').first()).toContainText('Person 01');
   // D-89: another PM beside the main one, on and off again.
+  await change('Added project managers');
   const added = page.getByLabel('Added project managers', { exact: true });
   await added.selectOption({ index: 1 });
   const other = await added.locator('option:checked').innerText();
   await page.getByRole('button', { name: 'Add project manager', exact: true }).click();
   await expect(page.locator('.ocs-store')).toContainText(`Person 01, ${other}`);
+  await change('Added project managers');
   await page.getByRole('button', { name: `Take off: ${other}` }).click();
   await expect(page.locator('.ocs-store')).not.toContainText(other);
   // D-69 (3): on hold needs a reason; the store leaves the list for its own view, and comes back when opened again.
   const storeStatus = page.getByLabel('Store status', { exact: true });
   const saveStatus = page.getByRole('button', { name: 'Save store status' });
+  await change('Store status');
   await storeStatus.selectOption({ label: 'On hold' });
   await saveStatus.click();
   await expect(page.getByText('Type a reason.')).toBeVisible();
   await page.getByLabel('Reason', { exact: true }).fill('Client moved the opening');
   await saveStatus.click();
-  await expect(page.getByText('Store status saved.')).toBeVisible();
+  await expect(line('Store status')).toContainText('On hold: Client moved the opening');
   await expect(page.locator('.ocs-store')).toContainText('Client moved the opening');
   await page.screenshot({ path: 'test-results/store-on-hold-en.png', fullPage: true });
   await page.goto('/projects');
@@ -3278,9 +3292,10 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.getByRole('link', { name: /^On hold, closed 1$/ }).click();
   await expect(held).toContainText('On hold');
   await page.goto(settings);
+  await change('Store status');
   await storeStatus.selectOption({ label: 'Open' });
   await saveStatus.click();
-  await expect(page.getByText('Store status saved.')).toBeVisible();
+  await expect(line('Store status')).not.toContainText('Client moved the opening');
   // D-69 (2): the next step is a task with an owner and a date; a director or PM may choose another one.
   await page.goto(settings.replace(/settings$/, 'open'));
   for (const title of ['Book the crew', 'Order the ladder']) {
