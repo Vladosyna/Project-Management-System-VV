@@ -6,7 +6,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 
 | # | Rule | Fires when | Level | Phase |
 |---|---|---|---|---|
-| R1 | Shipment without SN / MAC | Block at save | P0 | V1.1 |
+| R1 | Shipment without SN / MAC | Not a block (D-80): a shipment is confirmed also without codes, OCS says how many are missing | — | Withdrawn |
 | R2 | Not received 3 days after ETA | In transit and today > ETA + 3, no arrival confirmation (D-34 N3 moves shipments to V1) | P1 | V1 |
 | R3 | Installed, not calibrated after 7 days | Installed on or after 1 Jan 2027, no calibration done; withdrawn once it is (`calibration.config.ts`) | P1 | V1.1 |
 | R4 | Site late against plan | From the working day after the planned installation, while the installation is not recorded; not while R9 asks about the same store | P2 | V1 |
@@ -21,7 +21,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R13 | Site in two POs | Same site in more than one open PO for the same part of the work (all, hardware, installation; D-45) | P0 | V1 |
 | R14 | Installed without PO | Installation recorded, no PO linked | P0 | V1 |
 | R15 | Sensor offline after go-live | Offline > 24 h (device platform); the action goes to the store's engineer, to its PM where there is none (D-98) | P1 | Jan |
-| R16 | Partner update overdue | No partner update 48 h after installation day; until partners work in OCS, R4 asks the PM | P2 | V1.1 |
+| R16 | Partner update overdue | No partner update 48 h after installation day; until partners work in OCS, R4 asks the PM, so nothing is raised under this number yet | P2 | Later |
 | R17 | Case not triaged | No owner after 4 working hours (P0) / 1 working day (others) | P0 | V1 |
 | R18 | Work item without ETA | No ETA 2 working days after acceptance or assignment | P1 | V1 |
 | R19 | ETA passed | Today > ETA, not done; delivery owner notified on second slip | P1 | V1 |
@@ -42,7 +42,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R34 | Market input not started | Form not started 3 working days after sending: the form is open and the market has a working link (D-37) | P2 | V1 |
 | R35 | Market input incomplete at D−20 | The market's required answers missing 20 working days before the planned installation; items due later (D−2, acceptance) do not count (D-37) | P1 | V1 |
 | R36 | Readiness missing at D−2 | Required Part C D−2 items open → the go/no-go is refused; a PM or director (never an AI agent) may record it with a reason ; an agent writes it down only with an installation that has taken place, with its proof (D-37, D-34 C3, D-79, D-90) | P0 | V1 |
-| R37 | DPIA missing for calibration | Calibration requested, DPIA confirmation missing (D-37, D-34 C2; with R10) | P0 | V1 |
+| R37 | DPIA missing for calibration | The same case as R10, raised once, as R10 (D-37, D-34 C2) | P0 | V1 |
 | R38 | Promised attachment overdue | A file "To be provided", or a checklist item that comes later, past its promised date (D-37, D-70) | P1 | V1 |
 | R39 | Returned form not corrected | Returned form request not corrected 2 working days after return (D-37) | P1 | V1 |
 | R40 | PO without LPA | A confirmed client PO for a store whose country has no approved LPA, for clients that agree the LPA per country — an alert, never a block: PO and LPA often arrive together (D-45) | P1 | V1 |
