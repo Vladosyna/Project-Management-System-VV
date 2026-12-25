@@ -3017,28 +3017,37 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     .getByRole('navigation', { name: 'Decision sections' })
     .getByRole('link', { name: /^Records to confirm/ })
     .click();
-  const list = director.getByRole('list', { name: 'Records to confirm' });
-  const row = list.getByRole('listitem').filter({ hasText: 'PO-E2E-INBOX' });
-  await expect(row).toContainText('Commercial record: client_po PO-E2E-INBOX');
+  const list = director.getByRole('table', { name: 'Records to confirm' });
+  await expect(list).toContainText('Client PO');
+  const row = list.getByRole('row').filter({ hasText: 'PO-E2E-INBOX' });
+  // The amount decides: the reader sees it, or sees that it is missing (audit of 25 Dec).
+  await expect(row).toContainText('No amount');
+  await expect(row).toContainText('Message 0041');
   await director.screenshot({ path: 'test-results/proposals-page-en.png', fullPage: true });
   await row.getByRole('link', { name: 'CLIENTC-PT-LIS-003' }).click();
   await expect(director).toHaveURL(/\/commercial$/);
   await director.goBack();
-  await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
-  await expect(row).toBeHidden();
+  // Undo first: nothing was recorded. A second press after a confirm does not reach the next record.
+  await row.getByRole('button', { name: 'Confirm: PO-E2E-INBOX' }).click();
+  await row.getByRole('button', { name: 'Undo: PO-E2E-INBOX' }).click();
+  await row.getByRole('button', { name: 'Confirm: PO-E2E-INBOX' }).dblclick();
+  await expect(row.getByRole('button', { name: 'Confirmed' })).toBeDisabled();
+  await director.screenshot({ path: 'test-results/records-undo-en.png', fullPage: true });
+  await expect(list.getByRole('button', { name: 'Confirm: PO-E2E-BATCH-1' })).toBeEnabled();
+  await expect(row).toBeHidden({ timeout: 15_000 });
   // Vlad, 24 Dec: a wrong record is refused here, with a reason.
-  const wrong = list.getByRole('listitem').filter({ hasText: 'PO-E2E-WRONG' });
+  const wrong = list.getByRole('row').filter({ hasText: 'PO-E2E-WRONG' });
   await wrong.getByRole('button', { name: /^Reject/ }).click();
-  await expect(director.getByRole('button', { name: 'Reject selected' })).toBeDisabled();
+  await expect(director.getByRole('button', { name: 'Reject records' })).toBeDisabled();
   await director.getByLabel('Reason to reject').fill('Not our PO');
   await director.screenshot({ path: 'test-results/records-reject-en.png' });
-  await director.getByRole('button', { name: 'Reject selected' }).click();
+  await director.getByRole('button', { name: 'Reject records' }).click();
   await expect(wrong).toBeHidden();
   // The same for another kind: a shipment nobody confirmed.
-  await director.getByRole('button', { name: 'Reject: DHL AWB-E2E-WRONG' }).click();
+  await director.getByRole('button', { name: 'Reject: AWB-E2E-WRONG' }).click();
   await director.getByLabel('Reason to reject').fill('Another store');
-  await director.getByRole('button', { name: 'Reject selected' }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: 'AWB-E2E-WRONG' })).toBeHidden();
+  await director.getByRole('button', { name: 'Reject records' }).click();
+  await expect(list.getByRole('row').filter({ hasText: 'AWB-E2E-WRONG' })).toBeHidden();
   // Vlad, 23 Dec: several at once; the title and the menu count them.
   const waiting = async () =>
     Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
@@ -3048,7 +3057,7 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.getByRole('checkbox', { name: /PO-E2E-BATCH-2/ }).check();
   await director.screenshot({ path: 'test-results/records-batch-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Confirm selected' }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0);
+  await expect(list.getByRole('row').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(waiting).toBe(before - 2);
   const inMenu = director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Decisions/ });
   await expect(inMenu).toHaveText(before > 2 ? new RegExp(`${String(before - 2)}$`) : /^Decisions$/);
