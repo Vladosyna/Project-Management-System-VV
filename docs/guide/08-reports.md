@@ -12,7 +12,7 @@ What changed in one week for one client: steps, dates, commercial records, open 
 
 ## 8.2 Client overview
 
-The sheet the client gets, for one country or all.
+The sheet the client gets, for one country or all. **Needs attention** gives a number per market; the stores and their dates are in the table below it.
 
 ![Client overview](img/client-overview.jpg)
 

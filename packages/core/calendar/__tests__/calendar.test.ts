@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   addWorkingDays,
   calendarOfCountry,
   CalendarDataMissing,
@@ -111,10 +112,24 @@ describe('Europe — nationwide public holidays', () => {
     ['NL', '2026-04-27', "King's Day"],
     ['PL', '2026-06-04', 'Corpus Christi'],
     ['PL', '2026-12-24', 'Christmas Eve, from 2025'],
+    ['GR', '2027-03-15', 'Clean Monday'],
+    ['GR', '2027-05-03', 'Orthodox Easter Monday'],
+    ['GR', '2026-04-10', 'Orthodox Good Friday'],
+    ['LT', '2027-03-11', 'Restoration of Independence'],
+    ['LT', '2027-07-06', 'Statehood Day'],
+    ['LV', '2027-05-04', 'Restoration of Independence'],
+    ['LV', '2028-11-20', 'Proclamation Day (18 Nov is a Saturday)'],
+    ['SE', '2027-06-25', 'Midsummer Eve'],
+    ['SE', '2027-05-06', 'Ascension'],
   ];
   it.each(holidays)('%s %s is a holiday (%s)', (calendar, date) => {
     expect(isHoliday(date, calendar)).toBe(true);
     expect(isWorkingDay(date, calendar)).toBe(false);
+  });
+
+  it('Greece works on the Easter Monday of the others', () => {
+    expect(isWorkingDay('2027-03-29', 'GR')).toBe(true);
+    expect(isWorkingDay('2027-03-29', 'LT')).toBe(false);
   });
 
   it('Easter Monday is a working day in Spain (not a national holiday) but not in Germany', () => {
@@ -169,9 +184,20 @@ describe('calendarOfCountry — the project country calendar, GB where none exis
     ['ES', 'ES'],
     ['GB', 'GB'],
     ['FR', 'FR'],
-    ['JP', 'GB'],
+    ['TR', 'GB'],
     ['', 'GB'],
   ] as const)('%s → %s', (country, calendar) => {
     expect(calendarOfCountry(country)).toBe(calendar);
+  });
+});
+
+describe('Japan — national holidays, against the list of the Cabinet Office', () => {
+  const LIST = {
+    2026: '01-01 01-12 02-11 02-23 03-20 04-29 05-03 05-04 05-05 05-06 07-20 08-11 09-21 09-22 09-23 10-12 11-03 11-23',
+    2027: '01-01 01-11 02-11 02-23 03-21 03-22 04-29 05-03 05-04 05-05 07-19 08-11 09-20 09-23 10-11 11-03 11-23',
+  };
+  it.each(Object.entries(LIST))('%s', (year, days) => {
+    const all = Array.from({ length: 365 }, (_, n) => addDays(`${year}-01-01`, n));
+    expect(all.filter((d) => isHoliday(d, 'JP')).map((d) => d.slice(5))).toEqual(days.split(' '));
   });
 });
