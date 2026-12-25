@@ -161,7 +161,8 @@ it('a new one may start after that and be withdrawn', async () => {
   expect((await t.kernel.read(siteCalibration, pm, { siteId })).running).toBeNull();
 });
 
-const gaps = async () => (await t.kernel.read(calibrationGaps, system, {})).find((g) => g.siteId === siteId);
+const gaps = async () =>
+  (await t.kernel.read(calibrationGaps, system, {})).stores.find((g) => g.siteId === siteId);
 
 it('R3, R10, R11: a calibrated store is quiet; a new calibration warns under its own id', async () => {
   expect(await gaps()).toMatchObject({ r3: false, r10: false, r11: false, runningId: null });
@@ -216,6 +217,11 @@ it('a large site goes part by part, for a client that approves too, until no par
     running: null,
     partsUnderWay: [{ part: 'Shop 02' }],
   });
+  const { stores } = await t.kernel.read(calibrationGaps, system, {});
+  const states = stores
+    .find((s) => s.siteId === mall)
+    ?.calibrations.map((c) => `${c.part ?? ''} ${c.state ?? '-'}`);
+  expect(states?.sort()).toEqual(['Shop 01 -', 'Shop 02 ready', 'Shop 03 -']);
   await part('Shop 02', { moreToCome: false });
   expect(await stateOf(mall)).toBeUndefined();
 });

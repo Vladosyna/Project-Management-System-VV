@@ -18,6 +18,7 @@ export { unlinkSite } from './commands/unlink-site.ts';
 export { commercialCoverage, type StoreCoverage } from './coverage.ts';
 export { countryCompliance } from './queries/country-compliance.ts';
 export {
+  directorIds,
   pendingCommercial,
   pendingCountryCompliance,
   pendingPoExceptions,

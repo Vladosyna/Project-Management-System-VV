@@ -13,9 +13,12 @@ it('one action per store and rule that applies; the others are withdrawn', async
     r50: true,
     r10: true,
     r11: true,
+    engineerId: null,
+    calibrations: [],
   };
   const kernel = {
-    read: () => Promise.resolve([{ ...store, accessUntil: '2027-02-12T08:00:00.000Z' }]),
+    read: () =>
+      Promise.resolve({ directors: ['d1'], stores: [{ ...store, accessUntil: '2027-02-12T08:00:00.000Z' }] }),
     execute: (_cmd: unknown, _actor: unknown, input: unknown) => {
       calls.push(input);
       return Promise.resolve({ created: [{}, {}], withdrawn: [{}] });

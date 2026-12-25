@@ -56,6 +56,8 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R48 | PO gate without a PO | The PO gate of a store passes only when a confirmed client PO covers it (own or linked); a director (never an AI agent) may close it with a reason (SOP-DEL-01 §8 C2, D-84) | P0 | V1 |
 | R49 | Value to confirm | A mail, file or record states another number of sensors or installation date for a store than OCS uses: the value is "to confirm" until a director or PM (never an AI agent) settles which is valid; settled on another value, it stays marked until the plan or the date is changed (D-85) | P1 | V1 |
 | R50 | Ready to calibrate | Installed (whenever that was), DPIA approved, no calibration done; withdrawn once it is, or when R3 takes over (Vlad, 25 Dec; `calibration.config.ts`) | P2 | V1.1 |
+| R51 | Calibration under way (director) | A calibration is asked for and the DPIA approved. Where the client approves first: every director asks for the approval in the client's system (P1), until the hours of access are recorded, and again when they end without a calibration. Elsewhere, and for a large site: the director only sees it (P2), until it is done (D-98) | P1, P2 | V1.1 |
+| R52 | Store can be calibrated (engineer) | The hours of access are recorded, or no approval is needed: the engineer of the store is told, with the hours; the PM where the store has no engineer. Withdrawn once done, withdrawn or the access ended (D-98) | P1 | V1.1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 
