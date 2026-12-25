@@ -15,7 +15,7 @@ The example is **Old Mill**, `CLIENTA-PT-OPO-001`. All stores, people, numbers a
 | 7 | Installer and devices | PM | **Technical**, **Shipments** | [Devices](06-devices.md), [installers](07-market-and-installers.md) |
 | 8 | Readiness, then go/no-go | PM, director | **Lifecycle** | Written proof, no open D−2 item |
 | 9 | Installed | PM, director | **Lifecycle** or **Projects** | Date and proof |
-| 10 | Calibrated and tested | R&D, PM | **Technical** | Approved DPIA |
+| 10 | Calibrated and tested | Engineer, PM | **Technical** | Approved DPIA |
 | 11 | Accepted | PM, director | **Lifecycle** | Signed form, certificate or e-mail |
 
 ## 2.1 Add a store

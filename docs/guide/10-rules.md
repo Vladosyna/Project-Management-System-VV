@@ -80,7 +80,7 @@ Added project managers get the same reminders as the main one. Working days foll
 
 ## 10.3 Who may do what
 
-| Task | Director | PM | Sales | R&D | Finance | Sponsor | Admin |
+| Task | Director | PM | Sales | Engineer | Finance | Sponsor | Admin |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | Add clients and stores | ✓ | | | | | | ✓ |
 | Name project managers, record who leaves | ✓ | | | | | | |

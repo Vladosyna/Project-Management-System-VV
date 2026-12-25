@@ -48,11 +48,11 @@ One row per submitted Handover Card: decision, returns, working days to acceptan
 
 ![An article](img/wiki-article.jpg)
 
-An article has its contents on the left, links to other articles in the text, and **What links here** at the end. An article about a device also shows what R&D answered about it (8.6).
+An article has its contents on the left, links to other articles in the text, and **What links here** at the end. An article about a device also shows what an engineer answered about it (8.6).
 
 ### Write and change
 
-Directors, PMs and R&D write.
+Directors, PMs and engineers write.
 
 1. Press **New article**, or **Write it** on one that is only a link so far.
 2. Choose the section. For a device, give its model.
@@ -76,6 +76,6 @@ Open it from **Knowledge**.
 
 ![What our devices can do](img/knowledge.jpg)
 
-The answer to "can we?" per feature, model and version: **Available**, **Beta**, **Roadmap** or **Not possible**, with its limits and source. Look here before you answer a client. A feature that is not listed has not been answered: ask R&D.
+The answer to "can we?" per feature, model and version: **Available**, **Beta**, **Roadmap** or **Not possible**, with its limits and source. Look here before you answer a client. A feature that is not listed has not been answered: ask an engineer.
 
-R&D and directors **Record an answer**. If another answer is in force, OCS asks why it changes and keeps the earlier one (R21).
+Engineers and directors **Record an answer**. If another answer is in force, OCS asks why it changes and keeps the earlier one (R21).

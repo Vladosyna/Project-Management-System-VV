@@ -19,7 +19,7 @@ Last updated: 24 Dec 2026. Every store, person, number and amount in the picture
 | 9 | [Admin and AI](09-admin-and-ai.md) | People, templates, your AI assistant |
 | 10 | [Rules, alerts, roles](10-rules.md) | Find out why OCS refuses or reminds you |
 
-**Start here by role.** PM: 1, 2, 3, then 10. Sales: 1, 2.2, 5.4. R&D: 1, 4, 6.6 to 6.8, 8.5. Finance: 1, 5, 7.4. Sponsor: 1, 2.2, 3.5. Admin: 1, 9.
+**Start here by role.** PM: 1, 2, 3, then 10. Sales: 1, 2.2, 5.4. Engineer: 1, 4, 6.6 to 6.8, 8.5. Finance: 1, 5, 7.4. Sponsor: 1, 2.2, 3.5. Admin: 1, 9.
 
 ## Not available yet
 

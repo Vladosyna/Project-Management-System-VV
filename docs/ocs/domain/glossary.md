@@ -20,6 +20,7 @@
 | **Coverage X of Y** | Visit reporting rule: state coverage, never just "done" | SOP-DEL-03 §1 |
 | **PMI gate template** | Client-specific template (not code): G1 Go/no-go (proposal + PO approved) · G2 Compliance approved (approvals, date agreed ≥ D−20, permits) · G3 Deployment ready (D−2 working days final check: IT/network, fixed IP per sensor, cables, access) · G4 Go-live approved (after calibration; dashboard access via the client's own systems) · G5 Closed / business as usual | PMI gates doc v2; D-12 |
 | **D−2** | PMI-specific final check 2 working days before installation (renovation can finish just before installation) | PMI template |
+| **Engineer** | Looks after the technical side of the projects given to them: calibration, devices online and offline, consistency of the data; called R&D before D-98 (role key `rnd`). The platform, algorithm and firmware teams are teams of a case, not this role | D-98 |
 | **Case** | One thread per problem/request from first message to fix; number `CS-nnnn` | D-03 |
 | **Work item** | Internal task inside a case for exactly one team and one owner, with ETA | D-03 |
 | **Internal ETA / committed date** | R&D estimate vs the date promised to the client by the delivery owner | D-06 |
