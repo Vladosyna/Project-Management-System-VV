@@ -16,6 +16,7 @@ Each finding has "kind" and "projectId". "projectId" is copied from "stores"; us
 - {"kind":"installed","projectId","doneOn":"YYYY-MM-DD"}: the text says the installation has taken place, and on which day.
 - {"kind":"case_status","projectId","number","status":STATUSES,"waitingOn":"client"|"partner"|"other_team"|null}: an open case moves on; "number" is copied from "openCases". "waitingOn" only when the case waits for somebody.
 - {"kind":"task_done","projectId","task"}: an open task is done; "task" is the "ref" copied from "openTasks".
+- {"kind":"client_po","projectId","otherStores":["projectId"],"number","date":"YYYY-MM-DD"|null,"amount"|null,"currency"|null,"part":"all"|"hardware"|"installation"}: the client places a purchase order with us in this text or its files. One finding per order: "projectId" is its first store, "otherStores" the further ones it covers, [] when none. "number" as written; "amount" is the total without tax, digits with a point for decimals such as "1250.00", null when only a total with tax or none is given; "currency" the ISO code. "part" is "hardware" or "installation" only when the order says it covers just that. An order that is only mentioned, promised or asked about is no finding.
 - {"kind":"answer","projectId","field","value"}: the text answers a question of the store's form that is still empty; "field" is the "ref" copied from "emptyFields", "value" is a string in the "format" given there. When the format is a list of choices, "value" is one of them exactly.
 
 Rules:

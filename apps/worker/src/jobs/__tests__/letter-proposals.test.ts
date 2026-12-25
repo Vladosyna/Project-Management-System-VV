@@ -1,6 +1,6 @@
 // D-07, E7: what the central agent may do with a letter, whatever the model answers. Invented letters and stores.
 import writeExcelFile from 'write-excel-file/node';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Conflict } from '@ocs/core/kernel';
 import { fakeLetterReader, ReaderError } from '../../adapters/letter-reader/index.ts';
 import { letterProposalsJob } from '../letter-proposals.ts';
@@ -10,7 +10,7 @@ const letter = (id: string, more: Record<string, unknown> = {}) => ({
   ...{ id, direction: 'in', subject: `Letter ${id}`, body: 'Text' },
   ...{ sentAt: new Date('2026-12-23T10:00:00Z'), receivedAt: new Date('2026-12-23T10:02:00Z'), ...more },
 });
-const store = { clientId: 'client-1', name: 'Store', cityName: 'Madrid' };
+const store = { clientId: 'client-1', countryCode: 'ES', name: 'Store', cityName: 'Madrid' };
 const sites = [
   { ...store, id: 'site-1', projectId: 'CLIENTA-ES-MAD-001', pmId: 'pm-1' },
   { ...store, id: 'site-2', projectId: 'CLIENTA-ES-MAD-002', pmId: null },
@@ -31,10 +31,14 @@ const emptyFields = [
   empty('po', 'the fields of the tool', { tool: 'commercial.record.propose' }),
 ];
 
-function set(letters: unknown[], decided: string[] = [], refuse = '') {
+function set(letters: unknown[], decided: string[] = [], refuse = '', recorded: unknown[] = []) {
   const written: { command: string; input: Record<string, unknown> }[] = [];
   const kernel = {
-    read: (query: { name: string }, actor: unknown, input: { state?: string; fileId?: string }) => {
+    read: (
+      query: { name: string },
+      actor: unknown,
+      input: { state?: string; fileId?: string; siteId?: string },
+    ) => {
       expect(actor).toMatchObject({ kind: 'system', via: 'ai-central' });
       const proposals = (input.state === 'decided' ? decided : []).map((ref) => ({ source: { ref } }));
       return Promise.resolve(
@@ -45,6 +49,7 @@ function set(letters: unknown[], decided: string[] = [], refuse = '') {
             mimeType: XLSX,
           },
           ...{ 'work.proposal.list': proposals, 'cases.mailInbox.read': letters, 'org.site.list': sites },
+          'commercial.site.read': input.siteId === 'site-2' ? recorded : [],
           'work.openFields.read': { stores: [{ fields: emptyFields }] },
           'cases.caseList.read': [
             { id: 'case-1', number: 'CS-0001', title: 'Open one', status: 'triage', siteId: 'site-1' },
@@ -60,7 +65,7 @@ function set(letters: unknown[], decided: string[] = [], refuse = '') {
     execute: (command: { name: string }, _actor: unknown, input: Record<string, unknown>) => {
       if (refuse && command.name === refuse) return Promise.reject(new Conflict('refused'));
       written.push({ command: command.name, input });
-      return Promise.resolve({});
+      return Promise.resolve({ id: `made-${String(written.length)}` });
     },
   } as unknown as Parameters<typeof letterProposalsJob>[0];
   return { written, kernel };
@@ -269,4 +274,63 @@ it('reads the Excel file of a letter with it; a file that cannot be read never h
   // The store is named only in the file, and its empty fields go along all the same.
   expect(asked[0]?.emptyFields.length).toBeGreaterThan(0);
   expect(written).toHaveLength(1);
+});
+
+describe('a purchase order in a letter', () => {
+  const po = {
+    ...{ kind: 'client_po', projectId: 'CLIENTA-ES-MAD-001', otherStores: ['CLIENTA-ES-MAD-002'] },
+    ...{ number: 'PO-TEST-1', date: '2026-12-22', amount: '1250.00', currency: 'EUR', part: 'all' },
+  };
+  const read = async (answer: unknown, recorded: unknown[] = []) => {
+    const { written, kernel } = set([letter('1')], [], '', recorded);
+    const run = await letterProposalsJob(kernel, fakeLetterReader(() => found(answer)).reader)(now);
+    return { written, run };
+  };
+
+  it('becomes a record to confirm, and the other stores a proposal to link them', async () => {
+    const { written, run } = await read(po);
+    expect(run).toMatchObject({ proposed: 1 });
+    expect(written).toEqual([
+      {
+        command: 'commercial.record.propose',
+        input: {
+          ...{
+            siteId: 'site-1',
+            kind: 'client_po',
+            reference: 'PO-TEST-1',
+            recordDate: '2026-12-22',
+            part: 'all',
+          },
+          ...{ money: { amount: '1250.00', currency: 'EUR' }, sourceRef: 'Letter 1 (case_mail:1)' },
+        },
+      },
+      {
+        command: 'work.proposal.create',
+        input: {
+          ...{ siteId: 'site-1', targetCommand: 'commercial.record.linkSites' },
+          ...{
+            input: { recordId: 'made-1', siteIds: ['site-2'] },
+            source: { kind: 'mail', ref: 'case_mail:1' },
+          },
+        },
+      },
+    ]);
+  });
+
+  it('names another currency for the person, and takes the day of the letter when the PO has none', async () => {
+    const { written } = await read({ ...po, otherStores: [], currency: 'GBP', date: null });
+    expect(written).toHaveLength(1);
+    expect(written[0]?.input).toMatchObject({
+      recordDate: '2026-12-23',
+      sourceRef: 'Letter 1 (case_mail:1); amount in the PO: 1250.00 GBP',
+    });
+    expect(written[0]?.input).not.toHaveProperty('money');
+  });
+
+  it('is left to people when it is recorded on one of its stores, or covers a store OCS does not have', async () => {
+    const known = await read(po, [{ kind: 'client_po', reference: 'po-test-1 ' }]);
+    expect(known).toMatchObject({ written: [], run: { nothing: 1 } });
+    const unknown = await read({ ...po, otherStores: ['CLIENTA-ES-MAD-009'] });
+    expect(unknown).toMatchObject({ written: [], run: { nothing: 1 } });
+  });
 });
