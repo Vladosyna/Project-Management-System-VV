@@ -2,7 +2,7 @@
 
 Levels: **P0** same day · **P1** within 2 working days · **P2** within the week. Every hit has an owner, a due time and a handling log. "Block" means the save is refused with the clause shown, not an alert. Working days use the CN/EU calendars of the people involved.
 
-Working calendars (`packages/core/calendar`): **CN** from the State Council notice per year (2026 and 2027 loaded; a year without the official notice throws instead of guessing); **ES, DE, PT, GB** nationwide public holidays computed from fixed dates and Easter (regional holidays not yet included). Each rule config names whose calendar applies.
+Working calendars (`packages/core/calendar`): **CN** from the State Council notice per year (2026 and 2027 loaded; a year without the official notice throws instead of guessing); nationwide public holidays of **AT, BE, DE, EE, ES, FR, GB, GR, IT, JP, LT, LV, MT, NL, PL, PT, SE** computed from fixed dates and Easter (Orthodox Easter for GR; regional holidays not yet included); any other country counts with the GB calendar and is named on the schedule. Each rule config names whose calendar applies.
 
 | # | Rule | Fires when | Level | Phase |
 |---|---|---|---|---|
