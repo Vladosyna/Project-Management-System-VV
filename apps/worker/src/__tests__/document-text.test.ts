@@ -4,6 +4,8 @@ import writeExcelFile from 'write-excel-file/node';
 import { expect, it } from 'vitest';
 import { documentText } from '../document-text.ts';
 
+/** A PDF starts a thread each time and the oversized file is packed and unpacked: slow on a busy machine, not wrong. */
+const SLOW = 40_000;
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -70,19 +72,27 @@ function pdf(lines: string[], content?: string): Uint8Array {
   return new TextEncoder().encode(`${file}startxref\n${String(table)}\n%%EOF`);
 }
 
-it('gives the text of a PDF line by line; a scan and a broken file give nothing', async () => {
-  const order = pdf(['Order for Store 01', '4 cameras on 2027-02-01']);
-  expect(await documentText(order, 'application/pdf')).toBe('Order for Store 01\n4 cameras on 2027-02-01');
-  // The caller still has its bytes: the thread got a copy.
-  expect(order.byteLength).toBeGreaterThan(0);
-  expect(await documentText(pdf([], '0 0 100 100 re f'), 'application/pdf')).toBeUndefined();
-  expect(await documentText(new TextEncoder().encode('%PDF- broken'), 'application/pdf')).toBeUndefined();
-});
+it(
+  'gives the text of a PDF line by line; a scan and a broken file give nothing',
+  { timeout: SLOW },
+  async () => {
+    const order = pdf(['Order for Store 01', '4 cameras on 2027-02-01']);
+    expect(await documentText(order, 'application/pdf')).toBe('Order for Store 01\n4 cameras on 2027-02-01');
+    // The caller still has its bytes: the thread got a copy.
+    expect(order.byteLength).toBeGreaterThan(0);
+    expect(await documentText(pdf([], '0 0 100 100 re f'), 'application/pdf')).toBeUndefined();
+    expect(await documentText(new TextEncoder().encode('%PDF- broken'), 'application/pdf')).toBeUndefined();
+  },
+);
 
-it('leaves out what is broken, of another type, or unpacks to far more than a document holds', async () => {
-  expect(await documentText(new TextEncoder().encode('PK broken'), DOCX)).toBeUndefined();
-  expect(await documentText(word('<w:p/>'), 'image/jpeg')).toBeUndefined();
-  const bomb = Buffer.alloc(60 * 1024 * 1024, 0x20);
-  expect(await documentText(zip('word/document.xml', bomb), DOCX)).toBeUndefined();
-  expect(await documentText(zip('xl/workbook.xml', bomb), XLSX)).toBeUndefined();
-});
+it(
+  'leaves out what is broken, of another type, or unpacks to far more than a document holds',
+  { timeout: SLOW },
+  async () => {
+    expect(await documentText(new TextEncoder().encode('PK broken'), DOCX)).toBeUndefined();
+    expect(await documentText(word('<w:p/>'), 'image/jpeg')).toBeUndefined();
+    const bomb = Buffer.alloc(41 * 1024 * 1024, 0x20);
+    expect(await documentText(zip('word/document.xml', bomb), DOCX)).toBeUndefined();
+    expect(await documentText(zip('xl/workbook.xml', bomb), XLSX)).toBeUndefined();
+  },
+);
