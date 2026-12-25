@@ -19,7 +19,7 @@ afterAll(async () => {
 
 it('lists weekday holidays per country; a country without a calendar is named', async () => {
   const r = await t.kernel.read(publicHolidays, pm, {
-    countryCodes: ['ES', 'FR', 'JP', 'ES'],
+    countryCodes: ['ES', 'FR', 'TR', 'ES'],
     from: '2026-12-21',
     days: 14,
   });
@@ -31,7 +31,7 @@ it('lists weekday holidays per country; a country without a calendar is named', 
       { date: '2027-01-01', countryCode: 'ES' },
       { date: '2027-01-01', countryCode: 'FR' },
     ],
-    withoutCalendar: ['JP'],
+    withoutCalendar: ['TR'],
   });
 });
 
