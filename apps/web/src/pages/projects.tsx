@@ -548,7 +548,8 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
               ) : null
             }
           />
-          {shown.length === 0 ? (
+          {/* The panel says what was recorded, so it stays when the last store has left the list. */}
+          {shown.length === 0 && marking === null && calibrating === null ? (
             <Card>
               <p>{t('projects.empty')}</p>
             </Card>
