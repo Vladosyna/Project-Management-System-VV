@@ -2755,7 +2755,7 @@ export const en = {
     'The latest updates of all projects of one company, newest first: actions, alerts, comments, visits, steps, notes, cases, shipments, devices and invoices. Pick a country to narrow it.',
   'companyFeed.client': 'Company',
   'companyFeed.pickClient': 'Pick a company',
-  'companyFeed.country': 'Country (two letters, optional)',
+  'companyFeed.country': 'Country',
   'companyFeed.latest': 'Latest updates',
   'companyFeed.empty': 'No updates yet.',
   'companyFeed.forbidden': 'You may not see the feed of this company.',
