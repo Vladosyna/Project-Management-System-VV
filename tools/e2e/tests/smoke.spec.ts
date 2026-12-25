@@ -89,6 +89,7 @@ test('the shell switches to 中文 and back, and navigation marks the current sc
     'Today',
     'Projects',
     'Installation schedule',
+    'Calibration',
     'Decisions',
     'Cases',
     'Commercial',
