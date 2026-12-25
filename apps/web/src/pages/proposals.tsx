@@ -28,7 +28,6 @@ import {
   loadDecidedRecords,
   loadPortfolio,
   loadStaff,
-  settleStoreFact,
   type AiProposal,
   type ClientSummary,
   type Confirmation,
@@ -42,6 +41,7 @@ import { loadPart } from '../load-part.ts';
 import { refreshNavCounts } from '../nav-counts.ts';
 import { answerText } from '../market-input.ts';
 import { inWords, proposalTitle } from '../proposal-text.ts';
+import { confirmStated, SensorModelField } from '../stated-value.tsx';
 import { useAddress } from '../use-address.ts';
 import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
@@ -143,10 +143,13 @@ export function ProposalsPage() {
   const [sending, setSending] = useState(false);
   /** The reason typed for the ticked records, and what it is for; null while nobody is asked for one. */
   const [reason, setReason] = useState<string | null>(null);
+  /** The sensor the ticked stores get in their first plan; the list states only how many. */
+  const [model, setModel] = useState('');
   const [asked, setAsked] = useState<'confirm' | 'reject'>('reject');
   const ask = (what: 'confirm' | 'reject') => {
     setAsked(what);
     setReason('');
+    setModel('');
   };
   const clear = () => {
     setPicked([]);
@@ -199,11 +202,22 @@ export function ProposalsPage() {
       const value = onlyValue(r);
       const outcome = await (
         r.siteId && r.stated && value !== undefined
-          ? settleStoreFact(r.siteId, { fact: r.stated.fact, value, reason: why })
+          ? confirmStated(r.siteId, {
+              fact: r.stated.fact,
+              value,
+              reason: why,
+              source: r.stated.source,
+              model,
+            })
           : confirmPending(r.kind, r.id)
       ).catch(() => 'refused' as const);
       if (outcome !== 'ok')
-        refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.refused';
+        refused[r.id] =
+          outcome === 'forbidden'
+            ? 'proposals.forbidden'
+            : outcome === 'notWritten'
+              ? 'proposals.notWritten'
+              : 'proposals.refused';
     }
     setFailed(refused);
     clear();
@@ -233,6 +247,7 @@ export function ProposalsPage() {
   );
   const here = records.flatMap(({ r }) => (canPick(r) ? [r] : []));
   const chosen = here.filter((r) => picked.includes(r.id));
+  const sensorsOf = chosen.find((r) => r.stated?.fact === 'sensor_count')?.siteId;
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
   /** A value of a store as "Sensors: No value yet → 3"; everything else by its own label. */
@@ -240,8 +255,9 @@ export function ProposalsPage() {
     if (!r.stated) return r.label;
     const { fact, used, values } = r.stated;
     const said = (v: string) => (fact === 'installation_date' ? dayLabel(v, language) : v);
+    const after = values.map(said).join(' / ');
     const before = used === null ? t('facts.noValue') : said(used);
-    return `${t(`facts.fact.${fact}`)}: ${before} → ${values.map(said).join(' / ')}`;
+    return `${t(`facts.fact.${fact}`)}: ${before === after ? '' : `${before} → `}${after}`;
   };
   const wordsOf = (many: readonly Confirmation[]) => {
     const lines = many.map((r) =>
@@ -545,11 +561,16 @@ export function ProposalsPage() {
                   }}
                 />
               )}
+              {reason !== null && asked === 'confirm' && sensorsOf ? (
+                <SensorModelField id="proposals-model" siteId={sensorsOf} value={model} onChange={setModel} />
+              ) : null}
               {reason === null || asked === 'confirm' ? (
                 <Button
                   size="sm"
                   variant="primary"
-                  disabled={sending || reason?.trim() === ''}
+                  disabled={
+                    sending || reason?.trim() === '' || (reason !== null && !!sensorsOf && model === '')
+                  }
                   onClick={() => {
                     // Which value of a store is right is settled with a reason (D-85).
                     if (reason === null && chosen.some((r) => r.stated)) ask('confirm');

@@ -889,13 +889,12 @@ test('a file states another number of sensors: both values show, a PM confirms o
   const batch = pm.getByRole('region', { name: 'Selected' });
   await expect(batch.getByRole('button', { name: 'Confirm selected' })).toBeDisabled();
   await batch.getByLabel('Why this one is right').fill('Same as the order');
+  await batch.getByLabel('Sensor model for the plan').selectOption({ label: 'Sensor G6, white' });
   await pm.screenshot({ path: 'test-results/values-in-decisions-en.png', fullPage: true });
   await batch.getByRole('button', { name: 'Confirm selected' }).click();
   await expect(line).toBeHidden();
   await pm.goto('/proposals?tab=decided');
-  await expect(pm.getByRole('row').filter({ hasText: 'Sensors: No value yet → 3' })).toContainText(
-    'Same as the order',
-  );
+  await expect(pm.getByRole('row').filter({ hasText: 'Sensors: 3' })).toContainText('Same as the order');
 });
 
 test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({

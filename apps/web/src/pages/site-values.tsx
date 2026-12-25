@@ -19,13 +19,13 @@ import {
 import {
   loadStoreFacts,
   recordStoreFact,
-  settleStoreFact,
   type FactSource,
   type SiteSummary,
   type StatedFact,
   type StoreFact,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { confirmStated, SensorModelField } from '../stated-value.tsx';
 import { FormButton } from '../form-button.tsx';
 
 const FACTS: readonly StatedFact[] = ['installation_date', 'sensor_count'];
@@ -64,6 +64,7 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
   const [version, setVersion] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [reason, setReason] = useState('');
+  const [model, setModel] = useState('');
   const [error, setError] = useState<{ in: 'card' | 'form'; why: 'forbidden' | 'invalid' | 'failed' } | null>(
     null,
   );
@@ -80,9 +81,12 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
   const settles = roles.some((r) => r === 'director' || r === 'pm');
   const label = (fact: StatedFact, value: string) =>
     fact === 'installation_date' ? dayLabel(value, language) : value;
-  const run = async (place: 'card' | 'form', write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {
+  const run = async (
+    place: 'card' | 'form',
+    write: () => Promise<'ok' | 'forbidden' | 'invalid' | 'notWritten'>,
+  ) => {
     const r = await write().catch(() => 'failed' as const);
-    setError(r === 'ok' ? null : { in: place, why: r });
+    setError(r === 'ok' ? null : { in: place, why: r === 'notWritten' ? 'failed' : r });
     if (r === 'ok') reload();
     return r === 'ok';
   };
@@ -100,6 +104,7 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
     }));
   const conflict = (f: StoreFact) => {
     const all = choices(f);
+    const asksModel = f.fact === 'sensor_count' && f.used === null;
     return (
       <div key={f.fact} className="ocs-stack">
         <ValueConflict
@@ -109,15 +114,18 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
           })}
           choices={all}
           confirmLabel={(value) => t('facts.confirm', { value })}
-          disabled={reason.trim() === ''}
+          disabled={reason.trim() === '' || (asksModel && model === '')}
           {...(settles
             ? {
                 onConfirm: (value: string) =>
-                  void run('card', () => settleStoreFact(site.id, { fact: f.fact, value, reason })).then(
-                    (ok) => {
-                      if (ok) setReason('');
-                    },
-                  ),
+                  void run('card', () =>
+                    confirmStated(site.id, {
+                      ...{ fact: f.fact, value, reason, model, settleAnyway: true },
+                      source: f.statements.find((s) => s.value === value)?.sourceRef ?? '',
+                    }),
+                  ).then((ok) => {
+                    if (ok) setReason('');
+                  }),
               }
             : {})}
         >
@@ -130,6 +138,9 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
               setReason(e.currentTarget.value);
             }}
           />
+          {asksModel ? (
+            <SensorModelField id="facts-model" siteId={site.id} value={model} onChange={setModel} />
+          ) : null}
         </ValueConflict>
         <FormButton label={t('facts.ask')}>
           {() => (
