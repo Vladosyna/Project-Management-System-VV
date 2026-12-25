@@ -4,7 +4,8 @@ import './all.ts';
 export {
   createRoleChecker,
   effectiveRoles,
-  EXTERNAL_ACCESS_ENABLED,
+  CLIENT_ACCESS_ENABLED,
   MARKET_ACCESS_ENABLED,
+  PARTNER_ACCESS_ENABLED,
 } from './checker.ts';
 export { renderPermissionMatrix } from './matrix.ts';
