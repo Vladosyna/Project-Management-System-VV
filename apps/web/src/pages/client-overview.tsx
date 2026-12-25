@@ -58,7 +58,7 @@ export function ClientOverviewPage() {
   ];
   return (
     <>
-      <div className="ocs-no-print">
+      <div className="ocs-no-print ocs-stack">
         <PageHeader
           eyebrow=""
           title={t('clientOverview.title')}
