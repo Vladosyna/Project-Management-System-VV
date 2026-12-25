@@ -1701,6 +1701,13 @@ test('on a phone the page comes first and never scrolls sideways; menu and searc
     expect(wide, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
   }
   await page.screenshot({ path: 'test-results/phone-commercial-en.png' });
+  // The schedule opens as a list; a report's tables scroll in themselves (visual audit of 25 Dec).
+  await page.goto('/installation-schedule');
+  await expect(page.getByRole('button', { name: 'Board' })).toBeVisible();
+  await page.goto('/client-overview');
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
+  await expect(page.getByRole('article', { name: 'Store installations' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   // A store takes a few short lines, so a long list stays readable (visual audit, step 4).
   await page.goto('/projects');
   const store = page.getByRole('row', { name: /CLIENTA-ES-MAD-001/ });

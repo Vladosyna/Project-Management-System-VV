@@ -71,7 +71,9 @@ export function InstallationSchedulePage() {
   // The view, the filters and the week are in the address: a link opens the same screen (UX audit, step 1).
   const address = useAddress();
   const navigate = useNavigate();
-  const list = address.get('view') === 'list';
+  /** On a phone the list comes first: the board of four weeks needs the width (visual audit of 25 Dec). */
+  const [phone] = useState(() => window.matchMedia('(max-width: 800px)').matches);
+  const list = (address.get('view') || (phone ? 'list' : 'board')) === 'list';
   const market = address.get('market');
   const status = address.get('status');
   const from = address.get('from');
@@ -300,7 +302,7 @@ export function InstallationSchedulePage() {
           <>
             <Button
               onClick={() => {
-                address.set({ view: list ? '' : 'list', status: '', from: '', through: '' });
+                address.set({ view: list ? 'board' : 'list', status: '', from: '', through: '' });
               }}
             >
               {t(list ? 'schedule.board' : 'schedule.list')}
