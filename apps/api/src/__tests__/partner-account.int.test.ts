@@ -278,21 +278,25 @@ it('an admin resets the access of an installer: new password, new second factor,
 it("cannot reach the other company's job by its id: points, crew, files, readings (security review, 25 Dec)", async () => {
   const [foreignJob = '', foreignPoint = ''] = [jobIds[1], points[1]?.pointId];
   const at = `/api/partner/jobs/${foreignJob}`;
-  const tries = [
-    await call('GET', `${at}/points`),
-    await call('GET', `${at}/crew`),
-    await call('POST', `${at}/crew`, {
-      members: [
-        { firstName: 'Crewfirst', lastName: 'Crewlast', phone: '+34 600 000 009', vehicle: '0000 BBB' },
-      ],
-    }),
-    await call('GET', `${at}/files`),
+  // Reads: row-level security hides the other company's rows, so the answer is as empty as for no job at all.
+  expect((await call('GET', `${at}/points`)).json).toEqual({ points: [] });
+  expect((await call('GET', `${at}/crew`)).json).toEqual({ crew: null });
+  expect((await call('GET', `${at}/files`)).json).toEqual({ files: [] });
+  // Writes are refused and leave nothing.
+  const member = {
+    firstName: 'Crewfirst',
+    lastName: 'Crewlast',
+    phone: '+34 600 000 009',
+    vehicle: '0000 BBB',
+  };
+  const writes = [
+    await call('POST', `${at}/crew`, { members: [member] }),
     await call('POST', `${at}/points/${foreignPoint}/readings`, { code: 'CODE-9' }),
   ];
-  for (const r of tries) {
-    expect([403, 404]).toContain(r.status);
-    expect(JSON.stringify(r.json)).not.toMatch(/Store 2|Installer Company 02|CODE-9/);
-  }
+  for (const r of writes) expect([403, 404]).toContain(r.status);
+  const pm = aStaffActor({ roles: ['pm'] });
+  const theirs = await rt.kernel.read(installerReadings, pm, { siteId: points[1]?.siteId ?? '' });
+  expect(JSON.stringify(theirs)).not.toMatch(/CODE-9/);
 });
 
 it('the pages and actions of staff stay closed to an installer', async () => {
