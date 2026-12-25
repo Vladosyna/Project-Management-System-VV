@@ -31,7 +31,7 @@ export function letterProposalsJob(
   fileStore?: Pick<ObjectStore, 'get'>,
 ) {
   const actor = aiAgentActor();
-  /** The text of the letter's Word and Excel files. One that cannot be read never holds up the letter. */
+  /** The text of the letter's Word, Excel and PDF files. One that cannot be read never holds up the letter. */
   const textsOf = async (letter: Waiting) => {
     const texts: { name: string; text: string }[] = [];
     if (!fileStore) return texts;

@@ -1,16 +1,21 @@
-// The text of a Word or Excel file that came with a letter, for the central agent (D-88, D-95). Reading only: formulas and
+// The text of a Word, Excel or PDF file that came with a letter, for the central agent (D-88, D-95). Reading only: formulas and
 // macros are never run, pictures and hidden instructions of the format are left out. The files come from outside, so the
 // parts are unpacked here under a ceiling first: a small file can unpack to more than the server has.
+import { Worker } from 'node:worker_threads';
 import { inflateRawSync } from 'node:zlib';
 import readXlsxFile from 'read-excel-file/node';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-export const READABLE: readonly string[] = [DOCX, XLSX];
+const PDF = 'application/pdf';
+export const READABLE: readonly string[] = [DOCX, XLSX, PDF];
 /** A larger file is mostly pictures, and one that unpacks to more is no document a person wrote. */
 export const READ_MAX = 5 * 1024 * 1024;
 const UNPACKED_MAX = 40 * 1024 * 1024;
 const PARTS_MAX = 2000;
+const PDF_PAGES = 50;
+const PDF_MS = 20_000;
+const PDF_MEMORY = 400 * 1024 * 1024;
 
 /** The parts of a zip whose name `wanted` accepts; throws when they are more than the ceiling or the file is broken. */
 function partsOf(file: Uint8Array, wanted: (name: string) => boolean): Map<string, Buffer> {
@@ -83,11 +88,41 @@ async function sheetText(file: Uint8Array): Promise<string> {
     .join('\n\n');
 }
 
+/** A scan has no text and gives an empty one. The thread is stopped when it takes too long or too much memory. */
+function pdfText(file: Uint8Array): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const thread = new Worker(new URL('./pdf-text.thread.ts', import.meta.url), {
+      workerData: { file, pages: PDF_PAGES },
+      resourceLimits: { maxOldGenerationSizeMb: 256 },
+      // What the reader says about a broken file may quote it, and the log holds no content.
+      ...{ stdout: true, stderr: true, env: {} },
+    });
+    // The limit above does not count unpacked data, so what the whole process takes on top is watched as well.
+    const before = process.memoryUsage.rss();
+    const until = Date.now() + PDF_MS;
+    const watch = setInterval(() => {
+      if (Date.now() < until && process.memoryUsage.rss() - before < PDF_MEMORY) return;
+      reject(new Error('the PDF takes too much time or memory'));
+      void thread.terminate();
+    }, 50);
+    thread.once('message', (text: string) => {
+      resolve(text);
+      void thread.terminate();
+    });
+    thread.once('error', reject);
+    thread.once('exit', () => {
+      clearInterval(watch);
+      reject(new Error('the PDF gave no text'));
+    });
+  });
+}
+
 /** Undefined when the file cannot be read as text; the letter itself is then read without it. */
 export async function documentText(file: Uint8Array, mimeType: string): Promise<string | undefined> {
   if (file.byteLength > READ_MAX || !READABLE.includes(mimeType)) return undefined;
   try {
-    const text = mimeType === DOCX ? wordText(file) : await sheetText(file);
+    const read = mimeType === DOCX ? wordText : mimeType === XLSX ? sheetText : pdfText;
+    const text = await read(file);
     return text.replaceAll(/\n{3,}/g, '\n\n').trim() || undefined;
   } catch {
     return undefined;
