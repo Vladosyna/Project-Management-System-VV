@@ -1,11 +1,11 @@
-// lifecycle.calibrationGaps.read — R3, R10, R11 of every open store, for the hourly alert run (the system only). Each rule
-// comes with its episode: R3 the store, R10 and R11 the calibration row, so a later calibration warns again.
+// lifecycle.calibrationGaps.read — R3, R10, R11, R50 of every open store, for the hourly alert run (the system only). Each rule
+// comes with its episode: R3 and R50 the store, R10 and R11 the calibration row, so a later calibration warns again.
 import { z } from 'zod';
 import { commercialCoverage } from '../../commercial/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf, everyCalibration } from '../repository.ts';
-import { calibrationAlerts } from '../rules/calibration.ts';
+import { calibrationAlerts, installedDay } from '../rules/calibration.ts';
 
 export const calibrationGaps = defineQuery({
   name: 'lifecycle.calibrationGaps.read',
@@ -31,7 +31,7 @@ export const calibrationGaps = defineQuery({
         endedIds: mine.filter((c) => c !== running).map((c) => c.id),
         ...calibrationAlerts({
           now: ctx.now,
-          installedOn: steps.find((x) => x.siteId === s.id && x.step === 'installed')?.doneOn ?? null,
+          installedOn: installedDay(steps.filter((x) => x.siteId === s.id)),
           dpiaApproved: Boolean(coverage.get(s.id)?.dpia),
           everDone: mine.some((c) => c.doneOn !== null && c.archivedAt === null),
           running,

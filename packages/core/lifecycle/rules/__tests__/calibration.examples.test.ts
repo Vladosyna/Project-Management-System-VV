@@ -1,6 +1,6 @@
 // R3, R10, R11 (domain/rules.md) — examples.
 import { expect, it } from 'vitest';
-import { calibrationAlerts, type CalibrationInput } from '../calibration.ts';
+import { calibrationAlerts, calibrationState, installedDay, type CalibrationInput } from '../calibration.ts';
 
 const now = new Date('2027-02-10T10:00:00Z');
 const on = (i: Partial<CalibrationInput>) => {
@@ -18,9 +18,33 @@ const until = (iso: string) => ({ running: { accessUntil: new Date(iso) } });
 
 it('R3: 7 days after the installation, not on day 6, never once calibrated or for an old store', () => {
   expect(on({ installedOn: '2027-02-03' })).toEqual(['r3']);
-  expect(on({ installedOn: '2027-02-04' })).toEqual([]);
+  expect(on({ installedOn: '2027-02-04', dpiaApproved: false })).toEqual([]);
   expect(on({ installedOn: '2027-02-03', everDone: true })).toEqual([]);
-  expect(on({ installedOn: '2026-12-31' })).toEqual([]);
+  expect(on({ installedOn: '2026-12-31', dpiaApproved: false })).toEqual([]);
+});
+it('R50: installed with an approved DPIA, whenever that was, until calibrated or until R3 takes over', () => {
+  expect(on({ installedOn: '2026-12-15' })).toEqual(['r50']);
+  expect(on({ installedOn: '2027-02-10' })).toEqual(['r50']);
+  expect(on({ installedOn: '2026-12-15', everDone: true })).toEqual([]);
+  expect(on({})).toEqual([]);
+});
+it('what a store waits for, and since when it stands installed', () => {
+  const state = (dpiaApproved: boolean, accessUntil?: string | null) =>
+    calibrationState({
+      now,
+      dpiaApproved,
+      running:
+        accessUntil === undefined
+          ? null
+          : { accessFrom: now, accessUntil: accessUntil ? new Date(accessUntil) : null },
+    });
+  expect(state(false, null)).toBe('waiting_dpia');
+  expect(state(true)).toBe('to_request');
+  expect(state(true, null)).toBe('requested');
+  expect(state(true, '2027-02-11T10:00:00Z')).toBe('access_open');
+  expect(state(true, '2027-02-10T09:00:00Z')).toBe('access_ended');
+  expect(installedDay([{ step: 'accepted', doneOn: '2027-02-05' }])).toBe('2027-02-05');
+  expect(installedDay([{ step: 'readiness_confirmed', doneOn: '2027-02-05' }])).toBeNull();
 });
 it('R10: a calibration is running and the DPIA is not approved', () => {
   expect(on({ running: { accessUntil: null }, dpiaApproved: false })).toEqual(['r10']);

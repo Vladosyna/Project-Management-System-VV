@@ -1446,6 +1446,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: '/agents', heading: 'AI agents' },
   { path: '/commercial', heading: 'Commercial' },
   { path: '/projects', heading: 'Projects' },
+  { path: '/calibration', heading: 'Calibration' },
   { path: '/installation-schedule', heading: 'Installation schedule' },
   { path: '/weekly-report', heading: 'Weekly report' },
   { path: '/client-quotations', heading: 'Client quotations' },
@@ -2526,6 +2527,15 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(
     calibration.getByText(/Asked for on Fri 9 Jan( 2026)? \(Message 0003\)\. No access yet\./),
   ).toBeVisible();
+  // Vlad, 25 Dec: every store waiting for its calibration on one page, with what it waits for.
+  const technicalTab = pm.url();
+  await pm
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Calibration', exact: true })
+    .click();
+  await expect(pm.getByRole('row', { name: /Access from the client/ })).toHaveCount(1);
+  await pm.screenshot({ path: 'test-results/calibration-queue-en.png', fullPage: true });
+  await pm.goto(technicalTab);
   await calibration.getByRole('button', { name: 'Open the access' }).click();
   await calibration.getByLabel('Access opens (your time)').fill('2026-01-10T08:00');
   await calibration.getByRole('button', { name: 'Save access' }).click();

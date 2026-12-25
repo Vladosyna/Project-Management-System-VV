@@ -31,6 +31,7 @@ import { AgentsPage } from './pages/agents.tsx';
 import { CommercialPage } from './pages/commercial.tsx';
 import { ProjectsPage } from './pages/projects.tsx';
 import { InstallationSchedulePage } from './pages/installation-schedule.tsx';
+import { CalibrationQueuePage } from './pages/calibration-queue.tsx';
 import { DeviceCheckPage } from './pages/device-check.tsx';
 import { TeamFiguresPage } from './pages/team-figures.tsx';
 import { WeeklyReportPage } from './pages/weekly-report.tsx';
@@ -68,6 +69,7 @@ const NAV: readonly (Omit<NavItem, 'active'> & { also?: readonly string[] })[] =
   { label: 'nav.today', href: '/', also: ['/actions', '/blockers'] },
   { label: 'nav.projects', href: '/projects', also: ['/portfolio', '/sites'] },
   { label: 'schedule.title', href: '/installation-schedule' },
+  { label: 'calibration.queue.title', href: '/calibration' },
   { label: 'nav.proposals', href: '/proposals' },
   { label: 'nav.cases', href: '/cases', also: ['/case-mail', '/tickets', '/live-changes', '/team-figures'] },
   {
@@ -113,6 +115,7 @@ const SCREENS: Record<string, RouteComponent> = {
   '/projects': function ProjectsScreen() {
     return <ProjectsPage roles={useMe().roles} />;
   },
+  '/calibration': CalibrationQueuePage,
   '/installation-schedule': InstallationSchedulePage,
   '/weekly-report': WeeklyReportPage,
   '/country-compliance': CountryCompliancePage,

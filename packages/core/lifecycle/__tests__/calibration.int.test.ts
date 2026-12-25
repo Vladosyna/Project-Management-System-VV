@@ -27,6 +27,7 @@ import {
   withdrawCalibration,
 } from '../commands/calibration.ts';
 import { calibrationGaps } from '../queries/calibration-gaps.ts';
+import { calibrationQueue } from '../queries/calibration-queue.ts';
 import { siteCalibration } from '../queries/calibration.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -42,6 +43,7 @@ beforeAll(async () => {
   for (const c of [createClient, createSite, proposeRecord, requestCalibration, openCalibrationAccess])
     t.grant(pm, c.permission);
   t.grant(pm, completeCalibration.permission, withdrawCalibration.permission, siteCalibration.permission);
+  t.grant(pm, calibrationQueue.permission);
   t.grant(system, calibrationGaps.permission);
   const { id: clientId } = await t.kernel.execute(
     createClient,
@@ -79,7 +81,10 @@ const open = () =>
 const complete = (doneOn = '2027-02-10') =>
   t.kernel.execute(completeCalibration, pm, { siteId, doneOn, result: 'Counts match' }, 'test');
 
+const waiting = async () => (await t.kernel.read(calibrationQueue, pm, {})).map((s) => s.state);
+
 it('asked for once; without a DPIA it goes no further (D-34 C2)', async () => {
+  expect(await waiting()).toEqual(['waiting_dpia']);
   await expect(open()).rejects.toBeInstanceOf(NotFound);
   await request();
   await expect(request()).rejects.toBeInstanceOf(Conflict);
@@ -94,6 +99,7 @@ it('with the DPIA: access for 48 hours, then done', async () => {
     { siteId, kind: 'dpia', reference: 'DPIA-1', recordDate: '2027-02-10', status: 'approved' },
     'test',
   );
+  expect(await waiting()).toEqual(['requested']);
   await expect(complete()).rejects.toBeInstanceOf(RuleViolation); // no access recorded yet
   expect(await open()).toMatchObject({ accessUntil: '2027-02-12T08:00:00.000Z' });
   clock.set(new Date('2027-02-12T03:00:00Z'));
@@ -104,7 +110,9 @@ it('with the DPIA: access for 48 hours, then done', async () => {
   expect(running?.id).not.toBe(first);
   expect(running).toMatchObject({ requestRef: 'Message 0001' });
   await expect(complete('2027-02-08')).rejects.toBeInstanceOf(ValidationFailed);
+  expect(await waiting()).toEqual(['access_open']);
   await complete('2027-02-11');
+  expect(await waiting()).toEqual([]);
   expect(await t.kernel.read(siteCalibration, pm, { siteId })).toMatchObject({
     dpiaApproved: true,
     running: null,
