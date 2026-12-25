@@ -65,15 +65,6 @@ interface Data {
 
 type Dpia = 'pending' | 'approved' | 'rejected';
 const ALL = '';
-/** Where the calibration of a store stands: red where it cannot go on (D-34 C2: no DPIA; the access has ended). */
-const CALIBRATION_TONE = {
-  waiting_dpia: 'escalated',
-  to_request: 'wait',
-  requested: 'wait',
-  access_planned: 'progress',
-  access_open: 'ok',
-  access_ended: 'escalated',
-} as const;
 
 export function ProjectsPage(props: { roles: readonly string[] }) {
   const { t, language } = useI18n();
@@ -333,18 +324,6 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       render: (r) => day(calibration?.get(r.siteId)?.dpiaOn),
     },
     {
-      key: 'waitsFor',
-      label: t('calibration.queue.waitsFor'),
-      sortValue: (r) => calibration?.get(r.siteId)?.state ?? '',
-      filter: (r) => t(`calibration.queue.state.${calibration?.get(r.siteId)?.state ?? 'to_request'}`),
-      render: (r) => {
-        const state = calibration?.get(r.siteId)?.state;
-        return state ? (
-          <StatusChip tone={CALIBRATION_TONE[state]}>{t(`calibration.queue.state.${state}`)}</StatusChip>
-        ) : null;
-      },
-    },
-    {
       key: 'requested',
       label: t('calibration.date'),
       sortValue: (r) => calibration?.get(r.siteId)?.requestedOn ?? '9999',
@@ -602,15 +581,11 @@ function CalibrationAccess(props: { row: CalibrationQueueRow | undefined }) {
   const { t, language } = useI18n();
   const { accessFrom, accessUntil, state } = props.row ?? {};
   if (!accessFrom || !accessUntil) return <>—</>;
-  const at = (iso: string) =>
-    new Date(iso).toLocaleString(language, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    });
+  const at = (iso: string) => {
+    const on = new Date(iso);
+    const time = on.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return `${dayLabel(on.toLocaleDateString('sv'), language)} ${time}`;
+  };
   if (state === 'access_open')
     return (
       <>

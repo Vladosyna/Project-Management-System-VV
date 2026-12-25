@@ -1740,7 +1740,6 @@ export const zh = {
   'liveChanges.outcome.conflict': '已完成。',
   'liveChanges.outcome.failed': '出错了，请重试。',
   'calibration.title': '标定',
-  'calibration.queue.waitsFor': '状态',
   'calibration.queue.state.waiting_dpia': '等待 DPIA 批准',
   'calibration.queue.state.to_request': '待申请',
   'calibration.queue.state.requested': '已申请，尚未批准',

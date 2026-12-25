@@ -1778,7 +1778,6 @@ export const en = {
   'liveChanges.outcome.conflict': 'Already done.',
   'liveChanges.outcome.failed': 'Something went wrong. Try again.',
   'calibration.title': 'Calibration',
-  'calibration.queue.waitsFor': 'Status',
   'calibration.queue.state.waiting_dpia': 'Waits for the DPIA',
   'calibration.queue.state.to_request': 'To be asked for',
   'calibration.queue.state.requested': 'Requested, not approved yet',
