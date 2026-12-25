@@ -1,6 +1,13 @@
 // R3, R10, R11 (domain/rules.md) — examples.
 import { expect, it } from 'vitest';
-import { calibrationAlerts, calibrationState, installedDay, type CalibrationInput } from '../calibration.ts';
+import {
+  calibrationAlerts,
+  calibrationState,
+  installedDay,
+  isCalibrated,
+  needsApproval,
+  type CalibrationInput,
+} from '../calibration.ts';
 
 const now = new Date('2027-02-10T10:00:00Z');
 const on = (i: Partial<CalibrationInput>) => {
@@ -33,6 +40,7 @@ it('what a store waits for, and since when it stands installed', () => {
     calibrationState({
       now,
       dpiaApproved,
+      approval: true,
       running:
         accessUntil === undefined
           ? null
@@ -46,6 +54,22 @@ it('what a store waits for, and since when it stands installed', () => {
   expect(state(true, '2027-02-13T10:00:00Z', new Date('2027-02-11T10:00:00Z'))).toBe('access_planned');
   expect(installedDay([{ step: 'accepted', doneOn: '2027-02-05' }])).toBe('2027-02-05');
   expect(installedDay([{ step: 'readiness_confirmed', doneOn: '2027-02-05' }])).toBeNull();
+});
+it('D-98: only a client that approves is waited for, and never for a large site', () => {
+  const of = (clientApproves: boolean, standard: 'L' | 'S') => needsApproval({ clientApproves, standard });
+  expect([of(true, 'S'), of(true, 'L'), of(false, 'S')]).toEqual([true, false, false]);
+  const state = (accessFrom: Date | null, dpiaApproved = true) =>
+    calibrationState({
+      now,
+      dpiaApproved,
+      approval: false,
+      running: { accessFrom, accessUntil: accessFrom },
+    });
+  expect([state(null), state(null, false)]).toEqual(['ready', 'waiting_dpia']);
+  expect(state(new Date('2027-02-11T10:00:00Z'))).toBe('access_planned'); // hours on record count for everybody
+  expect(isCalibrated([])).toBe(false);
+  expect(isCalibrated([{ moreToCome: true }])).toBe(false);
+  expect(isCalibrated([{ moreToCome: true }, { moreToCome: false }])).toBe(true);
 });
 it('R10: a calibration is running and the DPIA is not approved', () => {
   expect(on({ running: { accessUntil: null }, dpiaApproved: false })).toEqual(['r10']);

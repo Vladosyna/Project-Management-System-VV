@@ -5,6 +5,7 @@ import type { MarkedStore } from './mark-installed.ts';
 
 /** In the order the calibration team needs them: what can be done now comes first. */
 const STATES = [
+  'ready',
   'access_open',
   'access_planned',
   'requested',
@@ -18,9 +19,11 @@ export const stateOfRank = (rank: string) => STATES[Number(rank)] ?? 'to_request
 export type CalibrationStep = 'request' | 'access' | 'complete';
 /** Which step can be recorded for a store; the server checks again. */
 export function canRecord(row: CalibrationQueueRow | undefined, step: CalibrationStep): boolean {
-  if (!row) return false;
+  // Once a large site goes shop by shop, it is recorded on the store itself (D-98).
+  if (!row || row.partsDone > 0 || row.partsUnderWay.length > 0) return false;
   if (step === 'request') return row.requestedOn === null;
-  if (step === 'complete') return row.state === 'access_open' || row.state === 'access_ended';
+  if (step === 'complete')
+    return row.state === 'ready' || row.state === 'access_open' || row.state === 'access_ended';
   return row.requestedOn !== null && row.state !== 'waiting_dpia';
 }
 

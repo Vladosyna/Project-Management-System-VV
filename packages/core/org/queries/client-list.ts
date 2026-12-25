@@ -9,5 +9,11 @@ export const clientList = defineQuery({
   permission: orgPermissions.clientList,
   input: z.object({}),
   handle: async (ctx) =>
-    (await listActiveClients(ctx.tx)).map((c) => ({ id: c.id, shortCode: c.shortCode, name: c.name })),
+    (await listActiveClients(ctx.tx)).map((c) => ({
+      id: c.id,
+      shortCode: c.shortCode,
+      name: c.name,
+      // D-98, internal: whether the client approves every calibration first.
+      ...(ctx.actor.kind === 'staff' ? { calibrationApproval: c.calibrationApproval } : {}),
+    })),
 });

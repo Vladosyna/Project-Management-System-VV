@@ -17,6 +17,7 @@ export { partnerLabels } from './queries/partner-labels.ts';
 export { partnerList } from './queries/partner-list.ts';
 export { setDeviceAlerts } from './commands/set-device-alerts.ts';
 export { setSiteStatus } from './commands/set-site-status.ts';
+export { setCalibrationApproval } from './commands/set-calibration-approval.ts';
 export { setComplianceScope } from './commands/set-compliance-scope.ts';
 export {
   extendSystemAccess,

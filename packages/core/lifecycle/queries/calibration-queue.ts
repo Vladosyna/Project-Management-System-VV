@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { commercialCoverage } from '../../commercial/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSites, activeStepsOf, everyCalibration } from '../repository.ts';
-import { calibrationState, installedDay } from '../rules/calibration.ts';
+import { activeSites, activeStepsOf, approvingClientIds, everyCalibration } from '../repository.ts';
+import { calibrationState, installedDay, isCalibrated, needsApproval } from '../rules/calibration.ts';
 
 export const calibrationQueue = defineQuery({
   name: 'lifecycle.calibrationQueue.read',
@@ -19,11 +19,18 @@ export const calibrationQueue = defineQuery({
     );
     const coverage = await commercialCoverage(ctx.tx);
     const all = (await everyCalibration(ctx.tx)).filter((c) => c.archivedAt === null);
+    const approving = await approvingClientIds(ctx.tx);
     return sites.flatMap((s) => {
       const mine = all.filter((c) => c.siteId === s.id);
-      const running = mine.find((c) => c.doneOn === null) ?? null;
+      const underWay = mine.filter((c) => c.doneOn === null);
+      const running = underWay.find((c) => c.part === null) ?? underWay[0] ?? null;
+      const done = mine.filter((c) => c.doneOn !== null);
+      const approval = needsApproval({
+        clientApproves: approving.has(s.clientId),
+        standard: s.standard,
+      });
       const installedOn = installedDay(steps.filter((x) => x.siteId === s.id));
-      if (!running && (installedOn === null || mine.length > 0)) return [];
+      if (!running && (installedOn === null || isCalibrated(done))) return [];
       const dpiaOn = coverage.get(s.id)?.dpia ?? null;
       return [
         {
@@ -36,7 +43,11 @@ export const calibrationQueue = defineQuery({
           requestedOn: running?.requestedOn ?? null,
           accessFrom: running?.accessFrom?.toISOString() ?? null,
           accessUntil: running?.accessUntil?.toISOString() ?? null,
-          state: calibrationState({ now: ctx.now, dpiaApproved: dpiaOn !== null, running }),
+          /** D-98: a large site goes part by part. */
+          standard: s.standard,
+          partsUnderWay: underWay.flatMap((c) => c.part ?? []),
+          partsDone: done.filter((c) => c.part !== null).length,
+          state: calibrationState({ now: ctx.now, dpiaApproved: dpiaOn !== null, approval, running }),
         },
       ];
     });

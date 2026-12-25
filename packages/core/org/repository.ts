@@ -216,6 +216,11 @@ export async function setClientComplianceScope(tx: Tx, id: string, scope: Client
   await tx.update(client).set({ complianceScope: scope }).where(eq(client.id, id));
 }
 
+/** D-98: whether the client approves every calibration first. */
+export async function setClientCalibrationApproval(tx: Tx, id: string, required: boolean) {
+  await tx.update(client).set({ calibrationApproval: required }).where(eq(client.id, id));
+}
+
 /** I6: an active staff member, not flagged as leaver. */
 export async function activeStaffMember(tx: Tx, id: string) {
   return (
