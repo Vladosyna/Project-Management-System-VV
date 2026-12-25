@@ -34,6 +34,23 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  readonly sourceRef?: string | null;
+  /** What a person has to see before a click records it: the document, its amount and every store it covers. */
+  readonly details?: {
+    readonly what: string;
+    readonly status: string | null;
+    readonly reference: string | null;
+    readonly on: string | null;
+    /** The installer or the carrier: internal. */
+    readonly who: string | null;
+    readonly countryCode: string | null;
+    readonly money: {
+      readonly amount: string;
+      readonly currency: string;
+      readonly eur: string | null;
+    } | null;
+    readonly siteIds: readonly string[];
+  };
   /** A decided form answer: the question, the value and what it replaced. */
   readonly change?: AnswerChange;
   /** R49: a value of a store that sources state otherwise; `used` is what OCS uses, null when it has none. */

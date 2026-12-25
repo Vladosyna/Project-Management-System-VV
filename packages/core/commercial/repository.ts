@@ -408,64 +408,59 @@ export async function activeLeaverIds(tx: Tx): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
-export async function pendingCommercial(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingCommercial(tx: Tx, ids?: readonly string[]) {
+  const r = commercialRecord;
   const rows = await tx
     .select({
-      id: commercialRecord.id,
-      clientId: commercialRecord.clientId,
-      siteId: commercialRecord.siteId,
-      label: sql<string>`concat_ws(' ', ${commercialRecord.kind}, CASE WHEN ${commercialRecord.kind} = 'dpia' THEN ${commercialRecord.status} END, ${commercialRecord.reference}, ${commercialRecord.recordDate})`,
-      sourceRef: commercialRecord.sourceRef,
+      id: r.id,
+      clientId: r.clientId,
+      siteId: r.siteId,
+      label: sql<string>`concat_ws(' ', ${r.kind}, CASE WHEN ${r.kind} = 'dpia' THEN ${r.status} END, ${r.reference}, ${r.recordDate}, ${r.amount}, ${r.currency})`,
+      sourceRef: r.sourceRef,
+      what: r.kind,
+      status: r.status,
+      reference: r.reference,
+      on: r.recordDate,
+      amount: r.amount,
+      currency: r.currency,
+      eur: r.eurAmount,
+      linked: sql<string[]>`array(
+        SELECT l.site_id::text FROM ${commercialRecordSite} l
+        WHERE l.record_id = commercial_record.id AND l.archived_at IS NULL)`,
     })
-    .from(commercialRecord)
-    .where(
-      ids
-        ? inArray(commercialRecord.id, [...ids])
-        : and(isNull(commercialRecord.confirmedAt), isNull(commercialRecord.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'commercial', ...r }));
+    .from(r)
+    .where(ids ? inArray(r.id, [...ids]) : and(isNull(r.confirmedAt), isNull(r.archivedAt)));
+  return rows.map(({ what, status, reference, on, amount, currency, eur, linked, ...row }) => ({
+    ...{ kind: 'commercial', ...row },
+    details: {
+      ...{ what, status, reference, on, who: null, countryCode: null },
+      money: amount !== null && currency !== null ? { amount, currency, eur } : null,
+      siteIds: [...new Set([row.siteId, ...linked])],
+    },
+  }));
 }
 
-export async function pendingCountryCompliance(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingCountryCompliance(tx: Tx, ids?: readonly string[]) {
+  const c = countryCompliance;
   const rows = await tx
     .select({
-      id: countryCompliance.id,
-      clientId: countryCompliance.clientId,
+      id: c.id,
+      clientId: c.clientId,
       siteId: sql<string | null>`null`,
-      label: sql<string>`concat_ws(' ', ${countryCompliance.countryCode}, ${countryCompliance.kind}, ${countryCompliance.status}, ${countryCompliance.reference})`,
-      sourceRef: countryCompliance.sourceRef,
+      label: sql<string>`concat_ws(' ', ${c.countryCode}, ${c.kind}, ${c.status}, ${c.reference})`,
+      sourceRef: c.sourceRef,
+      what: c.kind,
+      status: c.status,
+      reference: c.reference,
+      on: c.recordDate,
+      countryCode: c.countryCode,
     })
-    .from(countryCompliance)
-    .where(
-      ids
-        ? inArray(countryCompliance.id, [...ids])
-        : and(isNull(countryCompliance.confirmedAt), isNull(countryCompliance.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'countryCompliance', ...r }));
+    .from(c)
+    .where(ids ? inArray(c.id, [...ids]) : and(isNull(c.confirmedAt), isNull(c.archivedAt)));
+  return rows.map(({ what, status, reference, on, countryCode, ...row }) => ({
+    ...{ kind: 'countryCompliance', ...row },
+    details: { what, status, reference, on, who: null, countryCode, money: null, siteIds: [] },
+  }));
 }
 
 /** Top-bar search (Vlad, 22 Dec): active PO / invoice references that contain the text, any case; RLS limits rows. */

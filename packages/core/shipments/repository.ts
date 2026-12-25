@@ -281,32 +281,34 @@ export async function itemsOf(tx: Tx, ids: readonly string[]) {
     .where(and(inArray(shipmentItem.shipmentId, [...ids]), isNull(shipmentItem.archivedAt)));
 }
 
-export async function pendingShipments(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingShipments(tx: Tx, ids?: readonly string[]) {
+  const s = shipment;
   const rows = await tx
     .select({
-      id: shipment.id,
-      clientId: shipment.clientId,
+      id: s.id,
+      clientId: s.clientId,
       siteId: sql<string | null>`null`,
-      label: sql<string>`concat_ws(' ', ${shipment.carrier}, ${shipment.awb})`,
-      sourceRef: shipment.sourceRef,
+      label: sql<string>`concat_ws(' ', ${s.carrier}, ${s.awb})`,
+      sourceRef: s.sourceRef,
+      reference: s.awb,
+      on: s.eta,
+      amount: s.declaredAmount,
+      currency: s.declaredCurrency,
+      countryCode: s.countryCode,
+      who: s.carrier,
+      siteIds: sql<string[]>`array(
+        SELECT DISTINCT i.site_id::text FROM ${shipmentItem} i
+        WHERE i.shipment_id = shipment.id AND i.site_id IS NOT NULL AND i.archived_at IS NULL)`,
     })
-    .from(shipment)
-    .where(
-      ids ? inArray(shipment.id, [...ids]) : and(isNull(shipment.confirmedAt), isNull(shipment.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'shipment', ...r }));
+    .from(s)
+    .where(ids ? inArray(s.id, [...ids]) : and(isNull(s.confirmedAt), isNull(s.archivedAt)));
+  return rows.map(({ reference, on, amount, currency, countryCode, who, siteIds, ...row }) => ({
+    ...{ kind: 'shipment', ...row },
+    details: {
+      ...{ what: 'shipment', status: null, reference, on, who, countryCode, siteIds },
+      money: amount !== null && currency !== null ? { amount, currency, eur: null } : null,
+    },
+  }));
 }
 
 /** E4 AC3: the stores whose devices are compared: active and not closed. */
