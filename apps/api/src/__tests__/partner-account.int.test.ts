@@ -33,11 +33,11 @@ const kept = new Map<string, Uint8Array>();
 const points: { siteId: string; pointId: string }[] = [];
 const jobIds: string[] = [];
 
-const runtime = (externalAccess?: boolean) =>
+const runtime = (partnerAccess?: boolean) =>
   createRuntime({
     databaseUrl: testDb.url,
     auth: { secret: randomBytes(32).toString('hex'), baseURL: O },
-    ...(externalAccess === undefined ? {} : { externalAccess }),
+    ...(partnerAccess === undefined ? {} : { partnerAccess }),
   });
 const call = async (method: string, path: string, body?: unknown) => {
   const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
@@ -308,7 +308,7 @@ it('the pages and actions of staff stay closed to an installer', async () => {
 
 it('is closed by default: an installer account has no right', async () => {
   const closed = runtime();
-  expect(closed.externalAccess).toBe(false);
+  expect(closed.partnerAccess).toBe(false);
   const installer = aPartnerActor([]);
   await expect(closed.kernel.read(partnerJobs, installer, {})).rejects.toBeInstanceOf(Forbidden);
   await closed.close();

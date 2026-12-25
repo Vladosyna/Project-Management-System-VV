@@ -37,7 +37,7 @@ beforeAll(async () => {
   rt = createRuntime({
     databaseUrl: testDb.url,
     auth: { secret: randomBytes(32).toString('hex'), baseURL: O },
-    externalAccess: true,
+    partnerAccess: true,
     marketAccess: true,
   });
   app = createApp(rt);

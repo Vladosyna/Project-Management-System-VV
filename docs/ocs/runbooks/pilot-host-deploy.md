@@ -76,6 +76,29 @@ to send files by e-mail. Do this once, as root, before market access is switched
 
 If the scanner stops, uploads fail and nothing unscanned is kept.
 
+## Before people outside Vionvision get in (market, installers)
+
+Each group has its own switch in `packages/core/permissions/checker.ts`: `MARKET_ACCESS_ENABLED`, `PARTNER_ACCESS_ENABLED`,
+`CLIENT_ACCESS_ENABLED`. A switch is turned on in an `arch/` PR with a decisions-log entry, after a person's security
+review of that scope (03-engineering-rules §7). On the host first:
+
+1. The client address (sign-in rate limits, above) and the virus scan with file storage (above).
+2. nginx, in the `location` of the pages (`/ocs/`), where the API's own headers do not reach:
+
+   ```nginx
+   add_header X-Frame-Options DENY always;
+   add_header X-Content-Type-Options nosniff always;
+   add_header Referrer-Policy no-referrer always;
+   ```
+
+   A `location` with its own `add_header` no longer takes those of the `server` block: repeat any it needs. Then
+   `sudo nginx -t && sudo systemctl reload nginx`, and look: `curl -sI https://<host>/ocs/`.
+
+   `Strict-Transport-Security` is not in the list: the API already sends it, and it holds for the whole host name. A
+   browser that has used OCS therefore opens nothing on this host over plain HTTP, on any port.
+3. `OCS_SMTP_*` in `~/ocs-shared/ocs.env`: the one-time codes go by e-mail. Try it with a code to your own address.
+4. **Admin → Users**: end the access of test accounts.
+
 ## Room on the disk: copies of files that are in DingTalk (D-97)
 
 Off by default: every copy stays. Switch it on only after the DingTalk app may read files (Q5) and
