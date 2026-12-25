@@ -11,6 +11,7 @@ import {
   type SiteSummary,
   type TicketList,
 } from '../api.ts';
+import { platformWord } from '../record-words.ts';
 import { dayLabel } from '../dates.ts';
 import { loadPart } from '../load-part.ts';
 import { CASE_TABS, SectionTabs } from '../section-tabs.tsx';
@@ -78,7 +79,12 @@ export function TicketsPage(props: { userId: string; roles: readonly string[] })
       sortValue: (x) => x.priority ?? '9',
       render: (x) => x.priority ?? '—',
     },
-    { key: 'status', label: t('tickets.status'), sortValue: (x) => x.status, render: (x) => x.status },
+    {
+      key: 'status',
+      label: t('tickets.status'),
+      sortValue: (x) => x.status,
+      render: (x) => platformWord(x.status),
+    },
     {
       key: 'links',
       label: t('tickets.links'),

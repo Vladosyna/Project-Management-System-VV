@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@ocs/ui';
 import { loadTickets, type PlatformTicket } from '../api.ts';
+import { platformWord } from '../record-words.ts';
 
 export function SiteTickets(props: { siteId: string }) {
   const { t } = useI18n();
@@ -28,7 +29,9 @@ export function SiteTickets(props: { siteId: string }) {
           <Link to="/tickets" search={{ view: 'all', ticket: x.id }}>
             {x.number} {x.title}
           </Link>
-          <span className="ocs-muted">{[x.priority, x.status].filter(Boolean).join(' · ')}</span>
+          <span className="ocs-muted">
+            {[x.priority, platformWord(x.status)].filter(Boolean).join(' · ')}
+          </span>
         </li>
       ))}
     </ul>
