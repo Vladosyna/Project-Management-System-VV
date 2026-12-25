@@ -23,10 +23,12 @@ import {
 } from '@ocs/ui';
 import {
   loadActions,
+  loadCalibrationQueue,
   loadCommercialPortfolio,
   loadPortfolio,
   loadProgrammeTracker,
   loadStaff,
+  type CalibrationQueueRow,
   type ClientSummary,
   type CommercialPortfolioRow,
   type ProgrammeTrackerRow,
@@ -61,6 +63,14 @@ interface Data {
 
 type Dpia = 'pending' | 'approved' | 'rejected';
 const ALL = '';
+/** What a store waits for before its calibration: red where it cannot go on (D-34 C2: no DPIA; the access has ended). */
+const CALIBRATION_TONE = {
+  waiting_dpia: 'escalated',
+  to_request: 'wait',
+  requested: 'progress',
+  access_open: 'progress',
+  access_ended: 'escalated',
+} as const;
 
 export function ProjectsPage(props: { roles: readonly string[] }) {
   const { t, language } = useI18n();
@@ -130,6 +140,18 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       },
     );
   }, []);
+  /** The stores waiting for their calibration (Vlad, 25 Dec); null while not loaded or not allowed. */
+  const [calibration, setCalibration] = useState<ReadonlyMap<string, CalibrationQueueRow> | null>(null);
+  useEffect(() => {
+    loadCalibrationQueue().then(
+      (queue) => {
+        setCalibration(queue ? new Map(queue.map((c) => [c.siteId, c])) : null);
+      },
+      () => {
+        setCalibration(null);
+      },
+    );
+  }, [version]);
   const pmsOf = (siteId: string) => [pms?.of.get(siteId) ?? null, ...(pms?.beside.get(siteId) ?? [])];
   const pmName = (siteId: string) =>
     pmsOf(siteId)
@@ -149,6 +171,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     pmOf: pms?.of,
     hasStep: steps ? (projectId) => steps.has(projectId) : undefined,
     hasPo: commercialOf && ((siteId) => (commercialOf.get(siteId)?.poCount ?? 0) > 0),
+    toCalibrate: calibration ? (siteId) => calibration.has(siteId) : undefined,
   };
   const filtered = (loaded?.rows ?? []).filter((r) => !pm || pmsOf(r.siteId).includes(pm));
   const shown = filtered.filter((r) => inView(r, view, facts));
@@ -295,6 +318,38 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         ]
       : []),
   ];
+  const day = (on: string | null | undefined) => (on ? dayLabel(on, language) : '—');
+  /** In this view the gates, the stage and the next step give way to the calibration. */
+  const calibrationColumns: Column<ProgrammeTrackerRow>[] = [
+    ...columns.filter((c) => ['store', 'id', 'date'].includes(c.key)),
+    {
+      key: 'dpia',
+      label: t('commercial.kind.dpia'),
+      sortValue: (r) => calibration?.get(r.siteId)?.dpiaOn ?? '9999',
+      filter: (r) => day(calibration?.get(r.siteId)?.dpiaOn),
+      render: (r) => day(calibration?.get(r.siteId)?.dpiaOn),
+    },
+    {
+      key: 'waitsFor',
+      label: t('calibration.queue.waitsFor'),
+      sortValue: (r) => calibration?.get(r.siteId)?.state ?? '',
+      filter: (r) => t(`calibration.queue.state.${calibration?.get(r.siteId)?.state ?? 'to_request'}`),
+      render: (r) => {
+        const state = calibration?.get(r.siteId)?.state;
+        return state ? (
+          <StatusChip tone={CALIBRATION_TONE[state]}>{t(`calibration.queue.state.${state}`)}</StatusChip>
+        ) : null;
+      },
+    },
+    {
+      key: 'requested',
+      label: t('calibration.date'),
+      sortValue: (r) => calibration?.get(r.siteId)?.requestedOn ?? '9999',
+      filter: (r) => day(calibration?.get(r.siteId)?.requestedOn),
+      render: (r) => day(calibration?.get(r.siteId)?.requestedOn),
+    },
+    ...columns.filter((c) => c.key === 'pm'),
+  ];
   const counts = storeCounts(filtered, facts.today);
   const mayAssign = pms !== null && props.roles.includes('director');
   /** The stores being marked as installed; null: the panel is closed. */
@@ -427,7 +482,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             >
               <DataTable
                 caption={t('projects.table')}
-                columns={columns}
+                columns={view === 'calibration' ? calibrationColumns : columns}
                 rows={shown}
                 rowId={(r) => r.siteId}
                 rowLabel={(r) => r.projectId}
@@ -440,7 +495,10 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                   })
                 }
                 onOpen={(r) => {
-                  void navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.siteId, tab: 'overview' } });
+                  void navigate({
+                    to: '/sites/$siteId/$tab',
+                    params: { siteId: r.siteId, tab: view === 'calibration' ? 'technical' : 'overview' },
+                  });
                 }}
                 {...(mayAssign || mayMark
                   ? {

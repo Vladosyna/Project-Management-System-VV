@@ -90,7 +90,7 @@ Store → **Technical → Ask for calibration**: when and in which message it wa
 | Installed, DPIA approved, not calibrated | A reminder for the PM until it is (R50) |
 | 7 days after the installation, not calibrated | Action for the PM (R3), in place of the reminder |
 
-**Calibration** in the menu lists every store that waits for its calibration, by country, with what it waits for: the DPIA, the request, the client's access or the calibration itself. Click a column head to filter.
+**Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, with what each waits for: the DPIA, the request, the client's access or the calibration itself. Click a store to go to its Technical tab.
 
 Never write a password or a network link here.
 

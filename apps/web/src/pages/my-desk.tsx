@@ -70,6 +70,7 @@ export function MyDesk(props: { userId: string }) {
         today: new Date().toISOString().slice(0, 10),
         pmOf: undefined,
         hasPo: undefined,
+        toCalibrate: undefined,
         hasStep: undefined,
       };
       const steps = nextSteps(team.value);

@@ -33,6 +33,7 @@ const facts: ViewFacts = {
   pmOf: new Map([['1', 'p']]),
   hasStep: (id) => id === 'CLIENTA-ES-MAD-2',
   hasPo: (id) => id === '1',
+  toCalibrate: (id) => id === '5',
 };
 
 describe('project views', () => {
@@ -53,6 +54,7 @@ describe('project views', () => {
       noStep: 2,
       noPo: 2,
       paused: 1,
+      calibration: 0,
     });
   });
 
@@ -75,12 +77,17 @@ describe('project views', () => {
     const done = row('9', { stage: 'installed' });
     expect(inView(done, 'noDate', facts)).toBe(false);
     expect(inView(done, 'noPo', facts)).toBe(false);
+    expect(inView({ ...done, siteId: '5' }, 'calibration', facts)).toBe(true);
   });
 
   it('leaves out views the person has no data for', () => {
-    const views = viewCounts([], { ...facts, pmOf: undefined, hasStep: undefined, hasPo: undefined }).map(
-      (v) => v.view,
-    );
+    const views = viewCounts([], {
+      ...facts,
+      pmOf: undefined,
+      hasStep: undefined,
+      hasPo: undefined,
+      toCalibrate: undefined,
+    }).map((v) => v.view);
     expect(views).toEqual(['all', 'soon', 'atRisk', 'passed', 'noDate', 'paused']);
   });
 
