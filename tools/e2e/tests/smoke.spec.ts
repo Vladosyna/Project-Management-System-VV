@@ -1120,9 +1120,12 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
   const projects = pm.getByRole('region', { name: 'Projects' });
-  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
-  await expect(projects.getByText(/^Step: Card complete/)).toBeVisible();
-  await expect(projects.getByText(/^Installation date set: Tue 15 Dec/)).toBeVisible();
+  // Their days are of earlier weeks and were typed in now: counted, and listed when asked for.
+  await expect(projects.getByText('No project changed this week.')).toBeVisible();
+  await projects.getByRole('button', { name: 'Show them' }).click();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
+  await expect(projects.getByRole('row', { name: /^Date set or moved 1 .*Tue 15 Dec/ })).toBeVisible();
+  await expect(pm.getByRole('heading', { name: /^\d+ of \d+ stores are installed/ })).toBeVisible();
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
@@ -1134,7 +1137,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.emulateMedia({ media: 'print' });
   await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
   await expect(pm.getByLabel('Client')).toBeHidden();
-  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
   await pm.emulateMedia({ media: 'screen' });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
@@ -1649,6 +1652,23 @@ test('Projects is never wider than the window, with long names and many gates (v
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: 'test-results/projects-wide.png' });
+  // Blockers with a long alert (visual audit of 25 Dec): it wraps, and no Project ID or database key is in its words.
+  await page.route('**/api/actions*', async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as { projectId: string | null }[];
+    const title = `CLIENTA-ES-MAD-001: installation 2027-01-05, short ${'2 × CAM-100, '.repeat(18)}1 × POE (R44)`;
+    const alert = { title, projectId: 'CLIENTA-ES-MAD-001', source: { kind: 'alert', ref: 'R44:0-1' } };
+    await route.fulfill({ response, json: rows.slice(0, 1).map((r) => ({ ...r, ...alert })) });
+  });
+  await page.goto('/blockers');
+  await expect(page.getByText(/^Installation 2027-01-05, short/)).toBeVisible();
+  for (const width of [1000, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBe(width);
+  }
+  await page.goto('/actions');
+  await expect(page.getByRole('link', { name: 'Source: Rule R44' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/blockers-wide.png' });
 });
 
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
@@ -3032,28 +3052,37 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     .getByRole('navigation', { name: 'Decision sections' })
     .getByRole('link', { name: /^Records to confirm/ })
     .click();
-  const list = director.getByRole('list', { name: 'Records to confirm' });
-  const row = list.getByRole('listitem').filter({ hasText: 'PO-E2E-INBOX' });
-  await expect(row).toContainText('Commercial record: client_po PO-E2E-INBOX');
+  const list = director.getByRole('table', { name: 'Records to confirm' });
+  await expect(list).toContainText('Client PO');
+  const row = list.getByRole('row').filter({ hasText: 'PO-E2E-INBOX' });
+  // The amount decides: the reader sees it, or sees that it is missing (audit of 25 Dec).
+  await expect(row).toContainText('No amount');
+  await expect(row).toContainText('Message 0041');
   await director.screenshot({ path: 'test-results/proposals-page-en.png', fullPage: true });
   await row.getByRole('link', { name: 'CLIENTC-PT-LIS-003' }).click();
   await expect(director).toHaveURL(/\/commercial$/);
   await director.goBack();
-  await row.getByRole('button', { name: /^Confirm: client_po PO-E2E-INBOX/ }).click();
-  await expect(row).toBeHidden();
+  // Undo first: nothing was recorded. A second press after a confirm does not reach the next record.
+  await row.getByRole('button', { name: 'Confirm: PO-E2E-INBOX' }).click();
+  await row.getByRole('button', { name: 'Undo: PO-E2E-INBOX' }).click();
+  await row.getByRole('button', { name: 'Confirm: PO-E2E-INBOX' }).dblclick();
+  await expect(row.getByRole('button', { name: 'Confirmed' })).toBeDisabled();
+  await director.screenshot({ path: 'test-results/records-undo-en.png', fullPage: true });
+  await expect(list.getByRole('button', { name: 'Confirm: PO-E2E-BATCH-1' })).toBeEnabled();
+  await expect(row).toBeHidden({ timeout: 15_000 });
   // Vlad, 24 Dec: a wrong record is refused here, with a reason.
-  const wrong = list.getByRole('listitem').filter({ hasText: 'PO-E2E-WRONG' });
+  const wrong = list.getByRole('row').filter({ hasText: 'PO-E2E-WRONG' });
   await wrong.getByRole('button', { name: /^Reject/ }).click();
-  await expect(director.getByRole('button', { name: 'Reject selected' })).toBeDisabled();
+  await expect(director.getByRole('button', { name: 'Reject records' })).toBeDisabled();
   await director.getByLabel('Reason to reject').fill('Not our PO');
   await director.screenshot({ path: 'test-results/records-reject-en.png' });
-  await director.getByRole('button', { name: 'Reject selected' }).click();
+  await director.getByRole('button', { name: 'Reject records' }).click();
   await expect(wrong).toBeHidden();
   // The same for another kind: a shipment nobody confirmed.
-  await director.getByRole('button', { name: 'Reject: DHL AWB-E2E-WRONG' }).click();
+  await director.getByRole('button', { name: 'Reject: AWB-E2E-WRONG' }).click();
   await director.getByLabel('Reason to reject').fill('Another store');
-  await director.getByRole('button', { name: 'Reject selected' }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: 'AWB-E2E-WRONG' })).toBeHidden();
+  await director.getByRole('button', { name: 'Reject records' }).click();
+  await expect(list.getByRole('row').filter({ hasText: 'AWB-E2E-WRONG' })).toBeHidden();
   // Vlad, 23 Dec: several at once; the title and the menu count them.
   const waiting = async () =>
     Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
@@ -3063,7 +3092,7 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.getByRole('checkbox', { name: /PO-E2E-BATCH-2/ }).check();
   await director.screenshot({ path: 'test-results/records-batch-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Confirm selected' }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0);
+  await expect(list.getByRole('row').filter({ hasText: 'PO-E2E-BATCH' })).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(waiting).toBe(before - 2);
   const inMenu = director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Decisions/ });
   await expect(inMenu).toHaveText(before > 2 ? new RegExp(`${String(before - 2)}$`) : /^Decisions$/);

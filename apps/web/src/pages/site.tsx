@@ -29,7 +29,7 @@ import { countryName, dayLabel } from '../dates.ts';
 import { nextStepOf } from '../next-step.ts';
 import { storeGates } from '../project-views.ts';
 import { sourceLabel } from '../source.ts';
-import { useStoreFacts } from '../store-facts.ts';
+import { installationDay, useStoreFacts } from '../store-facts.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteAccuracy } from './site-accuracy.tsx';
@@ -122,15 +122,15 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
 
   const { site, client, feed } = state;
   const { life } = facts;
+  const day = life ? installationDay(life) : null;
   const next = nextStepOf(facts.actions ?? []);
   const done = life?.stage === 'installed' || life?.stage === 'accepted';
-  /** The real day stands first, the plan beside it only when it differs. */
-  const installedOn = life?.steps.find((s) => s.step === 'installed')?.doneOn;
+  const isInstalled = day?.installed ?? false;
   /** One tab for the way to the installation; once installed it is the history and stands last. */
   const inInstallation = (INSTALLATION_PARTS as readonly string[]).includes(tab);
-  const installationTab: SiteTab = showInstallation && !installedOn ? 'installation' : 'lifecycle';
+  const installationTab: SiteTab = showInstallation && !isInstalled ? 'installation' : 'lifecycle';
   const rest = SITE_TABS.filter((k) => !(INSTALLATION_PARTS as readonly string[]).includes(k));
-  const bar = installedOn
+  const bar = isInstalled
     ? [...rest, installationTab]
     : [...rest.slice(0, 1), installationTab, ...rest.slice(1)];
   const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
@@ -163,20 +163,16 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                   }
                 : undefined
         }
+        installationLabel={t(day?.installed ? 'store.installedOn' : 'store.installation')}
         installation={
-          installedOn ? (
+          day?.on ? (
             <>
-              {dayLabel(installedOn, language)}{' '}
-              {life.plannedInstallationDate && life.plannedInstallationDate !== installedOn ? (
+              {dayLabel(day.on, language)}{' '}
+              {day.planned ? (
                 <span className="ocs-muted">
-                  {t('store.plannedFor', { date: dayLabel(life.plannedInstallationDate, language) })}
+                  {t('store.plannedFor', { on: dayLabel(day.planned, language) })}
                 </span>
-              ) : null}
-            </>
-          ) : life?.plannedInstallationDate ? (
-            <>
-              {dayLabel(life.plannedInstallationDate, language)}{' '}
-              {life.installationAgreedOn ? null : (
+              ) : day.installed || life?.installationAgreedOn ? null : (
                 <span className="ocs-muted">{t('store.block.state.notAgreed')}</span>
               )}
             </>
@@ -229,7 +225,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                 tab={key}
                 current={inInstallation && key === installationTab ? key : tab}
                 {...(key === installationTab
-                  ? { label: t(installedOn ? 'site.tab.history' : 'site.tab.installation') }
+                  ? { label: t(isInstalled ? 'site.tab.history' : 'site.tab.installation') }
                   : {})}
                 {...(key === 'open' ? { count: openItems } : {})}
               />
@@ -454,7 +450,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                       : ''}{' '}
                     {item.detail.escalate === true ? <StatusChip tone="escalated" /> : null}
                   </div>
-                  <div className="ocs-board__title">{feedText(t, item)}</div>
+                  <div className="ocs-board__title">{feedText(t, item, language, site.projectId)}</div>
                   <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
                   {item.kind === 'comment' ? (
                     <CommentToAction commentId={item.id} staff={staff} onDone={reload} />

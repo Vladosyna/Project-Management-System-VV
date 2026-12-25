@@ -1,24 +1,45 @@
 import { expect, it } from 'vitest';
-import { groupWeek } from '../weekly-groups.ts';
+import type { WeeklyProject } from '../api.ts';
+import { weekRows } from '../weekly-groups.ts';
 
-const step = (doneOn: string) => ({ step: 'installed', doneOn, recordedOn: '2026-12-10' });
-const store = (n: number, steps: ReturnType<typeof step>[], to?: string) => ({
-  siteId: `s${String(n)}`,
-  projectId: `CLIENTA-ES-MAD-00${String(n)}`,
-  name: `Store ${String(n)}`,
-  steps,
-  dates: to ? [{ from: null, to, changedOn: '2026-12-09' }] : [],
+const recordedOn = '2026-12-24';
+const step = (name: string, doneOn: string, enteredLater = false) => ({
+  ...{ step: name, doneOn, recordedOn, enteredLater },
+});
+const date = (from: string | null, to: string | null) => ({
+  ...{ from, to, changedOn: recordedOn, enteredLater: false },
+});
+const store = (n: number, over: Partial<WeeklyProject>): WeeklyProject => ({
+  ...{ siteId: `s${String(n)}`, projectId: `CLIENTA-ES-MAD-00${String(n)}`, name: `Store ${String(n)}` },
+  ...{ steps: [], dates: [], ...over },
 });
 
-it('puts stores with the same changes on one line, the largest group first', () => {
-  const groups = groupWeek([
-    store(1, [step('2026-12-08')], '2026-12-08'),
-    store(2, [step('2026-12-08')]),
-    store(3, [step('2026-12-08')]),
+it('one row per kind of change, installations first, its stores by day', () => {
+  const rows = weekRows([
+    store(1, { steps: [step('card_complete', '2026-12-22'), step('installed', '2026-12-23')] }),
+    store(2, { steps: [step('card_complete', '2026-12-21'), step('installed', '2026-12-22')] }),
+    store(3, { steps: [step('card_complete', '2026-12-21')], dates: [date(null, '2027-01-12')] }),
   ]);
-  expect(groups.map((g) => g.stores.map((s) => s.siteId))).toEqual([['s2', 's3'], ['s1']]);
+  expect(rows.map((r) => [r.what, r.stores.map((s) => s.siteId)])).toEqual([
+    ['installed', ['s2', 's1']],
+    ['date', ['s3']],
+    ['card_complete', ['s2', 's3', 's1']],
+  ]);
 });
 
-it('keeps stores apart when a day differs', () => {
-  expect(groupWeek([store(1, [step('2026-12-08')]), store(2, [step('2026-12-09')])])).toHaveLength(2);
+it('what was done before the week is not news: it is kept apart', () => {
+  const projects = [store(1, { steps: [step('installed', '2026-12-02', true)] })];
+  expect(weekRows(projects)).toEqual([]);
+  expect(weekRows(projects, true).map((r) => [r.what, r.stores[0]?.on])).toEqual([
+    ['installed', '2026-12-02'],
+  ]);
+});
+
+it('a date moved twice is one move, and one moved back is none', () => {
+  const twice = [date('2027-01-05', '2027-01-08'), date('2027-01-08', '2027-01-12')];
+  expect(weekRows([store(1, { dates: twice })])[0]?.stores).toMatchObject([
+    { from: '2027-01-05', on: '2027-01-12' },
+  ]);
+  const back = [date('2027-01-05', '2027-01-08'), date('2027-01-08', '2027-01-05')];
+  expect(weekRows([store(1, { dates: back })])).toEqual([]);
 });

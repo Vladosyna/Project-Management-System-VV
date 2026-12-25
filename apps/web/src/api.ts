@@ -433,6 +433,22 @@ export interface Confirmation {
   readonly id: string;
   /** Reference, amount or name to recognise the record by. */
   readonly label: string;
+  readonly sourceRef?: string | null;
+  /** The document itself, for the kinds that are confirmed in the list. */
+  readonly details?: {
+    readonly what: string;
+    readonly status: string | null;
+    readonly reference: string | null;
+    readonly on: string | null;
+    readonly who: string | null;
+    readonly countryCode: string | null;
+    readonly money: {
+      readonly amount: string;
+      readonly currency: string;
+      readonly eur: string | null;
+    } | null;
+    readonly siteIds: readonly string[];
+  };
   /** A decided form answer: `label` is the question, `before` is null when it had no answer. */
   readonly change?: {
     readonly labelZh: string;
@@ -476,7 +492,7 @@ export const rejectPending = (kind: string, id: string, reason: string): Promise
     : send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/reject`, { reason });
 export const canConfirmHere = (kind: string) => kind in CONFIRM_PATH;
 export const confirmPending = (kind: string, id: string) =>
-  send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/confirm`, {});
+  send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/confirm`, {}, true);
 export async function loadConfirmations(): Promise<Confirmation[] | null> {
   const res = await fetch('/api/confirmations', { credentials: 'same-origin' });
   if (res.status === 403) return null;
@@ -502,9 +518,16 @@ export async function decideAiProposal(
   return 'ok';
 }
 
-async function send(method: string, path: string, body: unknown): Promise<WriteOutcome> {
+async function send(
+  method: string,
+  path: string,
+  body: unknown,
+  /** Held for "Undo", so it may leave while the page closes. */
+  keepalive = false,
+): Promise<WriteOutcome> {
   const res = await fetch(path, {
     method,
+    keepalive,
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -1347,8 +1370,13 @@ export interface WeeklyProject {
   readonly siteId: string;
   readonly projectId: string;
   readonly name: string;
-  readonly steps: readonly { step: string; doneOn: string; recordedOn: string }[];
-  readonly dates: readonly { from: string | null; to: string | null; changedOn: string }[];
+  readonly steps: readonly { step: string; doneOn: string; recordedOn: string; enteredLater: boolean }[];
+  readonly dates: readonly {
+    from: string | null;
+    to: string | null;
+    changedOn: string;
+    enteredLater: boolean;
+  }[];
 }
 export interface WeeklyCommercialChange {
   readonly change: 'added' | 'confirmed' | 'archived';
@@ -1360,6 +1388,7 @@ export interface WeeklyCommercialChange {
   readonly reference: string | null;
   readonly status: string;
   readonly eur: string | null;
+  readonly enteredLater: boolean;
   readonly confirmed: boolean;
 }
 
