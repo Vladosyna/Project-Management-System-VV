@@ -966,7 +966,7 @@ export const zh = {
   'site.tile.casesNote': 'P0：{p0} 个',
   'site.tab.overview': '概览',
   'site.tab.devices': '设备',
-  'commercial.total': '已报价 {eur} 欧元',
+  'commercial.total': '已下单或已报价 {eur} 欧元',
   'commercial.market': '市场',
   'commercial.stores': '门店',
   'commercial.progress': '进度',
