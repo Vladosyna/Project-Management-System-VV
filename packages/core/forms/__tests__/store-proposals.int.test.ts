@@ -77,7 +77,7 @@ beforeAll(async () => {
   const link = await t.kernel.execute(
     createMarketLink,
     staff,
-    { clientId, countryCode: 'ES', lastDay },
+    { clientId, countryCode: 'ES', lastDay, emailDomains: ['example.test'] },
     'test',
   );
   linkId = link.id;

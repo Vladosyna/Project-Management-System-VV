@@ -8,6 +8,7 @@ import {
   Forbidden,
   NotFound,
   openTestKernel,
+  RuleViolation,
   ValidationFailed,
   type TestKernel,
 } from '../../kernel/index.ts';
@@ -26,7 +27,7 @@ const create = (more: Record<string, unknown> = {}, actor = pm) =>
   t.kernel.execute(
     createMarketLink,
     actor,
-    { clientId, countryCode: 'ES', lastDay: inDays(90), ...more },
+    { clientId, countryCode: 'ES', lastDay: inDays(90), emailDomains: ['example.test'], ...more },
     'test',
   );
 const states = async () => (await t.kernel.read(marketLinks, pm, { clientId })).map((l) => l.state);
@@ -67,6 +68,12 @@ it('a person with the permission only, a market with stores only, a last day wit
   await expect(create({ countryCode: 'FR' })).rejects.toBeInstanceOf(NotFound);
   await expect(create({ lastDay: inDays(-1) })).rejects.toBeInstanceOf(ValidationFailed);
   await expect(create({ lastDay: inDays(400) })).rejects.toBeInstanceOf(ValidationFailed);
+});
+
+it("D-99: names the client's e-mail domains; a free mail service is refused", async () => {
+  for (const emailDomains of [[], ['example'], ['person@example.test'], ['']])
+    await expect(create({ emailDomains }), String(emailDomains)).rejects.toBeInstanceOf(ValidationFailed);
+  await expect(create({ emailDomains: ['example.test', 'Gmail.com'] })).rejects.toBeInstanceOf(RuleViolation);
 });
 
 it('the token is returned once: the table holds its hash, the audit and the list neither', async () => {

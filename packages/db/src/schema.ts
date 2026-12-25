@@ -592,6 +592,8 @@ export const marketLink = pgTable('market_link', {
   clientId: uuid('client_id').notNull(),
   countryCode: text('country_code').notNull(),
   tokenHash: text('token_hash').notNull().unique(),
+  /** 0096 (D-99): the e-mail domains whose people may sign in; empty = nobody. */
+  emailDomains: text('email_domains').array().notNull().default([]),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

@@ -2,6 +2,33 @@
 export const marketLinkPolicy = {
   /** A market link lives to the end of the rollout plus 30 days: the person gives the last day, at most this far. */
   maxDays: 365,
+  /** D-99: the mail domains of the client that open the link. */
+  maxDomains: 10,
+  /** Anyone can have an address there, so such a domain would open the link to everybody. */
+  openToAll: [
+    'gmail.com',
+    'googlemail.com',
+    'outlook.com',
+    'hotmail.com',
+    'live.com',
+    'yahoo.com',
+    'icloud.com',
+    'me.com',
+    'aol.com',
+    'gmx.com',
+    'gmx.de',
+    'proton.me',
+    'protonmail.com',
+    'mail.com',
+    'mail.ru',
+    'yandex.ru',
+    'wp.pl',
+    'o2.pl',
+    'onet.pl',
+    'qq.com',
+    '163.com',
+    '126.com',
+  ],
   /** The one-time code (D-73): short-lived, few guesses, few codes per person and per link in an hour. */
   codeMinutes: 10,
   codeAttempts: 5,

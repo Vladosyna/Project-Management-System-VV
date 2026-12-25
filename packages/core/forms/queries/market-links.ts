@@ -18,6 +18,7 @@ export const marketLinks = defineQuery({
         : l.expiresAt <= ctx.now
           ? ('expired' as const)
           : ('active' as const),
+      emailDomains: l.emailDomains,
       createdBy: l.createdBy,
       createdAt: l.createdAt.toISOString(),
       expiresAt: l.expiresAt.toISOString(),

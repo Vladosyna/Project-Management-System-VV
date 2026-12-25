@@ -2,7 +2,14 @@
 // The token is returned once; OCS keeps only its hash. A person sends it: OCS never does (CLAUDE.md §3 rule 4). Nothing
 // opens with the link before the security review (03-engineering-rules §7).
 import { z } from 'zod';
-import { Conflict, defineCommand, Forbidden, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import {
+  Conflict,
+  defineCommand,
+  Forbidden,
+  NotFound,
+  RuleViolation,
+  ValidationFailed,
+} from '../../kernel/index.ts';
 import { marketLinkPolicy } from '../market-link.config.ts';
 import { hashSecret, newSecret } from '../market-secret.ts';
 import { formsPermissions } from '../permissions.ts';
@@ -18,6 +25,18 @@ export const createMarketLink = defineCommand({
     countryCode: z.string().regex(/^[A-Z]{2}$/),
     /** The last day the link works: the end of the rollout plus 30 days. */
     lastDay: z.iso.date(),
+    /** D-99: whose people may sign in: the part after the @ of the client's addresses. */
+    emailDomains: z
+      .array(
+        z
+          .string()
+          .trim()
+          .toLowerCase()
+          .max(200)
+          .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'a domain such as client-a.example'),
+      )
+      .min(1)
+      .max(marketLinkPolicy.maxDomains),
   }),
   describe: (i) => `Issue the market link of client ${i.clientId} in ${i.countryCode} until ${i.lastDay}`,
   handle: async (ctx, i) => {
@@ -29,6 +48,10 @@ export const createMarketLink = defineCommand({
       throw new ValidationFailed([
         { path: 'lastDay', message: `from today to ${String(marketLinkPolicy.maxDays)} days ahead` },
       ]);
+    const emailDomains = [...new Set(i.emailDomains)];
+    const free = emailDomains.find((d) => (marketLinkPolicy.openToAll as readonly string[]).includes(d));
+    if (free !== undefined)
+      throw new RuleViolation('D-99', `anyone can have an address at ${free}; name the client's own domain`);
     if (!(await hasActiveStoreIn(ctx.tx, i.clientId, i.countryCode)))
       throw new NotFound('market', `${i.clientId} ${i.countryCode}`);
     const current = await activeMarketLink(ctx.tx, i.clientId, i.countryCode);
@@ -41,6 +64,7 @@ export const createMarketLink = defineCommand({
       id: ctx.newId(),
       clientId: i.clientId,
       countryCode: i.countryCode,
+      emailDomains,
       expiresAt,
       createdBy: ctx.actor.id,
       createdAt: ctx.now,

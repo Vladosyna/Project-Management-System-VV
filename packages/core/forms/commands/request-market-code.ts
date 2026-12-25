@@ -2,7 +2,7 @@
 // gets a one-time code by e-mail. Runs as the system; the caller e-mails the code and never shows it. The result does
 // not say whether the person is already known.
 import { z } from 'zod';
-import { Conflict, defineCommand, NotFound } from '../../kernel/index.ts';
+import { Conflict, defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { marketLinkPolicy } from '../market-link.config.ts';
 import { hashCode, hashSecret, newCode } from '../market-secret.ts';
 import { formsPermissions } from '../permissions.ts';
@@ -26,6 +26,9 @@ export const requestMarketCode = defineCommand({
     // The lock on the link also makes the limits below hold for calls at the same moment.
     const link = await lockOpenMarketLink(ctx.tx, hashSecret(i.token), ctx.now);
     if (!link) throw new NotFound('market_link', 'this link is closed');
+    // D-99: a forwarded link opens nothing outside the client's own mail domains.
+    if (!link.emailDomains.includes(i.email.slice(i.email.lastIndexOf('@') + 1)))
+      throw new RuleViolation('D-99', 'this link is not for this e-mail address');
     const person = await marketContributorFor(ctx.tx, {
       id: ctx.newId(),
       linkId: link.id,
