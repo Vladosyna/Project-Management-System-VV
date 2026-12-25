@@ -8,7 +8,7 @@
 
 **Mine** is one list; the first line is the first thing to do: late actions and alerts, your stores with readiness at risk, your cases, then the rest by date.
 
-- The figures on top: **Overdue** and **Due this week** filter the list; **Proposals to decide** and **Installing in 14 days** open their screens.
+- The figures on top: **Overdue** (the same number as next to **Today** in the menu) and **Due this week** filter the list; **Proposals to decide** and **Installing in 14 days** open their screens.
 - **Projects**: all your work, only stores where you are the main PM, or only those you were added to.
 - **Done** closes an action (its owner, a director or a PM). An alert goes away by itself once the gap is closed: closing it by hand does not close the gap.
 - **Next installations** and **Waiting on others** (who outside OCS owes us something) stand on the right.
@@ -110,7 +110,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 
 ![Installation schedule](img/schedule.jpg)
 
-Four weeks, one line per market. Blue: **Confirmed**. Dashed: **Tentative**. Yellow: readiness not confirmed. Red: **Blocked / delayed** or on a public holiday. Stores whose date has passed stand above the board. **List view** shows the same as a list.
+Four weeks, one line per market. Blue: **Confirmed**. Dashed: **Tentative**. Yellow: readiness not confirmed. Red: **Blocked / delayed** or on a public holiday. Stores whose date has passed stand above the board. **List view** shows the same as a list; on a phone the list opens first and **Board** shows the four weeks.
 
 **Plan a store**, or click a bar or a store under **Ready to plan**:
 
