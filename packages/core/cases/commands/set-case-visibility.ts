@@ -3,6 +3,7 @@
 // Opening it shows the client only the comments published to it.
 import { z } from 'zod';
 import { defineCommand, NotFound, ValidationFailed } from '../../kernel/index.ts';
+import { refusePartnerName } from '../../org/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { lockCase, updateCase } from '../repository.ts';
 
@@ -22,6 +23,7 @@ export const setCaseVisibility = defineCommand({
     const clientTitle = i.clientTitle ?? c.clientTitle;
     if (i.visibility === 'client' && !clientTitle)
       throw new ValidationFailed([{ path: 'clientTitle', message: 'a client-facing title' }]);
+    if (i.visibility === 'client') await refusePartnerName(ctx.tx, clientTitle);
     const after = {
       visibility: i.visibility,
       clientTitle,

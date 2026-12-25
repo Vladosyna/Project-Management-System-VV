@@ -4,7 +4,7 @@
 // nothing (rule 4). A person only.
 import { z } from 'zod';
 import { Conflict, defineCommand, Forbidden, NotFound, type CommandOutcome } from '../../kernel/index.ts';
-import { addSite } from '../../org/index.ts';
+import { addSite, refusePartnerName } from '../../org/index.ts';
 import { openForm } from '../open-form.ts';
 import { formsPermissions } from '../permissions.ts';
 import { activeStoresIn, decideStoreProposal, lockStoreProposal } from '../repository.ts';
@@ -58,6 +58,7 @@ export const decideStore = defineCommand({
       before: { status: p.status },
     };
     if (i.decision === 'reject') {
+      await refusePartnerName(ctx.tx, i.reason);
       await decideStoreProposal(ctx.tx, p.id, {
         ...decided,
         status: 'rejected',

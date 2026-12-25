@@ -13,6 +13,7 @@ export { createPartner } from './commands/create-partner.ts';
 export { setPartnerCountries } from './commands/set-partner-countries.ts';
 export { setPartnerLanguages } from './commands/set-partner-languages.ts';
 export { assignPartner } from './commands/assign-partner.ts';
+export { refusePartnerName } from './refuse-partner-name.ts';
 export { partnerLabels } from './queries/partner-labels.ts';
 export { partnerList } from './queries/partner-list.ts';
 export { setDeviceAlerts } from './commands/set-device-alerts.ts';

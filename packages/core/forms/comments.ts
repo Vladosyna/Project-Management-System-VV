@@ -2,6 +2,7 @@
 // columns of the market's file. Both sides read them, so staff write them for the client's eyes; only for questions the
 // market answers. Shared by the comment commands and the review of a submitted form.
 import { type CommandContext, ValidationFailed } from '../kernel/index.ts';
+import { refusePartnerName } from '../org/index.ts';
 import { fieldsOfTemplate, insertComments, marketFields } from './repository.ts';
 
 export async function writeComments(
@@ -11,6 +12,7 @@ export async function writeComments(
   comments: readonly { field: string; body: string }[],
 ) {
   if (comments.length === 0) return [];
+  if (side === 'vionvision') await refusePartnerName(ctx.tx, ...comments.map((c) => c.body));
   const fields =
     side === 'market'
       ? await marketFields(ctx.tx, request.templateId, request.siteId)

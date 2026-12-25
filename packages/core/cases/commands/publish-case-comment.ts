@@ -3,6 +3,7 @@
 // client may have read it). A synced ticket comment (D-52 §5.6) is published the same way.
 import { z } from 'zod';
 import { defineCommand, NotFound, RuleViolation } from '../../kernel/index.ts';
+import { refusePartnerName } from '../../org/index.ts';
 import { casesPermissions } from '../permissions.ts';
 import { caseById, lockComment, publishComment } from '../repository.ts';
 
@@ -18,6 +19,7 @@ export const publishCaseComment = defineCommand({
     const c = await caseById(ctx.tx, comment.caseId);
     if (c?.visibility !== 'client')
       throw new RuleViolation('D-53', 'open the case to the client first (client-facing title)');
+    await refusePartnerName(ctx.tx, comment.body);
     await publishComment(ctx.tx, comment.id, ctx.actor.id, ctx.now);
     ctx.emit('cases.comment.published', { caseId: comment.caseId, commentId: comment.id }, comment.clientId);
     return {
