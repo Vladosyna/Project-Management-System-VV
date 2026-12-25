@@ -18,9 +18,10 @@ export function useAddress() {
   const params = new URLSearchParams(search);
   return {
     get: (key: string) => params.get(key) ?? '',
-    /** A filter replaces the history entry: Back leaves the list instead of undoing filters one by one. */
+    /** A filter replaces the history entry: Back leaves the list instead of undoing filters one by one.
+     *  The page stays where it is: the router would otherwise go to its top after each filter or saved step. */
     set: (change: Readonly<Record<string, string>>) => {
-      void navigate({ to: path, search: withParams(search, change), replace: true });
+      void navigate({ to: path, search: withParams(search, change), replace: true, resetScroll: false });
     },
     /** Opening a record is a step of its own: Back closes it. */
     open: (change: Readonly<Record<string, string>>) => {
