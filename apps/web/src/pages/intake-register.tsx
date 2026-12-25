@@ -6,6 +6,7 @@ import { Button, Card, DataTable, FormMessage, PageHeader, TextField, useI18n } 
 import { loadIntakeRegister, type IntakeRegisterRow } from '../api.ts';
 import { Day } from '../day.tsx';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
+import { csvCell } from '../csv-cell.ts';
 
 const COLUMNS = [
   'projectId',
@@ -17,10 +18,10 @@ const COLUMNS = [
   'daysToAcceptance',
 ] as const;
 
-/** RFC 4180: quote every field, double the quotes. */
+/** RFC 4180: quote every field, double the quotes; never a formula (csv-cell.ts). */
 const csvOf = (rows: readonly IntakeRegisterRow[]) =>
   [COLUMNS, ...rows.map((r) => COLUMNS.map((c) => String(r[c] ?? '')))]
-    .map((line) => line.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+    .map((line) => line.map(csvCell).join(','))
     .join('\r\n');
 
 export function IntakeRegisterPage() {
