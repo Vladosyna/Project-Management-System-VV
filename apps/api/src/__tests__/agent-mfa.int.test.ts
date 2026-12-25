@@ -12,7 +12,7 @@ import { createApp } from '../app.ts';
 
 const O = 'http://localhost:3000';
 const CALLBACK = 'http://127.0.0.1:9/cb';
-const PASSWORD = 'correct horse battery staple';
+const PASSWORD = randomBytes(24).toString('hex');
 let testDb: TestDatabase;
 let rt: Runtime;
 let app: ReturnType<typeof createApp>;
