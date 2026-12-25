@@ -358,6 +358,15 @@ a.ocs-source {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The names of the stores: they differ at their end. */
+.ocs-table-wrap .ocs-table td.ocs-clip--wide {
+  max-width: 280px;
+}
+@media (min-width: 1440px) {
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide {
+    max-width: 380px;
+  }
+}
 .ocs-table-wrap .ocs-table td.ocs-wrap {
   padding-block: var(--ocs-space-1);
   white-space: normal;
@@ -518,6 +527,7 @@ a.ocs-source {
     color: var(--ocs-ink-muted);
   }
   .ocs-table-wrap .ocs-table td.ocs-clip,
+  .ocs-table-wrap .ocs-table td.ocs-clip--wide,
   .ocs-table-wrap .ocs-table td.ocs-clip:has(.ocs-gates) {
     max-width: none;
   }

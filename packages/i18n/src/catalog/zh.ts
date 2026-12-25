@@ -1196,6 +1196,8 @@ export const zh = {
   'tickets.none': '此处没有工单。',
   'tickets.failed': '无法加载工单。',
   'tickets.site.none': '该门店没有未关闭的平台工单。',
+  'projects.view.toInstall': '待安装',
+  'projects.view.installed': '已安装',
   'projects.view.all': '全部',
   'projects.view.soon': '14 天内安装',
   'projects.view.atRisk': '准备存在风险',
