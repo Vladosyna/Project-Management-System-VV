@@ -85,6 +85,8 @@ describe('commercial.weeklyChanges.read — E11 AC1', () => {
       kind: 'client_po',
       part: 'all',
       eur: '1000.00',
+      // Dated 20 November, entered in the week of 30 November.
+      enteredLater: true,
       confirmed: true,
     });
     expect(changes[1]).toMatchObject({ kind: 'client_invoice', confirmed: false });

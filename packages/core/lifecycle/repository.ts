@@ -322,8 +322,8 @@ export async function activeTemplates(tx: Tx) {
     .orderBy(gateTemplate.name);
 }
 
-/** E11 AC1: active steps of these projects recorded in [from, to), oldest first. */
-export async function stepsRecordedBetween(tx: Tx, siteIds: readonly string[], from: Date, to: Date) {
+/** E11 AC1: active steps of these projects done or recorded in [from, to), oldest first. */
+export async function stepsOfWeek(tx: Tx, siteIds: readonly string[], from: Date, to: Date) {
   if (siteIds.length === 0) return [];
   return tx
     .select({ siteId: siteStep.siteId, step: siteStep.step, doneOn: siteStep.doneOn, at: siteStep.createdAt })
@@ -332,10 +332,12 @@ export async function stepsRecordedBetween(tx: Tx, siteIds: readonly string[], f
       and(
         inArray(siteStep.siteId, [...siteIds]),
         isNull(siteStep.archivedAt),
-        sql`${siteStep.createdAt} >= ${from} AND ${siteStep.createdAt} < ${to}`,
+        // Done in the week, whenever it was entered, or entered in the week, whenever it was done.
+        sql`((${siteStep.createdAt} >= ${from} AND ${siteStep.createdAt} < ${to})
+          OR (${siteStep.doneOn} >= ${from.toISOString().slice(0, 10)} AND ${siteStep.doneOn} < ${to.toISOString().slice(0, 10)}))`,
       ),
     )
-    .orderBy(asc(siteStep.createdAt));
+    .orderBy(asc(siteStep.doneOn), asc(siteStep.createdAt));
 }
 
 /** E11 AC1: planned installation dates set or moved for a client in [from, to), from the audit log (oldest first). */
