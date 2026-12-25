@@ -95,6 +95,6 @@ What installers quote and invoice, per market.
 
 ## 5.7 Installer terms
 
-Credit limit, payment days, advance, cancellation. A director or finance records them with their source. Invoices over the limit or past the payment days are marked. OCS does not see bank payments.
+**Commercial → Installers**: the terms of every company and [what it holds](06-devices.md#64-installer-stock); **Show one installer** leaves only that company. Credit limit, payment days, advance, cancellation. A director or finance records them with their source. Invoices over the limit or past the payment days are marked. OCS does not see bank payments.
 
 ![Installer terms](img/installer-terms.jpg)

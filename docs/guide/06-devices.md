@@ -42,7 +42,7 @@ Compares the device list in OCS, the platform and the shipments that arrived, an
 
 ## 6.4 Installer stock
 
-What each installer holds and what is on its way. **Record a movement**: on its way, received, used for a store, or a corrected count with its reason. Entries are never edited. From 10 working days before an installation, missing devices raise an action (R44).
+**Commercial → Installers**, under the terms. What each installer holds and what is on its way. **Record a movement**: on its way, received, used for a store, or a corrected count with its reason. Entries are never edited. From 10 working days before an installation, missing devices raise an action (R44).
 
 ![Installer stock](img/installer-stock.jpg)
 
