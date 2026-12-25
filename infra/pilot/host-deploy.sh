@@ -112,6 +112,16 @@ if [ -f "$shared/fonts/fonts.css" ]; then
   chmod 644 "$staging"/fonts/*
 fi
 
+# A page opened before this deploy still asks for the files of its own build (pictures of the guide, screens loaded on
+# demand). Their names carry a hash, so they never clash: the ones built in the last 14 days stay beside the new ones.
+if [ -d "$webroot/ocs/assets" ]; then
+  mkdir -p "$staging/assets"
+  while IFS= read -r -d '' f; do
+    to=$staging/assets/${f##*/}
+    [ -e "$to" ] || cp -pl "$f" "$to" 2>/dev/null || cp -p "$f" "$to"
+  done < <(find "$webroot/ocs/assets" -maxdepth 1 -type f -mtime -14 -print0)
+fi
+
 trap rollback ERR
 checkout "$sha"
 with_env node --import tsx apps/api/src/migrate.ts
