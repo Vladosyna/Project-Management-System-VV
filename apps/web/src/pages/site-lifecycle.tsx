@@ -75,8 +75,8 @@ export function SiteLifecycle(props: { siteId: string; roles: readonly string[];
   if (data === 'forbidden') return <p>{t('site.tile.noAccess')}</p>;
   if (data === 'failed') return <FormMessage tone="error">{t('lifecycle.failed')}</FormMessage>;
   const done = new Map(data.steps.map((s) => [s.step, s]));
-  // A gate passed by a record (PO, DPIA, readiness) is not typed a second time.
-  const openGates = data.gates.filter((g) => g.status !== 'passed').map((g) => g.key);
+  // A gate passed by a record (PO, DPIA) is not typed a second time; one that is a base step stands there as the step.
+  const openGates = data.gates.filter((g) => g.status !== 'passed' && g.step === g.key).map((g) => g.key);
   const left = baseStepsLeft(data);
   const options = [...left.open, ...openGates];
   const step = chosen || left.next;

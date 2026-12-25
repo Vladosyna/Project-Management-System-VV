@@ -25,6 +25,7 @@ import {
   type Tx,
 } from '@ocs/db';
 import { overrideOf, requirementOf } from '../forms/index.ts';
+import { asBaseSteps } from './rules/installation-plan.ts';
 
 export { FACT_SOURCES, STORE_FACTS } from '@ocs/db';
 export type { Tx };
@@ -154,15 +155,23 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
 /** The active steps of many projects in one read, oldest first. */
 export async function activeStepsOf(tx: Tx, siteIds: readonly string[]) {
   if (siteIds.length === 0) return [];
-  return tx
-    .select({ siteId: siteStep.siteId, step: siteStep.step, doneOn: siteStep.doneOn, note: siteStep.note })
+  const rows = await tx
+    .select({
+      siteId: siteStep.siteId,
+      step: siteStep.step,
+      doneOn: siteStep.doneOn,
+      evidence: siteStep.evidence,
+      evidenceKind: siteStep.evidenceKind,
+      note: siteStep.note,
+    })
     .from(siteStep)
     .where(and(inArray(siteStep.siteId, [...siteIds]), isNull(siteStep.archivedAt)))
     .orderBy(siteStep.doneOn);
+  return siteIds.flatMap((id) => asBaseSteps(rows.filter((row) => row.siteId === id)));
 }
 
 export async function activeSteps(tx: Tx, siteId: string) {
-  return tx
+  const rows = await tx
     .select({
       id: siteStep.id,
       step: siteStep.step,
@@ -176,6 +185,7 @@ export async function activeSteps(tx: Tx, siteId: string) {
     .from(siteStep)
     .where(and(eq(siteStep.siteId, siteId), isNull(siteStep.archivedAt)))
     .orderBy(siteStep.doneOn);
+  return asBaseSteps(rows);
 }
 
 export async function insertStep(tx: Tx, row: typeof siteStep.$inferInsert): Promise<void> {

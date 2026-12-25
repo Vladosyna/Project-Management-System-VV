@@ -44,13 +44,13 @@ describe('trackerCsv (E11 AC3)', () => {
           workingDaysToInstallation: 2,
           readinessAtRisk: true,
           gates: [
-            { key: 'g1', name: 'Gate 1', status: 'passed', doneOn: '2026-11-26' },
-            { key: 'g2', name: 'Gate 2', status: 'current', doneOn: null },
+            { key: 'g1', step: 'g1', name: 'Gate 1', status: 'passed', doneOn: '2026-11-26' },
+            { key: 'g2', step: 'g2', name: 'Gate 2', status: 'current', doneOn: null },
           ],
         }),
         row({
           projectId: 'CLIENTB-PT-LIS-001',
-          gates: [{ key: 'g9', name: 'Gate "9"', status: 'not_started', doneOn: null }],
+          gates: [{ key: 'g9', step: 'g9', name: 'Gate "9"', status: 'not_started', doneOn: null }],
         }),
       ],
       { label },
