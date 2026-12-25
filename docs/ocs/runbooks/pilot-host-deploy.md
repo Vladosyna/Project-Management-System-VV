@@ -13,7 +13,7 @@ Every commit on `main` that passes CI is deployed to `https://valet.vion-cloud.c
    - adds the display font: if `~/ocs-shared/fonts/fonts.css` exists, it and the `.woff2` files go into the new web
      files as `/ocs/fonts/` (hard links). The font files stay on the host only: the Alibaba PuHuiTi licence allows use,
      not redistribution, so they never go into the repo. Without the folder the page uses Arial / YaHei;
-   - swaps `/opt/vion/ocs/webroot/ocs` (the previous one stays as `ocs.prev`);
+   - swaps `/opt/vion/ocs/webroot/ocs` (the previous one stays as `ocs.prev`); files in `assets/` built in the last 14 days are kept, so a page opened before the deploy still finds its own;
    - checks: API healthy, sign-in page served, `/ocs/api/auth/two-factor/enable` reaches the API, assets served.
 3. If anything fails after the code moved, code and web files go back to the previous release and the run is red.
    Migrations are additive, so they are not reverted.
