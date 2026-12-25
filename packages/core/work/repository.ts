@@ -548,7 +548,13 @@ export async function setSitePm(tx: Tx, id: string, pmId: string | null): Promis
 /** Vlad (22 Dec): the active sites among these with their PM, locked in id order (no deadlock between two runs). */
 export async function lockSitePms(tx: Tx, ids: readonly string[]) {
   return tx
-    .select({ id: site.id, clientId: site.clientId, pmId: site.pmId, extraPmIds: site.extraPmIds })
+    .select({
+      id: site.id,
+      clientId: site.clientId,
+      pmId: site.pmId,
+      extraPmIds: site.extraPmIds,
+      engineerId: site.engineerId,
+    })
     .from(site)
     .where(and(inArray(site.id, [...ids]), isNull(site.archivedAt)))
     .orderBy(asc(site.id))
@@ -559,6 +565,23 @@ export async function setSitePms(tx: Tx, ids: readonly string[], pmId: string): 
     .update(site)
     .set({ pmId, extraPmIds: without(pmId) })
     .where(inArray(site.id, [...ids]));
+}
+/** D-98: the engineer of these stores; null takes the engineer off. */
+export async function setSiteEngineer(tx: Tx, ids: readonly string[], engineerId: string | null) {
+  if (ids.length > 0)
+    await tx
+      .update(site)
+      .set({ engineerId })
+      .where(inArray(site.id, [...ids]));
+}
+/** D-34 C8, D-98: the stores a leaver is the engineer of go to the new owner; their ids. */
+export async function moveSiteEngineer(tx: Tx, from: string, to: string): Promise<string[]> {
+  const moved = await tx
+    .update(site)
+    .set({ engineerId: to })
+    .where(and(eq(site.engineerId, from), isNull(site.archivedAt)))
+    .returning({ id: site.id });
+  return moved.map((m) => m.id);
 }
 /** D-89: a PM beside the main one, on or off these stores. */
 export async function setExtraPm(tx: Tx, ids: readonly string[], userId: string, on: boolean): Promise<void> {

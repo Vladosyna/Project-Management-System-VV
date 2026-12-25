@@ -123,5 +123,6 @@ Store → **Settings**:
 ![Settings of a store](img/store-settings.jpg)
 
 - **Store status** (PM, director): **On hold** or **Closed** needs a reason. The store leaves counts, alerts and the schedule, and stays under **Projects → On hold, closed**. Set it to **Open** and it comes back with its date. Tasks people gave each other stay.
+- **Engineer** (director): who looks after the calibration, the devices and the data of the store. For many stores at once: tick them on **Projects**, choose the person, **As engineer**.
 - **Added project managers** (director): they see the store as their own, get the same reminders and read the restricted notes. The main PM answers for the store.
 - **Store standard**, **Mall on the device platform** and **Offline alerts**. Once a day OCS looks for the malls of stores not linked yet. It links one itself, with alerts off, only when the name is the same and the brand is this client's. A likely one becomes a task for the PM: check it and link it here. The first mall of a client is linked by hand; from then on its brand is known.

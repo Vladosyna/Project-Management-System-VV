@@ -260,6 +260,7 @@ import {
   assignPm,
   assignPmBulk,
   setExtraPm,
+  assignEngineer,
   decide,
   decisions,
   openDecision,
@@ -1723,6 +1724,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // D-89: a PM beside the main one, for one store or many.
   api.post('/sites/extra-pm', async (c) =>
     c.json(await rt.kernel.execute(setExtraPm, c.get('actor'), await c.req.json(), 'web')),
+  );
+  // D-98: the engineer of one store or many.
+  api.post('/sites/engineer', async (c) =>
+    c.json(await rt.kernel.execute(assignEngineer, c.get('actor'), await c.req.json(), 'web')),
   );
   // I2 (D-58): work an installer bills outside its approved quote.
   api.get('/sites/:siteId/installer-changes', async (c) =>

@@ -71,6 +71,8 @@ export interface SiteSummary {
   readonly pmId?: string | null;
   /** D-89: the PMs beside the main one. */
   readonly extraPmIds?: readonly string[];
+  /** D-98: looks after the devices and the calibration of the store. */
+  readonly engineerId?: string | null;
   /** Staff only (D-69): on hold and closed carry the reason and the day it began. */
   readonly status?: StoreStatus;
   readonly statusReason?: string | null;
@@ -2113,6 +2115,21 @@ export async function savePmBulk(
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ siteIds, pmId, replace }),
+  });
+  return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
+}
+
+/** D-98: the engineer of these stores; stores that have another one are skipped unless `replace`. Null: refused. */
+export async function saveEngineer(
+  siteIds: readonly string[],
+  engineerId: string | null,
+  replace: boolean,
+): Promise<{ assigned: number; skipped: number } | null> {
+  const res = await fetch('/api/sites/engineer', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ siteIds, engineerId, replace }),
   });
   return res.ok ? ((await res.json()) as { assigned: number; skipped: number }) : null;
 }

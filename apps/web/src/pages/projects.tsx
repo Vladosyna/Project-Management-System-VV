@@ -105,6 +105,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const [pms, setPms] = useState<{
     of: Map<string, string | null>;
     beside: Map<string, readonly string[]>;
+    engineer: Map<string, string | null>;
     staff: StaffMember[];
   } | null>(null);
   const [pmVersion, setPmVersion] = useState(0);
@@ -114,6 +115,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         setPms({
           of: new Map(p.sites.map((s) => [s.id, s.pmId ?? null])),
           beside: new Map(p.sites.map((s) => [s.id, s.extraPmIds ?? []])),
+          engineer: new Map(p.sites.map((s) => [s.id, s.engineerId ?? null])),
           staff,
         });
       },
@@ -523,6 +525,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                               siteIds={ids}
                               pmOf={pms.of}
                               besideOf={pms.beside}
+                              engineerOf={pms.engineer}
                               staff={pms.staff}
                               onDone={() => {
                                 setPmVersion((v) => v + 1);

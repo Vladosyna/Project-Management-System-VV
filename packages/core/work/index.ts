@@ -23,6 +23,7 @@ export { leavers } from './queries/leavers.ts';
 export { transferOwner } from './commands/transfer-owner.ts';
 export { assignPm } from './commands/assign-pm.ts';
 export { assignPmBulk } from './commands/assign-pm-bulk.ts';
+export { assignEngineer } from './commands/assign-engineer.ts';
 export { setExtraPm } from './commands/set-extra-pm.ts';
 export { saveNote } from './commands/save-note.ts';
 export { archiveNote } from './commands/archive-note.ts';
