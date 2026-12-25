@@ -13,6 +13,8 @@ export interface PlatformSite {
   readonly alertsEnabled: boolean;
   /** open, on_hold or closed (D-69): only an open store is checked for its set-up on the platform. */
   readonly status?: string;
+  /** D-98: who gets the actions about its devices; the PM where there is no engineer. */
+  readonly engineerId?: string | null;
 }
 
 export const platformSites = defineQuery({

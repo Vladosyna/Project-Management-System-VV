@@ -76,7 +76,9 @@ Store → **Installation**: which camera hangs where.
 | Condition | What happens |
 |---|---|
 | The serial number is active on another project | Left out, or refused (R6). A MAC may change and is not checked |
-| Offline for more than 24 hours | Action (R15), if **Offline alerts** is on in the store's settings |
+| Offline for more than 24 hours | Action (R15) for the engineer of the store, or its PM where there is none, if **Offline alerts** is on in the store's settings |
+| Cameras on the platform and in OCS differ | One action for the same person, with the serial numbers, also behind **Offline alerts** |
+| An open store has no entrance on the platform, or a camera on neither an entrance nor a zone | One action for the same person, whatever the switch says |
 | A device of a bad batch | One action per store (R47), gone once the problem is archived |
 
 ## 6.7 Calibration

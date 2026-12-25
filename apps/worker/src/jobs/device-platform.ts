@@ -6,7 +6,8 @@
 //      registered in OCS, and the other way round — replaced when the lists change, withdrawn when they empty;
 //   5. for an open store: one action when it is not set up on the platform — no entrance, or a camera on neither an
 //      entrance nor a zone (Vlad, 25 Dec; the platform has no field that says "calibrated");
-// then 6. R15: one "find the cause" action per device offline more than 24 h (devices.offline.due checks the
+// Actions go to the store's engineer, or to its PM where there is none (D-98).
+// Then 6. R15: one "find the cause" action per device offline more than 24 h (devices.offline.due checks the
 // checkbox). Internal actions only; nothing is sent to anyone outside (CLAUDE.md §3 rule 4). A project that
 // fails is reported and the run goes on. Logs carry counts, never device or client details.
 import { createHash } from 'node:crypto';
@@ -48,6 +49,9 @@ export function setupGaps(gates: readonly Gate[], devices: readonly Device[]): s
 
 /** R15 ref of one offline episode; the sync and the due query give the same ISO time. */
 export const r15Ref = (deviceId: string, offlineSince: string) => `R15:${deviceId}:${offlineSince}`;
+
+/** The engineer owns what the platform shows about a store's devices (D-98); without one the action goes to the PM. */
+const ownedBy = (engineerId: string | null | undefined) => (engineerId ? { ownerId: engineerId } : {});
 
 export async function runDevicePlatformJob(
   kernel: Pick<Kernel, 'execute' | 'read'>,
@@ -125,7 +129,17 @@ export async function runDevicePlatformJob(
             raiseAlert,
             actor,
             // P2: the store works, but counts nothing or not all of it (assumption, no rule number yet).
-            { alerts: [{ siteId: site.siteId, ref: keep, title: title.slice(0, 300), level: 'P2' }] },
+            {
+              alerts: [
+                {
+                  siteId: site.siteId,
+                  ref: keep,
+                  title: title.slice(0, 300),
+                  level: 'P2',
+                  ...ownedBy(site.engineerId),
+                },
+              ],
+            },
             'system',
           );
           setupRaised += r.created.length;
@@ -157,7 +171,17 @@ export async function runDevicePlatformJob(
             raiseAlert,
             actor,
             // Reconciliation summary: P1 (assumption — R6-adjacent data mismatch, no own rule number yet).
-            { alerts: [{ siteId: site.siteId, ref: keep, title: title.slice(0, 300), level: 'P1' }] },
+            {
+              alerts: [
+                {
+                  siteId: site.siteId,
+                  ref: keep,
+                  title: title.slice(0, 300),
+                  level: 'P1',
+                  ...ownedBy(site.engineerId),
+                },
+              ],
+            },
             'system',
           );
         }
@@ -194,6 +218,7 @@ export async function runDevicePlatformJob(
       ref: r15Ref(d.deviceId, since),
       level: 'P1' as const, // R15: P1
       title: `Device ${d.sn} on ${d.projectId} offline since ${since.slice(0, 16).replace('T', ' ')} UTC — find the cause`,
+      ...ownedBy(d.engineerId),
     };
   });
   const raised = alerts.length > 0 ? await kernel.execute(raiseAlert, actor, { alerts }, 'system') : null;

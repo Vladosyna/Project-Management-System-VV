@@ -53,7 +53,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | R52 | A store can be calibrated, with the hours of access | Engineer of the store, or PM if there is none | P1 |
 | R3 | Not calibrated 7 days after the installation | PM | P1 |
 | R10, R11 | Calibration asked for without a DPIA; access about to end | PM | P0, P1 |
-| R15 | A sensor offline for more than 24 hours | PM | P1 |
+| R15 | A sensor offline for more than 24 hours | Engineer of the store, or PM if there is none | P1 |
 | R47 | A device of a batch with a known problem | PM | P1 |
 | **Money** | | | |
 | R14, R24 | Installed without a confirmed PO; without an approved DPIA | PM | P0 |

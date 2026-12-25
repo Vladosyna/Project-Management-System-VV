@@ -12,6 +12,8 @@ export interface OfflineDueDevice {
   readonly siteId: string;
   readonly projectId: string;
   readonly pmId: string | null;
+  /** D-98: who finds the cause; the PM where the store has no engineer. */
+  readonly engineerId: string | null;
   readonly offlineSince: Date;
 }
 
@@ -30,6 +32,7 @@ export const offlineDue = defineQuery({
               siteId: r.siteId,
               projectId: r.projectId,
               pmId: r.pmId,
+              engineerId: r.engineerId,
               offlineSince: r.offlineSince,
             },
           ]
