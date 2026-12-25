@@ -68,7 +68,7 @@ Store → **Installation**: which camera hangs where.
 
 - **Add a device by SN**, or **Import a device list**: paste from Excel or open a CSV → **Preview** shows what each row does → **Import**. An empty cell clears nothing.
 - **Firmware and algorithm version** for the ticked devices.
-- **Known firmware problem (R&D)**: one version, or a batch by the start of its serial numbers.
+- **Known firmware problem (engineer)**: one version, or a batch by the start of its serial numbers.
 - **Network** groups the devices by switch and port, with those offline.
 
 ![Import a device list](img/form-import.jpg)

@@ -5,7 +5,7 @@ import { permission } from '../kernel/index.ts';
 export const filesPermissions = {
   storeFile: permission('files.file.store', {
     description:
-      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). From a person it is confirmed at once and a new version archives the previous one; from an AI agent it waits for a person, and the confirmed version stays in force until then. R&D: only the files of a device log (D-76).',
+      'Record a file stored in object storage for a project record (proposal, PO, invoice, quotation, drawing, Market Input), with hash, size, type and SOP-DEL-02 folder (D-46). From a person it is confirmed at once and a new version archives the previous one; from an AI agent it waits for a person, and the confirmed version stays in force until then. Engineers: only the files of a device log (D-76).',
     roles: ['director', 'pm', 'finance', 'sales', 'rnd'],
   }),
   confirmFile: permission('files.file.confirm', {

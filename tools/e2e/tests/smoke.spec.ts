@@ -337,7 +337,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText(/^No devices yet/),
   ).toBeVisible();
-  // D-29 fallback and D-31: register a device by SN, then set its firmware; an issue is R&D's to record.
+  // D-29 fallback and D-31: register a device by SN, then set its firmware; an issue is the engineer's to record.
   const tool = async (name: string) => {
     await pm.getByRole('button', { name, exact: true }).click();
     return pm.getByRole('complementary', { name, exact: true });
@@ -367,7 +367,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByLabel('Where the list comes from').fill('As-built list 0001');
   await pm.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(pm.getByText('Imported.')).toBeVisible();
-  const issue = await tool('Known firmware problem (R&D)');
+  const issue = await tool('Known firmware problem (engineer)');
   await issue.getByLabel('What goes wrong').fill('Counts drop after 72 h');
   await issue.getByLabel('Model', { exact: true }).fill('G6');
   await issue.getByLabel('Firmware', { exact: true }).fill('3.2.1');
@@ -2609,7 +2609,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   // I9 (D-58): a batch with a known problem, by the start of its SNs; the device shows it until it is archived.
   const director = await join(browser, page, 'director.batch.e2e@example.com', 'Person 64', ['director']);
   await director.goto(new URL(pm.url()).pathname);
-  await director.getByRole('button', { name: 'Known firmware problem (R&D)' }).click();
+  await director.getByRole('button', { name: 'Known firmware problem (engineer)' }).click();
   await director.getByLabel('Model', { exact: true }).last().fill('G6');
   await director.getByLabel('Batch: how its SNs start').fill('SN-E2E-AI');
   await director.getByLabel('What goes wrong').fill('Image turned by 180°');

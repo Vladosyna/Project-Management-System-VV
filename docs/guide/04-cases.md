@@ -72,11 +72,11 @@ Firmware, settings, remote commands and swaps on devices that already work at a 
 
 | Step | Who | Condition |
 |---|---|---|
-| **Plan a change** | PM, director, R&D | What and why, stores, day, owner, where it was tested, how to undo it |
+| **Plan a change** | PM, director, engineer | What and why, stores, day, owner, where it was tested, how to undo it |
 | **Record notice** | PM, director | How the client agreed, on which day, where it is written. You tell the client yourself |
-| **Record as made** | PM, director, R&D | Refused without the notice, and refused if the change is older than the notice. No way around |
-| **Record outcome** | PM, director, R&D | The on-site check or platform log |
-| **Withdraw** | PM, director, R&D | Only while it is not made; with a reason |
+| **Record as made** | PM, director, engineer | Refused without the notice, and refused if the change is older than the notice. No way around |
+| **Record outcome** | PM, director, engineer | The on-site check or platform log |
+| **Withdraw** | PM, director, engineer | Only while it is not made; with a reason |
 
 ## 4.5 Team figures
 
