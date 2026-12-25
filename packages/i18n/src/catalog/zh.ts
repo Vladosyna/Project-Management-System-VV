@@ -2837,7 +2837,7 @@ export const zh = {
   'workbench.forbidden': '交付总监、项目经理和工程师可查看安装点位。',
   'workbench.failed': '暂时无法加载或保存安装信息。',
   'workbench.proposal': '提案版本 {version}',
-  'workbench.noProposal': '请先在「技术」中保存门店提案，再添加点位。',
+  'workbench.noProposal': '请先在「设备与网络」中保存门店提案，再添加点位。',
   'workbench.empty': '当前提案尚无编号设备点位。',
   'workbench.flag.notShipped': '设备无发往此门店的记录',
   'workbench.flag.modelMismatch': '设备型号与提案不符',
