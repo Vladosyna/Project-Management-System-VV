@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { CaseRow, OpenAction, ProgrammeTrackerRow } from '../api.ts';
-import { waitingOnOthers, workList } from '../work-list.ts';
+import { oneLineEach, waitingOnOthers, workList } from '../work-list.ts';
 
 const action = (id: string, due: string, overdue = false, kind = 'manual') =>
   ({ id, projectId: null, title: id, due, overdue, source: { kind, ref: null } }) as unknown as OpenAction;
@@ -60,4 +60,26 @@ it('sums up who outside OCS owes us an answer, the oldest first', () => {
     { name: 'Partner A', count: 1, oldest: '2026-12-01' },
     { name: 'Market', count: 2, oldest: '2026-12-10' },
   ]);
+});
+
+it('the same alert of one owner in three stores or more is one line; other owners and rules stay apart', () => {
+  const alert = (id: string, rule: string, owner = 'pm-1') => ({
+    ...action(id, `2026-12-${id}`, false, 'alert'),
+    projectId: `P-${id}`,
+    owner: { userId: owner, name: owner },
+    source: { kind: 'alert', ref: `${rule}:${id}` },
+  });
+  const list = workList('2026-12-22', {
+    actions: [
+      ...[alert('24', 'R50'), alert('23', 'R50'), alert('26', 'R50'), alert('25', 'R14')],
+      ...[alert('27', 'R50', 'pm-2'), alert('28', 'R50', 'pm-2')],
+      // Every R44 has its own facts: never one line.
+      ...[alert('29', 'R44'), alert('30', 'R44'), alert('31', 'R44')],
+    ],
+    atRisk: [],
+    cases: [],
+  });
+  const lines = oneLineEach(list);
+  expect(lines.map((x) => x.key)).toEqual(['g-a-23', 'a-25', 'a-27', 'a-28', 'a-29', 'a-30', 'a-31']);
+  expect(lines[0]?.same?.map((x) => x.projectId)).toEqual(['P-23', 'P-24', 'P-26']);
 });
