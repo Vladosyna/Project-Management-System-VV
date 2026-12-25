@@ -12,6 +12,8 @@ export function StoreHeader(props: {
   /** Client, country, city, standard. */
   trail: string;
   stage?: { readonly tone: StatusTone; readonly text: string } | undefined;
+  /** "Installed" once it is. */
+  installationLabel?: string;
   installation: ReactNode;
   pm: ReactNode;
   gates?: readonly GateMark[] | undefined;
@@ -49,7 +51,7 @@ export function StoreHeader(props: {
         {props.stage
           ? fact(t('store.stage'), <StatusChip tone={props.stage.tone}>{props.stage.text}</StatusChip>)
           : null}
-        {fact(t('store.installation'), props.installation)}
+        {fact(props.installationLabel ?? t('store.installation'), props.installation)}
         {fact(t('site.pm'), props.pm)}
         {props.gates?.length
           ? fact(t('store.nextGate'), <GateTrack gates={props.gates} />, 'ocs-store__gates')

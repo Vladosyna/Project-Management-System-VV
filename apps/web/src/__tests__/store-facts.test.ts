@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dateBlockers, type StoreFacts } from '../store-facts.ts';
+import { dateBlockers, installationDay, type StoreFacts } from '../store-facts.ts';
 
 const life = (over: object) =>
   ({
@@ -29,4 +29,20 @@ it('says nothing when all is agreed, when the store is installed, or when the ro
   expect(kinds({ life: life({}) })).toEqual([]);
   expect(kinds({ life: life({ installationAgreedOn: null, steps: [{ step: 'installed' }] }) })).toEqual([]);
   expect(kinds({})).toEqual([]);
+});
+
+it('an installed store shows the day it happened, and the plan only when it was another day (audit of 25 Dec)', () => {
+  const at = (over: object) =>
+    installationDay({ stage: null, steps: [], plannedInstallationDate: '2027-01-12', ...over });
+  const step = {
+    ...{ step: 'installed', doneOn: '2026-12-02', evidence: null, evidenceKind: null, note: null },
+  };
+  const installed = { stage: 'installed', steps: [step] };
+  expect(at({})).toEqual({ installed: false, on: '2027-01-12', planned: null });
+  expect(at(installed)).toEqual({ installed: true, on: '2026-12-02', planned: '2027-01-12' });
+  expect(at({ ...installed, plannedInstallationDate: '2026-12-02' }).planned).toBeNull();
+  expect(at({ ...installed, plannedInstallationDate: null })).toMatchObject({
+    on: '2026-12-02',
+    planned: null,
+  });
 });

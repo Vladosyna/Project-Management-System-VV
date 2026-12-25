@@ -634,6 +634,8 @@ export const zh = {
   'store.blocks.none': '没有影响日期的事项。',
   'store.block.noDate': '没有安装日期',
   'store.block.atRisk': '尚未确认就绪',
+  'store.installedOn': '已安装',
+  'store.plannedFor': '原计划 {on}',
   'store.block.notAgreed': '日期尚未与市场确认',
   'store.block.action': '逾期行动',
   'store.block.case': '紧急案件',

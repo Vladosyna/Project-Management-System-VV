@@ -29,7 +29,7 @@ import { countryName, dayLabel } from '../dates.ts';
 import { nextStepOf } from '../next-step.ts';
 import { storeGates } from '../project-views.ts';
 import { sourceLabel } from '../source.ts';
-import { useStoreFacts } from '../store-facts.ts';
+import { installationDay, useStoreFacts } from '../store-facts.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { AssignPm } from './assign-pm.tsx';
 import { ExtraPms } from './extra-pms.tsx';
@@ -127,6 +127,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
 
   const { site, client, feed } = state;
   const { life } = facts;
+  const day = life ? installationDay(life) : null;
   const next = nextStepOf(facts.actions ?? []);
   const done = life?.stage === 'installed' || life?.stage === 'accepted';
   const openItems = (facts.actions?.length ?? 0) + (facts.cases?.length ?? 0);
@@ -159,11 +160,16 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
                   }
                 : undefined
         }
+        installationLabel={t(day?.installed ? 'store.installedOn' : 'store.installation')}
         installation={
-          life?.plannedInstallationDate ? (
+          day?.on ? (
             <>
-              {dayLabel(life.plannedInstallationDate, language)}{' '}
-              {life.installationAgreedOn ? null : (
+              {dayLabel(day.on, language)}{' '}
+              {day.planned ? (
+                <span className="ocs-muted">
+                  {t('store.plannedFor', { on: dayLabel(day.planned, language) })}
+                </span>
+              ) : day.installed || life?.installationAgreedOn ? null : (
                 <span className="ocs-muted">{t('store.block.state.notAgreed')}</span>
               )}
             </>
