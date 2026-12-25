@@ -2,6 +2,7 @@
 // European calendars hold nationwide public holidays only — regional holidays (e.g. Spanish autonomous
 // communities, German Länder) are not included yet. Weekends are Saturday and Sunday everywhere.
 import { CN_YEARS } from './data/cn.ts';
+import { japaneseHolidays } from './data/japan.ts';
 import { EUROPE, type FixedPattern } from './data/europe.ts';
 import { addDays, makeLocalDate, weekday, yearOf, type LocalDate } from './local-date.ts';
 
@@ -19,6 +20,11 @@ export const calendarIds = [
   'MT',
   'NL',
   'PL',
+  'GR',
+  'JP',
+  'LT',
+  'LV',
+  'SE',
 ] as const;
 export type CalendarId = (typeof calendarIds)[number];
 
@@ -53,6 +59,13 @@ export function easterSunday(year: number): LocalDate {
   return makeLocalDate(year, month, day);
 }
 
+/** Easter Sunday of the Orthodox churches: the Julian rule, 13 days on in our calendar (1900–2099). */
+export function orthodoxEaster(year: number): LocalDate {
+  const d = (19 * (year % 19) + 15) % 30;
+  const e = (2 * (year % 4) + 4 * (year % 7) - d + 34) % 7;
+  return addDays(makeLocalDate(year, Math.floor((d + e + 114) / 31), ((d + e + 114) % 31) + 1), 13);
+}
+
 /** The n-th (1-based) given weekday of a month, or the last one when n = -1. */
 function nthWeekday(year: number, month: number, dow: number, n: number): LocalDate {
   if (n > 0) {
@@ -70,12 +83,21 @@ function europeanHolidays(calendar: Exclude<CalendarId, 'CN'>, year: number): Lo
   const easter = easterSunday(year);
   const fromEaster = (days: number) => addDays(easter, days);
   if (calendar in EUROPE) {
-    const { days, fromEaster: moving }: FixedPattern = EUROPE[calendar as keyof typeof EUROPE];
+    const {
+      days,
+      fromEaster: moving,
+      orthodox,
+      moved = [],
+    }: FixedPattern = EUROPE[calendar as keyof typeof EUROPE];
     return [
       ...days
         .filter(([, , since]) => since === undefined || year >= since)
         .map(([m, d]) => makeLocalDate(year, m, d)),
-      ...moving.map(fromEaster),
+      ...moving.map((n) => addDays(orthodox ? orthodoxEaster(year) : easter, n)),
+      ...moved
+        .map(([m, d]) => makeLocalDate(year, m, d))
+        .filter((d) => weekday(d) === 0 || weekday(d) === 6)
+        .map((d) => addDays(d, weekday(d) === 6 ? 2 : 1)),
     ];
   }
   switch (calendar as Exclude<typeof calendar, keyof typeof EUROPE>) {
@@ -126,6 +148,27 @@ function europeanHolidays(calendar: Exclude<CalendarId, 'CN'>, year: number): Lo
         fromEaster(0),
         fromEaster(60),
       ];
+    case 'JP':
+      return japaneseHolidays(year);
+    case 'SE': {
+      // Midsummer Eve (Friday, 19–25 June), Christmas Eve and New Year's Eve are days off too: the Annual Leave Act
+      // counts them as Sundays.
+      const june19 = makeLocalDate(year, 6, 19);
+      return [
+        ...fixed(year, [
+          [1, 1],
+          [1, 6],
+          [5, 1],
+          [6, 6],
+          [12, 24],
+          [12, 25],
+          [12, 26],
+          [12, 31],
+        ]),
+        ...[-2, 1, 39].map(fromEaster),
+        addDays(june19, (5 - weekday(june19) + 7) % 7),
+      ];
+    }
     case 'GB': {
       // England & Wales bank holidays, with substitute days. One-off royal/state holidays are not computable.
       const substitute = (date: LocalDate, taken: Set<LocalDate>): LocalDate => {

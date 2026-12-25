@@ -5,6 +5,10 @@ export interface FixedPattern {
   /** [month, day] or [month, day, first year it applies]. */
   readonly days: readonly (readonly [number, number, number?])[];
   readonly fromEaster: readonly number[];
+  /** Counted from Orthodox Easter instead. */
+  readonly orthodox?: true;
+  /** Of `days`: on a weekend, the next Monday is a holiday too. */
+  readonly moved?: readonly (readonly [number, number])[];
 }
 
 export const EUROPE = {
@@ -60,6 +64,57 @@ export const EUROPE = {
       [12, 25],
     ],
     fromEaster: [1, 39, 50],
+  },
+  GR: {
+    // Clean Monday, Good Friday, Easter Monday and Whit Monday of the Orthodox calendar.
+    days: [
+      [1, 1],
+      [1, 6],
+      [3, 25],
+      [5, 1],
+      [8, 15],
+      [10, 28],
+      [12, 25],
+      [12, 26],
+    ],
+    fromEaster: [-48, -2, 1, 50],
+    orthodox: true,
+  },
+  LT: {
+    days: [
+      [1, 1],
+      [2, 16],
+      [3, 11],
+      [5, 1],
+      [6, 24],
+      [7, 6],
+      [8, 15],
+      [11, 1],
+      [11, 2],
+      [12, 24],
+      [12, 25],
+      [12, 26],
+    ],
+    fromEaster: [1],
+  },
+  LV: {
+    days: [
+      [1, 1],
+      [5, 1],
+      [5, 4],
+      [6, 23],
+      [6, 24],
+      [11, 18],
+      [12, 24],
+      [12, 25],
+      [12, 26],
+      [12, 31],
+    ],
+    fromEaster: [-2, 1],
+    moved: [
+      [5, 4],
+      [11, 18],
+    ],
   },
   IT: {
     // San Francesco (4 Oct) is a national holiday again from 2026.
