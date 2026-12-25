@@ -604,7 +604,10 @@ a:hover {
   border-bottom-color: var(--ocs-brand);
   font-weight: 700;
 }
-/* Less-used tabs of a store after "More:", spaced like the others (interface revision, 21 Dec) */
+/* The parts of one tab, a step lower than the tabs of the page */
+.ocs-tabs--sub a {
+  min-height: 32px;
+}
 /* Signed-in user's own menu at the foot of the sidebar: AI agents, passkey, sign out */
 .ocs-nav__user-menu {
   display: flex;

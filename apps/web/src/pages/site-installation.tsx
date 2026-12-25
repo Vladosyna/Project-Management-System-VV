@@ -28,31 +28,16 @@ import { InstallerCrews } from './installer-crews.tsx';
 import { InstallerReadings } from './installer-readings.tsx';
 import { QrScanner } from './qr-scanner.tsx';
 import { SiteFiles } from './site-files.tsx';
-import { SiteForms } from './site-forms.tsx';
 import { InstallationZones } from './installation-zones.tsx';
-import { SiteLifecycle } from './site-lifecycle.tsx';
 
-export function SiteInstallation({
-  site,
-  roles,
-  canSetUp,
-}: {
-  site: SiteSummary;
-  roles: readonly string[];
-  canSetUp: boolean;
-}) {
+export function SiteInstallation({ site }: { site: SiteSummary }) {
   const { t } = useI18n();
   return (
     <>
       <InstallationPoints siteId={site.id} />
-      <Card title={t('site.tab.forms')} titleId="installation-market-input">
-        <SiteForms siteId={site.id} canSetUp={canSetUp} />
-      </Card>
       <Card title={t('workbench.acceptance')} titleId="installation-acceptance">
-        <h3>{t('files.sopFolder.08')}</h3>
+        <p className="ocs-muted">{t('files.sopFolder.08')}</p>
         <SiteFiles siteId={site.id} fixedFolder="08" />
-        <h3>{t('site.tab.lifecycle')}</h3>
-        <SiteLifecycle siteId={site.id} roles={roles} />
       </Card>
     </>
   );

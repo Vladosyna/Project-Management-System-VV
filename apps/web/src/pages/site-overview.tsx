@@ -5,11 +5,12 @@ import type { ReactNode } from 'react';
 import { Card, GateTrack, StatusChip, useI18n } from '@ocs/ui';
 import type { FeedItem, SiteDevice, SiteSummary } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { SiteAfter } from './site-after.tsx';
 import { dateBlockers, type StoreFacts } from '../store-facts.ts';
 import { storeGates } from '../project-views.ts';
 
 /**
- * The sections of a store in one row (D-60 §5; the "More" row went with the design of D-69).
+ * The sections of a store. Seven stand in the row (visual audit of 25 Dec); INSTALLATION_PARTS share one of them.
  * The old tab names stay valid URLs and open the section that now holds them (LEGACY_TABS).
  */
 export const SITE_TABS = [
@@ -23,14 +24,16 @@ export const SITE_TABS = [
   'lifecycle',
   'intake',
   'forms',
-  'settings',
 ] as const;
+/** The way to the installation in four parts under one tab: the points, the steps, the market's form, the Sales card. */
+export const INSTALLATION_PARTS = ['installation', 'lifecycle', 'forms', 'intake'] as const;
 export const LEGACY_TABS: Readonly<Record<string, SiteTab>> = {
   devices: 'technical',
   network: 'technical',
   installers: 'technical',
   actions: 'open',
   timeline: 'discussion',
+  settings: 'overview',
 };
 export type SiteTab = (typeof SITE_TABS)[number];
 
@@ -48,6 +51,7 @@ export function SiteOverview(props: {
   facts: StoreFacts;
   notes: ReactNode;
   values: ReactNode;
+  settings: ReactNode;
   now?: Date;
 }) {
   const { t, language } = useI18n();
@@ -59,6 +63,7 @@ export function SiteOverview(props: {
   const visit = props.feed.find((f) => f.kind === 'visit');
   const coverage = typeof visit?.detail.coverage === 'string' ? visit.detail.coverage : null;
   const blockers = dateBlockers(props.facts);
+  const installed = life?.steps.some((s) => s.step === 'installed') ?? false;
   const fact = (tab: SiteTab, label: string, value: ReactNode) => (
     <li>
       <Link to="/sites/$siteId/$tab" params={{ siteId: props.site.id, tab }}>
@@ -80,7 +85,9 @@ export function SiteOverview(props: {
   return (
     <div className="ocs-split">
       <div className="ocs-stack">
-        {life ? (
+        {life && installed ? (
+          <SiteAfter key={props.site.id} siteId={props.site.id} life={life} />
+        ) : life ? (
           <Card title={t('store.blocks')} titleId="store-blocks">
             {blockers.length === 0 ? <p className="ocs-muted">{t('store.blocks.none')}</p> : null}
             <ul className="ocs-facts ui-table">
@@ -95,13 +102,14 @@ export function SiteOverview(props: {
             </ul>
           </Card>
         ) : null}
-        {life && life.gates.length > 0 ? (
+        {life && !installed && life.gates.length > 0 ? (
           <Card title={t('store.gates')} titleId="store-gates">
             <GateTrack expanded gates={storeGates(life, (d) => dayLabel(d, language))} />
           </Card>
         ) : null}
         {props.values}
         {props.notes}
+        {props.settings}
       </div>
       <div className="ocs-stack">
         <Card title={t('site.tile.devices')} titleId="store-devices">
@@ -127,17 +135,18 @@ export function SiteOverview(props: {
                 {withIssues > 0 ? fact('technical', t('store.firmware'), withIssues) : null}
               </>
             ) : null}
-            {fact(
-              'settings',
-              t('site.tile.alerts'),
-              t(
-                props.site.platformRef
-                  ? props.site.deviceAlertsEnabled
-                    ? 'site.tile.on'
-                    : 'site.tile.off'
-                  : 'site.tile.notLinked',
-              ),
-            )}
+            <li>
+              <span className="ocs-muted">{t('site.tile.alerts')}</span>
+              <span>
+                {t(
+                  props.site.platformRef
+                    ? props.site.deviceAlertsEnabled
+                      ? 'site.tile.on'
+                      : 'site.tile.off'
+                    : 'site.tile.notLinked',
+                )}
+              </span>
+            </li>
           </ul>
         </Card>
         <Card title={t('site.tab.open')} titleId="store-open">
@@ -170,6 +179,18 @@ export function SiteOverview(props: {
             )}
           </ul>
         </Card>
+        {life && installed && life.gates.length > 0 ? (
+          <Card title={t('store.gates')} titleId="store-gates">
+            <ul className="ocs-facts ui-table">
+              {life.gates.map((g) => (
+                <li key={g.key}>
+                  <span>{g.name}</span>
+                  <span>{g.doneOn ? dayLabel(g.doneOn, language) : t('after.later')}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

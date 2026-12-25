@@ -46,16 +46,15 @@ describe('project views', () => {
       row('4', { status: 'on_hold' }),
     ];
     expect(Object.fromEntries(viewCounts(rows, facts).map((v) => [v.view, v.count]))).toEqual({
+      toInstall: 3,
       all: 3,
       soon: 1,
       atRisk: 1,
-      passed: 0,
       noDate: 1,
       noPm: 2,
       noStep: 2,
       noPo: 2,
       paused: 1,
-      calibration: 0,
       cameras: 1,
     });
   });
@@ -82,8 +81,16 @@ describe('project views', () => {
     expect(inView({ ...done, siteId: '5' }, 'calibration', facts)).toBe(true);
   });
 
+  it('an empty view is left out, but for the first, All and the one that is open', () => {
+    const rows = [row('1', { stage: 'installed' })];
+    const views = (open?: 'noDate') => viewCounts(rows, facts, open).map((v) => v.view);
+    expect(views()).toEqual(['toInstall', 'installed', 'all']);
+    expect(views('noDate')).toContain('noDate');
+  });
+
   it('leaves out views the person has no data for', () => {
-    const views = viewCounts([], {
+    const rows = [row('1', { plannedInstallationDate: '2026-12-23', readinessAtRisk: true }), row('2')];
+    const views = viewCounts(rows, {
       ...facts,
       pmOf: undefined,
       hasStep: undefined,
@@ -91,7 +98,7 @@ describe('project views', () => {
       toCalibrate: undefined,
       camerasToCheck: undefined,
     }).map((v) => v.view);
-    expect(views).toEqual(['all', 'soon', 'atRisk', 'passed', 'noDate', 'paused']);
+    expect(views).toEqual(['toInstall', 'soon', 'atRisk', 'noDate', 'all']);
   });
 
   it('shows gates as passed, current and to do; the current one at risk when readiness is late', () => {
