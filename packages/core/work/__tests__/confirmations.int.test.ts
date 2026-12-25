@@ -2,7 +2,15 @@
 // shows only to roles that may confirm it. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
-import { archiveRecord, confirmRecord, proposeCountry, proposeRecord } from '../../commercial/index.ts';
+import {
+  archiveRecord,
+  confirmRecord,
+  proposeCountry,
+  proposeRecord,
+  rejectCountry,
+} from '../../commercial/index.ts';
+import { Conflict, Forbidden } from '../../kernel/index.ts';
+import { rejectShipment, proposeShipment } from '../../shipments/index.ts';
 import { recordStoreFact, settleStoreFact } from '../../lifecycle/index.ts';
 import { openConfirmations } from '../queries/confirmations.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
@@ -18,6 +26,9 @@ beforeAll(async () => {
     pm,
     archiveRecord.permission,
     proposeCountry.permission,
+    rejectCountry.permission,
+    proposeShipment.permission,
+    rejectShipment.permission,
     proposeRecord.permission,
     confirmRecord.permission,
     openConfirmations.permission,
@@ -101,6 +112,38 @@ describe('work.confirmation.list', () => {
       { decision: 'rejected', by: pm.id, reason: 'Not our PO' },
     ]);
     expect(decided.filter((r) => r.id === right.id).map((r) => r.decided?.decision)).toEqual(['confirmed']);
+  });
+
+  it('a refused country LPA puts the record before it in force again; only a person refuses', async () => {
+    const lpa = { clientId: w.clientId, countryCode: 'IT', kind: 'lpa', recordDate: '2026-11-20' };
+    const put = (who: typeof pm, status: string) =>
+      w.t.kernel.execute(proposeCountry, who, { ...lpa, status, sourceRef: 'Message 0003' }, 'test');
+    const pending = await put(pm, 'pending');
+    const wrong = { recordId: (await put(agent, 'approved')).id, reason: 'Another country' };
+    await expect(w.t.kernel.execute(rejectCountry, agent, wrong, 'test')).rejects.toBeInstanceOf(Forbidden);
+    const done = await w.t.kernel.execute(rejectCountry, pm, wrong, 'test');
+    expect(done.restored).toBe(pending.id);
+    const confirmed = { recordId: pending.id, reason: 'x' };
+    await expect(w.t.kernel.execute(rejectCountry, pm, confirmed, 'test')).rejects.toBeInstanceOf(Conflict);
+    const decided = await w.t.kernel.read(openConfirmations, pm, { state: 'decided' });
+    expect(decided.find((r) => r.id === wrong.recordId)).toMatchObject({
+      label: 'IT lpa approved',
+      decided: { decision: 'rejected', by: pm.id, reason: 'Another country' },
+    });
+  });
+
+  it('a refused shipment leaves its AWB and its devices free for the right one', async () => {
+    const shipment = {
+      ...{ carrier: 'DHL', awb: 'AWB-TEST-1', countryCode: 'ES', consignee: 'Store reception' },
+      ...{ items: [{ siteId: w.siteId, sn: 'SN-TEST-1' }], sourceRef: 'Message 0004' },
+    };
+    const { id } = await w.t.kernel.execute(proposeShipment, agent, shipment, 'test');
+    const refuse = { shipmentId: id, reason: 'Wrong store' };
+    await expect(w.t.kernel.execute(rejectShipment, agent, refuse, 'test')).rejects.toBeInstanceOf(Forbidden);
+    await w.t.kernel.execute(rejectShipment, pm, refuse, 'test');
+    const again = await w.t.kernel.execute(proposeShipment, agent, shipment, 'test');
+    const open = (await w.t.kernel.read(openConfirmations, pm, {})).filter((r) => r.kind === 'shipment');
+    expect(open.map((r) => r.id)).toEqual([again.id]);
   });
 
   it('a value a source states waits until a person settles it, one line per value of the store (R49, D-85)', async () => {

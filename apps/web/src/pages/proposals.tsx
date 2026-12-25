@@ -18,7 +18,6 @@ import {
 } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
 import {
-  archiveCommercial,
   canConfirmHere,
   canRejectHere,
   confirmPending,
@@ -33,6 +32,7 @@ import {
   type Confirmation,
   type SiteSummary,
   type StaffMember,
+  rejectPending,
 } from '../api.ts';
 import { acceptForm } from '../accept-suggestions.ts';
 import { changeText, grouped, groupedDecided, onlyValue } from '../confirmation-lines.ts';
@@ -228,7 +228,7 @@ export function ProposalsPage() {
     setSending(true);
     const refused: Record<string, MessageKey> = {};
     for (const r of list) {
-      const outcome = await archiveCommercial(r.id, why).catch(() => 'refused' as const);
+      const outcome = await rejectPending(r.kind, r.id, why).catch(() => 'refused' as const);
       if (outcome !== 'ok')
         refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.notRejected';
     }

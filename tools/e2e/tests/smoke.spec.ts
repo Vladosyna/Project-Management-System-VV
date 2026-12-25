@@ -2945,6 +2945,10 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
     expect(((await call.json()) as { result?: { isError?: boolean } }).result?.isError).not.toBe(true);
   }
 
+  const shipment = { carrier: 'DHL', awb: 'AWB-E2E-WRONG', countryCode: 'PT', consignee: 'Reception' };
+  const sent = await director.request.post('/api/shipments', { data: { ...shipment, items: [{ siteId }] } });
+  expect(sent.ok()).toBeTruthy();
+
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decisions' }).click();
   await expect(director.getByRole('heading', { level: 1, name: 'Decisions' })).toBeVisible();
   await director
@@ -2968,6 +2972,11 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await director.screenshot({ path: 'test-results/records-reject-en.png' });
   await director.getByRole('button', { name: 'Reject selected' }).click();
   await expect(wrong).toBeHidden();
+  // The same for another kind: a shipment nobody confirmed.
+  await director.getByRole('button', { name: 'Reject: DHL AWB-E2E-WRONG' }).click();
+  await director.getByLabel('Reason to reject').fill('Another store');
+  await director.getByRole('button', { name: 'Reject selected' }).click();
+  await expect(list.getByRole('listitem').filter({ hasText: 'AWB-E2E-WRONG' })).toBeHidden();
   // Vlad, 23 Dec: several at once; the title and the menu count them.
   const waiting = async () =>
     Number(/\d+/.exec(await director.getByRole('heading', { level: 1 }).locator('..').innerText())?.[0]);
@@ -2989,6 +2998,7 @@ test('Proposals: an AI-proposed client PO waits under Records to confirm, links 
   await expect(done).toContainText('Confirmed');
   await expect(done).toContainText('Person 41');
   await expect(director.getByRole('row', { name: /PO-E2E-WRONG/ })).toContainText('Not our PO');
+  await expect(director.getByRole('row', { name: /AWB-E2E-WRONG/ })).toContainText('Another store');
   await director.screenshot({ path: 'test-results/decided-en.png', fullPage: true });
 
   // I12 (D-58): a question with options goes to the person who decides, and stays with its answer.

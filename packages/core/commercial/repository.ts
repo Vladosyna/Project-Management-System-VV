@@ -305,6 +305,24 @@ export async function lockActiveCountry(
   )[0];
 }
 
+/** The record a proposal took the place of: archived in the same moment the proposal was made. */
+export async function replacedCountry(tx: Tx, row: CountryRow): Promise<string | undefined> {
+  const [before] = await tx
+    .select({ id: countryCompliance.id })
+    .from(countryCompliance)
+    .where(
+      and(
+        eq(countryCompliance.clientId, row.clientId),
+        eq(countryCompliance.countryCode, row.countryCode),
+        eq(countryCompliance.kind, row.kind),
+        eq(countryCompliance.archivedAt, row.createdAt),
+        sql`${countryCompliance.confirmedAt} IS NOT NULL`,
+      ),
+    )
+    .limit(1);
+  return before?.id;
+}
+
 export async function insertCountry(tx: Tx, row: typeof countryCompliance.$inferInsert) {
   await tx.insert(countryCompliance).values(row);
 }

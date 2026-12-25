@@ -17,6 +17,7 @@ import { recordApproval } from '../commands/record-approval.ts';
 import { recordSupplierInvoice } from '../commands/record-supplier-invoice.ts';
 import { setJobStatus } from '../commands/set-job-status.ts';
 import { proposeDocument } from '../commands/propose-document.ts';
+import { rejectDocument } from '../commands/reject-proposal.ts';
 import { marketCosts } from '../queries/market-costs.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -51,7 +52,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, proposeDocument.permission);
-  t.grant(pm, confirmDocument.permission, marketCosts.permission);
+  t.grant(pm, confirmDocument.permission, rejectDocument.permission, marketCosts.permission);
   ({ id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -169,6 +170,20 @@ describe('installer documents (D-66)', () => {
       planGap: 'quoted_not_planned',
     });
     expect(costs.documents).toHaveLength(2);
+  });
+
+  it("a person refuses an AI agent's document; it leaves the market's costs, a confirmed one stays", async () => {
+    const paper = doc({ reference: 'Q-WRONG', sourceRef: 'Message 0009' });
+    const { id } = await t.kernel.execute(proposeDocument, agent, paper, 'test');
+    const documents = async () =>
+      (await t.kernel.read(marketCosts, pm, { clientId, countryCode: 'PT' })).documents.map((d) => d.id);
+    const refuse = (who: typeof pm, documentId?: string) =>
+      t.kernel.execute(rejectDocument, who, { documentId, reason: 'Sent twice' }, 'test');
+    await expect(refuse(agent, id)).rejects.toBeInstanceOf(Forbidden);
+    await refuse(pm, id);
+    const left = await documents();
+    expect(left).not.toContain(id);
+    await expect(refuse(pm, left[0])).rejects.toBeInstanceOf(Conflict);
   });
 
   it('an invoice settles only a confirmed quote of the same installer; a quote settles nothing', async () => {

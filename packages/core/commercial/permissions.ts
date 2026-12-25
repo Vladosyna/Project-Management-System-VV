@@ -41,6 +41,11 @@ export const commercialPermissions = {
     description: 'Confirm a country DPIA or LPA an AI agent proposed (a person only, never an agent).',
     roles: ['director', 'pm', 'finance'],
   }),
+  rejectCountry: permission('commercial.country.reject', {
+    description:
+      'Refuse a country DPIA or LPA an AI agent proposed, with a reason: it is archived and the record before it is in force again. An AI agent never does; nothing is deleted.',
+    roles: ['director', 'pm', 'finance'],
+  }),
   weeklyChanges: permission('commercial.weeklyChanges.read', {
     description:
       "Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week",

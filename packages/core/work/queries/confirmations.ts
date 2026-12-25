@@ -71,6 +71,11 @@ const SOURCES: readonly (readonly [PermissionKey, Loader])[] = [
 /** The command that refuses a record of a kind; its event counts as a decision only when nobody had confirmed it. */
 const REFUSED_BY: Partial<Record<string, PermissionKey>> = {
   [commercial.confirmRecord]: commercial.archiveRecord,
+  [commercial.confirmCountry]: commercial.rejectCountry,
+  [installersPermissions.confirmQuote]: installersPermissions.rejectQuote,
+  [installersPermissions.confirmSupplierInvoice]: installersPermissions.rejectSupplierInvoice,
+  [installersPermissions.confirmDocument]: installersPermissions.rejectDocument,
+  [shipmentsPermissions.confirmShipment]: shipmentsPermissions.rejectShipment,
 };
 
 const decisionOf = (e: {
