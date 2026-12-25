@@ -1784,6 +1784,17 @@ export const en = {
   'liveChanges.outcome.conflict': 'Already done.',
   'liveChanges.outcome.failed': 'Something went wrong. Try again.',
   'calibration.title': 'Calibration',
+  'calibration.clients': 'Clients that approve every calibration first: {count}',
+  'calibration.clients.hint':
+    'Tick a client that has to approve in its own system before you may calibrate. Its stores then wait for the approval and the hours of access. Large sites (L) never wait for it.',
+  'calibration.part': 'Shop or area (empty: the whole site)',
+  'calibration.moreToCome': 'Other shops or areas still have to follow',
+  'calibration.partsUnderWay': 'Under way: {parts}',
+  'calibration.partsDone': '{count} shops or areas calibrated',
+  'calibration.byParts':
+    'A large site: at once, or shop by shop as they open. No approval of the client is needed.',
+  'calibration.approval.yes': 'This client approves a calibration first and opens access for some hours.',
+  'calibration.approval.no': 'No approval of the client is needed.',
   'calibration.queue.state.ready': 'Can be calibrated, no approval needed',
   'calibration.queue.state.waiting_dpia': 'Waits for the DPIA',
   'calibration.queue.state.to_request': 'To be asked for',

@@ -1,5 +1,6 @@
 // Technical tab — a store's calibration (R3, R10, R11; D-34 C2): asked for, access opened for some hours, done. Without an
 // approved DPIA only the request is kept. Never a password or a link to the client's network (rule 6). Internal.
+// D-98: hours of access only where the client approves; a large site (L) is recorded shop by shop.
 import { useEffect, useState } from 'react';
 import { Button, Form, FormMessage, LoadFailed, StatusChip, TextField, useI18n } from '@ocs/ui';
 import { loadCalibration, writeCalibration, type SiteCalibration as Calibration } from '../api.ts';
@@ -7,12 +8,13 @@ import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
 type Outcome = Awaited<ReturnType<typeof writeCalibration>> | 'failed';
-const EMPTY = { date: '', ref: '', from: '', hours: '48', done: '', result: '', reason: '' };
+const EMPTY = { date: '', ref: '', from: '', hours: '48', done: '', result: '', reason: '', part: '' };
 
 export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite: boolean }) {
   const { t, language } = useI18n();
   const [data, setData] = useState<Calibration | 'forbidden' | 'failed' | null>(null);
   const [form, setForm] = useState(EMPTY);
+  const [moreToCome, setMoreToCome] = useState(true);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [version, setVersion] = useState(0);
   const reload = () => {
@@ -47,7 +49,10 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
   );
   const at = (iso: string) =>
     new Date(iso).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' });
-  const { running } = data;
+  const { running, approvalNeeded, byParts, partsUnderWay } = data;
+  /** Left empty for the whole site. */
+  const part = form.part.trim() ? { part: form.part.trim() } : {};
+  const partField = byParts ? field('part') : null;
   const allowed = canWrite && data.dpiaApproved;
   return (
     <>
@@ -64,18 +69,33 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
           })}{' '}
           {running.accessFrom && running.accessUntil
             ? t('calibration.window', { from: at(running.accessFrom), until: at(running.accessUntil) })
-            : t('calibration.noWindow')}
+            : approvalNeeded
+              ? t('calibration.noWindow')
+              : null}
         </p>
+      ) : null}
+      <p className="ocs-muted">
+        {t(
+          byParts
+            ? 'calibration.byParts'
+            : approvalNeeded
+              ? 'calibration.approval.yes'
+              : 'calibration.approval.no',
+        )}
+      </p>
+      {partsUnderWay.length > 0 ? (
+        <p>{t('calibration.partsUnderWay', { parts: partsUnderWay.map((p) => p.part ?? '').join(', ') })}</p>
       ) : null}
       {data.done.length > 0 ? (
         <ul>
           {data.done.map((d) => (
             <li key={d.id}>
+              {d.part ? `${d.part}. ` : ''}
               {t('calibration.doneOn', { date: dayLabel(d.doneOn ?? '', language), result: d.result ?? '' })}
             </li>
           ))}
         </ul>
-      ) : running ? null : (
+      ) : running || partsUnderWay.length > 0 ? null : (
         <p>{t('calibration.none')}</p>
       )}
       {outcome ? (
@@ -84,20 +104,29 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
         </FormMessage>
       ) : null}
       <div className="ocs-stack">
-        {canWrite && !running ? (
+        {canWrite && (!running || byParts) ? (
           <FormButton label={t('calibration.request.open')}>
             {() => (
-              <Form onSubmit={() => run('request', { requestedOn: form.date, requestRef: form.ref })}>
+              <Form
+                onSubmit={() =>
+                  run('request', {
+                    ...part,
+                    requestedOn: form.date,
+                    ...(form.ref.trim() ? { requestRef: form.ref.trim() } : {}),
+                  })
+                }
+              >
+                {partField}
                 {field('date', 'date')}
                 {field('ref')}
-                <Button type="submit" disabled={!form.date || form.ref.trim().length < 3}>
+                <Button type="submit" disabled={!form.date || (approvalNeeded && form.ref.trim().length < 3)}>
                   {t('calibration.request')}
                 </Button>
               </Form>
             )}
           </FormButton>
         ) : null}
-        {running && allowed ? (
+        {running && allowed && (approvalNeeded || running.accessFrom) ? (
           <FormButton label={t('calibration.access.open')}>
             {() => (
               <Form
@@ -114,12 +143,34 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
             )}
           </FormButton>
         ) : null}
-        {running?.accessFrom && allowed ? (
+        {allowed && (!approvalNeeded || running?.accessFrom) ? (
           <FormButton label={t('calibration.complete.open')}>
             {() => (
-              <Form onSubmit={() => run('complete', { doneOn: form.done, result: form.result })}>
+              <Form
+                onSubmit={() =>
+                  run('complete', {
+                    ...part,
+                    doneOn: form.done,
+                    result: form.result,
+                    ...(form.part.trim() ? { moreToCome } : {}),
+                  })
+                }
+              >
+                {partField}
                 {field('done', 'date')}
                 {field('result')}
+                {byParts && form.part.trim() ? (
+                  <label className="ocs-row">
+                    <input
+                      type="checkbox"
+                      checked={moreToCome}
+                      onChange={(e) => {
+                        setMoreToCome(e.currentTarget.checked);
+                      }}
+                    />
+                    {t('calibration.moreToCome')}
+                  </label>
+                ) : null}
                 <Button type="submit" disabled={!form.done || form.result.trim().length < 3}>
                   {t('calibration.complete')}
                 </Button>
@@ -127,10 +178,11 @@ export function SiteCalibration({ siteId, canWrite }: { siteId: string; canWrite
             )}
           </FormButton>
         ) : null}
-        {running && canWrite ? (
+        {(running ?? partsUnderWay[0]) && canWrite ? (
           <FormButton label={t('calibration.withdraw.open')}>
             {() => (
-              <Form onSubmit={() => run('withdraw', { reason: form.reason })}>
+              <Form onSubmit={() => run('withdraw', { ...part, reason: form.reason })}>
+                {partField}
                 {field('reason')}
                 <Button type="submit" variant="quiet" disabled={form.reason.trim().length < 3}>
                   {t('calibration.withdraw')}
