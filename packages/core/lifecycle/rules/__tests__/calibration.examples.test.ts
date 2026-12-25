@@ -29,20 +29,21 @@ it('R50: installed with an approved DPIA, whenever that was, until calibrated or
   expect(on({})).toEqual([]);
 });
 it('what a store waits for, and since when it stands installed', () => {
-  const state = (dpiaApproved: boolean, accessUntil?: string | null) =>
+  const state = (dpiaApproved: boolean, accessUntil?: string | null, accessFrom = now) =>
     calibrationState({
       now,
       dpiaApproved,
       running:
         accessUntil === undefined
           ? null
-          : { accessFrom: now, accessUntil: accessUntil ? new Date(accessUntil) : null },
+          : { accessFrom, accessUntil: accessUntil ? new Date(accessUntil) : null },
     });
   expect(state(false, null)).toBe('waiting_dpia');
   expect(state(true)).toBe('to_request');
   expect(state(true, null)).toBe('requested');
   expect(state(true, '2027-02-11T10:00:00Z')).toBe('access_open');
   expect(state(true, '2027-02-10T09:00:00Z')).toBe('access_ended');
+  expect(state(true, '2027-02-13T10:00:00Z', new Date('2027-02-11T10:00:00Z'))).toBe('access_planned');
   expect(installedDay([{ step: 'accepted', doneOn: '2027-02-05' }])).toBe('2027-02-05');
   expect(installedDay([{ step: 'readiness_confirmed', doneOn: '2027-02-05' }])).toBeNull();
 });

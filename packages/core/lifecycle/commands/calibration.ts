@@ -96,6 +96,8 @@ export const completeCalibration = defineCommand({
     const row = await running(ctx.tx, i.siteId);
     await needsDpia(ctx.tx, i.siteId);
     if (!row.accessFrom) throw new RuleViolation(calibrationRule.cite, 'record the access first');
+    if (row.accessFrom > ctx.now)
+      throw new RuleViolation(calibrationRule.cite, 'the access of the client has not opened yet');
     if (i.doneOn < row.requestedOn || i.doneOn > ctx.now.toISOString().slice(0, 10))
       throw new ValidationFailed([{ path: 'doneOn', message: 'between the request and today' }]);
     const set = { doneOn: i.doneOn, result: i.result, doneBy: ctx.actor.id };
