@@ -1,11 +1,12 @@
-// lifecycle.calibrationGaps.read — R3, R10, R11, R50 of every open store, for the hourly alert run (the system only). Each rule
-// comes with its episode: R3 and R50 the store, R10 and R11 the calibration row, so a later calibration warns again.
+// lifecycle.calibrationGaps.read — R3, R10, R11, R50, R51, R52 of every open store, for the hourly alert run (the system only). Each rule
+// comes with its episode: R3 and R50 the store, R10 and R11 the calibration row, so a later calibration warns again;
+// R51 (the directors) and R52 (the engineer) take every calibration of the store, the parts of a large site too (D-98).
 import { z } from 'zod';
-import { commercialCoverage } from '../../commercial/index.ts';
+import { commercialCoverage, directorIds } from '../../commercial/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
-import { activeSites, activeStepsOf, everyCalibration } from '../repository.ts';
-import { calibrationAlerts, installedDay } from '../rules/calibration.ts';
+import { activeSites, activeStepsOf, approvingClientIds, everyCalibration } from '../repository.ts';
+import { calibrationAlerts, calibrationState, installedDay, needsApproval } from '../rules/calibration.ts';
 
 export const calibrationGaps = defineQuery({
   name: 'lifecycle.calibrationGaps.read',
@@ -19,9 +20,12 @@ export const calibrationGaps = defineQuery({
     );
     const coverage = await commercialCoverage(ctx.tx);
     const all = await everyCalibration(ctx.tx);
-    return sites.map((s) => {
+    const approving = await approvingClientIds(ctx.tx);
+    const stores = sites.map((s) => {
       const mine = all.filter((c) => c.siteId === s.id);
       const running = mine.find((c) => c.doneOn === null && c.archivedAt === null) ?? null;
+      const dpiaApproved = Boolean(coverage.get(s.id)?.dpia);
+      const approval = needsApproval({ clientApproves: approving.has(s.clientId), standard: s.standard });
       return {
         siteId: s.id,
         projectId: s.projectId,
@@ -32,11 +36,24 @@ export const calibrationGaps = defineQuery({
         ...calibrationAlerts({
           now: ctx.now,
           installedOn: installedDay(steps.filter((x) => x.siteId === s.id)),
-          dpiaApproved: Boolean(coverage.get(s.id)?.dpia),
+          dpiaApproved,
           everDone: mine.some((c) => c.doneOn !== null && c.archivedAt === null),
           running,
         }),
+        engineerId: s.engineerId,
+        calibrations: mine.map((c) => ({
+          id: c.id,
+          part: c.part,
+          accessFrom: c.accessFrom?.toISOString() ?? null,
+          accessUntil: c.accessUntil?.toISOString() ?? null,
+          /** Null: done or withdrawn. */
+          state:
+            c.doneOn === null && c.archivedAt === null
+              ? calibrationState({ now: ctx.now, dpiaApproved, approval, running: c })
+              : null,
+        })),
       };
     });
+    return { directors: await directorIds(ctx.tx), stores };
   },
 });

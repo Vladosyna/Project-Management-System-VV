@@ -140,6 +140,7 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
       installationAgreedOn: site.installationAgreedOn,
       gateTemplateId: site.gateTemplateId,
       status: site.status,
+      engineerId: site.engineerId,
     })
     .from(site)
     .where(
