@@ -33,7 +33,7 @@ export function errorResponse(err: unknown, c: Context): Response {
   if (isApiError(err)) {
     return c.json({ error: 'auth', message: err.message }, err.statusCode as ContentfulStatusCode);
   }
-  console.error(JSON.stringify({ level: 'error', msg: 'unhandled', error: String(err) }));
+  console.error(JSON.stringify({ level: 'error', msg: 'unhandled', error: logText(err) }));
   return c.json({ error: 'internal' }, 500);
 }
 
@@ -46,4 +46,14 @@ function isApiError(err: unknown): err is { statusCode: number; message: string 
     err.statusCode >= 400 &&
     err.statusCode < 500
   );
+}
+
+/**
+ * Security review (25 Dec): a failed query's message carries its parameters (Drizzle: "Failed query: … params: …"),
+ * which may be a person's e-mail, name or phone. The log keeps the query and the cause, never the values.
+ */
+export function logText(err: unknown): string {
+  const text = String(err).replace(/\nparams:[\s\S]*$/, '\nparams: <hidden>');
+  const cause = err instanceof Error && err.cause instanceof Error ? ` — cause: ${err.cause.message}` : '';
+  return `${text}${cause}`.slice(0, 2000);
 }
