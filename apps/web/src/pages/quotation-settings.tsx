@@ -23,6 +23,7 @@ import {
   type ModelPrice,
   type QuotationConfig,
 } from '../api.ts';
+import { countryName } from '../dates.ts';
 import { FormButton } from '../form-button.tsx';
 import { Day } from '../day.tsx';
 
@@ -78,7 +79,7 @@ function PartyFields(props: {
 
 /** Also a tab of Admin (interface revision, 21 Dec): there without its own page header. */
 export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [clientId, setClientId] = useState('');
   const [data, setData] = useState<Settings | 'forbidden' | 'failed' | null>(null);
@@ -255,7 +256,7 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
                   {
                     key: 'country',
                     label: t('quoteSettings.country'),
-                    render: (c) => c.countryCode,
+                    render: (c) => countryName(c.countryCode, language),
                     phone: 'title',
                   },
                   { key: 'currency', label: t('quoteSettings.currency'), render: (c) => c.currency },
@@ -287,7 +288,7 @@ export function QuotationSettingsPage(props: { embedded?: boolean } = {}) {
                     render: (c) => (
                       <Button
                         size="sm"
-                        aria-label={`${t('quoteSettings.edit')}: ${c.countryCode}`}
+                        aria-label={`${t('quoteSettings.edit')}: ${countryName(c.countryCode, language)}`}
                         onClick={() => {
                           edit(c);
                         }}

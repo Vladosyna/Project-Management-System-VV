@@ -71,8 +71,8 @@ export function PartnersCard() {
             {
               key: 'country',
               label: t('partners.countryCode'),
-              render: (p) => p.countryCode,
-              sortValue: (p) => p.countryCode,
+              render: (p) => countryName(p.countryCode, language),
+              sortValue: (p) => countryName(p.countryCode, language),
             },
             {
               key: 'works',
@@ -110,7 +110,10 @@ export function PartnersCard() {
               value={link.partnerId}
               options={[
                 { value: '', label: '—' },
-                ...list.map((p) => ({ value: p.id, label: `${p.realName} (${p.countryCode})` })),
+                ...list.map((p) => ({
+                  value: p.id,
+                  label: `${p.realName} (${countryName(p.countryCode, language)})`,
+                })),
               ]}
               onChange={(e) => {
                 setLink({ partnerId: e.currentTarget.value, clientId: '' });
