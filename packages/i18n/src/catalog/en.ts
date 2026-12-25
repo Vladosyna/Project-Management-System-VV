@@ -49,6 +49,7 @@ export const en = {
   'network.client': 'Client',
   'network.country': 'Country code (2 letters)',
   'network.pick': 'Choose…',
+  'network.choice': 'Firewall list for all stores of this client in {country}',
   'network.choose': 'Use this list',
   'network.badLines': 'These lines could not be read: {lines}.',
   'network.outcome.ok': 'Saved.',
@@ -60,7 +61,7 @@ export const en = {
   'installerPage.network': 'Firewall: outgoing connections to allow',
   'installerPage.ports': 'Ports {list}',
   'installerPage.noNetwork':
-    'No firewall list is chosen for this client and country (Admin → Network), so the page does not show what to open.',
+    'No firewall list is chosen for this client and country, so the page does not show what to open. The lists are in Admin → Network.',
   'admin.tab.dingtalk': 'DingTalk',
   'admin.tab.ai': 'AI connections',
   'proposals.title': 'Decisions',

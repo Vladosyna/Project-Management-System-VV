@@ -745,6 +745,7 @@ export async function loadInstallerJobs(siteId: string): Promise<InstallerJob[] 
 
 /** E12 AC2: the site page of the installer's scope of work. */
 export interface InstallerPage {
+  readonly clientId: string;
   readonly projectId: string;
   readonly storeName: string;
   readonly cityName: string;
