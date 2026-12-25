@@ -5,6 +5,7 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { DataTable, FilterBar, LoadFailed, PageHeader, StatusChip, useI18n, type Column } from '@ocs/ui';
+import { alertText } from '../alert-text.ts';
 import {
   loadActions,
   loadCases,
@@ -91,7 +92,7 @@ export function BlockersPage(props: { userId: string }) {
         kind: 'alert' as const,
         projectId: a.projectId,
         siteId: a.projectId ? (byProject.get(a.projectId)?.id ?? null) : null,
-        what: a.title,
+        what: alertText(t, language, a),
         owner: 'userId' in a.owner ? (a.owner.name ?? name(a.owner.userId)) : a.owner.name,
         when: t('blockers.due', { date: dayLabel(a.due, language) }),
       })),
@@ -181,7 +182,7 @@ export function BlockersPage(props: { userId: string }) {
           <Link to="/cases">{t('blockers.case')}</Link>
         ),
     },
-    text('what'),
+    { ...text('what'), wrap: true },
     text('owner'),
     text('when'),
   ];
