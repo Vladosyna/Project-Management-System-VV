@@ -138,8 +138,8 @@ const SCREENS: Record<string, RouteComponent> = {
   '/device-check': DeviceCheckPage,
   '/installers': InstallersPage,
   // The two pages it was before.
-  '/installer-stock': InstallersPage,
-  '/installer-terms': InstallersPage,
+  '/installer-stock': () => <Navigate to="/installers" replace />,
+  '/installer-terms': () => <Navigate to="/installers" replace />,
   '/blockers': function Blockers() {
     return <BlockersPage userId={useMe().id} />;
   },
