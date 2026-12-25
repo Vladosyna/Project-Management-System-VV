@@ -33,6 +33,8 @@ export interface Usage {
 
 /** A long thread of quoted letters is cut: the new text comes first. */
 const BODY_MAX = 20_000;
+/** For the files of a letter together. */
+const FILES_MAX = 30_000;
 const TIMEOUT_MS = 90_000;
 
 export function createLetterReader(
@@ -54,7 +56,14 @@ export function createLetterReader(
   return {
     async read({ letter, ...known }) {
       // The lists first: they are the same for every letter of a run, which providers bill at less.
-      const question = { ...known, letter: { ...letter, body: letter.body.slice(0, BODY_MAX) } };
+      let left = FILES_MAX;
+      const files = (letter.files ?? []).flatMap((f) => {
+        const text = f.text.slice(0, left);
+        left -= text.length;
+        return text ? [{ name: f.name, text }] : [];
+      });
+      const text = { ...letter, body: letter.body.slice(0, BODY_MAX), ...(files.length > 0 && { files }) };
+      const question = { ...known, letter: text };
       const body = JSON.stringify({
         model: config.model,
         messages: [

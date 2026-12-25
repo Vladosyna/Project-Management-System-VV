@@ -47,6 +47,19 @@ it('asks one question with the rules first, the key in a header, and gives the a
   expect(used).toEqual([{ model: 'model-a', tokensIn: 900, tokensOut: 30 }]);
 });
 
+it('sends the files of a letter up to a common length', async () => {
+  const { reader, calls } = scripted([{ status: 200, body: answer('{"findings":[]}') }]);
+  const files = ['a', 'b', 'c'].map((name) => ({ name, text: name.repeat(20_000) }));
+  await reader.read({ ...question, letter: { ...question.letter, files } });
+  const sent = JSON.parse(calls[0]?.sent.messages[1]?.content ?? '') as {
+    letter: { files: { name: string; text: string }[] };
+  };
+  expect(sent.letter.files.map((f) => [f.name, f.text.length])).toEqual([
+    ['a', 20_000],
+    ['b', 10_000],
+  ]);
+});
+
 it('names every kind and every case status OCS accepts, so rules and check cannot drift apart', async () => {
   const { reader, calls } = scripted([{ status: 200, body: answer('{"findings":[]}') }]);
   await reader.read(question);

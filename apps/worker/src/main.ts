@@ -171,7 +171,11 @@ const agentJobs = has('OCS_AI_BASE_URL', 'OCS_AI_MODEL', 'OCS_AI_API_KEY')
           },
         },
       );
-      const letters = letterProposalsJob(runtime.kernel, reader);
+      const files =
+        has('OCS_FILE_STORE_DIR') && env('OCS_S3_BUCKET') === ''
+          ? localObjectStore(env('OCS_FILE_STORE_DIR'))
+          : undefined;
+      const letters = letterProposalsJob(runtime.kernel, reader, files);
       const forms = formFindingHandlers(runtime.kernel, reader);
       return [
         {

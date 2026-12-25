@@ -50,7 +50,13 @@ export const letterReading = z.object({ findings: z.array(finding).max(30) });
 
 export interface LetterQuestion {
   /** A letter, or a submitted form written out as one: a question and its answer per line. */
-  readonly letter: { readonly subject: string; readonly body: string; readonly sentAt: string };
+  readonly letter: {
+    readonly subject: string;
+    readonly body: string;
+    readonly sentAt: string;
+    /** The text of the Word and Excel files that came with the letter. */
+    readonly files?: readonly { readonly name: string; readonly text: string }[];
+  };
   readonly stores: readonly { readonly projectId: string; readonly name: string; readonly city: string }[];
   readonly openCases: readonly {
     readonly number: string;

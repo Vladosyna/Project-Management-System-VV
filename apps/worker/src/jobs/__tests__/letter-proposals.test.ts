@@ -1,4 +1,5 @@
 // D-07, E7: what the central agent may do with a letter, whatever the model answers. Invented letters and stores.
+import writeExcelFile from 'write-excel-file/node';
 import { expect, it } from 'vitest';
 import { Conflict } from '@ocs/core/kernel';
 import { fakeLetterReader, ReaderError } from '../../adapters/letter-reader/index.ts';
@@ -33,11 +34,16 @@ const emptyFields = [
 function set(letters: unknown[], decided: string[] = [], refuse = '') {
   const written: { command: string; input: Record<string, unknown> }[] = [];
   const kernel = {
-    read: (query: { name: string }, actor: unknown, input: { state?: string }) => {
+    read: (query: { name: string }, actor: unknown, input: { state?: string; fileId?: string }) => {
       expect(actor).toMatchObject({ kind: 'system', via: 'ai-central' });
       const proposals = (input.state === 'decided' ? decided : []).map((ref) => ({ source: { ref } }));
       return Promise.resolve(
         {
+          'cases.mailFile.read': {
+            objectKey: `key-${input.fileId ?? ''}`,
+            name: 'plan.xlsx',
+            mimeType: XLSX,
+          },
           ...{ 'work.proposal.list': proposals, 'cases.mailInbox.read': letters, 'org.site.list': sites },
           'work.openFields.read': { stores: [{ fields: emptyFields }] },
           'cases.caseList.read': [
@@ -59,6 +65,7 @@ function set(letters: unknown[], decided: string[] = [], refuse = '') {
   } as unknown as Parameters<typeof letterProposalsJob>[0];
   return { written, kernel };
 }
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const found = (...findings: unknown[]) => ({ findings });
 const aCase = {
   ...{ kind: 'case', projectId: 'CLIENTA-ES-MAD-001', title: 'Counts are zero' },
@@ -232,4 +239,34 @@ it('answers the empty questions of the store a letter names, each on its own', a
     { command: 'forms.answer.propose', input: { ...from, answers: [{ field: 'height', value: 3.2 }] } },
     { command: 'forms.answer.propose', input: { ...from, answers: [{ field: 'network', value: 'yes' }] } },
   ]);
+});
+
+it('reads the Excel file of a letter with it; a file that cannot be read never holds up the letter', async () => {
+  const file = (id: string, mimeType = XLSX, sizeBytes = 5000) => ({ id, mimeType, sizeBytes });
+  const { written, kernel } = set([
+    letter('1', {
+      files: [file('gone'), file('photo', 'image/jpeg'), file('huge', XLSX, 9e7), file('plan')],
+    }),
+  ]);
+  const plan = await writeExcelFile([[{ value: 'CLIENTA-ES-MAD-001' }, { value: 'zero counts' }]]).toBuffer();
+  const opened: string[] = [];
+  const store = {
+    get: (key: string) => {
+      opened.push(key);
+      return key === 'key-plan' ? Promise.resolve(new Uint8Array(plan)) : Promise.reject(new Error('gone'));
+    },
+  };
+  const { asked, reader } = fakeLetterReader(() => found(aCase));
+  expect(await letterProposalsJob(kernel, reader, store)(now)).toEqual({
+    proposed: 1,
+    nothing: 0,
+    failed: 0,
+  });
+  expect(opened).toEqual(['key-gone', 'key-plan']);
+  expect(asked[0]?.letter.files).toMatchObject([
+    { name: 'plan.xlsx', text: expect.stringContaining('CLIENTA-ES-MAD-001 | zero counts') as string },
+  ]);
+  // The store is named only in the file, and its empty fields go along all the same.
+  expect(asked[0]?.emptyFields.length).toBeGreaterThan(0);
+  expect(written).toHaveLength(1);
 });
