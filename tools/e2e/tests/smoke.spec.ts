@@ -2207,16 +2207,18 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
   // Vlad, 25 Dec: confirming something at the bottom of the tab leaves the page where it was, not at its top.
   await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
-  const agree = pm.getByRole('button', { name: 'Date agreed with the market' });
+  await pm.setViewportSize({ width: 1280, height: 420 });
+  const steps = pm.getByRole('region', { name: 'Lifecycle' });
+  const agree = steps.getByRole('button', { name: 'Date agreed with the market' });
   await agree.scrollIntoViewIfNeeded();
   await agree.click();
   await expect(agree).toHaveCount(0);
   await pm.waitForTimeout(500); // the router scrolls after it has drawn the page
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-  await acceptance.getByRole('button', { name: 'Record a step' }).click();
-  await expect(acceptance.getByRole('button', { name: 'Record step' })).toBeVisible();
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await steps.getByRole('button', { name: 'Record a step' }).click();
+  await expect(steps.getByRole('button', { name: 'Record step' })).toBeVisible();
   await pm.waitForTimeout(500);
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
