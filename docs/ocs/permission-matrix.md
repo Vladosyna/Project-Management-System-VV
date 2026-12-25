@@ -58,6 +58,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `devices.device.import` | Register or update the devices of a project from a list: packing list, as-built (E4 AC2); a person, not an AI agent | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.device.register` | Register a device on a project: SN, MAC, model, firmware, network, status (E4 AC1) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.device.setVersions` | Set firmware and algorithm version on devices of a project (D-31) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `devices.deviceGaps.read` | See the open stores whose cameras are offline or differ between the platform and OCS (D-98) | ✓ | ✓ |  | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
 | `devices.deviceImport.check` | See what importing a device list would change, before importing it (E4 AC2) | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.deviceLog.read` | D-76: see the log of one device: entries with their photos and files, and accuracy tests. | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
 | `devices.deviceRecord.add` | D-76: write in the log of a device what was calibrated, tested or seen, and when. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |

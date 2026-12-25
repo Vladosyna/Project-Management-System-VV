@@ -199,6 +199,23 @@ export async function offlineDevicesSince(tx: Tx, cutoff: Date) {
     .orderBy(device.offlineSince);
 }
 
+/** The active devices of the open stores, with what the last reading said (D-98). */
+export async function devicesOfOpenSites(tx: Tx) {
+  return tx
+    .select({
+      siteId: site.id,
+      projectId: site.projectId,
+      platformStatus: device.platformStatus,
+      offlineSince: device.offlineSince,
+      syncedAt: device.syncedAt,
+      registeredAt: device.registeredAt,
+    })
+    .from(device)
+    .innerJoin(site, eq(site.id, device.siteId))
+    .where(and(isNull(device.archivedAt), isNull(site.archivedAt), eq(site.status, 'open')))
+    .orderBy(site.projectId);
+}
+
 /** Reconciliation: active devices registered in OCS on this project whose SN the platform did not list. */
 export async function registeredNotListed(tx: Tx, siteId: string, sns: string[]) {
   const upper = sns.map((sn) => sn.toUpperCase());

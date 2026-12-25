@@ -90,6 +90,11 @@ export const devicesPermissions = {
     description: "See a project's devices: platform status, offline since, the gate each channel counts (E4)",
     roles: ['director', 'pm', 'sales', 'rnd', 'management', 'sponsor', 'ai_agent'],
   }),
+  deviceGaps: permission('devices.deviceGaps.read', {
+    description:
+      'See the open stores whose cameras are offline or differ between the platform and OCS (D-98)',
+    roles: ['director', 'pm', 'rnd', 'management', 'sponsor'],
+  }),
   setVersions: permission('devices.device.setVersions', {
     description: 'Set firmware and algorithm version on devices of a project (D-31)',
     roles: ['director', 'pm', 'rnd'],
