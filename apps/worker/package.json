@@ -16,6 +16,7 @@
     "imapflow": "2.15.0",
     "mailparser": "3.15.5",
     "read-excel-file": "9.3.20",
+    "unpdf": "3.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

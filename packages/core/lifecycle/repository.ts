@@ -511,6 +511,24 @@ export async function storeFactsOf(tx: Tx, siteIds: readonly string[]) {
     .where(inArray(storeFact.siteId, [...siteIds]))
     .orderBy(asc(storeFact.statedOn), asc(storeFact.recordedAt));
 }
+/** The active stores with a statement nobody has settled. */
+export async function storesWithOpenFacts(tx: Tx) {
+  return tx
+    .selectDistinct({
+      id: site.id,
+      clientId: site.clientId,
+      plannedInstallationDate: site.plannedInstallationDate,
+    })
+    .from(storeFact)
+    .innerJoin(site, eq(site.id, storeFact.siteId))
+    .where(and(isNull(storeFact.settledAt), isNull(site.archivedAt)));
+}
+export async function factsSettledSince(tx: Tx, since: Date) {
+  return tx
+    .select()
+    .from(storeFact)
+    .where(sql`${storeFact.settledAt} >= ${since.toISOString()}`);
+}
 export async function settleStoreFacts(
   tx: Tx,
   ids: readonly string[],

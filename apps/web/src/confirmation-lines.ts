@@ -48,3 +48,7 @@ export function changeText(
   const was = c.before === null ? '' : `${answer(c.type, c.before)} → `;
   return `${language === 'zh' ? c.labelZh : r.label}: ${was}${said}`;
 }
+
+/** R49: the only value stated where OCS has none is confirmed from the list; between several a person chooses on the store. */
+export const onlyValue = (r: Confirmation): string | undefined =>
+  r.stated?.used === null && r.stated.values.length === 1 ? r.stated.values[0] : undefined;

@@ -20,6 +20,7 @@ import {
   pendingSupplierInvoices,
 } from '../../installers/index.ts';
 import { defineQuery, grantOf, type PermissionKey } from '../../kernel/index.ts';
+import { lifecyclePermissions, pendingStoreFacts, settledStoreFacts } from '../../lifecycle/index.ts';
 import { pendingShipments, shipmentsPermissions } from '../../shipments/index.ts';
 import { workPermissions } from '../permissions.ts';
 import { decisionsSince } from '../repository.ts';
@@ -35,6 +36,13 @@ export interface Confirmation {
   readonly label: string;
   /** A decided form answer: the question, the value and what it replaced. */
   readonly change?: AnswerChange;
+  /** R49: a value of a store that sources state otherwise; `used` is what OCS uses, null when it has none. */
+  readonly stated?: {
+    readonly fact: string;
+    readonly used: string | null;
+    readonly values: readonly string[];
+    readonly source: string;
+  };
   /** With state "decided": what was decided, by whom and when. */
   readonly decided?: {
     readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
@@ -90,12 +98,13 @@ export const openConfirmations = defineQuery({
   permission: workPermissions.confirmations,
   input: z.object({ state: z.enum(['open', 'decided']).optional() }),
   handle: async (ctx, i) => {
-    const mine = SOURCES.filter(([key]) =>
-      ctx.actor.roles.some((r) => (grantOf(key)?.roles ?? []).includes(r)),
-    );
+    const may = (key: PermissionKey) => ctx.actor.roles.some((r) => (grantOf(key)?.roles ?? []).includes(r));
+    const mine = SOURCES.filter(([key]) => may(key));
+    const settles = may(lifecyclePermissions.settleStoreFact);
     const out: Confirmation[] = [];
     if (i.state !== 'decided') {
       for (const [, load] of mine) out.push(...(await load(ctx.tx)));
+      if (settles) out.push(...(await pendingStoreFacts(ctx.tx)));
       return out;
     }
     // A permission has the name of its command, and the audit log names the command.
@@ -117,6 +126,8 @@ export const openConfirmations = defineQuery({
         if (record) out.push({ ...record, decided: decisionOf(e) });
       }
     }
+    // Settled per value of a store, while the audit log names only the store: read from the statements themselves.
+    if (settles) out.push(...(await settledStoreFacts(ctx.tx, since)));
     return out.sort((a, b) => (b.decided?.at ?? '').localeCompare(a.decided?.at ?? ''));
   },
 });
