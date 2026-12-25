@@ -10,7 +10,7 @@ import { dateBlockers, type StoreFacts } from '../store-facts.ts';
 import { storeGates } from '../project-views.ts';
 
 /**
- * The sections of a store in one row (D-60 §5; the "More" row went with the design of D-69).
+ * The sections of a store. Seven stand in the row (visual audit of 25 Dec); INSTALLATION_PARTS share one of them.
  * The old tab names stay valid URLs and open the section that now holds them (LEGACY_TABS).
  */
 export const SITE_TABS = [
@@ -24,14 +24,16 @@ export const SITE_TABS = [
   'lifecycle',
   'intake',
   'forms',
-  'settings',
 ] as const;
+/** The way to the installation in four parts under one tab: the points, the steps, the market's form, the Sales card. */
+export const INSTALLATION_PARTS = ['installation', 'lifecycle', 'forms', 'intake'] as const;
 export const LEGACY_TABS: Readonly<Record<string, SiteTab>> = {
   devices: 'technical',
   network: 'technical',
   installers: 'technical',
   actions: 'open',
   timeline: 'discussion',
+  settings: 'overview',
 };
 export type SiteTab = (typeof SITE_TABS)[number];
 
@@ -49,6 +51,7 @@ export function SiteOverview(props: {
   facts: StoreFacts;
   notes: ReactNode;
   values: ReactNode;
+  settings: ReactNode;
   now?: Date;
 }) {
   const { t, language } = useI18n();
@@ -106,6 +109,7 @@ export function SiteOverview(props: {
         ) : null}
         {props.values}
         {props.notes}
+        {props.settings}
       </div>
       <div className="ocs-stack">
         <Card title={t('site.tile.devices')} titleId="store-devices">
@@ -131,17 +135,18 @@ export function SiteOverview(props: {
                 {withIssues > 0 ? fact('technical', t('store.firmware'), withIssues) : null}
               </>
             ) : null}
-            {fact(
-              'settings',
-              t('site.tile.alerts'),
-              t(
-                props.site.platformRef
-                  ? props.site.deviceAlertsEnabled
-                    ? 'site.tile.on'
-                    : 'site.tile.off'
-                  : 'site.tile.notLinked',
-              ),
-            )}
+            <li>
+              <span className="ocs-muted">{t('site.tile.alerts')}</span>
+              <span>
+                {t(
+                  props.site.platformRef
+                    ? props.site.deviceAlertsEnabled
+                      ? 'site.tile.on'
+                      : 'site.tile.off'
+                    : 'site.tile.notLinked',
+                )}
+              </span>
+            </li>
           </ul>
         </Card>
         <Card title={t('site.tab.open')} titleId="store-open">

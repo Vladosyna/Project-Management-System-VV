@@ -7,16 +7,16 @@ The example is **Old Mill**, `CLIENTA-PT-OPO-001`. All stores, people, numbers a
 | # | What happens | Who | Where | What OCS asks for |
 |---|---|---|---|---|
 | 1 | The store is created | Director, admin | **Projects → Add a store** | Client, name, country, city, standard |
-| 2 | Sales hands over | Sales | Store → **Intake** | The Handover Card, every item |
-| 3 | Delivery accepts or returns | Director | Store → **Intake** | A decision, with conditions or reasons |
-| 4 | The market gives its data | PM | Store → **Market input** | The form, then *card complete* |
+| 2 | Sales hands over | Sales | Store → **Installation → Intake** | The Handover Card, every item |
+| 3 | Delivery accepts or returns | Director | Store → **Installation → Intake** | A decision, with conditions or reasons |
+| 4 | The market gives its data | PM | Store → **Installation → Market input** | The form, then *card complete* |
 | 5 | Quotation, PO, DPIA | PM, finance | Store → **Commercial** | [Money](05-money.md) |
-| 6 | The date is planned and agreed | PM, director | **Lifecycle** or **Installation schedule** | *Card complete* first |
-| 7 | Installer and devices | PM | **Technical**, **Shipments** | [Devices](06-devices.md), [installers](07-market-and-installers.md) |
-| 8 | Readiness, then go/no-go | PM, director | **Lifecycle** | Written proof, no open D−2 item |
-| 9 | Installed | PM, director | **Lifecycle** or **Projects** | Date and proof |
-| 10 | Calibrated and tested | Engineer, PM | **Technical** | Approved DPIA |
-| 11 | Accepted | PM, director | **Lifecycle** | Signed form, certificate or e-mail |
+| 6 | The date is planned and agreed | PM, director | **Installation → Lifecycle** or **Installation schedule** | *Card complete* first |
+| 7 | Installer and devices | PM | **Devices and network**, **Shipments** | [Devices](06-devices.md), [installers](07-market-and-installers.md) |
+| 8 | Readiness, then go/no-go | PM, director | **Installation → Lifecycle** | Written proof, no open D−2 item |
+| 9 | Installed | PM, director | **Installation → Lifecycle** or **Projects** | Date and proof |
+| 10 | Calibrated and tested | Engineer, PM | **Devices and network** | Approved DPIA |
+| 11 | Accepted | PM, director | **Installation → Lifecycle** | Signed form, certificate or e-mail |
 
 ## 2.1 Add a store
 
@@ -24,11 +24,11 @@ The example is **Old Mill**, `CLIENTA-PT-OPO-001`. All stores, people, numbers a
 
 ![Add a store](img/new-store.jpg)
 
-Then a director names the project manager: store → **Settings → Project manager → Save project manager**, or for many stores at once [on Projects](03-every-day.md#32-projects). A store without a PM raises an action for the directors (R26).
+Then a director names the project manager: store → **Overview → Settings → Change: Project manager → Save project manager**, or for many stores at once [on Projects](03-every-day.md#32-projects). A store without a PM raises an action for the directors (R26).
 
 ## 2.2 Handover from Sales (SOP-DEL-01)
 
-Sales opens **Intake → Fill in the card**: project name and type, the two package questions, and every item A1 to G1 as **Provided** (with a summary or folder link) or **N/A** (with a reason). Below: **Who is who** and **Open items at handover**, or tick **Nothing is open**. **Save draft** at any time.
+Sales opens **Installation → Intake → Fill in the card**: project name and type, the two package questions, and every item A1 to G1 as **Provided** (with a summary or folder link) or **N/A** (with a reason). Below: **Who is who** and **Open items at handover**, or tick **Nothing is open**. **Save draft** at any time.
 
 ![A draft: the card says what is still missing](img/store-intake-draft.jpg)
 
@@ -62,7 +62,7 @@ When the data is there, **Record a step** → *Card complete*. If a requested ca
 
 ## 2.4 Plan the date
 
-**Lifecycle → Plan the date**, or **Installation schedule → Plan a store**.
+**Installation → Lifecycle → Plan the date**, or **Installation schedule → Plan a store**.
 
 ![Plan the date](img/form-date.jpg)
 
@@ -118,7 +118,7 @@ Open **Installation Acceptance Form** (S) or **Acceptance Certificate** (L) unde
 
 ## 2.8 On hold, closed, moved to someone else
 
-Store → **Settings**:
+Store → **Overview → Settings**. Each line says what is true now; **Change** opens that one line:
 
 ![Settings of a store](img/store-settings.jpg)
 

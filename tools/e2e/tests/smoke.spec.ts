@@ -284,6 +284,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.screenshot({ path: 'test-results/site-visit-en.png', fullPage: true });
 
   // E3 (SOP-DEL-04 §1): no installation date before the card is complete; steps go in order.
+  await pm.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
   await pm.getByRole('button', { name: 'Plan the date', exact: true }).click();
   await pm.getByLabel('Planned installation').fill('2026-12-15');
@@ -333,7 +334,7 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await pm.getByRole('link', { name: 'Record a step', exact: true }).click();
   await expect(pm.getByRole('complementary', { name: 'Record a step' })).toBeVisible();
   await expect(pm.getByText(/^Planned installation: Tue 15 Dec/)).toBeVisible();
-  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await pm.getByRole('link', { name: 'Devices and network', exact: true }).click();
   await expect(
     pm.getByRole('region', { name: 'Devices & network' }).getByText(/^No devices yet/),
   ).toBeVisible();
@@ -373,9 +374,9 @@ test('a PM comments on a Site with a mention turns it into an action and records
   await issue.getByLabel('Firmware', { exact: true }).fill('3.2.1');
   await pm.getByRole('button', { name: 'Record problem' }).click();
   await expect(pm.getByText('Your role cannot change this.')).toBeVisible();
-  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await pm.getByRole('link', { name: 'Devices and network', exact: true }).click();
   await expect(pm.getByRole('heading', { level: 2, name: 'Network', exact: true })).toBeVisible();
-  await pm.getByRole('link', { name: 'Settings', exact: true }).click();
+  await pm.getByRole('link', { name: 'Overview', exact: true }).click();
   // The settings are text to read; one line opens to change it (visual audit of 25 Dec).
   // E4 (Vlad, 3 Nov): alerts need the mall; linking it and ticking the box saves both.
   await pm.getByRole('button', { name: 'Change: Mall on the device platform' }).click();
@@ -446,6 +447,7 @@ test('Sales fills the Handover Card, sees what is missing and submits it (E2 AC1
   const sales = await join(browser, page, 'sales.e2e@example.com', 'Person 04', ['sales']);
   await sales.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await sales.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await sales.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await sales.getByRole('link', { name: 'Intake', exact: true }).click();
   await expect(sales.getByText(/^No Handover Card yet/)).toBeVisible();
   await sales.getByRole('button', { name: 'Fill in the card' }).click();
@@ -504,6 +506,7 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   const sponsor = await join(browser, page, 'sponsor.e2e@example.com', 'Person 06', ['sponsor']);
   await sponsor.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await sponsor.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await sponsor.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await sponsor.getByRole('link', { name: 'Intake', exact: true }).click();
   await sponsor.getByRole('checkbox', { name: 'C3' }).check();
   await sponsor.getByLabel('Deadline (within 5 working days)').fill(new Date().toISOString().slice(0, 10));
@@ -513,6 +516,7 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   const director = await join(browser, page, 'director2.e2e@example.com', 'Person 05', ['director']);
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await director.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await director.getByRole('link', { name: 'Intake', exact: true }).click();
   await director.getByLabel('Decision').selectOption('accepted_with_conditions');
   await director.getByRole('button', { name: 'Add condition' }).click();
@@ -557,6 +561,7 @@ test('Sales disputes a returned card and the sponsor upholds the return (SOP-DEL
   const open = async (p: Page) => {
     await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
     await p.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
+    await p.getByRole('link', { name: /^(Installation|History)$/ }).click();
     await p.getByRole('link', { name: 'Intake', exact: true }).click();
   };
   const sales = await join(browser, page, 'sales2.e2e@example.com', 'Person 07', ['sales']);
@@ -677,7 +682,7 @@ test('a PM records a client PO in GBP, sees it in EUR and archives it (E13, D-34
   // E12: job → two quotes → comparison cheapest first in EUR → CEO approval → scheduled.
   await pm
     .getByRole('navigation', { name: 'Project sections' })
-    .getByRole('link', { name: 'Technical' })
+    .getByRole('link', { name: 'Devices and network' })
     .click();
   await expect(pm.getByText('No installer job yet.')).toBeVisible();
   await pm.getByRole('button', { name: 'New installer job' }).click();
@@ -813,7 +818,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
   await pm
     .getByRole('navigation', { name: 'Project sections' })
-    .getByRole('link', { name: 'Technical' })
+    .getByRole('link', { name: 'Devices and network' })
     .click();
   const block = pm.getByRole('region', { name: 'Installation plan' });
   await expect(block.getByText('No installation plan recorded yet.')).toBeVisible();
@@ -848,7 +853,7 @@ test('a PM builds the installation plan and edits it; history shows who and what
   await expect(
     pm.getByRole('region', { name: 'Devices' }).getByRole('listitem').filter({ hasText: 'Sensors planned' }),
   ).toContainText('8');
-  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await pm.getByRole('link', { name: 'Devices and network', exact: true }).click();
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(pm.getByRole('region', { name: '安装方案' })).toBeVisible();
 });
@@ -2181,7 +2186,7 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await box.fill('');
   await pm.getByRole('link', { name: projectId }).click();
   await pm.getByRole('link', { name: 'Installation', exact: true }).click();
-  await expect(pm.getByRole('heading', { name: 'Market input', exact: true })).toBeVisible();
+  await expect(pm.getByRole('link', { name: 'Points and zones' })).toHaveAttribute('aria-current', 'page');
   const points = pm.getByRole('region', { name: 'Installation points' });
   await expect(points.getByText(/Thu 21 Jan/)).toBeVisible();
   // D-82: a store inside a mall is a zone; the points name it.
@@ -2218,11 +2223,10 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await pm.reload({ waitUntil: 'domcontentloaded' });
   await expect(entrance).toContainText('192.0.2.11');
   await expect(points.getByRole('row')).toHaveCount(4);
-  // Acceptance: only the file is chosen; the folder (08) is fixed, and the lifecycle has its own heading.
+  // Acceptance: only the file is chosen; the folder (08) is fixed.
   const acceptance = pm.getByRole('region', { name: 'Acceptance and handover' });
   await acceptance.getByRole('button', { name: 'Add a file' }).click();
   await expect(acceptance.getByLabel('Belongs to')).toHaveCount(0);
-  await expect(acceptance.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
   await acceptance.getByLabel('File', { exact: true }).setInputFiles({
     name: 'Handover-E2E.pdf',
     mimeType: 'application/pdf',
@@ -2232,16 +2236,20 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(acceptance.getByRole('row', { name: /Handover-E2E\.pdf 08/ })).toBeVisible();
   await pm.screenshot({ path: 'test-results/installation-workbench.png', fullPage: true });
   // Vlad, 25 Dec: confirming something at the bottom of the tab leaves the page where it was, not at its top.
-  const agree = acceptance.getByRole('button', { name: 'Date agreed with the market' });
+  await pm.getByRole('link', { name: 'Lifecycle', exact: true }).click();
+  await pm.setViewportSize({ width: 1280, height: 420 });
+  const steps = pm.getByRole('region', { name: 'Lifecycle' });
+  const agree = steps.getByRole('button', { name: 'Date agreed with the market' });
   await agree.scrollIntoViewIfNeeded();
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await agree.click();
   await expect(agree).toHaveCount(0);
   await pm.waitForTimeout(500); // the router scrolls after it has drawn the page
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-  await acceptance.getByRole('button', { name: 'Record a step' }).click();
-  await expect(acceptance.getByRole('button', { name: 'Record step' })).toBeVisible();
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await steps.getByRole('button', { name: 'Record a step' }).click();
+  await expect(steps.getByRole('button', { name: 'Record step' })).toBeVisible();
   await pm.waitForTimeout(500);
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
@@ -2376,6 +2384,7 @@ test('Market input: a director opens the form for a store and edits an answer in
   // The seed loads the Market Input templates v1 and v2 (tools/seed), so the store can open it.
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await director.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   await expect(director.getByText('No Market Input form is open for this store yet.')).toBeVisible();
   // MI-5: no link is offered while the market's page is closed; with access on (test-only API) it is issued and revoked.
@@ -2425,6 +2434,7 @@ test('Market input: a director opens the form for a store and edits an answer in
   await permits.getByRole('button', { name: 'Save setting' }).click();
   await expect(director.getByText(/^Permits.* · This store · Never needed here$/)).toBeVisible();
   // The Lifecycle step names what the checklist still lacks.
+  await director.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await director.getByRole('link', { name: 'Lifecycle', exact: true }).click();
   await director.getByRole('button', { name: 'Record a step', exact: true }).click();
   await director.getByLabel('Step', { exact: true }).selectOption('readiness_confirmed');
@@ -2471,6 +2481,7 @@ test('Market input: an AI agent suggests answers through MCP; the director rejec
   const director = await join(browser, page, 'director.proposals.e2e@example.com', 'Person 31', ['director']);
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
+  await director.getByRole('link', { name: /^(Installation|History)$/ }).click();
   await director.getByRole('link', { name: 'Market input', exact: true }).click();
   // The form opened by the test above; the agent acts as this director with a personal token (D-61).
   const siteId = /\/sites\/([^/]+)/.exec(new URL(director.url()).pathname)?.[1] ?? '';
@@ -2537,7 +2548,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   const pm = await join(browser, page, 'pm.aiproposals.e2e@example.com', 'Person 32', ['pm']);
   await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
-  await pm.getByRole('link', { name: 'Technical', exact: true }).click();
+  await pm.getByRole('link', { name: 'Devices and network', exact: true }).click();
   const siteId = /\/sites\/([^/]+)/.exec(new URL(pm.url()).pathname)?.[1] ?? '';
   const made = await pm.request.post('/api/agent-tokens', { data: { name: 'E2E device agent', days: 1 } });
   const { token } = (await made.json()) as { token: string };
@@ -3206,7 +3217,6 @@ test('A client and a store are added by hand; the store gets its Project ID (E1)
   await page.getByRole('button', { name: 'Add store' }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText('CLIENTN-PT-OPO-001').first()).toBeVisible();
-  await page.goto(page.url().replace(/overview$/, 'settings'));
   await page.getByRole('button', { name: 'Change: Store standard' }).click();
   await page.getByLabel('Store standard', { exact: true }).selectOption('L');
   await page.getByRole('button', { name: 'Save standard' }).click();
@@ -3261,7 +3271,6 @@ test('Somebody leaves: a director records it and hands everything over in one st
   await director.goto('/projects');
   await director.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
   await expect(director).toHaveURL(/\/overview$/);
-  await director.goto(director.url().replace(/overview$/, 'settings'));
   await director.getByRole('button', { name: 'Change: Project manager' }).click();
   const pm = director.getByLabel('Project manager', { exact: true });
   await pm.selectOption({ label: 'Person 67' });
@@ -3303,8 +3312,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.goto('/projects');
   await page.getByRole('link', { name: 'CLIENTA-ES-MAD-002', exact: true }).first().click();
   await expect(page).toHaveURL(/\/overview$/);
-  const settings = page.url().replace(/overview$/, 'settings');
-  await page.goto(settings);
+  const settings = page.url();
   const line = (name: string) =>
     page.getByRole('list', { name: 'Settings' }).getByRole('listitem').filter({ hasText: name });
   const change = (name: string) => page.getByRole('button', { name: `Change: ${name}` }).click();
@@ -3357,7 +3365,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await saveStatus.click();
   await expect(line('Store status')).not.toContainText('Client moved the opening');
   // D-69 (2): the next step is a task with an owner and a date; a director or PM may choose another one.
-  await page.goto(settings.replace(/settings$/, 'open'));
+  await page.goto(settings.replace(/overview$/, 'open'));
   for (const title of ['Book the crew', 'Order the ladder']) {
     await page.getByLabel('Task', { exact: true }).fill(title);
     await page.getByLabel('Due date', { exact: true }).fill('2027-03-01');
@@ -3384,7 +3392,7 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await expect(page.getByRole('button', { name: 'Remove link: CLIENTA-ES-MAD-002' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: '9002' })).toContainText('Probably Client A');
   await page.screenshot({ path: 'test-results/tickets-en.png', fullPage: true });
-  await page.goto(settings.replace(/settings$/, 'open'));
+  await page.goto(settings.replace(/overview$/, 'open'));
   await expect(page.getByRole('link', { name: '9001 Counts lower than expected' })).toBeVisible();
   // One PM for every store shown: those with a PM are kept (Vlad, 22 Dec).
   await page.goto('/projects');

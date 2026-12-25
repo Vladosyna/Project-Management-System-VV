@@ -49,13 +49,13 @@ Click a Project ID. The header is the same on every tab: stage, installation dat
 
 | Tab | What is there |
 |---|---|
-| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals. After the installation: **What is left** (calibrated, accepted, invoiced, paid) with one button for the step that can start |
-| **Installation** | Installation points, zones, what the installer scanned and who comes |
-| **Technical** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
+| **Overview** | What blocks the date, gates, values to check, notes, facts on devices and open items, AI proposals. After the installation: **What is left** (calibrated, accepted, invoiced, paid) with one button for the step that can start. The store's **Settings** are at the end |
+| **Installation** | Four parts: **Points and zones** (with what the installer scanned and who comes), **Lifecycle** (the steps and the date), **Market input**, **Intake**. Once the store is installed this tab is called **History** and stands last |
+| **Devices and network** | Devices, network, calibration, accuracy tests, the planned devices, installer jobs |
 | **Commercial** | Quotations, POs, invoices, DPIA, store pricing, letter of commitment |
 | **Open items** | Actions, cases and platform tickets of this store |
 | **Discussion** | Comments, visits and the timeline |
-| **Files**, **Lifecycle**, **Intake**, **Market input**, **Settings** | As named |
+| **Files** | The files of the store by SOP folder |
 
 ### Next step and tasks
 

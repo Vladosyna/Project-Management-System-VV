@@ -55,7 +55,7 @@ Built, and closed until the security review. Then a PM or director issues one li
 
 ## 7.4 Installer jobs
 
-Store → **Technical → Installers**:
+Store → **Devices and network → Installers**:
 
 ![Two quotes to compare](img/store-installers.jpg)
 
