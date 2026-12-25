@@ -238,6 +238,7 @@ export async function platformLinkedSites(tx: Tx) {
       projectId: site.projectId,
       platformRef: site.platformRef,
       alertsEnabled: site.deviceAlertsEnabled,
+      status: site.status,
     })
     .from(site)
     .where(and(isNull(site.archivedAt), isNotNull(site.platformRef)))
