@@ -7,6 +7,27 @@ export type EvidenceKind = (typeof rule.evidenceKinds)[number];
 export const isBaseStep = (step: string): step is BaseStep =>
   (rule.baseSteps as readonly string[]).includes(step);
 
+/** The step a person means: a gate that says the same as a base step is that step (gatePassedByStep). */
+export const stepOf = (key: string): string => rule.gatePassedByStep[key] ?? key;
+
+interface Recorded {
+  readonly step: string;
+  readonly evidence: string | null;
+  readonly evidenceKind: string | null;
+}
+/**
+ * Steps recorded on such a gate before it was one and the same: they count as the base step when they carry the
+ * client's proof (SOP-DEL-04 §3 step 6, D-70), and for nothing without it.
+ */
+export function asBaseSteps<R extends Recorded>(rows: readonly R[]): R[] {
+  return rows.flatMap((row) => {
+    const step = stepOf(row.step);
+    if (step === row.step) return [row];
+    if (rows.some((other) => other.step === step)) return [];
+    return row.evidence !== null && row.evidenceKind !== null ? [{ ...row, step }] : [];
+  });
+}
+
 /** The base steps no later step needs; D-74: the site card is one of them where the handover is off. */
 export const optionalSteps = (handoverOff: boolean): readonly BaseStep[] =>
   handoverOff ? rule.optionalWithoutHandover : rule.optionalSteps;
