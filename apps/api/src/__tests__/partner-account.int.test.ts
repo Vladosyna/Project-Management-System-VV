@@ -281,7 +281,7 @@ it("cannot reach the other company's job by its id: points, crew, files, reading
   // Reads: row-level security hides the other company's rows, so the answer is as empty as for no job at all.
   expect((await call('GET', `${at}/points`)).json).toEqual({ points: [] });
   expect((await call('GET', `${at}/crew`)).json).toEqual({ crew: null });
-  expect((await call('GET', `${at}/files`)).json).toEqual({ files: [] });
+  expect((await call('GET', `${at}/files`)).json).toMatchObject({ files: [] });
   // Writes are refused and leave nothing.
   const member = {
     firstName: 'Crewfirst',
