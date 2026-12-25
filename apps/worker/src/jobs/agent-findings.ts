@@ -2,9 +2,9 @@
 // of ours. A case, a task, a note, a store status, an installation that took place, a
 // case that moves on and a task that is done wait for a person under Decisions (D-91); the sensor count and the installation date are kept
 // as what the source states (R49, D-85): they change nothing until a person settles them. An answer to an empty question of a
-// form waits for a person on that form (D-56). A client's PO becomes a commercial record a person confirms (E13 AC1, D-88).
+// form waits for a person on that form (D-56). A client's PO, DPIA or LPA becomes a record a person confirms (E13 AC1, D-45).
 import { aiAgentActor, DomainError, type Kernel } from '@ocs/core/kernel';
-import { proposeRecord, siteCommercial } from '@ocs/core/commercial';
+import { countryCompliance, proposeCountry, proposeRecord, siteCommercial } from '@ocs/core/commercial';
 import { proposeAnswers } from '@ocs/core/forms';
 import { recordStoreFact } from '@ocs/core/lifecycle';
 import type { caseList } from '@ocs/core/cases';
@@ -49,7 +49,7 @@ function targetOf(f: Finding, sites: readonly Site[], work: OpenWork, source: Fo
   // A case and a task know no form as a source: the reference says which one.
   const from = { kind: source.kind === 'form' ? ('manual' as const) : source.kind, ref: source.ref };
   if (!site || f.kind === 'sensor_count' || f.kind === 'installation_date') return undefined;
-  if (f.kind === 'answer' || f.kind === 'client_po') return undefined;
+  if (f.kind === 'answer' || f.kind === 'client_po' || f.kind === 'approval') return undefined;
   const siteId = site.id;
   if (f.kind === 'note') return { siteId, targetCommand: 'work.note.save', input: { siteId, body: f.body } };
   if (f.kind === 'store_status') {
@@ -139,6 +139,50 @@ async function putPo(
   return true;
 }
 
+/**
+ * How a DPIA or LPA stands, where the client agrees them (D-45 (3)): per country or on the store. Nothing when the text means
+ * the other one, when OCS has the same or a later status, or when a confirmed approval stands: only a person replaces that. A
+ * store has no record of an LPA of its own.
+ */
+async function putApproval(
+  kernel: Pick<Kernel, 'execute' | 'read'>,
+  f: Extract<Finding, { kind: 'approval' }>,
+  sites: readonly Site[],
+  from: FoundIn,
+  now: Date,
+): Promise<boolean> {
+  const actor = aiAgentActor();
+  const site = sites.find((s) => s.projectId === f.projectId);
+  if (!site) return false;
+  const { clientId, countryCode, id: siteId } = site;
+  const { scope, records } = await kernel.read(countryCompliance, actor, { clientId });
+  if ((scope === 'country') !== (f.covers === 'country')) return false;
+  const recordDate = f.date ?? day(from.saidAt < now ? from.saidAt : now);
+  const stands = (r: { status: string; confirmed: boolean; recordDate: string }) =>
+    r.status === f.status || (r.status === 'approved' && r.confirmed) || r.recordDate > recordDate;
+  const said = {
+    status: f.status,
+    recordDate,
+    sourceRef: `${from.label.trim().slice(0, 200)} (${from.ref})`,
+  };
+  if (scope === 'country') {
+    if (records.some((r) => r.countryCode === countryCode && r.kind === f.approval && stands(r)))
+      return false;
+    const reference = f.reference ? { reference: f.reference } : {};
+    const record = { clientId, countryCode, kind: f.approval, ...said, ...reference };
+    await kernel.execute(proposeCountry, actor, record, 'system');
+    return true;
+  }
+  if (f.approval === 'lpa') return false;
+  const own = await kernel.read(siteCommercial, actor, { siteId });
+  if (own.some((r) => r.kind === 'dpia' && stands(r))) return false;
+  // A store's record has no number for a DPIA: the person who confirms sees it in the source.
+  const number = f.reference ? `; document ${f.reference}` : '';
+  const record = { siteId, kind: 'dpia' as const, ...said, sourceRef: said.sourceRef + number };
+  await kernel.execute(proposeRecord, actor, record, 'system');
+  return true;
+}
+
 /** Writes the findings of one source and says how many were written. OCS refusing one does not hold up the others. */
 export async function putFindings(
   kernel: Pick<Kernel, 'execute' | 'read'>,
@@ -173,6 +217,8 @@ export async function putFindings(
         await kernel.execute(recordStoreFact, actor, fact, 'system');
       } else if (f.kind === 'client_po') {
         if (!(await putPo(kernel, f, sites, from, now))) continue;
+      } else if (f.kind === 'approval') {
+        if (!(await putApproval(kernel, f, sites, from, now))) continue;
       } else if (f.kind === 'answer') {
         const asked = empty.find((e) => e.ref === f.field && e.projectId === f.projectId);
         if (!asked) continue;
