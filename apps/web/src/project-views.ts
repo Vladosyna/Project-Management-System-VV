@@ -3,8 +3,9 @@
 import type { GateMark } from '@ocs/ui';
 import type { CommercialPortfolioRow, ProgrammeTrackerRow, SiteLifecycle } from './api.ts';
 
+/** The first is the one Projects opens with: work only, the finished stores have their own (audit of 25 Dec). */
 export const PROJECT_VIEWS = [
-  'all',
+  'toInstall',
   'soon',
   'atRisk',
   'passed',
@@ -12,9 +13,11 @@ export const PROJECT_VIEWS = [
   'noPm',
   'noStep',
   'noPo',
-  'paused',
+  'installed',
   'calibration',
   'cameras',
+  'paused',
+  'all',
 ] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
@@ -55,10 +58,12 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
   // D-69 (3): a store on hold or closed is in its own view and in no other count.
   if (r.status !== 'open' || view === 'paused') return r.status !== 'open' && view === 'paused';
   if (view === 'all') return true;
+  if (view === 'installed') return isDone(r);
   if (view === 'noPm') return f.pmOf !== undefined && !f.pmOf.get(r.siteId);
   if (view === 'calibration') return f.toCalibrate?.(r.siteId) ?? false;
   if (view === 'cameras') return f.camerasToCheck?.(r.siteId) ?? false;
   if (isDone(r)) return false;
+  if (view === 'toInstall') return true;
   if (view === 'noStep') return f.hasStep !== undefined && !f.hasStep(r.projectId);
   if (view === 'soon') {
     const until = new Date(Date.parse(f.today) + SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
@@ -70,8 +75,8 @@ export function inView(r: ProgrammeTrackerRow, view: ProjectView, f: ViewFacts):
   return f.hasPo !== undefined && !f.hasPo(r.siteId);
 }
 
-/** The views this person can use, with how many of the rows each holds. */
-export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
+/** The views this person can use, with how many of the rows each holds; an empty one only while it is open. */
+export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts, current?: ProjectView) {
   return PROJECT_VIEWS.filter(
     (v) =>
       (v !== 'noPm' || f.pmOf !== undefined) &&
@@ -79,7 +84,9 @@ export function viewCounts(rows: readonly ProgrammeTrackerRow[], f: ViewFacts) {
       (v !== 'calibration' || f.toCalibrate !== undefined) &&
       (v !== 'cameras' || f.camerasToCheck !== undefined) &&
       (v !== 'noStep' || f.hasStep !== undefined),
-  ).map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }));
+  )
+    .map((view) => ({ view, count: rows.filter((r) => inView(r, view, f)).length }))
+    .filter((v) => v.count > 0 || ['toInstall', 'all', current].includes(v.view));
 }
 
 /** The gates of a store as slashes: the current one turns amber when readiness is at risk (R9). */

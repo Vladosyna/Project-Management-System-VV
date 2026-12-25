@@ -79,7 +79,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const country = address.get('country');
   const pm = address.get('pm');
   const engineer = address.get('engineer');
-  const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? 'all';
+  const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? PROJECT_VIEWS[0];
   /** The client list and commercial data do not depend on the filters: loaded once (review of #142). */
   const [lists] = useState(() => Promise.all([loadPortfolio(), loadCommercialPortfolio()]));
   /** Read again after stores were marked as installed. */
@@ -257,8 +257,21 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       label: t('portfolio.col.site'),
       sortValue: (r) => r.name,
       phone: 'title',
+      clip: 'wide',
+      render: (r) => (
+        <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
+          {r.name}
+        </Link>
+      ),
+    },
+    {
+      key: 'city',
+      label: t('portfolio.col.city'),
+      phone: 'hide',
       clip: true,
-      render: (r) => r.name,
+      priority: 2,
+      sortValue: (r) => r.cityName,
+      render: (r) => r.cityName,
     },
     {
       key: 'id',
@@ -310,7 +323,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       phone: 'hide',
       label: t('site.pm'),
       clip: true,
-      priority: 2,
+      priority: 3,
       sortValue: (r) => pmName(r.siteId),
       render: (r) => pmName(r.siteId),
     },
@@ -339,7 +352,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const day = (on: string | null | undefined) => (on ? dayLabel(on, language) : '—');
   /** In this view the gates, the stage and the next step give way to the calibration. */
   const calibrationColumns: Column<ProgrammeTrackerRow>[] = [
-    ...columns.filter((c) => ['store', 'id', 'date'].includes(c.key)),
+    ...columns.filter((c) => ['store', 'city', 'id', 'date'].includes(c.key)),
     {
       key: 'dpia',
       label: t('commercial.kind.dpia'),
@@ -364,7 +377,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   ];
   /** In this view the cameras take the place of the gates, the date and the next step (D-98). */
   const cameraColumns: Column<ProgrammeTrackerRow>[] = [
-    ...columns.filter((c) => ['store', 'id'].includes(c.key)),
+    ...columns.filter((c) => ['store', 'city', 'id'].includes(c.key)),
     {
       key: 'offline',
       label: t('cameras.offline'),
@@ -448,12 +461,12 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       {loaded ? (
         <>
           <nav className="ocs-tabs" aria-label={t('projects.views')}>
-            {viewCounts(filtered, facts).map((v) => (
+            {viewCounts(filtered, facts, view).map((v) => (
               <Link
                 key={v.view}
                 to="/projects"
                 search={(prev: Record<string, unknown>) =>
-                  ({ ...prev, view: v.view === 'all' ? undefined : v.view }) as never
+                  ({ ...prev, view: v.view === PROJECT_VIEWS[0] ? undefined : v.view }) as never
                 }
                 activeOptions={{ includeSearch: true, explicitUndefined: true }}
                 aria-current={v.view === view ? 'page' : undefined}
