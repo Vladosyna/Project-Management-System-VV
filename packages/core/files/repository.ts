@@ -63,6 +63,22 @@ export async function updateFile(tx: Tx, id: string, set: Partial<typeof storedF
   await tx.update(storedFile).set(set).where(eq(storedFile.id, id));
 }
 
+/**
+ * Archives the version a file replaces and any earlier one still active. An unconfirmed version leaves the confirmed
+ * one in force until a person confirms it, so more than one can be active.
+ */
+export async function archiveEarlierVersions(tx: Tx, supersedesId: string | null, at: Date) {
+  let id = supersedesId;
+  while (id) {
+    const [earlier] = await tx
+      .select({ supersedesId: storedFile.supersedesId, archivedAt: storedFile.archivedAt })
+      .from(storedFile)
+      .where(eq(storedFile.id, id));
+    if (earlier?.archivedAt === null) await updateFile(tx, id, { archivedAt: at });
+    id = earlier?.supersedesId ?? null;
+  }
+}
+
 export async function uploadOf(tx: Tx, fileId: string) {
   return (await tx.select().from(dingtalkUpload).where(eq(dingtalkUpload.fileId, fileId)))[0];
 }
