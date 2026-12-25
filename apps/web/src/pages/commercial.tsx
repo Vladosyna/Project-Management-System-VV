@@ -131,8 +131,9 @@ export function CommercialPage() {
     x ? t(`commercial.status.${x as Agreement}`) : t('commercial.overview.missing');
   return (
     <>
-      <PageHeader eyebrow={t('commercial.overview.intro')} title={t('commercial.title')} />
+      <PageHeader eyebrow="" title={t('commercial.title')} />
       <SectionTabs tabs={COMMERCIAL_TABS} section="commercial" />
+      <p className="ocs-page-note">{t('commercial.overview.intro')}</p>
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'forbidden' ? <p>{t('commercial.noAccess')}</p> : null}
       {data === 'failed' ? (
