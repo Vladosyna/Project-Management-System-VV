@@ -17,8 +17,8 @@ let t: TestKernel;
 let clientA: string;
 const ids: Record<string, string> = {};
 
-const step = (siteId: string, s: string) =>
-  t.kernel.execute(recordStep, pm, { siteId, step: s, doneOn: '2026-11-20' }, 'test');
+const step = (siteId: string, s: string, doneOn = '2026-11-20') =>
+  t.kernel.execute(recordStep, pm, { siteId, step: s, doneOn }, 'test');
 
 beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
@@ -49,13 +49,14 @@ beforeAll(async () => {
   await step(ids.moved ?? '', 'card_received'); // last week: not in the report
   await step(ids.quiet ?? '', 'card_received');
   clock.set('2026-12-02T09:00:00Z'); // Wednesday of the reported week (Mon 30 Nov – Sun 6 Dec)
-  await step(ids.moved ?? '', 'card_complete');
+  await step(ids.moved ?? '', 'card_complete', '2026-12-01');
   await t.kernel.execute(planInstallation, pm, { siteId: ids.moved, date: '2026-12-15' }, 'test');
   await t.kernel.execute(planInstallation, pm, { siteId: ids.moved, date: '2026-12-18' }, 'test');
   await step(ids.started ?? '', 'card_received');
   await step(ids.otherClient ?? '', 'card_received');
   clock.set('2026-12-07T00:00:00Z'); // next Monday 00:00: the following week
   await step(ids.quiet ?? '', 'card_complete');
+  await step(ids.started ?? '', 'card_complete', '2026-12-04'); // done in the reported week, entered after it
 });
 
 afterAll(async () => {
@@ -69,13 +70,20 @@ describe('lifecycle.weeklyReport.read — E11 AC1', () => {
     expect(report.weekEnd).toBe('2026-12-06');
     expect(report.projects.map((p) => p.siteId)).toEqual([ids.moved, ids.started]);
     expect(report.projects[0]).toMatchObject({
-      steps: [{ step: 'card_complete', doneOn: '2026-11-20', recordedOn: '2026-12-02' }],
+      steps: [{ step: 'card_complete', doneOn: '2026-12-01', recordedOn: '2026-12-02', enteredLater: false }],
       dates: [
-        { from: null, to: '2026-12-15', changedOn: '2026-12-02' },
+        { from: null, to: '2026-12-15', changedOn: '2026-12-02', enteredLater: false },
         { from: '2026-12-15', to: '2026-12-18', changedOn: '2026-12-02' },
       ],
     });
-    expect(report.projects[1]).toMatchObject({ steps: [{ step: 'card_received' }], dates: [] });
+    // Entered in the week but done before it; and done in the week but entered after it.
+    expect(report.projects[1]).toMatchObject({
+      steps: [
+        { step: 'card_received', enteredLater: true },
+        { step: 'card_complete', enteredLater: false, recordedOn: '2026-12-07' },
+      ],
+      dates: [],
+    });
   });
 
   it('a week must start on a Monday', async () => {
