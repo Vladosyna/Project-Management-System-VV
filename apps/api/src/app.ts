@@ -296,6 +296,7 @@ import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import { confirmFile, requestUpload, siteFiles, storedCopy } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
+import { apiHeaders, requestLimits } from './request-limits.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';
 
 interface Env {
@@ -333,6 +334,9 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Sub-path deployments: pages live under /ocs, the API and MCP are matched on the origin (see server.ts).
   const publicUrl = (options.publicUrl ?? rt.baseURL).replace(/\/+$/, '');
   app.onError((err, c) => errorResponse(err, c));
+  // Security review (25 Dec): secure headers on every answer; no body is read without a size limit.
+  app.use('*', apiHeaders());
+  app.use('*', requestLimits());
   // D-73: after the command has committed; false when mail is off or refused, and the person passes the link on.
   const mailLink = async (...mail: Parameters<Mailer['sendLink']>) =>
     (await options.mailer?.sendLink(...mail)) ?? false;

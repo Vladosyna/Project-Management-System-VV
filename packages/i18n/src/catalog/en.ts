@@ -852,6 +852,10 @@ export const en = {
   'oauth.consent.audited': 'Every change is recorded under your name, marked as done via AI.',
   'oauth.consent.never': 'It can never send anything to a client and never delete records.',
   'oauth.consent.offline': 'It stays connected until you or an admin revoke it.',
+  'oauth.consent.to': 'Access goes to:',
+  'oauth.consent.toLocal': 'Access goes to an app on your own computer.',
+  'oauth.consent.unknownSite':
+    '{host} is not an AI service OCS knows. Allow only if you started this connection yourself and trust this site — anyone can give an app any name.',
   'oauth.consent.allow': 'Allow',
   'oauth.consent.deny': 'Deny',
   'oauth.consent.failed': 'Could not complete the request. Start again from the assistant.',
