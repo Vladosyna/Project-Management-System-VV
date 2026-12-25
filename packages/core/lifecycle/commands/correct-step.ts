@@ -7,7 +7,7 @@ import { Conflict, defineCommand, Forbidden, NotFound, RuleViolation } from '../
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, archiveStep, insertStep, lockActiveSite } from '../repository.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
-import { checkStep } from '../rules/installation-plan.ts';
+import { checkStep, stepOf } from '../rules/installation-plan.ts';
 
 export const correctStep = defineCommand({
   name: 'lifecycle.step.correct',
@@ -22,7 +22,9 @@ export const correctStep = defineCommand({
     reason: z.string().trim().min(1).max(500),
   }),
   describe: (i) => `Correct step ${i.step} of site ${i.siteId} to ${i.doneOn}: ${i.reason}`,
-  handle: async (ctx, i) => {
+  handle: async (ctx, input) => {
+    // The gate Site readiness is the step readiness_confirmed: recorded once, wherever the person chose it.
+    const i = { ...input, step: stepOf(input.step) };
     if (ctx.actor.via !== undefined)
       throw new Forbidden(`${lifecyclePermissions.correctStep} (an AI agent proposes it, D-92)`);
     const project = await lockActiveSite(ctx.tx, i.siteId);

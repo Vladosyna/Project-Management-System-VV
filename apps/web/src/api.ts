@@ -1038,6 +1038,8 @@ export interface SiteLifecycle {
     readonly doneOn: string | null;
     /** R48: no confirmed PO; only a director closes the gate, with a reason. */
     readonly needsPo?: boolean;
+    /** What to record to pass it: the gate itself, or the base step that says the same. */
+    readonly step: string;
   }[];
   readonly plannedInstallationDate: string | null;
   readonly workingDaysToInstallation: number | null;

@@ -192,6 +192,44 @@ describe('lifecycle (E3)', () => {
     expect((await read(siteL)).readinessAtRisk).toBe(false);
   });
 
+  it('the gate Site readiness is the step Readiness confirmed, whichever of the two a person records', async () => {
+    const where = { cityCode: 'BER', cityName: 'Berlin', standard: 'S', name: 'Store readiness' };
+    const gates = JSON.stringify([{ key: 'site_readiness', name: 'Site readiness', order: 1 }]);
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO gate_template (id, client_id, country_code, name, gates) VALUES ($1, $2, 'DE', 'Germany', $3)`,
+      [randomUUID(), clientId, gates],
+    );
+    const store = async () =>
+      (await t.kernel.execute(createSite, setup, { clientId, countryCode: 'DE', ...where }, 'test')).id;
+    const readiness = async (siteId: string) => {
+      const view = await read(siteId);
+      const gate = view.gates.find((g) => g.key === 'site_readiness');
+      return [view.steps.map((s) => s.step).includes('readiness_confirmed'), gate?.status];
+    };
+    const fresh = await store();
+    await expect(step(fresh, 'site_readiness', { withEarlier: true })).rejects.toBeInstanceOf(RuleViolation);
+    await step(fresh, 'site_readiness', { withEarlier: true, ...mail });
+    expect(await readiness(fresh)).toEqual([true, 'passed']);
+    await expect(step(fresh, 'readiness_confirmed', mail)).rejects.toBeInstanceOf(Conflict);
+    await step(fresh, 'go_no_go');
+    // Recorded on the gate before it was the same: with the proof it counts, without it neither does.
+    const typed = (siteId: string, evidence: string | null) =>
+      runAsOwner(
+        testDb.url,
+        `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id, evidence, evidence_kind)
+         VALUES ($1, $2, $3, 'site_readiness', '2026-11-16', $4, $5::text, CASE WHEN $5::text IS NULL THEN NULL ELSE 'email' END)`,
+        [randomUUID(), clientId, siteId, pm.id, evidence],
+      );
+    const [proven, bare] = [await store(), await store()];
+    await typed(proven, 'E-mail, 16 Nov');
+    await typed(bare, null);
+    expect(await readiness(proven)).toEqual([true, 'passed']);
+    expect((await read(proven)).stage).toBe('readiness_confirmed');
+    expect((await readiness(bare))[0]).toBe(false);
+    expect((await readiness(bare))[1]).not.toBe('passed');
+  });
+
   it("D-70: a step shows the store's own checklist, and none before one is open", async () => {
     expect((await read(siteS)).checklists).toEqual({
       readiness_confirmed: null,

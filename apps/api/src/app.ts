@@ -1456,6 +1456,7 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       c.get('actor'),
       c.req.param('siteId'),
       await c.req.formData(),
+      options.fileScanner,
     );
     return c.json(out.body, out.status);
   });

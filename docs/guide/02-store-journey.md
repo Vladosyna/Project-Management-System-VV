@@ -90,7 +90,7 @@ When the data is there, **Record a step** → *Card complete*. If a requested ca
 | **Accepted** | S: the signed Installation Acceptance Form. L: the Acceptance Certificate. Or the client's acceptance e-mail | None: without it OCS refuses |
 | Gate **PO** | Passes by itself with a confirmed PO that covers the store (R48) | A director writes **Why close it without a PO** |
 | Gate **DPIA / LPA** | Passes by itself with the approved record | None |
-| Gate **Site readiness** | Passes by itself with *Readiness confirmed* | None |
+| Gate **Site readiness** | Is the same thing as the step *Readiness confirmed*: record that step, and the gate passes | None |
 
 From two working days before the installation, a readiness item that is no longer in place takes the go/no-go back (R43): settle it and record the go/no-go again.
 

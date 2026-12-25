@@ -7,7 +7,7 @@ import { mailFile } from '@ocs/core/cases';
 import { kindOfFile, storedCopy, storeFile } from '@ocs/core/files';
 import { addPicture, type wikiPicture, wikiPicturePolicy } from '@ocs/core/knowledge';
 import type { Runtime } from '@ocs/core/runtime';
-import type { DingtalkDrive, ObjectStore } from '../../worker/src/index.ts';
+import type { DingtalkDrive, FileScanner, ObjectStore } from '../../worker/src/index.ts';
 import { cachedFile, FileNotFetched } from './cached-file.ts';
 
 /** The multipart fields besides the file itself; everything else is checked by the command. */
@@ -19,11 +19,15 @@ export async function receiveFile(
   actor: Actor,
   siteId: string,
   form: FormData,
+  scanner?: FileScanner,
 ) {
   const file = form.get('file');
   if (!(file instanceof File))
     return { status: 400 as const, body: { error: 'a file is required (field "file")' } };
   const data = new Uint8Array(await file.arrayBuffer());
+  // Security review (25 Dec): a file a person attaches may have come from anyone (a client's mail, a USB stick) and
+  // goes on to DingTalk and to colleagues; with ClamAV set up (OCS_CLAMAV_HOST) it is scanned like the market's.
+  if (scanner && !(await scanner.isClean(data))) return { status: 422 as const, body: { error: 'virus' } };
   const objectKey = `sites/${siteId.toLowerCase()}/${randomUUID()}`;
   const fields = Object.fromEntries(
     FIELDS.flatMap((k) => {

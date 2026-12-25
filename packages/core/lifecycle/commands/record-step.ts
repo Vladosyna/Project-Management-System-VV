@@ -19,7 +19,7 @@ import {
 import { goNoGoRule } from '../rules/go-no-go.config.ts';
 import { checkGoNoGo, checkPastGoNoGo } from '../rules/go-no-go.ts';
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
-import { checkStep, isBaseStep, missingBefore } from '../rules/installation-plan.ts';
+import { checkStep, isBaseStep, missingBefore, stepOf } from '../rules/installation-plan.ts';
 import { checkPoGate, isPoGate, typedStepCounts } from '../rules/po-gate.ts';
 
 export const recordStep = defineCommand({
@@ -41,7 +41,9 @@ export const recordStep = defineCommand({
     note: z.string().trim().min(1).max(1000).optional(),
   }),
   describe: (i) => `Record step ${i.step} on ${i.doneOn} for site ${i.siteId}`,
-  handle: async (ctx, i) => {
+  handle: async (ctx, input) => {
+    // The gate Site readiness is the step readiness_confirmed: recorded once, wherever the person chose it.
+    const i = { ...input, step: stepOf(input.step) };
     const project = await lockActiveSite(ctx.tx, i.siteId);
     if (!project) throw new NotFound('site', i.siteId);
     if (!isBaseStep(i.step)) {

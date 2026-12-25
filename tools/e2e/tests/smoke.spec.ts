@@ -2377,6 +2377,22 @@ test('Market input: a director opens the form for a store and edits an answer in
   await director.getByLabel('Why go all the same').fill('The installer brings one');
   await expect(director.getByRole('button', { name: 'Record step' })).toBeEnabled();
   await director.screenshot({ path: 'test-results/go-no-go-en.png', fullPage: true });
+  // Vlad, 25 Dec: the gate Site readiness is the step Readiness confirmed, so the list offers it once.
+  const gates = [
+    { key: 'site_readiness', name: 'Site readiness' },
+    { key: 'survey', name: 'Survey' },
+  ];
+  const own = await director.request.post('/api/gate-templates', {
+    data: { clientId: null, countryCode: 'ES', name: 'Readiness gate', gates },
+  });
+  expect(own.ok()).toBeTruthy();
+  await director.reload();
+  const steps = director.getByLabel('Step', { exact: true });
+  await expect(steps.getByRole('option', { name: 'Survey' })).toHaveCount(1);
+  await expect(steps.getByRole('option', { name: 'Readiness confirmed' })).toHaveCount(1);
+  await expect(steps.getByRole('option', { name: 'Site readiness' })).toHaveCount(0);
+  const { id } = (await own.json()) as { id: string };
+  expect((await director.request.post(`/api/gate-templates/${id}/archive`, { data: {} })).ok()).toBeTruthy();
 });
 
 test('Market input: an AI agent suggests answers through MCP; the director rejects one with a reason and accepts the other (MI-3, D-56 (2))', async ({

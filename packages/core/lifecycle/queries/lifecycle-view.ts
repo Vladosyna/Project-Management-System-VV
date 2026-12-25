@@ -2,6 +2,7 @@
 // not started, working days to installation and R9 readiness. Shared by the Lifecycle tab (siteLifecycle) and the
 // programme tracker (E11 AC3) so both always say the same.
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
+import { stepOf } from '../rules/installation-plan.ts';
 import { isPoGate, typedStepCounts } from '../rules/po-gate.ts';
 import { readinessAtRisk } from '../rules/readiness.ts';
 import { workingDaysToInstallation } from './installation-countdown.ts';
@@ -55,6 +56,8 @@ export function lifecycleView(input: {
     gates: gates.map((g) => ({
       key: g.key,
       name: g.name,
+      /** What to record to pass it: the gate itself, or the base step that says the same. */
+      step: stepOf(g.key),
       /** R48: without a confirmed PO only a director closes it, with a reason. */
       needsPo: isPoGate(g.key) && !reached.includes(g.key),
       status: reached.includes(g.key)

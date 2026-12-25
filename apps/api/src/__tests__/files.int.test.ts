@@ -104,6 +104,26 @@ describe('receiveFile (D-46)', () => {
     expect(await filesIn(dir)).toHaveLength(3);
   });
 
+  it('with a virus scanner set up, a file it finds infected is refused and nothing is stored (security review)', async () => {
+    const before = (await filesIn(dir)).length;
+    const scanner = {
+      isClean: (data: Uint8Array) => Promise.resolve(!new TextDecoder().decode(data).includes('EICAR')),
+    };
+    const infected = form('x.pdf', 'application/pdf', 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE');
+    const out = await receiveFile(t, localObjectStore(dir), pm, siteId, infected, scanner);
+    expect(out).toEqual({ status: 422, body: { error: 'virus' } });
+    expect(await filesIn(dir)).toHaveLength(before);
+    const clean = await receiveFile(
+      t,
+      localObjectStore(dir),
+      pm,
+      siteId,
+      form('y.pdf', 'application/pdf', 'ok'),
+      scanner,
+    );
+    expect(clean.status).toBe(201);
+  });
+
   it('asks for the file field', async () => {
     const f = new FormData();
     f.set('ownerType', 'commercial_record');
