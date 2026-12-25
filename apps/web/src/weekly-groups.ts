@@ -1,28 +1,37 @@
-// The weekly report by what changed (visual audit, 23 Dec, step 4): stores with exactly the same changes stand on one line,
-// so a week in which 60 stores moved fits on a few pages.
+// The weekly report by what happened (audit of 25 Dec): one row per kind of change with its stores and days, so a week
+// in which 60 stores moved fits on a page. What was done earlier and only entered this week is counted, not listed.
 import type { WeeklyProject } from './api.ts';
 
-export interface WeeklyGroup {
-  readonly key: string;
-  readonly stores: readonly Pick<WeeklyProject, 'siteId' | 'projectId' | 'name'>[];
-  readonly steps: WeeklyProject['steps'];
-  readonly dates: WeeklyProject['dates'];
+export interface WeekStore extends Pick<WeeklyProject, 'siteId' | 'projectId' | 'name'> {
+  /** The day the step was done, or the new planned date; null when a date was taken away. */
+  readonly on: string | null;
+  /** The planned date before; undefined for a step. */
+  readonly from?: string | null;
+}
+export interface WeekRow {
+  /** A step, or `date`: the installation date was set or moved. */
+  readonly what: string;
+  readonly stores: readonly WeekStore[];
 }
 
-/** Largest group first; stores keep the order they came in. */
-export function groupWeek(projects: readonly WeeklyProject[]): WeeklyGroup[] {
-  const groups = new Map<string, WeeklyProject[]>();
-  for (const p of projects) {
-    const key = JSON.stringify([
-      p.steps.map((s) => [s.step, s.doneOn, s.recordedOn]),
-      p.dates.map((d) => [d.from, d.to, d.changedOn]),
-    ]);
-    groups.set(key, [...(groups.get(key) ?? []), p]);
+const FIRST = ['installed', 'accepted', 'date'];
+const rank = (what: string) => (FIRST.includes(what) ? FIRST.indexOf(what) : FIRST.length);
+
+export function weekRows(projects: readonly WeeklyProject[], enteredLater = false): WeekRow[] {
+  const rows = new Map<string, WeekStore[]>();
+  const add = (what: string, store: WeekStore) => rows.set(what, [...(rows.get(what) ?? []), store]);
+  for (const { siteId, projectId, name, steps, dates } of projects) {
+    const store = { siteId, projectId, name };
+    for (const s of steps) if (s.enteredLater === enteredLater) add(s.step, { ...store, on: s.doneOn });
+    // Moved twice in one week: one move, from the first date to the last.
+    const moves = dates.filter((d) => d.enteredLater === enteredLater);
+    const [first, last] = [moves[0], moves.at(-1)];
+    if (first && last && first.from !== last.to) add('date', { ...store, on: last.to, from: first.from });
   }
-  return [...groups]
-    .flatMap(([key, stores]) => {
-      const first = stores[0];
-      return first ? [{ key, stores, steps: first.steps, dates: first.dates }] : [];
-    })
-    .sort((a, b) => b.stores.length - a.stores.length);
+  return [...rows]
+    .map(([what, stores]) => ({
+      what,
+      stores: stores.sort((a, b) => (a.on ?? '').localeCompare(b.on ?? '') || a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => rank(a.what) - rank(b.what) || b.stores.length - a.stores.length);
 }

@@ -1112,9 +1112,12 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.getByLabel('Client', { exact: true }).selectOption({ label: 'CLIENTA — Client A' });
   // This week, earlier tests recorded steps and a planned date on MAD-002 and added and archived a PO on MAD-001.
   const projects = pm.getByRole('region', { name: 'Projects' });
-  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
-  await expect(projects.getByText(/^Step: Card complete/)).toBeVisible();
-  await expect(projects.getByText(/^Installation date set: Tue 15 Dec/)).toBeVisible();
+  // Their days are of earlier weeks and were typed in now: counted, and listed when asked for.
+  await expect(projects.getByText('No project changed this week.')).toBeVisible();
+  await projects.getByRole('button', { name: 'Show them' }).click();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
+  await expect(projects.getByRole('row', { name: /^Date set or moved 1 .*Tue 15 Dec/ })).toBeVisible();
+  await expect(pm.getByRole('heading', { name: /^\d+ of \d+ stores are installed/ })).toBeVisible();
   const commercial = pm.getByRole('region', { name: 'Commercial' });
   await expect(commercial.getByRole('row', { name: /Added .*PO-E2E-1/ })).toBeVisible();
   await expect(commercial.getByRole('row', { name: /Archived .*PO-E2E-1/ })).toBeVisible();
@@ -1126,7 +1129,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   await pm.emulateMedia({ media: 'print' });
   await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
   await expect(pm.getByLabel('Client')).toBeHidden();
-  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' })).toBeVisible();
+  await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
   await pm.emulateMedia({ media: 'screen' });
   await pm.getByRole('button', { name: 'Switch to Chinese' }).click();
