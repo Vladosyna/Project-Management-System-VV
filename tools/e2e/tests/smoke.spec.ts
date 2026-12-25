@@ -3414,7 +3414,8 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.getByLabel('Evidence', { exact: true }).fill('Letter of 1 Dec');
   await page.getByRole('button', { name: 'Record installed: 1' }).click();
   await expect(page.getByText('Recorded: 1.')).toBeVisible();
-  await expect(bulk.getByRole('button', { name: 'Mark as installed: 0' })).toBeDisabled();
+  // The store has left To install, so there is nothing more to mark.
+  await expect(bulk.getByRole('button', { name: 'Mark as installed: 1' })).toHaveCount(0);
   await page.goto('/admin');
   await me.getByRole('button', { name: /^Change/ }).click();
   await director.uncheck();
