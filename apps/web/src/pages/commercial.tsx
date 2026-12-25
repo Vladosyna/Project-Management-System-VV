@@ -50,13 +50,17 @@ export function CommercialPage() {
   const loaded = data !== null && typeof data !== 'string' ? data : null;
   const ofClient = (loaded?.rows ?? []).filter((r) => !client || r.clientId === client);
   const rows = ofClient.filter((r) => !country || r.countryCode === country);
-  const markets = [...byMarket(rows)].map(([code, stores]) => ({ code, stores, totals: totalsOf(stores) }));
-  const largest = Math.max(...markets.map((m) => Math.max(m.totals.quoted, m.totals.ordered)), 0);
+  const markets = [...byMarket(rows)].map(([code, stores]) => ({
+    code,
+    stores,
+    totals: totalsOf(stores),
+    steps: stepsOf(stores),
+  }));
+  const largest = Math.max(...markets.map((m) => m.steps.total), 0);
   const eur = (n: number) =>
     n.toLocaleString(language === 'zh' ? 'zh-CN' : 'en-GB', { maximumFractionDigits: 0 });
-  const total = totalsOf(rows);
-  const shares = (x: Totals) => {
-    const s = stepsOf(x);
+  const all = stepsOf(rows);
+  const shares = (s: ReturnType<typeof stepsOf>) => {
     return [
       { key: 'paid', label: t('commercial.overview.paid'), value: s.paid, step: 'done', text: eur(s.paid) },
       {
@@ -158,12 +162,8 @@ export function CommercialPage() {
               },
             ]}
           />
-          <Card title={t('commercial.total', { eur: eur(total.quoted) })} titleId="commercial-total">
-            <ShareBar
-              label={t('commercial.total', { eur: eur(total.quoted) })}
-              shares={shares(total)}
-              legend
-            />
+          <Card title={t('commercial.total', { eur: eur(all.total) })} titleId="commercial-total">
+            <ShareBar label={t('commercial.total', { eur: eur(all.total) })} shares={shares(all)} legend />
           </Card>
           <DataTable
             caption={t('commercial.byMarket')}
@@ -187,7 +187,7 @@ export function CommercialPage() {
                 label: t('commercial.progress'),
                 phone: 'hide',
                 render: (m) => (
-                  <ShareBar label={countryName(m.code, language)} shares={shares(m.totals)} of={largest} />
+                  <ShareBar label={countryName(m.code, language)} shares={shares(m.steps)} of={largest} />
                 ),
               },
               amount('quoted', t('commercial.kind.client_quote')),

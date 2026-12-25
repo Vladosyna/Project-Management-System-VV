@@ -994,7 +994,7 @@ export const en = {
   'site.tile.casesNote': '{p0} at P0',
   'site.tab.overview': 'Overview',
   'site.tab.devices': 'Devices',
-  'commercial.total': '{eur} EUR quoted',
+  'commercial.total': '{eur} EUR ordered or quoted',
   'commercial.market': 'Market',
   'commercial.stores': 'Stores',
   'commercial.progress': 'Progress',
