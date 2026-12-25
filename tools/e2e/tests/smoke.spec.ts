@@ -1936,7 +1936,7 @@ test('Installer terms: a director records them; a change starts from the terms i
   await director.getByLabel('Show one installer').selectOption({ label: 'Installer Company 01' });
   await expect(row).toBeVisible();
   await expect(director.getByRole('region', { name: 'Installer stock' })).toBeVisible();
-  await director.screenshot({ path: 'test-results/installers-en.png', fullPage: true });
+  await director.screenshot({ path: 'test-results/installer-page-en.png', fullPage: true });
 });
 
 test('Installer stock: received goods are on hand, more than that cannot be used (D-59)', async ({
