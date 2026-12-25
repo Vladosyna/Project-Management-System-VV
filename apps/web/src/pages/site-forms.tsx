@@ -1,6 +1,6 @@
 // Market input tab (MI-2, D-37): a store's forms for staff. The store's requests (template, version, status, due date)
-// and "Open a form" for a template that applies to it. The chosen form shows "x of y required · TBC n", the missing
-// required fields first, an input by field type, and saves each answer when it is changed (autosave; history is kept).
+// and "Open a form" for a template that applies to it. The chosen form shows "x of y required · TBC n" and its
+// sections, one of them open, the missing required fields first, an input by field type, and saves each answer when it is changed (autosave; history is kept).
 // A field whose condition is not met is hidden. The API decides who may write. i18n keys only; labels in EN / 中文.
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
@@ -18,9 +18,9 @@ import { FormReview } from './form-review.tsx';
 import { FieldComments } from './field-comments.tsx';
 import { FieldSetup } from './field-setup.tsx';
 import { MarketFieldInput, type Outcome } from './market-field.tsx';
+import { MarketSections } from './market-sections.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
-import { shownFields } from '../market-input.ts';
 import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
 
@@ -156,8 +156,10 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
               }}
             />
           ) : null}
-          <ul className="ocs-board__list">
-            {shownFields(form).map(({ field, missing }) => (
+          <MarketSections
+            key={form.id}
+            form={form}
+            field={(field, missing) => (
               <MarketFieldInput
                 key={field.key}
                 field={field}
@@ -194,8 +196,8 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
                   return r === 'ok' ? 'saved' : r;
                 }}
               />
-            ))}
-          </ul>
+            )}
+          />
           {form.off.length > 0 ? (
             <>
               <h3>{t('mi.setup.offTitle')}</h3>
