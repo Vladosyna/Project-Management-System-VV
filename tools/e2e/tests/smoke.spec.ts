@@ -1661,6 +1661,22 @@ test('Projects is never wider than the window, with long names and many gates (v
   await page.goto('/actions');
   await expect(page.getByRole('link', { name: 'Source: Rule R44' })).toBeVisible();
   await page.screenshot({ path: 'test-results/blockers-wide.png' });
+  // The same alert in three stores is one line, and its button opens the list.
+  await page.unroute('**/api/actions*');
+  await page.route('**/api/actions*', async (route) => {
+    const response = await route.fetch();
+    const [first] = (await response.json()) as object[];
+    const calibrate = { projectId: 'CLIENTA-ES-MAD-001', source: { kind: 'alert', ref: 'R50:0-1' } };
+    await route.fulfill({ response, json: ['1', '2', '3'].map((id) => ({ ...first, ...calibrate, id })) });
+  });
+  await page.goto('/actions');
+  await expect(page.getByText('Can be calibrated: installed, DPIA approved · 3 stores')).toBeVisible();
+  await expect(page.getByText('Spain 3')).toBeVisible();
+  await page.screenshot({ path: 'test-results/alerts-one-line.png' });
+  await page.getByRole('link', { name: /^Open list/ }).click();
+  await expect(page).toHaveURL(/\/projects\?.*view=calibration/);
+  // An answer still on its way when the test ends is not an error.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
@@ -2033,6 +2049,20 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
     await expect(sheet.getByRole('region', { name })).toBeVisible();
   await expect(sheet.getByRole('region', { name: 'By country' }).getByText('Spain')).toBeVisible();
   await expect(sheet.getByText(/CLIENTA-/)).toHaveCount(0);
+  // A number per market, not a paragraph of names; the next report opens with the same client.
+  await expect(
+    sheet
+      .getByRole('region', { name: 'Needs attention' })
+      .getByText(/: Spain \d+/)
+      .first(),
+  ).toBeVisible();
+  await page.goto('/company-feed');
+  await expect(page.getByLabel('Company', { exact: true }).locator('option:checked')).toHaveText(
+    'CLIENTA — Client A',
+  );
+  await page.getByLabel('Country').selectOption({ label: 'Spain' });
+  await page.goto('/client-overview');
+  await expect(sheet).toBeVisible();
   // On paper there is no word of the app: the sheet is all that is left.
   await page.emulateMedia({ media: 'print' });
   await expect(sheet).toBeVisible();
@@ -2327,8 +2357,8 @@ test('Company feed: the latest updates of all projects of Client A, each with it
   const latest = page.getByRole('region', { name: 'Latest updates' });
   await expect(latest.getByText('Provide the floor plan')).toBeVisible();
   await expect(latest.getByRole('link', { name: /^CLIENTA-/ }).first()).toBeVisible();
-  await page.getByLabel('Country (two letters, optional)').fill('ZZ');
-  await expect(latest.getByText('No updates yet.')).toBeVisible();
+  await page.getByLabel('Country').selectOption({ label: 'Spain' });
+  await expect(latest.getByText('Provide the floor plan')).toBeVisible();
   await page.screenshot({ path: 'test-results/company-feed-en.png', fullPage: true });
   await page.getByRole('button', { name: 'Switch to Chinese' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '公司动态' })).toBeVisible();
