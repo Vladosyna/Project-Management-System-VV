@@ -5,7 +5,7 @@ export const staffRoles = [
   'director', // Delivery Director: intake review, portfolio, escalations, acceptance
   'pm', // project managers
   'sales', // Handover Card, project ID, client pack
-  'rnd', // platform, algorithm and firmware teams
+  'rnd', // the Engineer (D-98): calibration, devices and data of the projects given to them
   'finance', // PO / invoice readiness
   'management', // read-only portfolio and metrics
   'sponsor', // the only role that may authorise Conditional Start (SOP-DEL-01 §9)
