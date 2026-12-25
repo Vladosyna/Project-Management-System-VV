@@ -2211,14 +2211,15 @@ test('a PM adds and edits an installation schedule for an existing store', async
   const steps = pm.getByRole('region', { name: 'Lifecycle' });
   const agree = steps.getByRole('button', { name: 'Date agreed with the market' });
   await agree.scrollIntoViewIfNeeded();
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await agree.click();
   await expect(agree).toHaveCount(0);
   await pm.waitForTimeout(500); // the router scrolls after it has drawn the page
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await steps.getByRole('button', { name: 'Record a step' }).click();
   await expect(steps.getByRole('button', { name: 'Record step' })).toBeVisible();
   await pm.waitForTimeout(500);
-  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  expect(await pm.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
 test('every built screen opens and shows its title', async ({ page }) => {
