@@ -149,12 +149,14 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         stage={
           site.status && site.status !== 'open'
             ? { tone: 'wait', text: t(`site.status.${site.status}`) }
-            : life
-              ? {
-                  tone: life.stage === 'installed' || life.stage === 'accepted' ? 'ok' : 'progress',
-                  text: life.stage ? stepName(life.stage) : t('site.tile.notStarted'),
-                }
-              : undefined
+            : life?.camerasToRecord
+              ? { tone: 'wait', text: t('lifecycle.toRecord') }
+              : life
+                ? {
+                    tone: life.stage === 'installed' || life.stage === 'accepted' ? 'ok' : 'progress',
+                    text: life.stage ? stepName(life.stage) : t('site.tile.notStarted'),
+                  }
+                : undefined
         }
         installation={
           life?.plannedInstallationDate ? (

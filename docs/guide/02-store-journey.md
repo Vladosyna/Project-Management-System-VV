@@ -104,6 +104,8 @@ From two working days before the installation, a readiness item that is no longe
 
 One store: **Record a step → Installed**. Many stores whose cameras are already up: **Projects** → tick them → **Mark as installed** → the day and what shows it → **Record installed**. The steps missed before it, go/no-go included, are recorded with the same date and proof. Stores OCS did not take are named; open each to see why.
 
+Linking cameras does not record the installation: they may be linked before they go up. When cameras are linked and the planned day has come (without a day: when the device list says they are installed), the store and **Projects** say **Installation to record** in place of the stage. On **Lifecycle**, **Record the installation** opens the step; give the day and what shows it.
+
 ![Mark several stores as installed](img/mark-installed.jpg)
 
 After the installation OCS watches: no confirmed PO (R14), no approved DPIA (R24), not calibrated after 7 days (R3), a sensor offline for more than 24 hours (R15).

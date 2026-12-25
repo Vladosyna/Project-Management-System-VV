@@ -3,6 +3,7 @@
 // programme tracker (E11 AC3) so both always say the same.
 import { installationPlanRule } from '../rules/installation-plan.config.ts';
 import { stepOf } from '../rules/installation-plan.ts';
+import { camerasToRecord } from '../rules/installed-to-record.ts';
 import { isPoGate, typedStepCounts } from '../rules/po-gate.ts';
 import { readinessAtRisk } from '../rules/readiness.ts';
 import { workingDaysToInstallation } from './installation-countdown.ts';
@@ -29,6 +30,8 @@ export function lifecycleView(input: {
   readonly plannedInstallationDate: string | null;
   readonly countryCode: string;
   readonly now: Date;
+  /** Cameras linked to the store. */
+  readonly cameras?: { readonly linked: number; readonly up: number } | undefined;
   /** Gate key → date the commercial records cover it (Vlad, 9 Dec): a confirmed PO, an approved DPIA / LPA. */
   readonly covered?: Readonly<Record<string, string | null>>;
 }) {
@@ -69,6 +72,12 @@ export function lifecycleView(input: {
     })),
     plannedInstallationDate: input.plannedInstallationDate,
     workingDaysToInstallation: daysTo,
+    /** Linked cameras while the installation, whose day has come, is not recorded; 0 = nothing to record. */
+    camerasToRecord: camerasToRecord({
+      cameras: input.cameras,
+      workingDaysToInstallation: daysTo,
+      reached,
+    }),
     readinessAtRisk: readinessAtRisk({ workingDaysToInstallation: daysTo, reached, templateDays }),
   };
 }
