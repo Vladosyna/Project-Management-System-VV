@@ -872,6 +872,30 @@ test('a file states another number of sensors: both values show, a PM confirms o
   await card.getByLabel('Why this one is right').fill('Counted on the drawing');
   await card.getByRole('button', { name: 'Confirm 77' }).click();
   await expect(card.getByText(/77 is confirmed, OCS still uses 8/)).toBeVisible();
+  // A store without a value: the same waits under Decisions and is confirmed from there, with the reason.
+  await pm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
+  await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).click();
+  await card.getByRole('button', { name: 'Another source says…' }).click();
+  await card.getByLabel('What it is about').selectOption({ label: 'Sensors' });
+  await card.getByLabel('Number of sensors').fill('3');
+  await card.getByLabel('Where it is stated').selectOption({ label: 'File or drawing' });
+  await card.getByLabel(/^Which one/).fill('Store list, row 2');
+  await card.getByLabel('Dated').fill('2026-10-01');
+  await card.getByRole('button', { name: 'Save what it says' }).click();
+  await expect(card.getByText(/Store list, row 2/)).toBeVisible();
+  await pm.goto('/proposals?tab=records');
+  const line = pm.getByRole('listitem').filter({ hasText: 'Sensors: No value yet → 3' });
+  await line.getByRole('button', { name: /^Confirm: Sensors/ }).click();
+  const batch = pm.getByRole('region', { name: 'Selected' });
+  await expect(batch.getByRole('button', { name: 'Confirm selected' })).toBeDisabled();
+  await batch.getByLabel('Why this one is right').fill('Same as the order');
+  await pm.screenshot({ path: 'test-results/values-in-decisions-en.png', fullPage: true });
+  await batch.getByRole('button', { name: 'Confirm selected' }).click();
+  await expect(line).toBeHidden();
+  await pm.goto('/proposals?tab=decided');
+  await expect(pm.getByRole('row').filter({ hasText: 'Sensors: No value yet → 3' })).toContainText(
+    'Same as the order',
+  );
 });
 
 test('a batch PO for hardware covers a second store; that store shows it; the PM takes it off (P3, D-44, D-45)', async ({

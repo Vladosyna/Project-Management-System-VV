@@ -3016,6 +3016,8 @@ export const zh = {
   'mi.status.returned': '已退回',
   'mi.status.changed_review_needed': '已修改，需复核',
   // R49 (D-85): two sources, two values.
+  'proposals.kind.storeFact': '待核对的数值',
+  'proposals.chooseValue': '在门店页面选择',
   'facts.title': '待核对的数值',
   'facts.none': '没有来源给出不同的数值。',
   'facts.fact.sensor_count': '传感器数量',

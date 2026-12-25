@@ -3085,6 +3085,8 @@ export const en = {
   'mi.status.returned': 'Returned',
   'mi.status.changed_review_needed': 'Changed — review needed',
   // R49 (D-85): two sources, two values.
+  'proposals.kind.storeFact': 'Value to check',
+  'proposals.chooseValue': 'Choose on the store',
   'facts.title': 'Values to check',
   'facts.none': 'No source states another value.',
   'facts.fact.sensor_count': 'Sensors',
