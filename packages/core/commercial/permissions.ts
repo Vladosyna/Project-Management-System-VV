@@ -34,7 +34,7 @@ export const commercialPermissions = {
   }),
   proposeCountry: permission('commercial.country.propose', {
     description:
-      "Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it.",
+      "Record a client's DPIA or LPA for a whole country (D-45): it covers every store of that client there. Replaces the previous one, which is archived. From an AI agent it stays a proposal until a person confirms it, and never replaces a confirmed approval.",
     roles: ['director', 'pm', 'finance', 'sponsor', 'ai_agent'],
   }),
   confirmCountry: permission('commercial.country.confirm', {

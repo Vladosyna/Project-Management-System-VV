@@ -2,7 +2,7 @@
 // shows only to roles that may confirm it. Anonymised data only.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { aStaffActor } from '@ocs/testing';
-import { archiveRecord, confirmRecord, proposeRecord } from '../../commercial/index.ts';
+import { archiveRecord, confirmRecord, proposeCountry, proposeRecord } from '../../commercial/index.ts';
 import { recordStoreFact, settleStoreFact } from '../../lifecycle/index.ts';
 import { openConfirmations } from '../queries/confirmations.ts';
 import { openWorkWorld, type WorkWorld } from './fixture.ts';
@@ -17,6 +17,7 @@ beforeAll(async () => {
   w.t.grant(
     pm,
     archiveRecord.permission,
+    proposeCountry.permission,
     proposeRecord.permission,
     confirmRecord.permission,
     openConfirmations.permission,
@@ -46,6 +47,16 @@ describe('work.confirmation.list', () => {
       [w.clientId, w.siteId, 'client_po PO-1 2026-11-20'],
       [w.clientId, w.siteId, 'client_po PO-2 2026-11-20'],
     ]);
+  });
+
+  it('says what a DPIA or LPA to confirm states: approved, pending or rejected', async () => {
+    const base = { recordDate: '2026-11-20', sourceRef: 'Message 0002', status: 'rejected' };
+    await w.t.kernel.execute(proposeRecord, agent, { ...base, siteId: w.siteId, kind: 'dpia' }, 'test');
+    const country = { ...base, clientId: w.clientId, countryCode: 'PT', kind: 'lpa', status: 'approved' };
+    await w.t.kernel.execute(proposeCountry, agent, country, 'test');
+    const labels = (await w.t.kernel.read(openConfirmations, pm, {})).map((r) => r.label);
+    expect(labels).toContain('dpia rejected 2026-11-20');
+    expect(labels).toContain('PT lpa approved');
   });
 
   it('leaves out kinds the role may not confirm', async () => {
