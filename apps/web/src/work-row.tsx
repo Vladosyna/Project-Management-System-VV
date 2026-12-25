@@ -17,7 +17,6 @@ export const sourceIcon = (kind: string): SourceIcon => ICONS[kind] ?? 'person';
 const DAY_MS = 86_400_000;
 
 export function Source(props: { source: OpenAction['source'] }) {
-  const { t } = useI18n();
   if (ruleOf(props.source))
     return (
       <Link className="ocs-source" to="/guide/$chapter" params={{ chapter: '10-rules' }} hash="102-alerts">
