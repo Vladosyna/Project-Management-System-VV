@@ -15,6 +15,7 @@ import {
 import { createClient, createSite } from '../../org/index.ts';
 import { confirmSupplierInvoice } from '../commands/confirm-supplier-invoice.ts';
 import { createJob } from '../commands/create-job.ts';
+import { rejectSupplierInvoice } from '../commands/reject-proposal.ts';
 import { recordSupplierInvoice } from '../commands/record-supplier-invoice.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -41,7 +42,12 @@ beforeAll(async () => {
   testDb = await createTestDatabase(inject('postgresUrl'));
   t = await openTestKernel(testDb.url);
   t.grant(pm, createClient.permission, createSite.permission, createJob.permission);
-  t.grant(pm, recordSupplierInvoice.permission, confirmSupplierInvoice.permission);
+  t.grant(
+    pm,
+    recordSupplierInvoice.permission,
+    confirmSupplierInvoice.permission,
+    rejectSupplierInvoice.permission,
+  );
   const a = await t.kernel.execute(createClient, pm, { shortCode: 'CLIENTA', name: 'Client A' }, 'test');
   const place = { countryCode: 'PL', cityCode: 'WAW', cityName: 'Warsaw', name: 'Store 1', standard: 'S' };
   const site = await t.kernel.execute(createSite, pm, { clientId: a.id, ...place }, 'test');
@@ -88,6 +94,16 @@ describe('installers.supplierInvoice.record / confirm — E12 AC7', () => {
       await countRows(testDb.url, `supplier_invoice WHERE id = $1 AND confirmed_by = $2`, [id, pm.id]),
     ).toBe(1);
     await expect(confirm(pm)).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it("a person refuses an AI agent's invoice; its number is free for the right one", async () => {
+    const wrong = await record(invoice('INV-4', { sourceRef: 'mail 2026-11-28' }), agent);
+    const refuse = (actor: typeof pm) =>
+      t.kernel.execute(rejectSupplierInvoice, actor, { invoiceId: wrong.id, reason: 'Wrong job' }, 'test');
+    await expect(refuse(agent)).rejects.toBeInstanceOf(Forbidden);
+    await refuse(pm);
+    const right = await record(invoice('INV-4'));
+    expect(right.id).not.toBe(wrong.id);
   });
 
   it('refuses a non-EUR invoice without a rate, an unknown job or installer, and a role without the permission', async () => {

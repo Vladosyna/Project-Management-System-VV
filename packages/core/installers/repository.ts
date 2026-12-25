@@ -95,6 +95,10 @@ export async function confirmQuoteRow(tx: Tx, id: string, by: string, at: Date) 
   await tx.update(priceProposal).set({ confirmedBy: by, confirmedAt: at }).where(eq(priceProposal.id, id));
 }
 
+export async function archiveQuoteRow(tx: Tx, id: string, at: Date) {
+  await tx.update(priceProposal).set({ archivedAt: at }).where(eq(priceProposal.id, id));
+}
+
 /** A site's active jobs and their active quotes, with the installer's internal name (staff only, RLS). */
 export async function jobsOfSite(tx: Tx, siteId: string) {
   const jobs = await tx
@@ -345,6 +349,10 @@ export async function confirmDocumentRow(tx: Tx, id: string, by: string, at: Dat
     .update(installerDocument)
     .set({ confirmedBy: by, confirmedAt: at })
     .where(eq(installerDocument.id, id));
+}
+
+export async function archiveDocumentRow(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(installerDocument).set({ archivedAt: at }).where(eq(installerDocument.id, id));
 }
 
 /** D-66: the active documents of one market, with their stores and lines. */

@@ -126,6 +126,7 @@ import {
   checkCodes,
   confirmArrival,
   confirmShipment,
+  rejectShipment,
   importDeviceCodes,
   proposeShipment,
   setShipmentDevices,
@@ -137,6 +138,7 @@ import {
   approvePoException,
   archiveRecord,
   confirmCountry,
+  rejectCountry,
   confirmRecord,
   countryCompliance,
   proposeCountry,
@@ -192,6 +194,9 @@ import {
 import {
   checkSupplierInvoice,
   confirmDocument as confirmInstallerDocument,
+  rejectDocument as rejectInstallerDocument,
+  rejectQuote,
+  rejectSupplierInvoice,
   confirmQuote,
   confirmSupplierInvoice,
   createJob,
@@ -1030,6 +1035,28 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/commercial/:recordId/archive', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };
     return c.json(await rt.kernel.execute(archiveRecord, c.get('actor'), input, 'web'));
+  });
+
+  // A proposal nobody confirmed is refused with a reason and archived (Decisions → Records to confirm).
+  api.post('/country-compliance/:recordId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), recordId: c.req.param('recordId') };
+    return c.json(await rt.kernel.execute(rejectCountry, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-quotes/:quoteId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), quoteId: c.req.param('quoteId') };
+    return c.json(await rt.kernel.execute(rejectQuote, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-invoices/:invoiceId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), invoiceId: c.req.param('invoiceId') };
+    return c.json(await rt.kernel.execute(rejectSupplierInvoice, c.get('actor'), input, 'web'));
+  });
+  api.post('/installer-documents/:documentId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), documentId: c.req.param('documentId') };
+    return c.json(await rt.kernel.execute(rejectInstallerDocument, c.get('actor'), input, 'web'));
+  });
+  api.post('/shipments/:shipmentId/reject', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), shipmentId: c.req.param('shipmentId') };
+    return c.json(await rt.kernel.execute(rejectShipment, c.get('actor'), input, 'web'));
   });
 
   // E12 (D-34 N1): installer jobs and quotes of a site; confirm, CEO approval, status.

@@ -4,10 +4,17 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
-import { Forbidden, openTestKernel, ValidationFailed, type TestKernel } from '../../kernel/index.ts';
+import {
+  Conflict,
+  Forbidden,
+  openTestKernel,
+  ValidationFailed,
+  type TestKernel,
+} from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { createJob } from '../commands/create-job.ts';
 import { proposeQuote, quoteTotal } from '../commands/propose-quote.ts';
+import { rejectQuote } from '../commands/reject-proposal.ts';
 import { partners } from '../queries/partners.ts';
 import { siteJobs } from '../queries/site-jobs.ts';
 
@@ -43,6 +50,7 @@ beforeAll(async () => {
     createSite.permission,
     createJob.permission,
     proposeQuote.permission,
+    rejectQuote.permission,
     siteJobs.permission,
     partners.permission,
   );
@@ -104,6 +112,19 @@ describe('installer jobs and quotes', () => {
       ['Partner Y', '92.00', false],
       ['Partner X', '108.10', true],
     ]);
+  });
+
+  it("a person refuses an AI agent's quote with a reason; a confirmed one stays", async () => {
+    const quotes = async () => (await t.kernel.read(siteJobs, pm, { siteId: siteA }))[0]?.quotes ?? [];
+    const id = (confirmed: boolean, of: Awaited<ReturnType<typeof quotes>>) =>
+      of.find((q) => q.confirmed === confirmed)?.id;
+    const before = await quotes();
+    const refuse = (who: typeof pm, quoteId?: string) =>
+      t.kernel.execute(rejectQuote, who, { quoteId, reason: 'Another store' }, 'test');
+    await expect(refuse(agent, id(false, before))).rejects.toBeInstanceOf(Forbidden);
+    await expect(refuse(pm, id(true, before))).rejects.toBeInstanceOf(Conflict);
+    await refuse(pm, id(false, before));
+    expect((await quotes()).map((q) => q.installer)).toEqual(['Partner X']);
   });
 
   it('lists installer companies by name for staff', async () => {

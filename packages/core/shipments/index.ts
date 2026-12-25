@@ -3,6 +3,7 @@
 export { shipmentsPermissions } from './permissions.ts';
 export { proposeShipment } from './commands/propose-shipment.ts';
 export { confirmShipment } from './commands/confirm-shipment.ts';
+export { rejectShipment } from './commands/reject-shipment.ts';
 export { recordTracking } from './commands/record-tracking.ts';
 export { confirmArrival } from './commands/confirm-arrival.ts';
 export { tracked } from './queries/tracked.ts';

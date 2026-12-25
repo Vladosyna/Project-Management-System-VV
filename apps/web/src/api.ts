@@ -464,8 +464,12 @@ const CONFIRM_PATH: Record<string, string> = {
   file: 'files',
   shipment: 'shipments',
 };
-/** Only a commercial record can be refused before it is confirmed: it goes to the archive with the reason. */
-export const canRejectHere = (kind: string) => kind === 'commercial';
+/** A record nobody has confirmed goes to the archive with the reason. A file is not a proposal of this kind. */
+export const canRejectHere = (kind: string) => kind !== 'file' && kind in CONFIRM_PATH;
+export const rejectPending = (kind: string, id: string, reason: string): Promise<WriteOutcome> =>
+  kind === 'commercial'
+    ? archiveCommercial(id, reason)
+    : send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/reject`, { reason });
 export const canConfirmHere = (kind: string) => kind in CONFIRM_PATH;
 export const confirmPending = (kind: string, id: string) =>
   send('POST', `/api/${CONFIRM_PATH[kind] ?? ''}/${encodeURIComponent(id)}/confirm`, {});

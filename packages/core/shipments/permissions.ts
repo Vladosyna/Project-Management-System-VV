@@ -26,6 +26,11 @@ export const shipmentsPermissions = {
       'Confirm a proposed shipment (a person only, never an AI agent); the declared value must be set, the codes of the devices may follow (E14 AC1, AC2, D-80).',
     roles: ['director', 'pm'],
   }),
+  rejectShipment: permission('shipments.shipment.reject', {
+    description:
+      'Refuse a proposed shipment, with a reason: it is archived with its devices, which are free for another one. An AI agent never does; nothing is deleted.',
+    roles: ['director', 'pm'],
+  }),
   recordTracking: permission('shipments.shipment.recordTracking', {
     description:
       'Apply a carrier tracking update (status and ETA) to a shipment by AWB, automatically (E14 AC2); idempotent by the update key.',

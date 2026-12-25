@@ -148,8 +148,8 @@ Commercial records, country DPIA and LPA, installer quotes and invoices, files, 
 |---|---|
 | Confirm one or many | **Confirm**, or tick and **Confirm selected**. Each is confirmed on its own; a refused one stays with the reason |
 | Confirm a number of sensors or a date a source states | OCS has no value and one is stated: **Confirm**, or tick many, write why once for all, and choose the sensor model for the plan. A line OCS refuses, for example a date without a complete site card, stays with the reason. Several values, or OCS has its own: **Choose on the store** |
-| Refuse a wrong commercial record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week** |
-| Refuse another kind | Open it by its link; a suggested form answer has **Reject** right there |
+| Refuse a wrong record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week**. After a refused DPIA or LPA the record before it is in force again; the devices of a refused shipment are free for another one |
+| Refuse a file, or a form or a store from a market | Open it by its link; a suggested form answer has **Reject** right there |
 | Clear the ticks | **Cancel**. It decides nothing |
 
 ### Questions and Decided this week

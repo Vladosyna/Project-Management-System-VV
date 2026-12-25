@@ -27,6 +27,11 @@ export const installersPermissions = {
     description: 'Confirm an installer quote an AI agent proposed (a person only, never an agent).',
     roles: ['director', 'pm', 'finance'],
   }),
+  rejectQuote: permission('installers.quote.reject', {
+    description:
+      'Refuse an installer quote an AI agent proposed, with a reason: it is archived. An AI agent never does; nothing is deleted.',
+    roles: ['director', 'pm', 'finance'],
+  }),
   recordApproval: permission('installers.approval.record', {
     description:
       "Record the CEO's approval of the chosen installer quote with its reference (DingTalk OA or message). Needs two comparable confirmed quotes on the same SOW, or a reason for a single quote (P-11, P-12). A person only, never an AI agent.",
@@ -61,6 +66,11 @@ export const installersPermissions = {
     description: 'Confirm an installer invoice an AI agent proposed (a person only, never an agent).',
     roles: ['director', 'pm', 'finance'],
   }),
+  rejectSupplierInvoice: permission('installers.supplierInvoice.reject', {
+    description:
+      'Refuse an installer invoice an AI agent proposed, with a reason: it is archived. An AI agent never does; nothing is deleted.',
+    roles: ['director', 'pm', 'finance'],
+  }),
   checkSupplierInvoice: permission('installers.supplierInvoice.check', {
     description:
       'Check an installer invoice (E12 AC7, P-05, P-07): checked when it matches the CEO-approved quote of the same installer and the visit is done; or disputed with a note.',
@@ -78,6 +88,11 @@ export const installersPermissions = {
   }),
   confirmDocument: permission('installers.document.confirm', {
     description: 'D-66: confirm an installer quote or invoice an AI agent proposed (a person only).',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  rejectDocument: permission('installers.document.reject', {
+    description:
+      'D-66: refuse an installer quote or invoice over several stores an AI agent proposed, with a reason: it is archived. An AI agent never does; nothing is deleted.',
     roles: ['director', 'pm', 'finance'],
   }),
   marketCosts: permission('installers.marketCosts.read', {
