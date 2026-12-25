@@ -14,6 +14,12 @@ const DATED = ['R4', 'R8', 'R9', 'R32'];
 /** The rule's sentence about one case, task or letter. */
 const ABOUT = ['R17', 'R18', 'R19', 'R20', 'R30'];
 
+/** The rule of an alert that reads the same for every store, so many of them can be one line. */
+export const sameWords = (source: Parameters<typeof ruleOf>[0]): string | null => {
+  const rule = ruleOf(source);
+  return rule && FIXED.includes(rule) ? rule : null;
+};
+
 /** "R50" of "R50:<store>"; null for what no rule of domain/rules.md raised. */
 export function ruleOf(source: { readonly kind: string; readonly ref: string | null }): string | null {
   const rule = source.ref?.split(':')[0] ?? '';

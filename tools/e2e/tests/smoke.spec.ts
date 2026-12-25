@@ -1661,6 +1661,22 @@ test('Projects is never wider than the window, with long names and many gates (v
   await page.goto('/actions');
   await expect(page.getByRole('link', { name: 'Source: Rule R44' })).toBeVisible();
   await page.screenshot({ path: 'test-results/blockers-wide.png' });
+  // The same alert in three stores is one line, and its button opens the list.
+  await page.unroute('**/api/actions*');
+  await page.route('**/api/actions*', async (route) => {
+    const response = await route.fetch();
+    const [first] = (await response.json()) as object[];
+    const calibrate = { projectId: 'CLIENTA-ES-MAD-001', source: { kind: 'alert', ref: 'R50:0-1' } };
+    await route.fulfill({ response, json: ['1', '2', '3'].map((id) => ({ ...first, ...calibrate, id })) });
+  });
+  await page.goto('/actions');
+  await expect(page.getByText('Can be calibrated: installed, DPIA approved · 3 stores')).toBeVisible();
+  await expect(page.getByText('Spain 3')).toBeVisible();
+  await page.screenshot({ path: 'test-results/alerts-one-line.png' });
+  await page.getByRole('link', { name: /^Open list/ }).click();
+  await expect(page).toHaveURL(/\/projects\?.*view=calibration/);
+  // An answer still on its way when the test ends is not an error.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('on a phone the page comes first and never scrolls sideways; menu and search stay in view (UX audit 6, 17)', async ({
