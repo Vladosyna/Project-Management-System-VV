@@ -1412,8 +1412,11 @@ a.ocs-source {
   border-bottom: 1px solid var(--ocs-rule);
 }
 .ocs-steps__item:last-child,
-.ocs-settings__item:last-child {
+li.ocs-settings__item:last-child {
   border-bottom: 0;
+}
+.ocs-settings__item > h3 {
+  margin: 0;
 }
 .ocs-steps__mark {
   display: grid;
