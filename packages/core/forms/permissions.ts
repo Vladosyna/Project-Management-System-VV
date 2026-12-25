@@ -55,7 +55,7 @@ export const formsPermissions = {
   }),
   createMarketLink: permission('forms.marketLink.create', {
     description:
-      "Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day; one link per market. The token is shown once and a person sends it. A person only.",
+      "Issue the link through which one client's market (country) will fill its forms (D-37, MI-5), with its last day and the client's e-mail domains whose people may sign in (D-99); one link per market. The token is shown once and a person sends it. A person only.",
     roles: ['director', 'pm'],
   }),
   revokeMarketLink: permission('forms.marketLink.revoke', {

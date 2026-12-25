@@ -129,7 +129,7 @@ beforeAll(async () => {
       );
   }
   const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
-  const link = { clientId, countryCode: 'ES', lastDay };
+  const link = { clientId, countryCode: 'ES', lastDay, emailDomains: ['example.test'] };
   const { token } = await t.kernel.execute(createMarketLink, staff, link, 'test');
   const email = 'person01@example.test';
   const { code } = await t.kernel.execute(

@@ -61,8 +61,16 @@ it('one open link per market; revoking frees it; scope, token and expiry never c
     inActorTransaction(database.db, staff, (tx) => tx.update(marketLink).set(set));
   await expect(change({ countryCode: 'ES' })).rejects.toThrow();
   await expect(change({ expiresAt: new Date('2030-01-01') })).rejects.toThrow();
+  await expect(change({ emailDomains: ['other.test'] })).rejects.toThrow();
   await expect(change({ revokedAt: new Date() })).rejects.toThrow();
   await change({ revokedAt: new Date(), revokedBy: staff.id });
   await add(staff);
   await expect(inActorTransaction(database.db, staff, (tx) => tx.delete(marketLink))).rejects.toThrow();
+});
+
+it('0096 (D-99): lower-case domains only, at most ten; none means nobody', async () => {
+  const link = (emailDomains: string[]) => add(staff, { countryCode: 'ES', emailDomains });
+  for (const bad of [['A.test'], ['a@b.test'], ['test'], ['a.test b.test'], [''], Array(11).fill('a.test')])
+    await expect(link(bad as string[]), String(bad)).rejects.toThrow();
+  await link(['example.test', 'b.example.test']);
 });

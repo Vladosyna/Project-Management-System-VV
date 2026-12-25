@@ -2337,9 +2337,11 @@ test('Market input: a director opens the form for a store and edits an answer in
   await director.reload();
   const lastDay = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   await director.getByLabel('Last day').fill(lastDay);
+  await director.getByLabel('E-mail domains of the client').fill('@example.test');
   await director.getByRole('button', { name: 'Issue the link' }).click();
   await expect(director.getByLabel('Link to send to the market')).toHaveValue(/\/market#.{20,}$/);
   await expect(director.getByText(`Open until ${lastDay}`)).toBeVisible();
+  await expect(director.getByText('For people with an address at: example.test')).toBeVisible();
   await director.screenshot({ path: 'test-results/market-link-en.png', fullPage: true });
   await director.getByRole('button', { name: 'Revoke the link' }).click();
   await director.getByLabel('Reason', { exact: true }).fill('Issued as a test');

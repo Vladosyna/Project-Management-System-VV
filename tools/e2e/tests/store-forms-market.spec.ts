@@ -46,7 +46,7 @@ test.beforeAll(async () => {
     await rt.kernel.execute(openRequest, director, { siteId, templateId }, 'test');
   }
   const lastDay = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
-  const link = { clientId, countryCode: 'PT', lastDay };
+  const link = { clientId, countryCode: 'PT', lastDay, emailDomains: ['example.test'] };
   // I10 (D-87): documentation addresses only.
   const list = { platform: 'store', region: 'Region 1' };
   const line = { purpose: 'data', hosts: ['data.example.com'], ip: '192.0.2.10', ports: [443, 1883] };

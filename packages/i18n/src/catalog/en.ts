@@ -2966,6 +2966,8 @@ export const en = {
   'market.error.closed': 'This link is not open. Ask your Vionvision project manager for a new one.',
   'market.error.invalid': 'Check your name and e-mail.',
   'market.error.too_many': 'Too many tries. Wait a while and try again.',
+  'market.error.domain':
+    'This link does not work with this address. Use your work e-mail, or ask your Vionvision contact.',
   'market.error.failed': 'The code could not be sent. Try again later.',
   'market.error.wrong': 'This code is wrong or no longer works.',
   'market.all': 'All stores',
@@ -3128,6 +3130,10 @@ export const en = {
   'marketLink.closed': 'Not available yet: the page for the market opens after its security review.',
   'marketLink.lastDay': 'Last day',
   'marketLink.lastDayHint': 'The end of the rollout plus 30 days, at most a year ahead.',
+  'marketLink.domains': 'E-mail domains of the client',
+  'marketLink.domainsHint':
+    'The part after the @, several with a comma. Only people with such an address get a code. To change them later, revoke the link and issue a new one.',
+  'marketLink.for': 'For people with an address at: {domains}',
   'marketLink.issue': 'Issue the link',
   'marketLink.url': 'Link to send to the market',
   'marketLink.once':
@@ -3135,7 +3141,8 @@ export const en = {
   'marketLink.revoke': 'Revoke the link',
   'marketLink.reason': 'Reason',
   'marketLink.revokeNow': 'Revoke now',
-  'marketLink.failed': 'Not done. Check the date, reload the page and try again.',
+  'marketLink.failed':
+    'Not done. Check the date and the domains (not a free mail service), reload the page and try again.',
   'mi.status.not_started': 'Not started',
   'mi.status.in_progress': 'In progress',
   'mi.status.ready': 'Ready',

@@ -5,6 +5,8 @@ export interface MarketLinks {
   readonly links: readonly {
     readonly id: string;
     readonly countryCode: string;
+    /** D-99: whose people may sign in. */
+    readonly emailDomains: readonly string[];
     readonly state: 'active' | 'expired' | 'revoked';
     readonly createdAt: string;
     readonly expiresAt: string;
@@ -28,10 +30,19 @@ async function post(path: string, body: unknown) {
   return res.ok ? ((await res.json()) as { link?: string }) : undefined;
 }
 /** The link itself is returned once; undefined when it was refused. */
-export const issueMarketLink = async (clientId: string, input: { countryCode: string; lastDay: string }) =>
-  (await post(`/api/clients/${encodeURIComponent(clientId)}/market-links`, input))?.link;
+export const issueMarketLink = async (
+  clientId: string,
+  input: { countryCode: string; lastDay: string; emailDomains: readonly string[] },
+) => (await post(`/api/clients/${encodeURIComponent(clientId)}/market-links`, input))?.link;
 export const revokeMarketLink = async (linkId: string, reason: string) =>
   (await post(`/api/market-links/${encodeURIComponent(linkId)}/revoke`, { reason })) !== undefined;
+
+/** "@client-a.example, client-b.example" as a list of domains. */
+export const domainsIn = (text: string) =>
+  text
+    .split(/[\s,;]+/)
+    .map((d) => d.slice(d.lastIndexOf('@') + 1).toLowerCase())
+    .filter((d) => d !== '');
 
 /** The last day a link works, as the person gave it: it expires at the end of that day (UTC). */
 export const lastDayOf = (expiresAt: string) =>

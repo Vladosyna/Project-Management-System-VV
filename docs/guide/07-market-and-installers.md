@@ -51,7 +51,7 @@ Each submission is a revision (R1, R2…) with **Excel file** and **Print or PDF
 
 ## 7.3 The market's own page — not open yet
 
-Built, and closed until the security review. Then a PM or director issues one link per client and country with a last day, copies it (it is shown once) and sends it. People of the market sign in with their work e-mail and a one-time code, answer for all their stores, add photos and files (checked for viruses first, then **Confirm** by you), submit, and may propose a store: under **Decisions** you **Check the store** → **Create the store** or **Refuse** with a reason they read. **Revoke the link** closes it at once. The page also shows the market's IT what the store firewall must let out, once a director or PM has chosen the list under **Admin → Network** (9.6).
+Built, and closed until the security review. Then a PM or director issues one link per client and country with a last day and the client's e-mail domains (only people with such an address can sign in, so a forwarded link opens nothing for others), copies it (it is shown once) and sends it. People of the market sign in with their work e-mail and a one-time code, answer for all their stores, add photos and files (checked for viruses first, then **Confirm** by you), submit, and may propose a store: under **Decisions** you **Check the store** → **Create the store** or **Refuse** with a reason they read. **Revoke the link** closes it at once. The page also shows the market's IT what the store firewall must let out, once a director or PM has chosen the list under **Admin → Network** (9.6).
 
 ## 7.4 Installer jobs
 

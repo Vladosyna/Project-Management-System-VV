@@ -63,7 +63,7 @@ export async function loadMarketStores(): Promise<MarketData | undefined> {
   return (await res.json()) as MarketData;
 }
 
-export type CodeOutcome = 'sent' | 'closed' | 'invalid' | 'too_many' | 'failed';
+export type CodeOutcome = 'sent' | 'closed' | 'invalid' | 'too_many' | 'domain' | 'failed';
 const CODE: Record<number, CodeOutcome> = {
   202: 'sent',
   400: 'invalid',
@@ -71,6 +71,8 @@ const CODE: Record<number, CodeOutcome> = {
   401: 'closed',
   404: 'closed',
   409: 'too_many',
+  // D-99: the link is for other e-mail domains.
+  422: 'domain',
   429: 'too_many',
 };
 export const askMarketCode = async (input: { token: string; name: string; email: string }) =>

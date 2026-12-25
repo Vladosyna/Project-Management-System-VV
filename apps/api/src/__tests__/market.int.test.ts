@@ -77,7 +77,7 @@ beforeAll(async () => {
   ({ token } = await rt.kernel.execute(
     createMarketLink,
     director,
-    { clientId, countryCode: 'ES', lastDay },
+    { clientId, countryCode: 'ES', lastDay, emailDomains: ['example.test'] },
     'test',
   ));
 });
@@ -101,6 +101,8 @@ it('is closed by default, until the security review', async () => {
 
 it('from the link to a saved answer; the code goes by e-mail only', async () => {
   expect((await call('GET', '/forms/all')).status).toBe(401);
+  const outside = { token, name: 'Person 02', email: 'person02@other.test' };
+  expect((await call('POST', '/code', outside)).status).toBe(422);
   const asked = await call('POST', '/code', { token, name: 'Person 01', email });
   expect(asked.status).toBe(202);
   expect(asked.text).not.toContain(codes[0]);

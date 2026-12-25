@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, FormMessage, StatusChip, TextField, useI18n } from '@ocs/ui';
 import { countryName } from '../dates.ts';
 import {
+  domainsIn,
   issueMarketLink,
   lastDayOf,
   loadMarketLinks,
@@ -23,6 +24,7 @@ export function MarketLinkCard(props: {
   const { t, language } = useI18n();
   const [data, setData] = useState<MarketLinks | null>(null);
   const [lastDay, setLastDay] = useState('');
+  const [domains, setDomains] = useState('');
   const [reason, setReason] = useState<string | null>(null);
   const [issued, setIssued] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -52,12 +54,17 @@ export function MarketLinkCard(props: {
           <StatusChip tone="ok">{t('marketLink.active', { date: lastDayOf(active.expiresAt) })}</StatusChip>
         ) : null}
       </h3>
+      {active ? <p>{t('marketLink.for', { domains: active.emailDomains.join(', ') || '—' })}</p> : null}
       {!data.open ? <p>{t('marketLink.closed')}</p> : null}
       {data.open && !active && props.canIssue ? (
         <Form
           onSubmit={() =>
             run(async () => {
-              const link = await issueMarketLink(clientId, { countryCode, lastDay });
+              const link = await issueMarketLink(clientId, {
+                countryCode,
+                lastDay,
+                emailDomains: domainsIn(domains),
+              });
               setIssued(link ?? null);
               return link !== undefined;
             })
@@ -73,7 +80,16 @@ export function MarketLinkCard(props: {
               setLastDay(e.currentTarget.value);
             }}
           />
-          <Button type="submit" disabled={lastDay === ''}>
+          <TextField
+            id="market-link-domains"
+            label={t('marketLink.domains')}
+            hint={t('marketLink.domainsHint')}
+            value={domains}
+            onChange={(e) => {
+              setDomains(e.currentTarget.value);
+            }}
+          />
+          <Button type="submit" disabled={lastDay === '' || domainsIn(domains).length === 0}>
             {t('marketLink.issue')}
           </Button>
         </Form>

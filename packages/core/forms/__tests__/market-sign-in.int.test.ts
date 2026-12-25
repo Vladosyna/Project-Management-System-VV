@@ -2,7 +2,14 @@
 // guesses, few codes, and nothing works once the link is revoked. Anonymised data only.
 import { afterAll, beforeAll, beforeEach, expect, inject, it } from 'vitest';
 import { aStaffActor, countRows, createTestDatabase, type TestDatabase } from '@ocs/testing';
-import { Conflict, NotFound, openTestKernel, systemActor, type TestKernel } from '../../kernel/index.ts';
+import {
+  Conflict,
+  NotFound,
+  RuleViolation,
+  openTestKernel,
+  systemActor,
+  type TestKernel,
+} from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { confirmMarketCode } from '../commands/confirm-market-code.ts';
 import { createMarketLink } from '../commands/create-market-link.ts';
@@ -51,7 +58,12 @@ beforeAll(async () => {
     'test',
   );
   const lastDay = new Date(now.getTime() + 90 * 86_400_000).toISOString().slice(0, 10);
-  link = await t.kernel.execute(createMarketLink, pm, { clientId, countryCode: 'ES', lastDay }, 'test');
+  link = await t.kernel.execute(
+    createMarketLink,
+    pm,
+    { clientId, countryCode: 'ES', lastDay, emailDomains: ['example.test'] },
+    'test',
+  );
 });
 beforeEach(() => {
   people += 1;
@@ -106,6 +118,12 @@ it('a code belongs to its person and link; an unknown link gives nothing', async
   const token = 'x'.repeat(43);
   expect(await confirm(code, { token })).toBeNull();
   await expect(request({ token })).rejects.toBeInstanceOf(NotFound);
+});
+
+it("D-99: a forwarded link gives no code outside the client's e-mail domains and keeps nothing of the person", async () => {
+  for (const address of ['person@other.test', 'person@sub.example.test', 'person@example.test.other.test'])
+    await expect(request({ email: address }), address).rejects.toBeInstanceOf(RuleViolation);
+  expect(await countRows(testDb.url, "market_contributor WHERE email NOT LIKE '%@example.test'")).toBe(0);
 });
 
 it('five codes an hour for one person', async () => {
