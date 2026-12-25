@@ -53,6 +53,12 @@ export const finding = z.discriminatedUnion('kind', [
       .nullable(),
     part: z.enum(['all', 'hardware', 'installation']),
   }),
+  /** Data protection (DPIA) or labour (LPA) approval. For a whole country `projectId` is any store of that client there. */
+  z.object({
+    ...{ kind: z.literal('approval'), projectId, approval: z.enum(['dpia', 'lpa']) },
+    ...{ covers: z.enum(['store', 'country']), status: z.enum(['pending', 'approved', 'rejected']) },
+    ...{ reference: z.string().trim().min(1).max(100).nullable(), date: z.iso.date().nullable() },
+  }),
   /** `field` is the ref of one of the empty fields; the value in the format given with it. */
   z.object({
     ...{ kind: z.literal('answer'), projectId, field: z.string(), value: z.string().trim().min(1).max(2000) },

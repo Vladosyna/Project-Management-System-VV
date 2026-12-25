@@ -31,7 +31,13 @@ const emptyFields = [
   empty('po', 'the fields of the tool', { tool: 'commercial.record.propose' }),
 ];
 
-function set(letters: unknown[], decided: string[] = [], refuse = '', recorded: unknown[] = []) {
+function set(
+  letters: unknown[],
+  decided: string[] = [],
+  refuse = '',
+  recorded: unknown[] = [],
+  compliance: unknown = { scope: 'site', records: [] },
+) {
   const written: { command: string; input: Record<string, unknown> }[] = [];
   const kernel = {
     read: (
@@ -50,6 +56,7 @@ function set(letters: unknown[], decided: string[] = [], refuse = '', recorded: 
           },
           ...{ 'work.proposal.list': proposals, 'cases.mailInbox.read': letters, 'org.site.list': sites },
           'commercial.site.read': input.siteId === 'site-2' ? recorded : [],
+          'commercial.countryCompliance.read': compliance,
           'work.openFields.read': { stores: [{ fields: emptyFields }] },
           'cases.caseList.read': [
             { id: 'case-1', number: 'CS-0001', title: 'Open one', status: 'triage', siteId: 'site-1' },
@@ -332,5 +339,67 @@ describe('a purchase order in a letter', () => {
     expect(known).toMatchObject({ written: [], run: { nothing: 1 } });
     const unknown = await read({ ...po, otherStores: ['CLIENTA-ES-MAD-009'] });
     expect(unknown).toMatchObject({ written: [], run: { nothing: 1 } });
+  });
+});
+
+describe('a DPIA or LPA in a letter', () => {
+  const lpa = {
+    ...{ kind: 'approval', projectId: 'CLIENTA-ES-MAD-002', approval: 'lpa', covers: 'country' },
+    ...{ status: 'approved', reference: 'LPA-TEST-1', date: '2026-12-21' },
+  };
+  const dpia = { ...lpa, approval: 'dpia', covers: 'store', reference: 'DPIA-TEST-1', date: null };
+  const read = async (answer: unknown, compliance?: unknown, recorded: unknown[] = []) => {
+    const { written, kernel } = set([letter('1')], [], '', recorded, compliance);
+    await letterProposalsJob(kernel, fakeLetterReader(() => found(answer)).reader)(now);
+    return written;
+  };
+  const country = (...records: unknown[]) => ({ scope: 'country', records });
+  const record = {
+    countryCode: 'ES',
+    kind: 'lpa',
+    status: 'pending',
+    confirmed: true,
+    recordDate: '2026-12-01',
+  };
+
+  it('becomes a record for the country where the client agrees it per country', async () => {
+    expect(await read(lpa, country(record))).toEqual([
+      {
+        command: 'commercial.country.propose',
+        input: {
+          ...{ clientId: 'client-1', countryCode: 'ES', kind: 'lpa', status: 'approved' },
+          ...{ reference: 'LPA-TEST-1', recordDate: '2026-12-21', sourceRef: 'Letter 1 (case_mail:1)' },
+        },
+      },
+    ]);
+  });
+
+  it('becomes a record on the store where the client agrees it per store', async () => {
+    expect(await read(dpia)).toEqual([
+      {
+        command: 'commercial.record.propose',
+        input: {
+          ...{ siteId: 'site-2', kind: 'dpia', status: 'approved', recordDate: '2026-12-23' },
+          sourceRef: 'Letter 1 (case_mail:1); document DPIA-TEST-1',
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    ['the text speaks of a country and the client agrees per store', lpa, undefined, []],
+    ['the text speaks of a store and the client agrees per country', dpia, country(), []],
+    ['an LPA of one store', { ...lpa, covers: 'store' }, undefined, []],
+    ['OCS has the same status', lpa, country({ ...record, status: 'approved', confirmed: false }), []],
+    [
+      'a confirmed approval stands',
+      { ...lpa, status: 'rejected' },
+      country({ ...record, status: 'approved' }),
+      [],
+    ],
+    ['OCS has a later status', lpa, country({ ...record, status: 'rejected', recordDate: '2026-12-22' }), []],
+    ['the store has it', dpia, undefined, [{ ...record, kind: 'dpia', status: 'approved' }]],
+  ])('is left out: %s', async (_why, answer, compliance, recorded) => {
+    expect(await read(answer, compliance, recorded)).toEqual([]);
   });
 });
