@@ -143,13 +143,15 @@ What a rule forbids is not offered to you: OCS tries the change when the agent p
 
 ![Records to confirm](img/decisions-records.jpg)
 
-Commercial records, country DPIA and LPA, installer quotes and invoices, files, shipments, stores and forms from a market, suggested form answers, values of a store a source states otherwise (R49).
+Commercial records, country DPIA and LPA, installer quotes and invoices, files and shipments stand in one table by kind, with the store, the amount and the source. Beside a client invoice stands what the client ordered for its stores and by how much the invoice is over it. **No amount** marks a record about money that came without one: open its source first. Each kind and your selection show their sum in EUR; what has no amount is counted beside it.
+
+Below it, under **Values and forms to check**: stores and forms from a market, suggested form answers, values of a store a source states otherwise (R49).
 
 | You want to | Do |
 |---|---|
-| Confirm one or many | **Confirm**, or tick and **Confirm selected**. Each is confirmed on its own; a refused one stays with the reason |
+| Confirm one or many | **Confirm**, or tick and **Confirm selected**. The line stays about 6 seconds with **Undo**; only then is it recorded. Each is confirmed on its own; a refused one stays with the reason |
 | Confirm a number of sensors or a date a source states | OCS has no value and one is stated: **Confirm**, or tick many, write why once for all, and choose the sensor model for the plan. A line OCS refuses, for example a date without a complete site card, stays with the reason. Several values, or OCS has its own: **Choose on the store** |
-| Refuse a wrong record | **Reject**, or tick and **Reject selected**, with a reason. It goes to the archive and to **Decided this week**. After a refused DPIA or LPA the record before it is in force again; the devices of a refused shipment are free for another one; after a refused new version of a file the confirmed one stays |
+| Refuse a wrong record | **Reject**, or tick and **Reject selected**, write the reason beside the list and press **Reject records**. It goes to the archive and to **Decided this week**. After a refused DPIA or LPA the record before it is in force again; the devices of a refused shipment are free for another one; after a refused new version of a file the confirmed one stays |
 | Refuse a form, a store or a file from a market | Open it by its link; a suggested form answer has **Reject** right there. For another file, ask the market in the form |
 | Refuse a version changed in the DingTalk folder | Put it right in DingTalk: the file there is the main one |
 | Clear the ticks | **Cancel**. It decides nothing |

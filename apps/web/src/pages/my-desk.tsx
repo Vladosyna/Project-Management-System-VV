@@ -23,7 +23,7 @@ import { inMyStores, isMyStore, MY_STORES } from '../my-stores.ts';
 import { nextSteps } from '../next-step.ts';
 import { datePassed, inView } from '../project-views.ts';
 import { waitingOnOthers, workList, type Waiting } from '../work-list.ts';
-import { useWorkRow } from '../work-row.tsx';
+import { useWorkRows } from '../work-row.tsx';
 
 const installed = (r: ProgrammeTrackerRow) => r.stage === 'installed' || r.stage === 'accepted';
 
@@ -128,7 +128,7 @@ export function MyDesk(props: { userId: string }) {
     if (r === 'ok') reload();
     else setRefused(true);
   };
-  const row = useWorkRow((id) => void done(id));
+  const rows = useWorkRows((id) => void done(id), desk?.sites ?? []);
   if (!desk) return <p>{t('common.loading')}</p>;
 
   const today = new Date().toISOString().slice(0, 10);
@@ -215,7 +215,7 @@ export function MyDesk(props: { userId: string }) {
         <Card title={t('today.mine')} titleId="today-mine" aside={t('today.order')} flush>
           {refused ? <FormMessage tone="error">{t('task.outcome.forbidden')}</FormMessage> : null}
           {!desk.failed && shown.length === 0 ? <p className="ocs-empty">{t('desk.nothing')}</p> : null}
-          <WorkList label={t('today.mine')} rows={shown.map((x) => row(x))} />
+          <WorkList label={t('today.mine')} rows={rows(shown)} />
           {desk.questions.open > 0 ? (
             <p className="ocs-empty">
               <Link to="/proposals" search={{ tab: 'questions' }}>

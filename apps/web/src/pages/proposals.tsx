@@ -19,9 +19,8 @@ import {
 import type { MessageKey } from '@ocs/i18n';
 import {
   canConfirmHere,
-  canRejectHere,
-  confirmPending,
   loadAiProposals,
+  loadCommercialPortfolio,
   loadConfirmations,
   loadDecidedProposals,
   loadDecidedRecords,
@@ -29,10 +28,10 @@ import {
   loadStaff,
   type AiProposal,
   type ClientSummary,
+  type CommercialPortfolioRow,
   type Confirmation,
   type SiteSummary,
   type StaffMember,
-  rejectPending,
 } from '../api.ts';
 import { acceptForm } from '../accept-suggestions.ts';
 import { changeText, grouped, groupedDecided, onlyValue } from '../confirmation-lines.ts';
@@ -43,14 +42,14 @@ import { answerText } from '../market-input.ts';
 import { inWords, proposalTitle } from '../proposal-text.ts';
 import { confirmStated, SensorModelField } from '../stated-value.tsx';
 import { useAddress } from '../use-address.ts';
+import { ConfirmRecords } from './confirm-records.tsx';
 import { DecisionQuestions } from './decision-questions.tsx';
 import { DecisionInbox } from './decision-inbox.tsx';
 import { ProposalReview } from './proposal-review.tsx';
 import { StoreProposalReview } from './store-proposal.tsx';
 
-/** Ticked for one press: what is confirmed here, and the suggested answers of a form. */
-const canPick = (r: Confirmation) =>
-  canConfirmHere(r.kind) || r.kind === 'formAnswer' || onlyValue(r) !== undefined;
+/** Ticked for one press: the suggested answers of a form, and the only value stated for a store. */
+const canPick = (r: Confirmation) => r.kind === 'formAnswer' || onlyValue(r) !== undefined;
 
 const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 
@@ -145,9 +144,8 @@ export function ProposalsPage() {
   const [reason, setReason] = useState<string | null>(null);
   /** The sensor the ticked stores get in their first plan; the list states only how many. */
   const [model, setModel] = useState('');
-  const [asked, setAsked] = useState<'confirm' | 'reject'>('reject');
-  const ask = (what: 'confirm' | 'reject') => {
-    setAsked(what);
+  const [money, setMoney] = useState<CommercialPortfolioRow[] | undefined>();
+  const ask = () => {
     setReason('');
     setModel('');
   };
@@ -164,7 +162,9 @@ export function ProposalsPage() {
       loadPart(loadDecidedProposals(), []),
       loadPart(loadStaff(), []),
       loadPart(loadDecidedRecords(), []),
-    ]).then(([c, p, ai, done, people, records]) => {
+      loadPart(loadCommercialPortfolio(), undefined),
+    ]).then(([c, p, ai, done, people, records, amounts]) => {
+      setMoney(amounts.value);
       setOpen(ai.failed ? 'failed' : ai.value);
       setDecided(done.failed || records.failed ? 'failed' : done.value);
       setDoneRecords(records.value);
@@ -174,17 +174,17 @@ export function ProposalsPage() {
     });
   }, [version]);
   const client = (id: string) => names.clients.find((c) => c.id === id)?.shortCode ?? '';
-  const target = (r: Confirmation) => {
+  const target = (r: Confirmation, text?: string) => {
     const s = names.sites.find((x) => x.id === r.siteId);
     const tab = STORE_TAB[r.kind];
     if (s && tab) {
       return (
         <Link to="/sites/$siteId/$tab" params={{ siteId: s.id, tab }}>
-          {s.projectId}
+          {text ?? s.projectId}
         </Link>
       );
     }
-    return <Link to={PAGE[r.kind] ?? '/'}>{client(r.clientId)}</Link>;
+    return <Link to={PAGE[r.kind] ?? '/'}>{text ?? client(r.clientId)}</Link>;
   };
   /** One confirmation per record, one after the other: each keeps its own rules and its own line in the audit log. */
   const confirm = async (list: readonly Confirmation[], why = '') => {
@@ -200,17 +200,11 @@ export function ProposalsPage() {
         continue;
       }
       const value = onlyValue(r);
-      const outcome = await (
-        r.siteId && r.stated && value !== undefined
-          ? confirmStated(r.siteId, {
-              fact: r.stated.fact,
-              value,
-              reason: why,
-              source: r.stated.source,
-              model,
-            })
-          : confirmPending(r.kind, r.id)
-      ).catch(() => 'refused' as const);
+      if (!r.siteId || !r.stated || value === undefined) continue;
+      const { fact, source } = r.stated;
+      const outcome = await confirmStated(r.siteId, { fact, value, reason: why, source, model }).catch(
+        () => 'refused' as const,
+      );
       if (outcome !== 'ok')
         refused[r.id] =
           outcome === 'forbidden'
@@ -224,19 +218,6 @@ export function ProposalsPage() {
     setSending(false);
     if (accepted || Object.keys(refused).length < list.length) reload();
   };
-  const reject = async (list: readonly Confirmation[], why: string) => {
-    setSending(true);
-    const refused: Record<string, MessageKey> = {};
-    for (const r of list) {
-      const outcome = await rejectPending(r.kind, r.id, why).catch(() => 'refused' as const);
-      if (outcome !== 'ok')
-        refused[r.id] = outcome === 'forbidden' ? 'proposals.forbidden' : 'proposals.notRejected';
-    }
-    setFailed(refused);
-    clear();
-    setSending(false);
-    reload();
-  };
   const siteOf = new Map(names.sites.map((x) => [x.id, x]));
   const ofClient = (p: AiProposal) => !clientId || p.clientId === clientId;
   const ofType = (p: AiProposal) => !type || p.targetCommand === type;
@@ -245,7 +226,9 @@ export function ProposalsPage() {
   const records = grouped(Array.isArray(rows) ? rows : []).filter(
     ({ r }) => !clientId || r.clientId === clientId,
   );
-  const here = records.flatMap(({ r }) => (canPick(r) ? [r] : []));
+  const documents = records.flatMap(({ r }) => (canConfirmHere(r.kind) ? [r] : []));
+  const others = records.filter(({ r }) => !canConfirmHere(r.kind));
+  const here = others.flatMap(({ r }) => (canPick(r) ? [r] : []));
   const chosen = here.filter((r) => picked.includes(r.id));
   const sensorsOf = chosen.find((r) => r.stated?.fact === 'sensor_count')?.siteId;
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
@@ -439,166 +422,145 @@ export function ProposalsPage() {
         )
       ) : null}
       {tab === 'records' ? (
-        <Card title={t('proposals.confirm')} titleId="proposals-confirm">
+        <div className="ocs-stack">
           {rows === null ? <p>{t('common.loading')}</p> : null}
           {rows === 'failed' ? <LoadFailed onRetry={reload} /> : null}
           {Array.isArray(rows) && rows.length === 0 ? <p>{t('proposals.none')}</p> : null}
-          {here.length > 1 ? (
-            <label className="ui-table">
-              <input
-                type="checkbox"
-                checked={chosen.length === here.length}
-                onChange={(e) => {
-                  setPicked(e.currentTarget.checked ? here.map((r) => r.id) : []);
-                }}
-              />{' '}
-              {t('proposals.selectAll', { count: String(here.length) })}
-            </label>
+          {documents.length > 0 ? (
+            <ConfirmRecords
+              records={documents}
+              sites={siteOf}
+              money={money}
+              target={target}
+              onDone={reload}
+            />
           ) : null}
-          <ul className="ocs-facts ui-table" aria-label={t('proposals.confirm')}>
-            {records.map(({ r, n }) => {
-              const what = t(`proposals.kind.${r.kind}` as MessageKey);
-              // A form keeps its line and its message while its answers go one by one.
-              const lineId = r.kind === 'formAnswer' ? r.label : r.id;
-              const error = failed[lineId];
-              return (
-                <li
-                  key={`${r.kind}:${lineId}`}
-                  className={r.kind === 'formAnswer' ? 'ocs-facts__form' : undefined}
-                >
-                  <span>
-                    {canPick(r) ? (
-                      <input
-                        type="checkbox"
-                        aria-label={t('table.select', {
-                          name:
-                            r.kind === 'formAnswer'
-                              ? (siteOf.get(r.siteId ?? '')?.projectId ?? client(r.clientId))
-                              : labelOf(r),
-                        })}
-                        checked={picked.includes(r.id)}
-                        onChange={(e) => {
-                          const on = e.currentTarget.checked;
-                          setPicked((p) => (on ? [...p, r.id] : p.filter((id) => id !== r.id)));
-                        }}
-                      />
-                    ) : null}{' '}
-                    {target(r)} — {what}:{' '}
-                    {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : labelOf(r)}
-                    {r.stated ? <span className="ocs-muted"> ({r.stated.source})</span> : null}
-                  </span>
-                  {r.stated ? (
-                    onlyValue(r) !== undefined ? (
-                      <Button
-                        size="sm"
-                        aria-label={`${t('proposals.confirmOne')}: ${labelOf(r)}`}
-                        disabled={sending}
-                        onClick={() => {
-                          setPicked([r.id]);
-                          ask('confirm');
-                        }}
-                      >
-                        {t('proposals.confirmOne')}
-                      </Button>
-                    ) : r.siteId ? (
-                      <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
-                        {t('proposals.chooseValue')}
-                      </Link>
-                    ) : null
-                  ) : canConfirmHere(r.kind) ? (
-                    <span>
-                      <Button
-                        size="sm"
-                        aria-label={`${t('proposals.confirmOne')}: ${r.label}`}
-                        disabled={sending}
-                        onClick={() => void confirm([r])}
-                      >
-                        {t('proposals.confirmOne')}
-                      </Button>
-                      {canRejectHere(r.kind) ? (
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          aria-label={`${t('mi.proposal.reject')}: ${r.label}`}
-                          disabled={sending}
-                          onClick={() => {
-                            setPicked([r.id]);
-                            ask('reject');
+          {others.length > 0 ? (
+            <Card title={t('proposals.others')} titleId="proposals-others">
+              {here.length > 1 ? (
+                <label className="ui-table">
+                  <input
+                    type="checkbox"
+                    checked={chosen.length === here.length}
+                    onChange={(e) => {
+                      setPicked(e.currentTarget.checked ? here.map((r) => r.id) : []);
+                    }}
+                  />{' '}
+                  {t('proposals.selectAll', { count: String(here.length) })}
+                </label>
+              ) : null}
+              <ul className="ocs-facts ui-table" aria-label={t('proposals.others')}>
+                {others.map(({ r, n }) => {
+                  const what = t(`proposals.kind.${r.kind}` as MessageKey);
+                  // A form keeps its line and its message while its answers go one by one.
+                  const lineId = r.kind === 'formAnswer' ? r.label : r.id;
+                  const error = failed[lineId];
+                  return (
+                    <li
+                      key={`${r.kind}:${lineId}`}
+                      className={r.kind === 'formAnswer' ? 'ocs-facts__form' : undefined}
+                    >
+                      <span>
+                        {canPick(r) ? (
+                          <input
+                            type="checkbox"
+                            aria-label={t('table.select', {
+                              name:
+                                r.kind === 'formAnswer'
+                                  ? (siteOf.get(r.siteId ?? '')?.projectId ?? client(r.clientId))
+                                  : labelOf(r),
+                            })}
+                            checked={picked.includes(r.id)}
+                            onChange={(e) => {
+                              const on = e.currentTarget.checked;
+                              setPicked((p) => (on ? [...p, r.id] : p.filter((id) => id !== r.id)));
+                            }}
+                          />
+                        ) : null}{' '}
+                        {target(r)} — {what}:{' '}
+                        {r.kind === 'formAnswer' ? t('proposals.answers', { n: String(n) }) : labelOf(r)}
+                        {r.stated ? <span className="ocs-muted"> ({r.stated.source})</span> : null}
+                      </span>
+                      {r.stated ? (
+                        onlyValue(r) !== undefined ? (
+                          <Button
+                            size="sm"
+                            aria-label={`${t('proposals.confirmOne')}: ${labelOf(r)}`}
+                            disabled={sending}
+                            onClick={() => {
+                              setPicked([r.id]);
+                              ask();
+                            }}
+                          >
+                            {t('proposals.confirmOne')}
+                          </Button>
+                        ) : r.siteId ? (
+                          <Link to="/sites/$siteId/$tab" params={{ siteId: r.siteId, tab: 'overview' }}>
+                            {t('proposals.chooseValue')}
+                          </Link>
+                        ) : null
+                      ) : r.kind === 'formReview' || r.kind === 'poLetter' ? null : r.kind ===
+                        'marketStore' ? (
+                        <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
+                      ) : (
+                        <ProposalReview
+                          requestId={r.label}
+                          version={version}
+                          onDone={() => {
+                            setVersion((v) => v + 1);
                           }}
-                        >
-                          {t('mi.proposal.reject')}
-                        </Button>
-                      ) : null}
-                    </span>
-                  ) : r.kind === 'formReview' || r.kind === 'poLetter' ? null : r.kind === 'marketStore' ? (
-                    <StoreProposalReview proposalId={r.id} label={r.label} onDone={reload} />
-                  ) : (
-                    <ProposalReview
-                      requestId={r.label}
-                      version={version}
-                      onDone={() => {
-                        setVersion((v) => v + 1);
+                        />
+                      )}
+                      {error ? <span role="alert"> {t(error)}</span> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+              {chosen.length > 0 ? (
+                <div className="ocs-batch ui-table" role="region" aria-label={t('table.selected')}>
+                  <strong>{t('table.count', { count: String(chosen.length) })}</strong>
+                  {reason === null ? null : (
+                    <TextField
+                      id="proposals-reason"
+                      label={t('facts.reason')}
+                      value={reason}
+                      autoFocus
+                      maxLength={500}
+                      onChange={(e) => {
+                        setReason(e.currentTarget.value);
                       }}
                     />
                   )}
-                  {error ? <span role="alert"> {t(error)}</span> : null}
-                </li>
-              );
-            })}
-          </ul>
-          {chosen.length > 0 ? (
-            <div className="ocs-batch ui-table" role="region" aria-label={t('table.selected')}>
-              <strong>{t('table.count', { count: String(chosen.length) })}</strong>
-              {reason === null ? null : (
-                <TextField
-                  id="proposals-reject-reason"
-                  label={t(asked === 'confirm' ? 'facts.reason' : 'mi.proposal.reason')}
-                  value={reason}
-                  autoFocus
-                  maxLength={500}
-                  onChange={(e) => {
-                    setReason(e.currentTarget.value);
-                  }}
-                />
-              )}
-              {reason !== null && asked === 'confirm' && sensorsOf ? (
-                <SensorModelField id="proposals-model" siteId={sensorsOf} value={model} onChange={setModel} />
+                  {reason !== null && sensorsOf ? (
+                    <SensorModelField
+                      id="proposals-model"
+                      siteId={sensorsOf}
+                      value={model}
+                      onChange={setModel}
+                    />
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={
+                      sending || reason?.trim() === '' || (reason !== null && !!sensorsOf && model === '')
+                    }
+                    onClick={() => {
+                      // Which value of a store is right is settled with a reason (D-85).
+                      if (reason === null && chosen.some((r) => r.stated)) ask();
+                      else void confirm(chosen, reason?.trim());
+                    }}
+                  >
+                    {t('proposals.confirmChosen')}
+                  </Button>
+                  <Button size="sm" variant="quiet" onClick={clear}>
+                    {t('table.cancel')}
+                  </Button>
+                </div>
               ) : null}
-              {reason === null || asked === 'confirm' ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={
-                    sending || reason?.trim() === '' || (reason !== null && !!sensorsOf && model === '')
-                  }
-                  onClick={() => {
-                    // Which value of a store is right is settled with a reason (D-85).
-                    if (reason === null && chosen.some((r) => r.stated)) ask('confirm');
-                    else void confirm(chosen, reason?.trim());
-                  }}
-                >
-                  {t('proposals.confirmChosen')}
-                </Button>
-              ) : null}
-              {(reason === null || asked === 'reject') && chosen.every((r) => canRejectHere(r.kind)) ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={sending || reason?.trim() === ''}
-                  onClick={() => {
-                    if (reason === null) ask('reject');
-                    else void reject(chosen, reason.trim());
-                  }}
-                >
-                  {t('proposals.rejectChosen')}
-                </Button>
-              ) : null}
-              <Button size="sm" variant="quiet" onClick={clear}>
-                {t('table.cancel')}
-              </Button>
-            </div>
+            </Card>
           ) : null}
-        </Card>
+        </div>
       ) : null}
     </>
   );

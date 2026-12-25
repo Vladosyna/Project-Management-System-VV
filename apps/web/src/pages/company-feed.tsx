@@ -3,17 +3,26 @@
 // (staff see everything; a client only what is shown to it). Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Card, LoadFailed, PageHeader, SelectField, TextField, useI18n } from '@ocs/ui';
-import { loadCompanyFeed, loadPortfolio, type ClientSummary, type FeedItem } from '../api.ts';
+import { Card, LoadFailed, PageHeader, SelectField, useI18n } from '@ocs/ui';
+import {
+  loadCompanyFeed,
+  loadPortfolio,
+  type ClientSummary,
+  type FeedItem,
+  type SiteSummary,
+} from '../api.ts';
+import { countryName } from '../dates.ts';
 import { Day } from '../day.tsx';
 import { feedText } from '../feed-text.ts';
 import { sourceLabel } from '../source.ts';
+import { useReportClient } from '../report-client.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 
 export function CompanyFeedPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [clients, setClients] = useState<ClientSummary[]>([]);
-  const [clientId, setClientId] = useState('');
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [clientId, setClientId] = useReportClient(clients);
   const [country, setCountry] = useState('');
   const [items, setItems] = useState<FeedItem[] | 'forbidden' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -24,14 +33,14 @@ export function CompanyFeedPage() {
   useEffect(() => {
     loadPortfolio().then((p) => {
       setClients(p.clients);
+      setSites(p.sites);
       setFailed(false);
     }, broken);
   }, [attempt]);
   useEffect(() => {
     if (!clientId) return;
-    const code = /^[A-Z]{2}$/.test(country) ? country : undefined;
     setItems(null);
-    loadCompanyFeed(clientId, code).then((page) => {
+    loadCompanyFeed(clientId, country || undefined).then((page) => {
       setItems(page ? page.items : 'forbidden');
       setFailed(false);
     }, broken);
@@ -59,16 +68,22 @@ export function CompanyFeedPage() {
             ...clients.map((c) => ({ value: c.id, label: `${c.shortCode} — ${c.name}` })),
           ]}
           onChange={(e) => {
+            setCountry('');
             setClientId(e.currentTarget.value);
           }}
         />
-        <TextField
+        <SelectField
           id="cf-country"
           label={t('companyFeed.country')}
           value={country}
-          maxLength={2}
+          options={[
+            { value: '', label: t('clientOverview.allCountries') },
+            ...[...new Set(sites.filter((s) => s.clientId === clientId).map((s) => s.countryCode))]
+              .sort()
+              .map((c) => ({ value: c, label: countryName(c, language) })),
+          ]}
           onChange={(e) => {
-            setCountry(e.currentTarget.value.toUpperCase());
+            setCountry(e.currentTarget.value);
           }}
         />
       </Card>
@@ -85,7 +100,7 @@ export function CompanyFeedPage() {
                     {item.project.projectId ?? t('companyFeed.project')}
                   </Link>
                 </div>
-                <div className="ocs-board__title">{feedText(t, item)}</div>
+                <div className="ocs-board__title">{feedText(t, item, language, item.project.projectId)}</div>
                 <div className="ocs-board__meta">{sourceLabel(t, item.source)}</div>
               </li>
             ))}
