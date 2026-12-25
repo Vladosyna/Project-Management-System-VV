@@ -3,7 +3,12 @@ import type { CalibrationQueueRow } from '../api.ts';
 import { canRecord, hoursLeft, recordCalibration, stateOfRank, stateRank } from '../calibration-view.ts';
 
 const row = (state: CalibrationQueueRow['state'], requestedOn: string | null = '2026-12-24') =>
-  ({ state, requestedOn, partsDone: 0, partsUnderWay: [] as string[] }) as CalibrationQueueRow;
+  ({
+    state,
+    requestedOn,
+    partsDone: 0,
+    partsUnderWay: [],
+  }) as Partial<CalibrationQueueRow> as CalibrationQueueRow;
 
 it('offers each step only where it can be recorded', () => {
   const steps = (r: CalibrationQueueRow) =>
