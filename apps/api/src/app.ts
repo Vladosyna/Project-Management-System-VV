@@ -357,7 +357,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   // Sub-path deployment: the proxy strips the mount (/ocs) but better-auth routes on baseURL's path, which keeps it
   // so that the issuer and OAuth endpoints AI clients see are reachable. Put the mount back; no-op at the root.
   const mount = new URL(rt.baseURL).pathname.replace(/\/+$/, '');
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => {
+  app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
+    // Security review (25 Dec): no AI agent gets a person's access before that person has set up MFA; the web app
+    // refuses them the same way (the /api gate below). Without this, a password alone opened MCP and REST.
+    if (c.req.method === 'POST' && c.req.path.endsWith('/oauth2/consent')) {
+      const session = await rt.auth.api.getSession({ headers: c.req.raw.headers });
+      if (session && session.user.twoFactorEnabled !== true) {
+        return c.json({ error: 'mfa_required', message: 'Set up two-factor authentication first' }, 403);
+      }
+    }
     if (!mount) return rt.auth.handler(c.req.raw);
     const url = new URL(c.req.raw.url);
     url.pathname = `${mount}${url.pathname}`;
