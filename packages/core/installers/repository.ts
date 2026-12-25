@@ -443,94 +443,91 @@ export async function legacyMarketDocuments(tx: Tx, clientId: string, countryCod
   return { quotes, invoices };
 }
 
-export async function pendingInstallerQuotes(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingInstallerQuotes(tx: Tx, ids?: readonly string[]) {
+  const p = priceProposal;
   const rows = await tx
     .select({
-      id: priceProposal.id,
-      clientId: priceProposal.clientId,
-      siteId: sql<string | null>`null`,
-      label: sql<string>`concat_ws(' ', ${priceProposal.amount}, ${priceProposal.currency}, ${priceProposal.sourceRef})`,
-      sourceRef: priceProposal.sourceRef,
+      id: p.id,
+      clientId: p.clientId,
+      siteId: installerJob.siteId,
+      label: sql<string>`concat_ws(' ', ${p.amount}, ${p.currency}, ${p.sourceRef})`,
+      sourceRef: p.sourceRef,
+      amount: p.amount,
+      currency: p.currency,
+      eur: p.eurAmount,
+      who: partner.realName,
     })
-    .from(priceProposal)
-    .where(
-      ids
-        ? inArray(priceProposal.id, [...ids])
-        : and(isNull(priceProposal.confirmedAt), isNull(priceProposal.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'installerQuote', ...r }));
+    .from(p)
+    .innerJoin(installerJob, eq(installerJob.id, p.jobId))
+    .innerJoin(partner, eq(partner.id, p.partnerId))
+    .where(ids ? inArray(p.id, [...ids]) : and(isNull(p.confirmedAt), isNull(p.archivedAt)));
+  return rows.map(({ amount, currency, eur, who, ...row }) => ({
+    ...{ kind: 'installerQuote', ...row },
+    details: {
+      ...{ what: 'quote', status: null, reference: null, on: null, who, countryCode: null },
+      ...{ money: { amount, currency, eur }, siteIds: [row.siteId] },
+    },
+  }));
 }
 
-export async function pendingSupplierInvoices(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingSupplierInvoices(tx: Tx, ids?: readonly string[]) {
+  const i = supplierInvoice;
   const rows = await tx
     .select({
-      id: supplierInvoice.id,
-      clientId: supplierInvoice.clientId,
-      siteId: supplierInvoice.siteId,
-      label: sql<string>`concat_ws(' ', ${supplierInvoice.reference}, ${supplierInvoice.amount}, ${supplierInvoice.currency})`,
-      sourceRef: supplierInvoice.sourceRef,
+      id: i.id,
+      clientId: i.clientId,
+      siteId: i.siteId,
+      label: sql<string>`concat_ws(' ', ${i.reference}, ${i.amount}, ${i.currency})`,
+      sourceRef: i.sourceRef,
+      reference: i.reference,
+      on: i.invoiceDate,
+      amount: i.amount,
+      currency: i.currency,
+      eur: i.eurAmount,
+      who: partner.realName,
     })
-    .from(supplierInvoice)
-    .where(
-      ids
-        ? inArray(supplierInvoice.id, [...ids])
-        : and(isNull(supplierInvoice.confirmedAt), isNull(supplierInvoice.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'supplierInvoice', ...r }));
+    .from(i)
+    .innerJoin(partner, eq(partner.id, i.partnerId))
+    .where(ids ? inArray(i.id, [...ids]) : and(isNull(i.confirmedAt), isNull(i.archivedAt)));
+  return rows.map(({ reference, on, amount, currency, eur, who, ...row }) => ({
+    ...{ kind: 'supplierInvoice', ...row },
+    details: {
+      ...{ what: 'invoice', status: null, reference, on, who, countryCode: null },
+      ...{ money: { amount, currency, eur }, siteIds: [row.siteId] },
+    },
+  }));
 }
 
-export async function pendingInstallerDocuments(
-  tx: Tx,
-  ids?: readonly string[],
-): Promise<
-  {
-    kind: string;
-    id: string;
-    clientId: string;
-    siteId: string | null;
-    label: string;
-    sourceRef: string | null;
-  }[]
-> {
+export async function pendingInstallerDocuments(tx: Tx, ids?: readonly string[]) {
+  const d = installerDocument;
   const rows = await tx
     .select({
-      id: installerDocument.id,
-      clientId: installerDocument.clientId,
+      id: d.id,
+      clientId: d.clientId,
       siteId: sql<string | null>`null`,
-      label: sql<string>`concat_ws(' ', ${installerDocument.countryCode}, ${installerDocument.kind}, ${installerDocument.reference}, ${installerDocument.amount}, ${installerDocument.currency})`,
-      sourceRef: installerDocument.sourceRef,
+      label: sql<string>`concat_ws(' ', ${d.countryCode}, ${d.kind}, ${d.reference}, ${d.amount}, ${d.currency})`,
+      sourceRef: d.sourceRef,
+      what: d.kind,
+      reference: d.reference,
+      on: d.documentDate,
+      amount: d.amount,
+      currency: d.currency,
+      eur: d.eurAmount,
+      countryCode: d.countryCode,
+      who: partner.realName,
+      siteIds: sql<string[]>`array(
+        SELECT s.site_id::text FROM ${installerDocumentSite} s WHERE s.document_id = installer_document.id)`,
     })
-    .from(installerDocument)
-    .where(
-      ids
-        ? inArray(installerDocument.id, [...ids])
-        : and(isNull(installerDocument.confirmedAt), isNull(installerDocument.archivedAt)),
-    );
-  return rows.map((r) => ({ kind: 'installerDocument', ...r }));
+    .from(d)
+    .innerJoin(partner, eq(partner.id, d.partnerId))
+    .where(ids ? inArray(d.id, [...ids]) : and(isNull(d.confirmedAt), isNull(d.archivedAt)));
+  return rows.map(({ what, reference, on, amount, currency, eur, countryCode, who, siteIds, ...row }) => ({
+    ...{ kind: 'installerDocument', ...row },
+    details: {
+      ...{ what, status: null, reference, on, who, countryCode },
+      ...{ money: { amount, currency, eur }, siteIds },
+    },
+  }));
 }
 
 /** D-59: one installer's entries for one item; the lock keeps two people from using the same goods. */

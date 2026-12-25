@@ -9,9 +9,8 @@ import '../all.ts';
 import {
   createRoleChecker,
   effectiveRoles,
-  CLIENT_ACCESS_ENABLED,
+  EXTERNAL_ACCESS_ENABLED,
   MARKET_ACCESS_ENABLED,
-  PARTNER_ACCESS_ENABLED,
   renderPermissionMatrix,
 } from '../index.ts';
 
@@ -70,12 +69,8 @@ describe('role × permission', () => {
 });
 
 describe('guards', () => {
-  it('every outside kind is switched off until its security review', () => {
-    expect([CLIENT_ACCESS_ENABLED, PARTNER_ACCESS_ENABLED, MARKET_ACCESS_ENABLED]).toEqual([
-      false,
-      false,
-      false,
-    ]);
+  it('external access is switched off until the V1.1 security review', () => {
+    expect(EXTERNAL_ACCESS_ENABLED).toBe(false);
     for (const grant of grants) {
       expect(checker.has(actorWith('client'), key(grant.key))).toBe(false);
       expect(checker.has(actorWith('partner'), key(grant.key))).toBe(false);
@@ -83,20 +78,24 @@ describe('guards', () => {
     }
   });
 
-  it('each outside kind has its own switch, which opens exactly its own grants and nobody else’s', () => {
-    const kinds = ['client', 'partner', 'market'] as const;
-    for (const on of kinds) {
-      const open = createRoleChecker({ [`${on}Access`]: true });
-      for (const grant of grants)
-        for (const kind of kinds)
-          expect(open.has(actorWith(kind), key(grant.key)), `${on} on: ${kind} ${grant.key}`).toBe(
-            kind === on && grant.roles.includes(kind),
-          );
+  it('market access has its own switch, off until its review, and opens the market grants alone', () => {
+    expect(MARKET_ACCESS_ENABLED).toBe(false);
+    const open = createRoleChecker({ externalAccess: false, marketAccess: true });
+    for (const grant of grants) {
+      expect(open.has(actorWith('market'), key(grant.key))).toBe(grant.roles.includes('market'));
+      expect(open.has(actorWith('client'), key(grant.key))).toBe(false);
+    }
+  });
+
+  it('when external access is on, a client actor gets exactly the client grants', () => {
+    const open = createRoleChecker({ externalAccess: true });
+    for (const grant of grants) {
+      expect(open.has(actorWith('client'), key(grant.key))).toBe(grant.roles.includes('client'));
     }
   });
 
   it('a role that does not fit the actor kind is ignored (a staff account cannot act as a client, or vice versa)', () => {
-    expect(effectiveRoles({ ...actorWith('admin'), kind: 'client' }, { clientAccess: true })).toEqual([]);
+    expect(effectiveRoles({ ...actorWith('admin'), kind: 'client' }, { externalAccess: true })).toEqual([]);
     expect(effectiveRoles({ ...actorWith('client'), kind: 'staff' })).toEqual([]);
     expect(effectiveRoles({ ...actorWith('admin'), kind: 'system' })).toEqual([]);
     expect(effectiveRoles({ ...actorWith('ai_agent'), kind: 'staff' })).toEqual([]);
