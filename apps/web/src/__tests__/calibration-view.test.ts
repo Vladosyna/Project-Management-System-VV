@@ -3,7 +3,7 @@ import type { CalibrationQueueRow } from '../api.ts';
 import { canRecord, hoursLeft, recordCalibration, stateOfRank, stateRank } from '../calibration-view.ts';
 
 const row = (state: CalibrationQueueRow['state'], requestedOn: string | null = '2026-12-24') =>
-  ({ state, requestedOn }) as CalibrationQueueRow;
+  ({ state, requestedOn, partsDone: 0, partsUnderWay: [] as string[] }) as CalibrationQueueRow;
 
 it('offers each step only where it can be recorded', () => {
   const steps = (r: CalibrationQueueRow) =>
@@ -15,7 +15,7 @@ it('offers each step only where it can be recorded', () => {
   expect(steps(row('access_planned'))).toEqual(['access']); // not calibrated before the access opens
   expect(steps(row('access_open'))).toEqual(['access', 'complete']);
   expect(steps(row('ready', null))).toEqual(['request', 'complete']); // nobody has to be asked (D-98)
-  expect(steps({ ...row('ready', null), standard: 'L' })).toEqual([]);
+  expect(steps({ ...row('ready', null), partsDone: 1 })).toEqual([]);
   expect(steps(row('access_ended'))).toEqual(['access', 'complete']);
 });
 
