@@ -6,6 +6,21 @@ import { writeCalibration } from '../api.ts';
 import { recordCalibration, type CalibrationStep } from '../calibration-view.ts';
 import type { MarkedStore } from '../mark-installed.ts';
 
+const FIELDS = {
+  request: [
+    ['date', 'date'],
+    ['ref', 'text'],
+  ],
+  access: [
+    ['from', 'datetime-local'],
+    ['hours', 'number'],
+  ],
+  complete: [
+    ['done', 'date'],
+    ['result', 'text'],
+  ],
+} as const;
+
 export function CalibrationBulkForm(props: {
   step: CalibrationStep;
   stores: readonly MarkedStore[];
@@ -26,8 +41,9 @@ export function CalibrationBulkForm(props: {
   });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ done: number; refused: string[] } | null>(null);
-  const field = (key: keyof typeof form, type = 'text') => (
+  const field = (key: keyof typeof form, type: string) => (
     <TextField
+      key={key}
       id={`calibration-bulk-${key}`}
       type={type}
       {...(type === 'date' ? { max: props.today } : {})}
@@ -67,22 +83,7 @@ export function CalibrationBulkForm(props: {
         </FormMessage>
       ) : (
         <Form onSubmit={submit}>
-          {step === 'request' ? (
-            <>
-              {field('date', 'date')}
-              {field('ref')}
-            </>
-          ) : step === 'access' ? (
-            <>
-              {field('from', 'datetime-local')}
-              {field('hours', 'number')}
-            </>
-          ) : (
-            <>
-              {field('done', 'date')}
-              {field('result')}
-            </>
-          )}
+          {FIELDS[step].map(([key, type]) => field(key, type))}
           <Button type="submit" disabled={busy || !ready}>
             {t(`calibration.bulk.${step}`, { count: String(stores.length) })}
           </Button>
