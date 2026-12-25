@@ -56,7 +56,7 @@ Every submission stands in the [Intake Register](08-reports.md#84-intake-registe
 
 ## 2.3 The market's data (SOP-DEL-04)
 
-Open **Market input → Open a form**, pick the form and a **Due date**. Fill it from what the market writes, let an AI assistant suggest answers from its mail, or load the filled Excel file. Details: [Market Input](07-market-and-installers.md#71-market-input).
+Open **Market input → Open a form**, pick the form and a **Due date**. The form is in sections: each says how much is answered and what is missing, and one is open at a time. Fill it from what the market writes, let an AI assistant suggest answers from its mail, or load the filled Excel file. Details: [Market Input](07-market-and-installers.md#71-market-input).
 
 When the data is there, **Record a step** → *Card complete*. If a requested card is still incomplete after 10 days, the PM gets an action (R7).
 

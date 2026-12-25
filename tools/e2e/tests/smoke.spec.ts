@@ -2365,13 +2365,18 @@ test('Market input: a director opens the form for a store and edits an answer in
   await expect(director.getByText('Saved.')).toBeVisible();
   await director.reload();
   await expect(director.getByLabel(/^Store ID/)).toHaveValue('ES-MAD-001');
+  // The form opens a section at a time (visual audit of 25 Dec).
+  const checklist = () => director.getByRole('button', { name: 'Open: Readiness checklist' }).click();
+  await director.screenshot({ path: 'test-results/market-sections-en.png', fullPage: true });
   // D-70: a checklist item that does not apply waits for its reason, then keeps it.
+  await checklist();
   await director.getByLabel(/^Permits/).selectOption({ label: 'Not applicable' });
   await expect(director.getByRole('button', { name: 'Save item' })).toBeDisabled();
   await director.getByLabel('Why it does not apply').fill('Street store, no mall');
   await director.getByRole('button', { name: 'Save item' }).click();
   await expect(director.getByRole('button', { name: 'Save item' })).toHaveCount(0);
   await director.reload();
+  await checklist();
   await expect(director.getByLabel('Why it does not apply')).toHaveValue('Street store, no mall');
   // D-37 decision 4: the director switches an item off for this store; it is listed apart with the reason.
   const permits = director.getByRole('listitem').filter({ has: director.getByLabel(/^Permits/) });
