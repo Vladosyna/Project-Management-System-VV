@@ -33,6 +33,7 @@ import {
 import { Day } from '../day.tsx';
 import { loadPart } from '../load-part.ts';
 import { stepText } from '../feed-text.ts';
+import { useReportClient } from '../report-client.ts';
 import { REPORT_TABS, SectionTabs } from '../section-tabs.tsx';
 import { storeCounts } from '../project-views.ts';
 import { weekRows, type WeekRow } from '../weekly-groups.ts';
@@ -114,7 +115,7 @@ export function WeeklyReportPage() {
   const { t, language } = useI18n();
   const [weeks] = useState(() => recentWeeks());
   const [clients, setClients] = useState<ClientSummary[]>([]);
-  const [clientId, setClientId] = useState('');
+  const [clientId, setClientId] = useReportClient(clients);
   const [weekStart, setWeekStart] = useState(weeks[0]?.start ?? '');
   const [data, setData] = useState<Week | 'failed' | null>(null);
   const [showLater, setShowLater] = useState(false);
