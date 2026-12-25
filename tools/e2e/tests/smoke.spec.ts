@@ -2613,7 +2613,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
     .getByRole('link', { name: 'Waiting for calibration 1' })
     .click();
   // D-98: the cameras to check are a view beside it; the platform reads nothing here.
-  await expect(pm.getByRole('navigation', { name: 'Views' })).toContainText('Cameras to check 0');
+  await expect(pm.getByRole('navigation', { name: 'Views' })).not.toContainText('Cameras to check');
   const waiting = pm.getByRole('row', { name: /CLIENTA-ES-MAD-001/ });
   await expect(pm.getByRole('table')).toContainText('Can be calibrated, no approval needed');
   await waiting.getByRole('checkbox').check();
@@ -3225,7 +3225,8 @@ test('A client and a store are added by hand; the store gets its Project ID (E1)
   await page.getByRole('button', { name: 'Add store' }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText('CLIENTN-PT-OPO-001').first()).toBeVisible();
-  await page.getByLabel('Store standard').selectOption('L');
+  await page.getByRole('button', { name: 'Change: Store standard' }).click();
+  await page.getByLabel('Store standard', { exact: true }).selectOption('L');
   await page.getByRole('button', { name: 'Save standard' }).click();
   await expect(page.getByText('Standard L').first()).toBeVisible();
 });
@@ -3445,8 +3446,10 @@ test('A person is invited by link, and a director names the PM of a store (Vlad,
   await page.getByLabel('Evidence', { exact: true }).fill('Letter of 1 Dec');
   await page.getByRole('button', { name: 'Record installed: 1' }).click();
   await expect(page.getByText('Recorded: 1.')).toBeVisible();
-  await expect(bulk.getByRole('button', { name: 'Mark as installed: 0' })).toBeDisabled();
+  // The store has left To install, so there is nothing more to mark.
+  await expect(bulk.getByRole('button', { name: 'Mark as installed: 1' })).toHaveCount(0);
   // An installed store opens with what is left until it is paid (visual audit of 25 Dec).
+  await page.goto('/projects?view=all');
   await page.getByRole('link', { name: 'Store is up', exact: true }).first().click();
   const left = page.getByRole('list', { name: 'What is left' }).getByRole('listitem');
   await expect(left).toHaveCount(5);
