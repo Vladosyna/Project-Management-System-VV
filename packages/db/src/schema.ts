@@ -114,6 +114,8 @@ export const client = pgTable('client', {
   complianceScope: text('compliance_scope', { enum: ['site', 'country'] })
     .notNull()
     .default('site'),
+  /** D-98 (0095): the client approves every calibration in its own system and opens access for some hours. */
+  calibrationApproval: boolean('calibration_approval').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
@@ -135,6 +137,8 @@ export const site = pgTable('site', {
   pmId: uuid('pm_id'),
   /** D-89 (0089): the PMs beside the main one. */
   extraPmIds: uuid('extra_pm_ids').array().notNull().default([]),
+  /** D-98 (0095): looks after the devices and the calibration of the store. */
+  engineerId: uuid('engineer_id'),
   /** Migration 0015: the mall on the device platform (plazaUnid). */
   platformRef: text('platform_ref'),
   /** Migration 0015: offline alerts on or off for this project (checkbox, off by default). */
@@ -1757,6 +1761,9 @@ export const calibration = pgTable('calibration', {
   doneOn: date('done_on', { mode: 'string' }),
   result: text('result'),
   doneBy: uuid('done_by'),
+  /** D-98 (0095): the shop or area of a large site; with a done one, whether others still have to follow. */
+  part: text('part'),
+  moreToCome: boolean('more_to_come').notNull().default(false),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
