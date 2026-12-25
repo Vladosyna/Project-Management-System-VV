@@ -49,6 +49,23 @@ export async function findActiveSite(tx: Tx, id: string) {
   )[0];
 }
 
+/** Each store's linked cameras, lost ones left out, and how many of them the list says are up; none = not in the map. */
+export async function linkedCameras(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return new Map<string, { linked: number; up: number }>();
+  const rows = await tx
+    .select({
+      siteId: device.siteId,
+      linked: sql<number>`count(*)::int`,
+      up: sql<number>`(count(*) FILTER (WHERE ${device.status} NOT IN ('planned', 'shipped', 'received')))::int`,
+    })
+    .from(device)
+    .where(
+      and(inArray(device.siteId, [...siteIds]), isNull(device.archivedAt), sql`${device.status} <> 'lost'`),
+    )
+    .groupBy(device.siteId);
+  return new Map(rows.map(({ siteId, ...cameras }) => [siteId, cameras]));
+}
+
 /** Active devices with this SN (any case), with the Project ID they sit on (R6). */
 export async function activeDevicesWithSn(tx: Tx, sn: string) {
   return tx

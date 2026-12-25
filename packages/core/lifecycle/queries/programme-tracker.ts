@@ -3,6 +3,7 @@
 // programme or country. Read in a fixed number of queries whatever the number of projects; each row is read exactly like the
 // Lifecycle tab (lifecycleView).
 import { z } from 'zod';
+import { linkedCameras } from '../../devices/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf, activeTemplates, pickTemplate } from '../repository.ts';
@@ -30,6 +31,10 @@ export const programmeTracker = defineQuery({
     );
     const templates = await activeTemplates(ctx.tx);
     const coverage = await commercialCoverage(ctx.tx);
+    const cameras = await linkedCameras(
+      ctx.tx,
+      sites.map((s) => s.id),
+    );
     const inDoubt = await datesInDoubt(ctx.tx, sites);
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
@@ -39,6 +44,7 @@ export const programmeTracker = defineQuery({
         plannedInstallationDate: s.plannedInstallationDate,
         countryCode: s.countryCode,
         now: ctx.now,
+        cameras: cameras.get(s.id),
         covered: gateCoverage(coverage.get(s.id)),
       });
       return {
@@ -57,6 +63,7 @@ export const programmeTracker = defineQuery({
         status: s.status,
         /** R49 (D-85): a source states another installation date and nobody settled it, or the plan is not changed yet. */
         dateToConfirm: inDoubt.has(s.id),
+        camerasToRecord: s.status === 'open' ? view.camerasToRecord : 0,
         readinessAtRisk: s.status === 'open' && view.readinessAtRisk,
       };
     });

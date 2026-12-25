@@ -1,6 +1,7 @@
 // lifecycle.siteLifecycle.read — E3: a project's steps, its gates (passed / current / not started), the planned
 // installation date and R9 readiness, for the Lifecycle tab and the overview stage.
 import { z } from 'zod';
+import { linkedCameras } from '../../devices/index.ts';
 import { isHandoverOff } from '../../intake/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { asChecklist, goNoGoChecklist } from '../open-readiness.ts';
@@ -27,6 +28,7 @@ export const siteLifecycle = defineQuery({
       plannedInstallationDate: project.plannedInstallationDate,
       countryCode: project.countryCode,
       now: ctx.now,
+      cameras: (await linkedCameras(ctx.tx, [project.id])).get(project.id),
       covered: gateCoverage((await commercialCoverage(ctx.tx)).get(project.id)),
     });
     const rows = await readinessItemsOf(ctx.tx, [project.id], { type: 'checklist_item' });
@@ -50,6 +52,7 @@ export const siteLifecycle = defineQuery({
       /** R8: when the planned date was agreed with the market; null = not agreed. */
       installationAgreedOn: project.installationAgreedOn,
       workingDaysToInstallation: view.workingDaysToInstallation,
+      camerasToRecord: view.camerasToRecord,
       readinessAtRisk: view.readinessAtRisk,
     };
   },
