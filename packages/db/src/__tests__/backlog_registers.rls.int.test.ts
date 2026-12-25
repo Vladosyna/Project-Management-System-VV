@@ -56,8 +56,8 @@ const cases = [
   [
     db.calibration,
     { ...store, requestedOn: '2026-12-01', requestRef: 'Message 0001', requestedBy: by },
-    // One running calibration per store; access ends after it opens; done only with access and a result.
-    [{}, { accessFrom: at, accessUntil: at }, { doneOn: '2026-12-02', doneBy: by, result: 'OK' }],
+    // One running calibration per store; access ends after it opens; done only with a result (0095: without access too).
+    [{}, { accessFrom: at, accessUntil: at }, { doneOn: '2026-12-02', doneBy: by, result: ' ' }],
   ],
   [
     db.liveChange,
