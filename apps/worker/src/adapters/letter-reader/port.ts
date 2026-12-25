@@ -39,6 +39,20 @@ export const finding = z.discriminatedUnion('kind', [
   }),
   /** `task` is the ref of one of the open tasks. */
   z.object({ kind: z.literal('task_done'), projectId, task: z.string() }),
+  /** A purchase order the client gives us. `projectId` is its first store, the further ones follow. */
+  z.object({
+    ...{ kind: z.literal('client_po'), projectId, otherStores: z.array(projectId).max(200) },
+    ...{ number: z.string().trim().min(1).max(100), date: z.iso.date().nullable() },
+    amount: z
+      .string()
+      .regex(/^\d{1,12}(\.\d{1,2})?$/)
+      .nullable(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable(),
+    part: z.enum(['all', 'hardware', 'installation']),
+  }),
   /** `field` is the ref of one of the empty fields; the value in the format given with it. */
   z.object({
     ...{ kind: z.literal('answer'), projectId, field: z.string(), value: z.string().trim().min(1).max(2000) },

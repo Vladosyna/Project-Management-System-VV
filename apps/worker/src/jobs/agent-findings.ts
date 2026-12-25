@@ -2,8 +2,9 @@
 // of ours. A case, a task, a note, a store status, an installation that took place, a
 // case that moves on and a task that is done wait for a person under Decisions (D-91); the sensor count and the installation date are kept
 // as what the source states (R49, D-85): they change nothing until a person settles them. An answer to an empty question of a
-// form waits for a person on that form (D-56).
+// form waits for a person on that form (D-56). A client's PO becomes a commercial record a person confirms (E13 AC1, D-88).
 import { aiAgentActor, DomainError, type Kernel } from '@ocs/core/kernel';
+import { proposeRecord, siteCommercial } from '@ocs/core/commercial';
 import { proposeAnswers } from '@ocs/core/forms';
 import { recordStoreFact } from '@ocs/core/lifecycle';
 import type { caseList } from '@ocs/core/cases';
@@ -47,8 +48,8 @@ function targetOf(f: Finding, sites: readonly Site[], work: OpenWork, source: Fo
   const site = sites.find((s) => s.projectId === f.projectId);
   // A case and a task know no form as a source: the reference says which one.
   const from = { kind: source.kind === 'form' ? ('manual' as const) : source.kind, ref: source.ref };
-  if (!site || f.kind === 'sensor_count' || f.kind === 'installation_date' || f.kind === 'answer')
-    return undefined;
+  if (!site || f.kind === 'sensor_count' || f.kind === 'installation_date') return undefined;
+  if (f.kind === 'answer' || f.kind === 'client_po') return undefined;
   const siteId = site.id;
   if (f.kind === 'note') return { siteId, targetCommand: 'work.note.save', input: { siteId, body: f.body } };
   if (f.kind === 'store_status') {
@@ -86,9 +87,61 @@ function targetOf(f: Finding, sites: readonly Site[], work: OpenWork, source: Fo
   return { siteId, targetCommand: 'work.action.create', input };
 }
 
+/**
+ * A client's PO: the record on its first store and, for a batch, a proposal to link the other ones. Nothing when a store is
+ * not ours or one of them has a PO with this number already, confirmed or waiting. True: something was written.
+ */
+async function putPo(
+  kernel: Pick<Kernel, 'execute' | 'read'>,
+  f: Extract<Finding, { kind: 'client_po' }>,
+  sites: readonly Site[],
+  from: FoundIn,
+  now: Date,
+): Promise<boolean> {
+  const actor = aiAgentActor();
+  const wanted = [...new Set([f.projectId, ...f.otherStores])];
+  const stores = wanted.flatMap((id) => sites.filter((s) => s.projectId === id));
+  const [home, ...others] = stores;
+  // A PO on some of its stores only would count its whole amount on those: people enter such a one.
+  if (!home || stores.length !== wanted.length) return false;
+  if (stores.some((s) => s.clientId !== home.clientId || s.countryCode !== home.countryCode)) return false;
+  const same = (reference: string | null) => reference?.trim().toLowerCase() === f.number.toLowerCase();
+  for (const { id: siteId } of stores) {
+    const records = await kernel.read(siteCommercial, actor, { siteId });
+    if (records.some((r) => r.kind === 'client_po' && same(r.reference))) return false;
+  }
+  // OCS converts with a rate and its day; the agent has none, so another currency is named for the person who confirms.
+  const inEuro = f.amount !== null && f.currency === 'EUR';
+  const amount =
+    f.amount !== null && !inEuro ? `; amount in the PO: ${f.amount} ${f.currency ?? ''}`.trimEnd() : '';
+  const sourceRef = `${from.label.trim().slice(0, 200)} (${from.ref})${amount}`;
+  const recordDate = f.date ?? day(from.saidAt < now ? from.saidAt : now);
+  const { id: recordId } = await kernel.execute(
+    proposeRecord,
+    actor,
+    {
+      ...{ siteId: home.id, kind: 'client_po', reference: f.number, recordDate, part: f.part, sourceRef },
+      ...(inEuro ? { money: { amount: f.amount ?? '', currency: 'EUR' } } : {}),
+    },
+    'system',
+  );
+  if (others.length > 0) {
+    const input = { recordId, siteIds: others.map((s) => s.id) };
+    const source = { kind: from.kind, ref: from.ref };
+    const proposal = {
+      siteId: home.id,
+      targetCommand: 'commercial.record.linkSites' as const,
+      input,
+      source,
+    };
+    await kernel.execute(createAiProposal, actor, proposal, 'system');
+  }
+  return true;
+}
+
 /** Writes the findings of one source and says how many were written. OCS refusing one does not hold up the others. */
 export async function putFindings(
-  kernel: Pick<Kernel, 'execute'>,
+  kernel: Pick<Kernel, 'execute' | 'read'>,
   {
     findings,
     sites,
@@ -118,6 +171,8 @@ export async function putFindings(
         const sourceKind = from.kind === 'mail' ? 'email' : 'record';
         const fact = { siteId: site.id, ...said, sourceKind, sourceRef: from.ref };
         await kernel.execute(recordStoreFact, actor, fact, 'system');
+      } else if (f.kind === 'client_po') {
+        if (!(await putPo(kernel, f, sites, from, now))) continue;
       } else if (f.kind === 'answer') {
         const asked = empty.find((e) => e.ref === f.field && e.projectId === f.projectId);
         if (!asked) continue;
