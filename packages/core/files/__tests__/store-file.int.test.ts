@@ -109,6 +109,21 @@ describe('files (D-46)', () => {
     ).toBe(1);
   });
 
+  it("an agent's new version leaves the confirmed one in force until a person confirms it", async () => {
+    const active = (id: string) =>
+      countRows(testDb.url, 'stored_file WHERE id = $1 AND archived_at IS NULL', [id]);
+    const next = (supersedesId: string) =>
+      t.kernel.execute(storeFile, agent, file({ supersedesId, sourceRef: 'Message 0007' }), 'test');
+    const first = await t.kernel.execute(storeFile, pm, file(), 'test');
+    const second = await next(first.id);
+    expect(await active(first.id)).toBe(1);
+    // A better version of the proposal replaces the proposal only.
+    const third = await next(second.id);
+    expect([await active(first.id), await active(second.id), third.version]).toEqual([1, 0, 3]);
+    await t.kernel.execute(confirmFile, pm, { fileId: third.id }, 'test');
+    expect([await active(first.id), await active(third.id)]).toEqual([0, 1]);
+  });
+
   it('refuses a bad type, a too large file, the same stored object twice, and a role without the permission', async () => {
     await expect(
       t.kernel.execute(storeFile, pm, file({ mimeType: 'application/x-msdownload' }), 'test'),

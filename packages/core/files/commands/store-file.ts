@@ -13,6 +13,7 @@ import {
 } from '../../kernel/index.ts';
 import { filesPermissions } from '../permissions.ts';
 import {
+  archiveEarlierVersions,
   FILE_OWNER_TYPES,
   fileWithObjectKey,
   findActiveSite,
@@ -75,16 +76,18 @@ export const storeFile = defineCommand({
       if (!i.ownerId || !(await hasDeviceRecord(ctx.tx, i.ownerId, place.id)))
         throw new NotFound('device_record', i.ownerId ?? 'none');
     }
+    const byAgent = ctx.actor.via !== undefined;
+    const byPerson = !byAgent && i.arrivedVia === undefined;
     let version = 1;
     if (i.supersedesId) {
       const previous = await lockActiveFile(ctx.tx, i.supersedesId);
       if (previous?.siteId !== place.id || previous.ownerType !== i.ownerType)
         throw new NotFound('stored_file', i.supersedesId);
-      await updateFile(ctx.tx, previous.id, { archivedAt: ctx.now });
+      // A version nobody has confirmed does not put a confirmed one out of force; confirming it does.
+      if (byPerson) await archiveEarlierVersions(ctx.tx, previous.id, ctx.now);
+      else if (!previous.confirmedAt) await updateFile(ctx.tx, previous.id, { archivedAt: ctx.now });
       version = previous.version + 1;
     }
-    const byAgent = ctx.actor.via !== undefined;
-    const byPerson = !byAgent && i.arrivedVia === undefined;
     const row = {
       id: ctx.newId(),
       clientId: place.clientId,
