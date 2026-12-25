@@ -2021,7 +2021,7 @@ test('Client overview: a director prepares the Friday overview for Client A (D-5
       .first(),
   ).toBeVisible();
   await page.goto('/company-feed');
-  await expect(page.getByLabel('Client', { exact: true }).locator('option:checked')).toHaveText(
+  await expect(page.getByLabel('Company', { exact: true }).locator('option:checked')).toHaveText(
     'CLIENTA — Client A',
   );
   await page.getByLabel('Country').selectOption({ label: 'Spain' });
