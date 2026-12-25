@@ -2391,6 +2391,10 @@ test('Market input: a director opens the form for a store and edits an answer in
     { key: 'site_readiness', name: 'Site readiness' },
     { key: 'survey', name: 'Survey' },
   ];
+  // I10: a firewall list (documentation addresses); the PM chooses it for the client on the installer's site page.
+  const line = { purpose: 'data', hosts: ['data.example.com'], ip: '192.0.2.10', ports: [443, 1883] };
+  const list = { platform: 'store', region: 'Region 1', lines: [line] };
+  expect((await director.request.post('/api/network', { data: list })).ok()).toBeTruthy();
   const own = await director.request.post('/api/gate-templates', {
     data: { clientId: null, countryCode: 'ES', name: 'Readiness gate', gates },
   });
@@ -2947,6 +2951,12 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
     pm.getByRole('heading', { name: 'Installation site page · CLIENTA-ES-MAD-002' }),
   ).toBeVisible();
   await expect(pm.getByRole('row', { name: /^City Madrid, ES/ })).toBeVisible();
+  // I10: no firewall list yet for the client in Spain: the PM chooses one here and the page shows its addresses.
+  await pm.getByLabel('Firewall list for all stores of this client in ES').selectOption('Store · Region 1');
+  await pm.screenshot({ path: 'test-results/installer-page-choice.png', fullPage: true });
+  await pm.getByRole('button', { name: 'Use this list' }).click();
+  await expect(pm.getByRole('row', { name: 'data.example.com (192.0.2.10) Ports 443, 1883' })).toBeVisible();
+  await expect(pm.getByRole('button', { name: 'Use this list' })).toHaveCount(0);
   await pm.emulateMedia({ media: 'print' });
   await expect(pm.getByRole('button', { name: 'Print / save as PDF' })).toBeHidden();
   await pm.screenshot({ path: 'test-results/installer-page-print.png', fullPage: true });

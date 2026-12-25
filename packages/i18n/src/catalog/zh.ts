@@ -51,6 +51,7 @@ export const zh = {
   'network.client': '客户',
   'network.country': '国家代码（2 个字母）',
   'network.pick': '请选择…',
+  'network.choice': '该客户在 {country} 所有门店使用的防火墙清单',
   'network.choose': '使用这份清单',
   'network.badLines': '以下行无法识别：{lines}。',
   'network.outcome.ok': '已保存。',
@@ -62,7 +63,7 @@ export const zh = {
   'installerPage.network': '防火墙：需放行的出站连接',
   'installerPage.ports': '端口 {list}',
   'installerPage.noNetwork':
-    '该客户在这个国家还没有选定防火墙清单（管理 → 网络），因此页面不显示需要放行的内容。',
+    '该客户在这个国家还没有选定防火墙清单，因此页面不显示需要放行的内容。清单在“管理 → 网络”中维护。',
   'admin.tab.dingtalk': '钉钉',
   'admin.tab.ai': 'AI 连接',
   'proposals.title': '决定',

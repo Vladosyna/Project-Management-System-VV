@@ -1,10 +1,11 @@
 // /installer-page/$siteId — E12 AC2: the site page that goes with the installer's scope of work. Print → save as PDF. The
 // page is always English; what staff see around it is never printed. OCS does not send it: a person does.
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { translate, type MessageKey } from '@ocs/i18n';
 import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { loadInstallerPage, type InstallerPage } from '../api.ts';
+import { NetworkChoice } from './network-choice.tsx';
 
 const en = (key: MessageKey, params?: Record<string, string>) => translate('en', key, params);
 
@@ -29,7 +30,7 @@ function Rows(props: { title: string; rows: readonly (readonly [string, string])
 export function InstallerPageScreen(props: { siteId: string }) {
   const { t } = useI18n();
   const [page, setPage] = useState<InstallerPage | 'forbidden' | 'failed' | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
     loadInstallerPage(props.siteId).then(
       (p) => {
         setPage(p ?? 'forbidden');
@@ -39,6 +40,7 @@ export function InstallerPageScreen(props: { siteId: string }) {
       },
     );
   }, [props.siteId]);
+  useEffect(load, [load]);
   if (page === null) return <p>{t('common.loading')}</p>;
   if (page === 'forbidden') return <p>{t('commercial.noAccess')}</p>;
   if (page === 'failed') return <FormMessage tone="error">{t('installerPage.failed')}</FormMessage>;
@@ -63,7 +65,12 @@ export function InstallerPageScreen(props: { siteId: string }) {
         {page.missing.length > 0 ? (
           <p role="status">{t('installerPage.missing', { list: page.missing.join(', ') })}</p>
         ) : null}
-        {page.firewall === null ? <p role="status">{t('installerPage.noNetwork')}</p> : null}
+        {page.firewall === null ? (
+          <>
+            <p role="status">{t('installerPage.noNetwork')}</p>
+            <NetworkChoice clientId={page.clientId} countryCode={page.countryCode} onDone={load} />
+          </>
+        ) : null}
         <p>
           <Button variant="primary" onClick={print}>
             {t('weeklyReport.print')}

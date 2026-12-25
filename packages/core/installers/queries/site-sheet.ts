@@ -22,6 +22,7 @@ export const siteSheet = defineQuery({
     const { facts, readiness } = await installerFacts(ctx.tx, store);
     const { jobs } = await jobsOfSite(ctx.tx, store.id);
     return {
+      clientId: store.clientId,
       projectId: store.projectId,
       storeName: store.name,
       cityName: store.cityName,

@@ -80,7 +80,7 @@ Store → **Technical → Installers**:
 
 ## 7.5 The page you give the installer
 
-**Site page for the installer**: store, date, devices, site answers, what the store prepares, the firewall addresses of this client. Always in English, without prices, names or contacts. It says what is still unanswered. **Print / save as PDF** and send it yourself.
+**Site page for the installer**: store, date, devices, site answers, what the store prepares, the firewall addresses of this client. Always in English, without prices, names or contacts. It says what is still unanswered. If no firewall list is chosen for the client in this country, choose it right there: **Use this list** sets it for all the client's stores in the country. **Print / save as PDF** and send it yourself.
 
 ![Site page for the installer](img/site-page.jpg)
 
