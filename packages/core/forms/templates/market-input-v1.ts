@@ -6,58 +6,9 @@
 // Part C is the readiness checklist B1–B11, due at D−20, D−2 or before calibration (R31 reads the D−2 items).
 // Created with forms.template.create (person only).
 
-type Type =
-  | 'text'
-  | 'email'
-  | 'date'
-  | 'date_window'
-  | 'number'
-  | 'enum'
-  | 'yes_no_tbc'
-  | 'attachment_slot'
-  | 'checklist_item';
-interface More {
-  answeredBy?: 'market' | 'vionvision';
-  options?: string[];
-  condition?: { field: string; equals: string };
-  guidanceEn?: string;
-  guidanceZh?: string;
-  dueOffset?: 'd_minus_20' | 'd_minus_2' | 'before_calibration';
-}
-/** r = required, o = optional, c = conditional (then `more.condition`). The market answers unless said otherwise. */
-const field = (
-  key: string,
-  section: string,
-  type: Type,
-  req: 'r' | 'o' | 'c',
-  en: string,
-  zh: string,
-  more: More = {},
-) => ({
-  key,
-  section,
-  type,
-  requirement: ({ r: 'required', o: 'optional', c: 'conditional' } as const)[req],
-  answeredBy: 'market' as 'market' | 'vionvision',
-  labelEn: en,
-  labelZh: zh,
-  ...more,
-});
+import { ATTACHED, check, field } from './field.ts';
+
 const POE_YES = { field: 'poe_available', equals: 'yes' };
-/** Part C: a checklist item, required unless optional, with what the market must show. */
-const check = (
-  key: string,
-  en: string,
-  zh: string,
-  due: NonNullable<More['dueOffset']>,
-  gEn: string,
-  gZh: string,
-  req: 'r' | 'o' = 'r',
-) => field(key, 'C', 'checklist_item', req, en, zh, { dueOffset: due, guidanceEn: gEn, guidanceZh: gZh });
-const ATTACHED = {
-  guidanceEn: 'Upload the file, or say when it follows.',
-  guidanceZh: '上传文件，或说明何时补交。',
-};
 
 export const marketInputV1 = {
   name: 'Vionvision Market Input',
