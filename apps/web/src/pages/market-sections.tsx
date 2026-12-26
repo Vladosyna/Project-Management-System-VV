@@ -5,7 +5,33 @@ import { Button, StatusChip, useI18n } from '@ocs/ui';
 import type { MarketField, MarketForm } from '../api.ts';
 import { formSections } from '../market-input.ts';
 
-const NAMED = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'B2', 'B3', 'C'] as const;
+const NAMED = [
+  'A1',
+  'A2',
+  'A3',
+  'A4',
+  'A5',
+  'A6',
+  'A7',
+  'A11',
+  'A12',
+  'A13',
+  'A14',
+  'A15',
+  'A16',
+  'A21',
+  'A22',
+  'A23',
+  'A24',
+  'A25',
+  'A26',
+  'A27',
+  'A28',
+  'A29',
+  'B2',
+  'B3',
+  'C',
+] as const;
 
 export function MarketSections(props: {
   form: MarketForm;

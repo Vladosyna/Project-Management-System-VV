@@ -1660,7 +1660,13 @@ export async function openCase(input: Record<string, unknown>): Promise<{ id: st
 
 /** MI-1, D-70: load a form template Vionvision ships; 'conflict' when it is loaded already. */
 export async function loadShippedTemplate(
-  name: 'market-input-v1' | 'acceptance-s' | 'acceptance-l' | 'installation-checklist',
+  name:
+    | 'market-input-v1'
+    | 'site-card-s'
+    | 'site-card-l'
+    | 'acceptance-s'
+    | 'acceptance-l'
+    | 'installation-checklist',
 ): Promise<'ok' | 'forbidden' | 'conflict'> {
   const res = await fetch(`/api/forms/templates/${name}`, {
     method: 'POST',

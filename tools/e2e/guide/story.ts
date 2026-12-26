@@ -1,7 +1,7 @@
 // The invented programme the user guide shows: one client in three countries, stores at different stages. Every name, number
 // and amount is made up (CLAUDE.md §3 rule 3). It is written through the commands of core, so the rules hold here too.
 import type { Actor } from '@ocs/contracts';
-import { acceptanceFormS, installationChecklist, marketInputV2 } from '@ocs/core/forms';
+import { acceptanceFormS, installationChecklist, marketInputV2, siteCardL, siteCardS } from '@ocs/core/forms';
 import { systemActor, type Command } from '@ocs/core/kernel';
 import { operations, type Runtime } from '@ocs/core/runtime';
 
@@ -76,7 +76,7 @@ export async function tellStory(rt: Runtime, people: People) {
   await run('director', 'org.partner.setCountries', { partnerId: crewOne, countries: ['ES'] });
   await run('director', 'org.partner.setLanguages', { partnerId: crewOne, languages: ['pt', 'en'] });
   const templates: Record<string, string> = {};
-  for (const t of [marketInputV2, acceptanceFormS, installationChecklist])
+  for (const t of [marketInputV2, siteCardS, siteCardL, acceptanceFormS, installationChecklist])
     templates[t.name] = (await run('director', 'forms.template.create', t)).id ?? '';
 
   // Quotation settings, plans, a sent quotation and what the client ordered.
@@ -357,6 +357,21 @@ export async function tellStory(rt: Runtime, people: People) {
     siteId: sunfield,
     status: 'on_hold',
     reason: 'The client moved the opening',
+  });
+
+  // A store whose client has no form of its own: the Site Information Card of CIP-S.
+  const { id: cardId = '' } = await run('pm', 'forms.request.open', {
+    siteId: lantern,
+    templateId: templates[siteCardS.name],
+    dueOn: day(9),
+  });
+  await run('pm', 'forms.answer.save', {
+    requestId: cardId,
+    answers: [
+      { field: 'store_name', value: 'Lantern Square' },
+      { field: 'entrance_count', value: 2 },
+      { field: 'ip_assignment', value: 'Static' },
+    ],
   });
 
   // The market's form.
