@@ -1670,13 +1670,25 @@ test('Projects is never wider than the window, with long names and many gates (v
   await expect(page.getByRole('link', { name: 'Source: Rule R44' })).toBeVisible();
   await page.screenshot({ path: 'test-results/blockers-wide.png' });
   // The same alert in three stores is one line, and its button opens the list.
+  let rule = 'R50';
   await page.unroute('**/api/actions*');
   await page.route('**/api/actions*', async (route) => {
     const response = await route.fetch();
     const [first] = (await response.json()) as object[];
-    const calibrate = { projectId: 'CLIENTA-ES-MAD-001', source: { kind: 'alert', ref: 'R50:0-1' } };
+    const calibrate = {
+      projectId: 'CLIENTA-ES-MAD-001',
+      source: { kind: 'alert', ref: `${rule}:0-1` },
+    };
     await route.fulfill({ response, json: ['1', '2', '3'].map((id) => ({ ...first, ...calibrate, id })) });
   });
+  // Work that can start blocks nothing; a real blocker of three stores is one line (visual audit, 26 Dec).
+  await page.goto('/blockers');
+  await expect(page.getByText(/^Alert: 0 · /)).toBeVisible();
+  rule = 'R14';
+  await page.reload();
+  await expect(page.getByText(/^Alert: 3 · /)).toBeVisible();
+  await expect(page.getByRole('row', { name: /3 stores Installed without a client PO/ })).toHaveCount(1);
+  rule = 'R50';
   await page.goto('/actions');
   await expect(page.getByText('Can be calibrated: installed, DPIA approved · 3 stores')).toBeVisible();
   await expect(page.getByText('Spain 3')).toBeVisible();
