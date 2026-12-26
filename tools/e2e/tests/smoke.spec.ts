@@ -3036,7 +3036,7 @@ test('Installation costs: a PM records an installer quote and invoice for a mark
   await expect(
     pm.getByRole('heading', { name: 'Installation site page · CLIENTA-ES-MAD-002' }),
   ).toBeVisible();
-  await expect(pm.getByRole('row', { name: /^City Madrid, ES/ })).toBeVisible();
+  await expect(pm.getByRole('row', { name: /^City Madrid, Spain/ })).toBeVisible();
   // I10: no firewall list yet for the client in Spain: the PM chooses one here and the page shows its addresses.
   await pm.getByLabel('Firewall list for all stores of this client in ES').selectOption('Store · Region 1');
   await pm.screenshot({ path: 'test-results/installer-page-choice.png', fullPage: true });

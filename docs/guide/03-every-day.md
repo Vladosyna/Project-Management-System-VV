@@ -13,7 +13,7 @@
 - **Done** closes an action (its owner, a director or a PM). An alert goes away by itself once the gap is closed: closing it by hand does not close the gap.
 - **Next installations** and **Waiting on others** (who outside OCS owes us something) stand on the right.
 
-**Team** is every open action of everybody. **Blockers** is what blocks projects, worst first, each with its owner: use it for the Monday meeting.
+**Team** is every open action of everybody. **Blockers** is what blocks projects, worst first, each with its owner: use it for the Monday meeting. Many stores with the same alert are one line. A store that is ready to calibrate is work, not a blocker: see **Projects → Waiting for calibration**.
 
 ![Team](img/today-team.jpg)
 

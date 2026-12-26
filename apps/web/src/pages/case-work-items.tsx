@@ -10,6 +10,7 @@ import {
   type StaffMember,
   type WorkItem,
 } from '../api.ts';
+import { dayLabel } from '../dates.ts';
 
 const TEAMS = ['ALG', 'PLT', 'FW', 'TST', 'DEL'] as const;
 type Outcome = 'forbidden' | 'invalid' | 'rule' | 'conflict' | 'failed';
@@ -17,7 +18,7 @@ type Save = (path: string, body: Record<string, unknown>) => Promise<boolean>;
 const id = encodeURIComponent;
 
 function ItemRow(props: { item: WorkItem; owner: string; save: Save }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const w = props.item;
   const [to, setTo] = useState(w.nextStatuses[0] ?? '');
   const [reason, setReason] = useState('');
@@ -30,7 +31,11 @@ function ItemRow(props: { item: WorkItem; owner: string; save: Save }) {
         {t(`caseItems.status.${w.status}` as MessageKey)}
       </StatusChip>
       <div className="ocs-muted">
-        {t('caseItems.line', { team: t(`caseItems.team.${w.team}`), owner: props.owner, eta: w.eta ?? '—' })}
+        {t('caseItems.line', {
+          team: t(`caseItems.team.${w.team}`),
+          owner: props.owner,
+          eta: w.eta ? dayLabel(w.eta, language) : '—',
+        })}
         {w.blocking ? '' : ` · ${t('caseItems.notBlocking')}`}
         {w.rejectReason ? ` · ${w.rejectReason}` : ''}
       </div>

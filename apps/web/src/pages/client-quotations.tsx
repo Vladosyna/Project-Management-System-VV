@@ -20,7 +20,7 @@ import { loadPortfolio, loadStaff, type ClientSummary, type SiteSummary } from '
 import { Day } from '../day.tsx';
 import { draftQuotation, loadQuotations, type QuotationRow } from '../quotations-api.ts';
 import { COMMERCIAL_TABS, SectionTabs } from '../section-tabs.tsx';
-import { dayLabel } from '../dates.ts';
+import { countryName, dayLabel } from '../dates.ts';
 
 export function ClientQuotationsPage() {
   const { t, language } = useI18n();
@@ -132,7 +132,7 @@ export function ClientQuotationsPage() {
 }
 
 function DraftForm(props: { clients: readonly ClientSummary[]; sites: readonly SiteSummary[] }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const [picked, setPicked] = useState({ client: '', country: '' });
   const [chosen, setChosen] = useState<string[]>([]);
@@ -199,7 +199,7 @@ function DraftForm(props: { clients: readonly ClientSummary[]; sites: readonly S
           id="quote-country"
           label={t('installationCosts.country')}
           value={country}
-          options={countries.map((c) => ({ value: c, label: c }))}
+          options={countries.map((c) => ({ value: c, label: countryName(c, language) }))}
           onChange={(e) => {
             pick({ country: e.currentTarget.value });
           }}

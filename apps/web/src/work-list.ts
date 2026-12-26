@@ -1,5 +1,5 @@
 // UX audit (22 Dec): one order across my actions, alerts, stores at risk and cases, so the first line is the first thing
-// to do. Now = late, a P0/P1 case or a store that is at risk or whose date has passed; this week = due in 7 days; the rest is later.
+// to do. Now = late, a P0/P1 case or a store that is at risk or whose date has passed; this week = due in 7 days, a case by its ETA; the rest is later.
 import { sameWords } from './alert-text.ts';
 import type { CaseRow, OpenAction, ProgrammeTrackerRow } from './api.ts';
 
@@ -65,7 +65,12 @@ export function workList(
     ...mine.cases.map((c) => ({
       key: `c-${c.id}`,
       kind: 'case' as const,
-      group: isUrgent(c) || isLate(c, today) ? ('now' as const) : ('later' as const),
+      group:
+        isUrgent(c) || isLate(c, today)
+          ? ('now' as const)
+          : (caseDate(c) ?? '9999') <= weekEnd
+            ? ('week' as const)
+            : ('later' as const),
       id: c.id,
       projectId: null,
       title: `${c.number} ${c.title}`,
@@ -85,12 +90,14 @@ export function workList(
 
 const MANY = 3;
 /** Three stores or more with the same alert and owner are one line, where the most urgent of them stood. */
-export function oneLineEach(items: readonly WorkItem[]): WorkItem[] {
-  const keyOf = (x: WorkItem) => {
+export function oneLineEach<T extends Pick<WorkItem, 'key' | 'projectId' | 'source' | 'owner'>>(
+  items: readonly T[],
+): (T & { readonly same?: readonly T[] })[] {
+  const keyOf = (x: T) => {
     const rule = x.source && x.projectId ? sameWords(x.source) : null;
     return rule && x.owner ? `${rule}:${'userId' in x.owner ? x.owner.userId : x.owner.name}` : null;
   };
-  const by = new Map<string, WorkItem[]>();
+  const by = new Map<string, T[]>();
   for (const x of items) {
     const key = keyOf(x);
     if (key) by.set(key, [...(by.get(key) ?? []), x]);

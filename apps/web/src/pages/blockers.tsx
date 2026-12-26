@@ -1,11 +1,12 @@
 // /blockers — Vlad, 30 Nov: everything that blocks projects, in one list, for the Monday pack and the weekly call.
 // Four kinds, worst first: open alerts (E8, each with its owner and due date), projects with readiness at risk (R9),
 // projects not installed without an installation date, and open P0/P1 cases. Filter by client and country; each line
-// names the owner and links to where the work is done. Internal (staff) view. Every string is an i18n key.
+// names the owner and links to where the work is done. A store that can be calibrated (R50) is work, not a blocker; many
+// stores with the same alert are one line (visual audit, 26 Dec). Internal (staff) view. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { DataTable, FilterBar, LoadFailed, PageHeader, StatusChip, useI18n, type Column } from '@ocs/ui';
-import { alertText } from '../alert-text.ts';
+import { alertText, ruleOf } from '../alert-text.ts';
 import {
   loadActions,
   loadCases,
@@ -24,6 +25,8 @@ import { countryName, dayLabel } from '../dates.ts';
 import { useAddress } from '../use-address.ts';
 import { inMyStores, MY_STORES } from '../my-stores.ts';
 import { loadPart } from '../load-part.ts';
+import { oneLineEach } from '../work-list.ts';
+import { VIEW } from '../work-row.tsx';
 
 type Kind = 'alert' | 'atRisk' | 'noDate' | 'case';
 interface Blocker {
@@ -34,6 +37,8 @@ interface Blocker {
   readonly what: string;
   readonly owner: string;
   readonly when: string;
+  /** Many stores with this alert: how many, and its rule. */
+  readonly many?: { readonly count: number; readonly rule: string };
 }
 interface Data {
   actions: OpenAction[];
@@ -85,17 +90,27 @@ export function BlockersPage(props: { userId: string }) {
     inMyStores(s, which, props.userId);
   const client = data.clients.find((c) => c.id === clientId);
   const rows: Blocker[] = [
-    ...data.actions
-      .filter((a) => a.source.kind === 'alert' && a.projectId !== null && inScope(byProject.get(a.projectId)))
-      .map((a) => ({
-        key: `a-${a.id}`,
-        kind: 'alert' as const,
-        projectId: a.projectId,
-        siteId: a.projectId ? (byProject.get(a.projectId)?.id ?? null) : null,
-        what: alertText(t, language, a),
-        owner: 'userId' in a.owner ? (a.owner.name ?? name(a.owner.userId)) : a.owner.name,
-        when: t('blockers.due', { date: dayLabel(a.due, language) }),
-      })),
+    ...oneLineEach(
+      data.actions
+        .filter(
+          (a) =>
+            a.source.kind === 'alert' &&
+            ruleOf(a.source) !== 'R50' &&
+            a.projectId !== null &&
+            inScope(byProject.get(a.projectId)),
+        )
+        .sort((a, b) => a.due.localeCompare(b.due))
+        .map((a) => ({ ...a, key: `a-${a.id}` })),
+    ).map((a) => ({
+      key: a.key,
+      ...(a.same ? { many: { count: a.same.length, rule: ruleOf(a.source) ?? '' } } : {}),
+      kind: 'alert' as const,
+      projectId: a.projectId,
+      siteId: a.projectId ? (byProject.get(a.projectId)?.id ?? null) : null,
+      what: alertText(t, language, a),
+      owner: 'userId' in a.owner ? (a.owner.name ?? name(a.owner.userId)) : a.owner.name,
+      when: t('blockers.due', { date: dayLabel(a.due, language) }),
+    })),
     ...data.tracker
       .filter(
         (r) => r.status === 'open' && !installed(r) && inScope(data.sites.find((s) => s.id === r.siteId)),
@@ -170,7 +185,15 @@ export function BlockersPage(props: { userId: string }) {
       label: t('blockers.col.project'),
       sortValue: (r) => r.projectId ?? '',
       render: (r) =>
-        r.siteId && r.projectId ? (
+        r.many ? (
+          <Link
+            {...(VIEW[r.many.rule]
+              ? { to: '/projects', search: { view: VIEW[r.many.rule] } }
+              : { to: '/actions' })}
+          >
+            {t('blockers.stores', { count: String(r.many.count) })}
+          </Link>
+        ) : r.siteId && r.projectId ? (
           <Link
             className="ui-code"
             to="/sites/$siteId/$tab"
@@ -233,7 +256,7 @@ export function BlockersPage(props: { userId: string }) {
               result: ORDER.map((k) =>
                 t('blockers.count', {
                   kind: t(`blockers.kind.${k}`),
-                  n: String(rows.filter((r) => r.kind === k).length),
+                  n: String(rows.reduce((n, r) => n + (r.kind === k ? (r.many?.count ?? 1) : 0), 0)),
                 }),
               ).join(' · '),
             })}

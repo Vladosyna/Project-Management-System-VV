@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { translate, type MessageKey } from '@ocs/i18n';
 import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { loadInstallerPage, type InstallerPage } from '../api.ts';
+import { countryName, dayLabel } from '../dates.ts';
 import { NetworkChoice } from './network-choice.tsx';
 
 const en = (key: MessageKey, params?: Record<string, string>) => translate('en', key, params);
@@ -84,8 +85,11 @@ export function InstallerPageScreen(props: { siteId: string }) {
             title={en('installerPage.store')}
             rows={[
               [en('installerPage.name'), page.storeName],
-              [en('installerPage.city'), `${page.cityName}, ${page.countryCode}`],
-              [en('installerPage.date'), page.plannedInstallationDate ?? open],
+              [en('installerPage.city'), `${page.cityName}, ${countryName(page.countryCode, 'en')}`],
+              [
+                en('installerPage.date'),
+                page.plannedInstallationDate ? dayLabel(page.plannedInstallationDate, 'en') : open,
+              ],
               ...page.jobs.map(
                 (j) =>
                   [
