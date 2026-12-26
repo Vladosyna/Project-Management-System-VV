@@ -1661,7 +1661,7 @@ test('Projects is never wider than the window, with long names and many gates (v
     await route.fulfill({ response, json: rows.slice(0, 1).map((r) => ({ ...r, ...alert })) });
   });
   await page.goto('/blockers');
-  await expect(page.getByText(/^Installation 2027-01-05, short/)).toBeVisible();
+  await expect(page.getByText(/^Installation Tue 5 Jan( 2027)?: short of/)).toBeVisible();
   for (const width of [1000, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth), String(width)).toBe(width);
