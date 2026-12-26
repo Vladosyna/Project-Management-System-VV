@@ -1,6 +1,6 @@
 // The four weeks of the schedule board (D-69): its days, and the stores with a date on it, one line per market.
-import type { InstallationScheduleRow } from '@ocs/contracts';
 import type { BoardJob } from '@ocs/ui';
+import type { ScheduledStore } from './api.ts';
 
 const DAY_MS = 86_400_000;
 export const BOARD_DAYS = 28;
@@ -19,18 +19,20 @@ export interface MarketRow {
   readonly holidays: readonly number[];
   readonly jobs: readonly (Omit<BoardJob, 'note'> & { readonly status: BoardNote })[];
 }
-export type BoardNote = InstallationScheduleRow['status'] | 'atRisk' | 'holiday';
+export type BoardNote = ScheduledStore['status'] | 'installed' | 'atRisk' | 'holiday';
 
 export function marketRows(
-  rows: readonly InstallationScheduleRow[],
+  rows: readonly ScheduledStore[],
   start: string,
   atRisk: ReadonlySet<string>,
   holidays: readonly { readonly date: string; readonly countryCode: string }[] = [],
 ): MarketRow[] {
   const dayOf = (date: string) => Math.round((Date.parse(date) - Date.parse(start)) / DAY_MS);
   const placed = rows.flatMap((r) => {
-    if (r.date === null || r.status === 'unscheduled') return [];
-    const day = dayOf(r.date);
+    // An installed store stands on its real day, whatever its plan said.
+    const on = r.installedOn ?? (r.status === 'unscheduled' ? null : r.date);
+    if (on === null) return [];
+    const day = dayOf(on);
     return day >= 0 && day < BOARD_DAYS ? [{ r, day }] : [];
   });
   return [...new Set(placed.map((p) => p.r.countryCode))].sort().map((country) => {
@@ -41,8 +43,9 @@ export function marketRows(
       holidays: free,
       installers: [...new Set(here.flatMap((p) => p.r.installer ?? []))].sort(),
       jobs: here.map(({ r, day }) => {
-        const status: BoardNote =
-          r.status === 'blocked'
+        const status: BoardNote = r.installedOn
+          ? 'installed'
+          : r.status === 'blocked'
             ? r.status
             : free.includes(day)
               ? 'holiday'
@@ -54,7 +57,7 @@ export function marketRows(
             ? 'breach'
             : status === 'atRisk'
               ? 'risk'
-              : status === 'confirmed'
+              : status === 'confirmed' || status === 'installed'
                 ? 'ok'
                 : 'progress';
         return { id: r.siteId, name: r.name, day, status, tone };

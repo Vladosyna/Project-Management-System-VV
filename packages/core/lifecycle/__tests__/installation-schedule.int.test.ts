@@ -118,4 +118,22 @@ it('keeps a date planned in Lifecycle when the PM edits a tentative schedule', a
     plannedInstallationDate: null,
     installationAgreedOn: null,
   });
+  // Installed on another day than planned, or never planned at all: the real day comes with the row (audit, 26 Dec).
+  await runAsOwner(
+    db.url,
+    "INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2026-12-03', $4)",
+    [randomUUID(), clientId, siteId, pm.id],
+  );
+  const store = { clientId, countryCode: 'GB', cityCode: 'LON', cityName: 'London', standard: 'S' as const };
+  const { id: other } = await t.kernel.execute(createSite, pm, { ...store, name: 'Store B' }, 'test');
+  await t.kernel.execute(createSite, pm, { ...store, name: 'Store C' }, 'test');
+  await runAsOwner(
+    db.url,
+    "INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2026-12-04', $4)",
+    [randomUUID(), clientId, other, pm.id],
+  );
+  expect(await t.kernel.read(installationSchedules, pm, {})).toMatchObject([
+    { siteId, date: draft.date, installedOn: '2026-12-03' },
+    { siteId: other, date: null, installedOn: '2026-12-04' },
+  ]);
 });

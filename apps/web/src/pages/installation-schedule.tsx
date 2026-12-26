@@ -1,10 +1,6 @@
 // /installation-schedule on the design system (D-69): four weeks by market, or the same stores as a list; a store is planned
 // in a panel beside it. "Ready to plan" = the Site Information Card is complete and there is no date (SOP-DEL-04 §1).
-import {
-  installationStatuses,
-  type InstallationScheduleInput,
-  type InstallationScheduleRow,
-} from '@ocs/contracts';
+import { installationStatuses, type InstallationScheduleInput } from '@ocs/contracts';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
@@ -31,6 +27,7 @@ import {
   loadProgrammeTracker,
   saveInstallationSchedule,
   type ProgrammeTrackerRow,
+  type ScheduledStore,
   type SiteSummary,
 } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
@@ -116,10 +113,12 @@ export function InstallationSchedulePage() {
     };
   }, []);
 
-  const label = (value: InstallationScheduleRow['status']) => t(`schedule.status.${value}`);
-  const rows = data?.rows ?? [];
+  const label = (value: ScheduledStore['status']) => t(`schedule.status.${value}`);
+  const all = data?.rows ?? [];
+  /** Installed stores are no longer planned: they stand on the board only, on their real day. */
+  const rows = all.filter((row) => row.installedOn === null);
   const countries = [...new Set(data?.sites.map((site) => site.countryCode))].sort();
-  const withSchedule = new Set(rows.map((row) => row.siteId));
+  const withSchedule = new Set(all.map((row) => row.siteId));
   const availableSites = data?.sites.filter((site) => !withSchedule.has(site.id)) ?? [];
   const siteOptions = availableSites.map((site) => ({
     value: site.id,
@@ -160,7 +159,7 @@ export function InstallationSchedulePage() {
     );
   const draftCountry = data?.sites.find((site) => site.id === draft?.siteId)?.countryCode;
   const statusOptions = installationStatuses.map((value) => ({ value, label: label(value) }));
-  const open = (row?: InstallationScheduleRow, siteId = '') => {
+  const open = (row?: ScheduledStore, siteId = '') => {
     setEditing(row !== undefined);
     setOutcome(null);
     setDraft(row ?? { ...blank, siteId });
@@ -201,7 +200,7 @@ export function InstallationSchedulePage() {
       }}
     />
   );
-  const editButton = (row: InstallationScheduleRow) =>
+  const editButton = (row: ScheduledStore) =>
     data?.canEdit ? (
       <Button
         type="button"
@@ -217,7 +216,12 @@ export function InstallationSchedulePage() {
 
   const planned = byMarket.filter((row) => row.status === 'confirmed' || row.status === 'tentative');
   const free = useHolidays(market ? [market] : countries, start, BOARD_DAYS);
-  const board = marketRows(byMarket, start, data?.atRisk ?? new Set(), free.holidays);
+  const board = marketRows(
+    all.filter((row) => !market || row.countryCode === market),
+    start,
+    data?.atRisk ?? new Set(),
+    free.holidays,
+  );
   // A date that is gone stays in sight, whatever weeks are on the screen (visual audit, 23 Dec, item 5).
   const passed = planned.filter((r) => r.date !== null && r.date < today && data?.waiting.has(r.siteId));
   const ready = (data?.sites ?? []).filter(
@@ -244,13 +248,13 @@ export function InstallationSchedulePage() {
   const turn = (weeks: number) => () => {
     address.set({ week: weeks === 0 ? '' : addDays(start, weeks * 7) });
   };
-  const text = (key: 'owner' | 'installer' | 'nextStep'): Column<InstallationScheduleRow> => ({
+  const text = (key: 'owner' | 'installer' | 'nextStep'): Column<ScheduledStore> => ({
     key,
     label: t(`schedule.${key}`),
     sortValue: (row) => row[key] ?? '',
     render: (row) => row[key] ?? '—',
   });
-  const columns: Column<InstallationScheduleRow>[] = [
+  const columns: Column<ScheduledStore>[] = [
     {
       key: 'date',
       label: t('schedule.date'),
@@ -427,11 +431,13 @@ export function InstallationSchedulePage() {
                         ? t('store.block.atRisk')
                         : s === 'holiday'
                           ? t('schedule.onHolidayShort')
-                          : label(s),
+                          : s === 'installed'
+                            ? t('projects.installed')
+                            : label(s),
                   })),
                 }))}
                 onOpen={(siteId) => {
-                  if (data.canEdit) planSite(siteId);
+                  if (data.canEdit && rows.some((row) => row.siteId === siteId)) planSite(siteId);
                   else void navigate({ to: '/sites/$siteId', params: { siteId } });
                 }}
               />

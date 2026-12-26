@@ -73,7 +73,18 @@ export async function scheduleSites(tx: Tx, siteId?: string) {
         isNull(site.archivedAt),
         // D-69 (3): a store on hold or closed is not on the schedule; its own page still shows its date.
         siteId ? eq(site.id, siteId) : eq(site.status, 'open'),
-        or(isNotNull(site.plannedInstallationDate), isNotNull(installationSchedule.siteId)),
+        or(
+          isNotNull(site.plannedInstallationDate),
+          isNotNull(installationSchedule.siteId),
+          // A store that was never planned here stands on the day it was installed.
+          inArray(
+            site.id,
+            tx
+              .select({ id: siteStep.siteId })
+              .from(siteStep)
+              .where(and(inArray(siteStep.step, ['installed', 'accepted']), isNull(siteStep.archivedAt))),
+          ),
+        ),
       ),
     )
     .orderBy(site.projectId);
