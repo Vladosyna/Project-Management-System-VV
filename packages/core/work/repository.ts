@@ -13,6 +13,7 @@ import {
   eq,
   feedClientHide,
   inArray,
+  notInArray,
   isNull,
   or,
   projectNote,
@@ -385,15 +386,16 @@ export async function retitleAction(tx: Tx, id: string, title: string) {
 export async function cancelOpenAlertActions(
   tx: Tx,
   refs: string[],
-  superseded: { prefix: string; keep: string | null } | undefined,
+  superseded: { prefix: string; keep: string | string[] | null } | undefined,
   at: Date,
 ) {
   if (refs.length === 0 && !superseded) return [];
   const byRef = refs.length > 0 ? inArray(action.sourceRef, refs) : undefined;
+  const keep = [superseded?.keep ?? []].flat();
   const byPrefix = superseded
     ? and(
         sql`starts_with(${action.sourceRef}, ${superseded.prefix})`,
-        superseded.keep === null ? undefined : sql`${action.sourceRef} <> ${superseded.keep}`,
+        keep.length === 0 ? undefined : notInArray(action.sourceRef, keep),
       )
     : undefined;
   return tx

@@ -239,6 +239,27 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
       await sql('UPDATE stored_file SET archived_at = now() WHERE id = $1', [file]);
     });
 
+    it('R53: the check due now, 14 or 7 calendar days before, with every readiness item still open', async () => {
+      const r53 = async () => {
+        const rows = await t.kernel.read(readinessGaps, system, {});
+        return (name: string) => rows.find((r) => r.siteId === ids[name])?.r53;
+      };
+      const now = await r53();
+      // Unlike R31, an item due at D−20 counts, and so does one answered without "done".
+      expect(now('atD3')?.days).toBe(7);
+      expect(now('atD3')?.open).toEqual(['cables', 'ladder', 'parked', 'permits']);
+      expect([now('confirmed'), now('installed'), now('unplanned'), now('atD20')]).toEqual([
+        null,
+        null,
+        null,
+        null,
+      ]);
+      clock.set(new Date('2026-11-26T09:00:00Z')); // 13 days before atD2, 14 before atD3
+      const early = await r53();
+      expect([early('atD2')?.days, early('atD3')?.days]).toEqual([14, 14]);
+      clock.set(new Date('2026-12-07T09:00:00Z'));
+    });
+
     it('no hit at D−3, or without a request', async () => {
       expect(await r31Of('atD3')).toEqual([]);
       expect(await r31Of('atD20')).toEqual([]);

@@ -546,6 +546,12 @@ export const en = {
   'alert.R34': "The market has not started the store's form: remind it",
   'alert.R40': "Client PO, but no approved LPA for the store's country: record the LPA",
   'alert.R46': 'The client PO promised by the letter of commitment is late: get it',
+  'alert.R53.open':
+    'Installation {date}, {days}-day check: go through readiness with the client. Still open: {list}',
+  'alert.R53.none':
+    'Installation {date}, {days}-day check: go through readiness with the client. No readiness checklist is open for the store',
+  'alert.R53.settled':
+    'Installation {date}, {days}-day check: every readiness item is settled, get the written confirmation',
   'alert.R31': 'Installation {date}: readiness without a photo or written proof: {list}',
   'alert.R41': 'Client PO {po} exceeded: its stores come to {sums}. Check the PO or the pricing',
   'alert.R41.calculated': '{sum} by the price list',

@@ -12,20 +12,27 @@
 // once card_complete is recorded. Projects without card_requested never trigger.
 // R4 (P2): the planned installation day has passed and the installation is not recorded; withdrawn once it is, or the date
 // moves.
+// R53 (P1, SOP-DEL-04 §3 step 6; Vlad 26 Dec): the readiness check with the client, 14 and again 7 calendar days before the
+// planned installation, with what the checklist still leaves open. Its ref holds the date and the check: the second
+// replaces the first, a moved date brings them back, and all go once readiness is confirmed or the store is installed.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
+import { named } from './named.ts';
 
 export const readinessRef = (siteId: string) => `R9:${siteId}`;
 export const readinessD20Ref = (siteId: string) => `R32:${siteId}`;
 export const readinessEvidenceRef = (siteId: string) => `R31:${siteId}`;
 export const lateInstallationRef = (siteId: string) => `R4:${siteId}`;
+export const readinessCheckRef = (siteId: string, date: string, days: number) =>
+  `R53:${siteId}:${date}:${String(days)}`;
 export const cardRequestRef = (siteId: string) => `R7:${siteId}`;
 export const agreedDateRef = (siteId: string) => `R8:${siteId}`;
 
 export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 'read'>) {
   const actor = systemActor('readiness-alerts');
   const sites = await kernel.read(readinessGaps, actor, {});
+  if (sites.length === 0) return { raised: 0, withdrawn: 0 };
   const raise: { siteId: string; ref: string; title: string; level: 'P0' | 'P1' | 'P2' }[] = [];
   const clear: string[] = [];
   const clearD20: string[] = [];
@@ -33,6 +40,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const clearCard: string[] = [];
   const clearAgreed: string[] = [];
   const clearLate: string[] = [];
+  const checks: string[] = [];
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -60,6 +68,24 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
         title: `${s.projectId}: installation ${String(s.plannedInstallationDate)}, readiness items without photo or written evidence: ${missing.join(', ')} — get the evidence from the market (R31)`,
       });
     else clearEvidence.push(readinessEvidenceRef(s.siteId));
+    if (s.r53) {
+      const { days, open } = s.r53;
+      const date = String(s.plannedInstallationDate);
+      const ref = readinessCheckRef(s.siteId, date, days);
+      const left =
+        open === null
+          ? 'no readiness checklist is open for the store'
+          : open.length > 0
+            ? `still open: ${named(open)}`
+            : 'every item is settled, get the written confirmation';
+      checks.push(ref);
+      raise.push({
+        siteId: s.siteId,
+        ref,
+        level: 'P1',
+        title: `${s.projectId}: installation ${date}, check readiness with the client (${String(days)} days before) — ${left} (R53)`,
+      });
+    }
     if (s.r7)
       raise.push({
         siteId: s.siteId,
@@ -98,5 +124,15 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
     (await resolve(clearCard, 'Site Information Card complete or not yet due')) +
     (await resolve(clearAgreed, 'Installation date agreed, date removed or not yet D−20')) +
     (await resolve(clearLate, 'Installation recorded, or its date has moved'));
-  return { raised: raised?.created.length ?? 0, withdrawn };
+  const replaced = await kernel.execute(
+    resolveAlert,
+    actor,
+    {
+      refs: [],
+      superseded: { prefix: 'R53:', keep: checks },
+      reason: 'Readiness confirmed, date moved, or the next check is due',
+    },
+    'system',
+  );
+  return { raised: raised?.created.length ?? 0, withdrawn: withdrawn + replaced.withdrawn.length };
 }

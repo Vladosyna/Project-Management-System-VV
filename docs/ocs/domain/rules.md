@@ -58,6 +58,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R50 | Ready to calibrate | Installed (whenever that was), DPIA approved, no calibration done; withdrawn once it is, or when R3 takes over (Vlad, 25 Dec; `calibration.config.ts`) | P2 | V1.1 |
 | R51 | Calibration under way (director) | A calibration is asked for and the DPIA approved. Where the client approves first: every director asks for the approval in the client's system (P1), until the hours of access are recorded, and again when they end without a calibration. Elsewhere, and for a large site: the director only sees it (P2), until it is done (D-98) | P1, P2 | V1.1 |
 | R52 | Store can be calibrated (engineer) | The hours of access are recorded, or no approval is needed: the engineer of the store is told, with the hours; the PM where the store has no engineer. Withdrawn once done, withdrawn or the access ended (D-98) | P1 | V1.1 |
+| R53 | Readiness check with the client | SOP-DEL-04 §3 step 6: 14 and again 7 calendar days before the planned installation the PM checks readiness with the client; the action names the checklist items still open. The second check replaces the first; a moved date starts them again; withdrawn once readiness is confirmed or the store is installed. A reminder, not a block; nothing goes to the client (Vlad, 26 Dec; `readiness-check.config.ts`) | P1 | V1.1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

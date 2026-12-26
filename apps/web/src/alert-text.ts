@@ -22,6 +22,21 @@ const FACTS: readonly { on: string; line: RegExp; key: MessageKey }[] = [
     line: /^client PO (?<po>.+?) exceeded \((?:calculated (?<calculated>[^,)]+))?(?:, )?(?:quoted (?<quoted>[^,)]+))?\)/,
     key: 'alert.R41',
   },
+  {
+    on: 'R53',
+    line: /^installation (?<date>\S+), .*?\((?<days>\d+) days before\) — still open: (?<list>.+)$/,
+    key: 'alert.R53.open',
+  },
+  {
+    on: 'R53',
+    line: /^installation (?<date>\S+), .*?\((?<days>\d+) days before\) — no /,
+    key: 'alert.R53.none',
+  },
+  {
+    on: 'R53',
+    line: /^installation (?<date>\S+), .*?\((?<days>\d+) days before\) — every /,
+    key: 'alert.R53.settled',
+  },
   { on: 'R44', line: /^installation (?<date>\S+), short (?<list>.+)$/, key: 'alert.R44' },
   {
     on: 'SETUP',
@@ -37,7 +52,7 @@ function factsText(t: T, language: Language, on: string, stored: string): string
   for (const f of FACTS) {
     const found = f.on === on ? f.line.exec(stored)?.groups : undefined;
     if (!found) continue;
-    const { date = '', list = '', po = '', calculated, quoted, gaps = '' } = found;
+    const { date = '', list = '', po = '', calculated, quoted, gaps = '', days = '' } = found;
     const sums = [
       ...(calculated ? [t('alert.R41.calculated', { sum: calculated })] : []),
       ...(quoted ? [t('alert.R41.quoted', { sum: quoted })] : []),
@@ -50,6 +65,7 @@ function factsText(t: T, language: Language, on: string, stored: string): string
       date: date && dayLabel(date, language),
       list,
       po,
+      days,
       sums,
       gaps: missing.join(language === 'zh' ? '；' : '; '),
     });
