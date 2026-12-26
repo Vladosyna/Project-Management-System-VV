@@ -454,8 +454,11 @@ a:hover {
   font-weight: var(--ocs-type-ui-caption-weight);
   color: var(--ocs-ink-muted);
 }
-.ocs-form-message {
+/* No weight: in a stack of blocks the message keeps the space of the stack. */
+:where(.ocs-form-message) {
   margin: 0;
+}
+.ocs-form-message {
   padding: var(--ocs-space-2) var(--ocs-space-3);
   font-size: var(--ocs-type-ui-table-size);
   line-height: var(--ocs-type-ui-table-line);
