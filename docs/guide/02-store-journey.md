@@ -60,6 +60,8 @@ Open **Market input → Open a form**, pick the form and a **Due date**: **Site 
 
 When the data is there, **Record a step** → *Card complete*. The step shows how many required questions of the store's form are answered and which are missing; with all of them, **Use the form as proof**. It is a check for you, not a block. If a requested card is still incomplete after 10 days, the PM gets an action (R7).
 
+![Card complete shows what the form still misses](img/form-card-complete.jpg)
+
 ## 2.4 Plan the date
 
 **Installation → Lifecycle → Plan the date**, or **Installation schedule → Plan a store**.
