@@ -46,6 +46,18 @@ it('a case shows its internal ETA; a late one and a store whose date is gone are
   ]);
 });
 
+it('a case due within the week stands with the work of the week, by its date', () => {
+  const list = workList('2026-12-26', {
+    actions: [action('later-in-week', '2026-12-30')],
+    atRisk: [],
+    cases: [
+      { ...kase('CS-1', 'P2'), eta: '2026-12-26' },
+      { ...kase('CS-2', 'P2'), eta: '2027-01-20' },
+    ],
+  });
+  expect(list.map((i) => `${i.group}:${i.id}`)).toEqual(['week:CS-1', 'week:later-in-week', 'later:CS-2']);
+});
+
 it('sums up who outside OCS owes us an answer, the oldest first', () => {
   const by = (name: string, due: string) => ({ ...action(due, due), owner: { name } }) as OpenAction;
   const ours = { ...action('x', '2026-01-01'), owner: { userId: 'u', name: 'Person 01' } } as OpenAction;

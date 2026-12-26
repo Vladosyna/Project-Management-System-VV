@@ -26,8 +26,33 @@ it('keeps the day of the installation and the case it is about', () => {
 
 it('what has facts of its own keeps them, without the Project ID and the rule', () => {
   const short = alert('R44:x', 'CLIENTA-PT-LIS-001: installation 2027-01-05, short 2 × CAM (R44)');
-  expect(alertText(say('en'), 'en', short)).toBe('Installation 2027-01-05, short 2 × CAM');
+  expect(alertText(say('en'), 'en', short)).toMatch(/^Installation Tue 5 Jan.*: short of 2 × CAM$/);
   expect(alertText(say('en'), 'en', { ...short, source: { kind: 'manual', ref: null } })).toBe(short.title);
+});
+
+it('a PO that is exceeded and a store missing on the platform read in the language of the screen', () => {
+  const po = (by: string) =>
+    alert(
+      'R41:x',
+      `CLIENTA-PT-LIS-001: client PO 100.00 EUR exceeded (${by}) — check the PO or the pricing (R41)`,
+    );
+  expect(alertText(say('en'), 'en', po('calculated 120.00, quoted 130.00'))).toBe(
+    'Client PO 100.00 EUR exceeded: its stores come to 120.00 by the price list, 130.00 quoted. Check the PO or the pricing',
+  );
+  expect(alertText(say('zh'), 'zh', po('quoted 130.00'))).toBe(
+    '客户 PO 100.00 EUR 已超出：门店合计已报价 130.00。请检查 PO 或价格',
+  );
+  const setup = (gaps: string, end = '. Set it up on the platform, or ask the platform team') =>
+    alert('SETUP:x:y', `CLIENTA-PT-LIS-001: not set up on the device platform — ${gaps}${end}`);
+  expect(
+    alertText(say('zh'), 'zh', setup('no entrance; cameras on neither an entrance nor a zone: A1, A2')),
+  ).toBe(
+    '设备平台上尚未设置：没有出入口；未绑定出入口或区域的摄像头：A1, A2。请在平台上设置，或联系平台团队',
+  );
+  // A long line is cut when it is stored: it still reads.
+  expect(alertText(say('en'), 'en', setup('no camera on an entrance or a zone', ''))).toMatch(
+    /^Not set up on the device platform: no camera on an entrance or a zone\. /,
+  );
 });
 
 it('the source names the rule, never the key of the database', () => {

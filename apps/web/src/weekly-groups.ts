@@ -22,7 +22,10 @@ export function weekRows(projects: readonly WeeklyProject[], enteredLater = fals
   const add = (what: string, store: WeekStore) => rows.set(what, [...(rows.get(what) ?? []), store]);
   for (const { siteId, projectId, name, steps, dates } of projects) {
     const store = { siteId, projectId, name };
-    for (const s of steps) if (s.enteredLater === enteredLater) add(s.step, { ...store, on: s.doneOn });
+    // The steps before it that were recorded together with the installation are part of it (audit, 26 Dec).
+    const at = steps.find((s) => s.step === 'installed')?.recordedOn;
+    const own = steps.filter((s) => FIRST.includes(s.step) || s.recordedOn !== at);
+    for (const s of own) if (s.enteredLater === enteredLater) add(s.step, { ...store, on: s.doneOn });
     // Moved twice in one week: one move, from the first date to the last.
     const moves = dates.filter((d) => d.enteredLater === enteredLater);
     const [first, last] = [moves[0], moves.at(-1)];

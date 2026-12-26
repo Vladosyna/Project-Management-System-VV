@@ -14,6 +14,49 @@ const DATED = ['R4', 'R8', 'R9', 'R32'];
 /** The rule's sentence about one case, task or letter. */
 const ABOUT = ['R17', 'R18', 'R19', 'R20', 'R30'];
 
+/** Alerts with facts of their own: the sentence, and where its facts stand in the stored line. */
+const FACTS: readonly { on: string; line: RegExp; key: MessageKey }[] = [
+  { on: 'R31', line: /^installation (?<date>\S+), .*?evidence: (?<list>.+) — /, key: 'alert.R31' },
+  {
+    on: 'R41',
+    line: /^client PO (?<po>.+?) exceeded \((?:calculated (?<calculated>[^,)]+))?(?:, )?(?:quoted (?<quoted>[^,)]+))?\)/,
+    key: 'alert.R41',
+  },
+  { on: 'R44', line: /^installation (?<date>\S+), short (?<list>.+)$/, key: 'alert.R44' },
+  {
+    on: 'SETUP',
+    line: /^not set up on the device platform — (?<gaps>.+?)(?:\. Set it up.*)?$/,
+    key: 'alert.setup',
+  },
+];
+const GAPS: Readonly<Record<string, MessageKey>> = {
+  'no entrance': 'alert.setup.entrance',
+  'no camera on an entrance or a zone': 'alert.setup.cameras',
+};
+function factsText(t: T, language: Language, on: string, stored: string): string | null {
+  for (const f of FACTS) {
+    const found = f.on === on ? f.line.exec(stored)?.groups : undefined;
+    if (!found) continue;
+    const { date = '', list = '', po = '', calculated, quoted, gaps = '' } = found;
+    const sums = [
+      ...(calculated ? [t('alert.R41.calculated', { sum: calculated })] : []),
+      ...(quoted ? [t('alert.R41.quoted', { sum: quoted })] : []),
+    ].join(', ');
+    const missing = gaps.split('; ').map((g) => {
+      const known = GAPS[g];
+      return known ? t(known) : t('alert.setup.some', { list: g.slice(g.indexOf(': ') + 2) });
+    });
+    return t(f.key, {
+      date: date && dayLabel(date, language),
+      list,
+      po,
+      sums,
+      gaps: missing.join(language === 'zh' ? '；' : '; '),
+    });
+  }
+  return null;
+}
+
 /** The rule of an alert that reads the same for every store, so many of them can be one line. */
 export const sameWords = (source: Parameters<typeof ruleOf>[0]): string | null => {
   const rule = ruleOf(source);
@@ -45,6 +88,8 @@ export function alertText(
   const day = /\d{4}-\d\d-\d\d/.exec(stored)?.[0];
   if (rule && DATED.includes(rule) && day)
     return t(`alert.${rule}` as MessageKey, { date: dayLabel(day, language) });
+  const facts = factsText(t, language, a.source.ref?.split(':')[0] ?? '', stored);
+  if (facts !== null) return facts;
   const cut = stored.lastIndexOf(': ');
   if (rule && ABOUT.includes(rule) && cut > 0)
     return t(`alert.${rule}` as MessageKey, { what: stored.slice(0, cut) });

@@ -91,7 +91,7 @@ export function useWorkRow(onDone: (id: string) => void) {
 }
 
 /** The rules whose stores are a view of Projects. */
-const VIEW: Readonly<Record<string, 'calibration' | 'noPm'>> = {
+export const VIEW: Readonly<Record<string, 'calibration' | 'noPm'>> = {
   R3: 'calibration',
   R50: 'calibration',
   R26: 'noPm',

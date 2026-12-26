@@ -3,8 +3,8 @@ import type { WeeklyProject } from '../api.ts';
 import { weekRows } from '../weekly-groups.ts';
 
 const recordedOn = '2026-12-24';
-const step = (name: string, doneOn: string, enteredLater = false) => ({
-  ...{ step: name, doneOn, recordedOn, enteredLater },
+const step = (name: string, doneOn: string, enteredLater = false, on = recordedOn) => ({
+  ...{ step: name, doneOn, recordedOn: on, enteredLater },
 });
 const date = (from: string | null, to: string | null) => ({
   ...{ from, to, changedOn: recordedOn, enteredLater: false },
@@ -16,8 +16,12 @@ const store = (n: number, over: Partial<WeeklyProject>): WeeklyProject => ({
 
 it('one row per kind of change, installations first, its stores by day', () => {
   const rows = weekRows([
-    store(1, { steps: [step('card_complete', '2026-12-22'), step('installed', '2026-12-23')] }),
-    store(2, { steps: [step('card_complete', '2026-12-21'), step('installed', '2026-12-22')] }),
+    store(1, {
+      steps: [step('card_complete', '2026-12-22', false, '2026-12-22'), step('installed', '2026-12-23')],
+    }),
+    store(2, {
+      steps: [step('card_complete', '2026-12-21', false, '2026-12-22'), step('installed', '2026-12-22')],
+    }),
     store(3, { steps: [step('card_complete', '2026-12-21')], dates: [date(null, '2027-01-12')] }),
   ]);
   expect(rows.map((r) => [r.what, r.stores.map((s) => s.siteId)])).toEqual([
@@ -42,4 +46,11 @@ it('a date moved twice is one move, and one moved back is none', () => {
   ]);
   const back = [date('2027-01-05', '2027-01-08'), date('2027-01-08', '2027-01-05')];
   expect(weekRows([store(1, { dates: back })])).toEqual([]);
+});
+
+it('the steps recorded together with the installation are not listed again', () => {
+  const steps = ['card_complete', 'readiness_confirmed', 'go_no_go', 'installed'].map((n) =>
+    step(n, '2026-12-23'),
+  );
+  expect(weekRows([store(1, { steps })]).map((r) => r.what)).toEqual(['installed']);
 });
