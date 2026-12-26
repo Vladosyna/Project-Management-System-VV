@@ -295,6 +295,9 @@ test('a PM comments on a Site with a mention turns it into an action and records
     ['card_complete', 'Card complete'],
   ] as const) {
     await pm.getByLabel('Step', { exact: true }).selectOption(step);
+    // SOP-DEL-04 §3 step 4: the step says what the site form holds; none is open here, and it blocks nothing.
+    if (step === 'card_complete')
+      await expect(pm.getByText('No form with the site data is open for this store.')).toBeVisible();
     await pm.getByLabel('Date', { exact: true }).fill('2026-11-16');
     await pm.getByRole('button', { name: 'Record step' }).click();
     await expect(pm.getByRole('row', { name: new RegExp(`^${label} Mon 16 Nov`) })).toBeVisible();

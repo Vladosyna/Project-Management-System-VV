@@ -52,3 +52,4 @@ export { marketWorkbook } from './queries/market-workbook.ts';
 export { compareWorkbook } from './queries/compare-workbook.ts';
 export { saveWorkbook } from './commands/save-workbook.ts';
 export { sheetName, WORKBOOK_COLUMNS } from './workbook-sheet.ts';
+export { siteDataProgress } from './site-data.ts';

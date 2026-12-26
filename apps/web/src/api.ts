@@ -1052,7 +1052,10 @@ export interface StepChecklist {
 }
 
 export interface SiteLifecycle {
-  readonly checklists: Record<'readiness_confirmed' | 'go_no_go' | 'accepted', StepChecklist | null>;
+  readonly checklists: Record<'readiness_confirmed' | 'go_no_go' | 'accepted', StepChecklist | null> & {
+    /** Which forms hold the site data, and what the client has not answered. */
+    readonly card_complete: (StepChecklist & { readonly forms: readonly string[] }) | null;
+  };
   readonly stage: string | null;
   readonly steps: readonly {
     readonly id: string;

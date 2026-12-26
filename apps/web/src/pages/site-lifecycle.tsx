@@ -313,10 +313,11 @@ export function SiteLifecycle(props: { siteId: string; roles: readonly string[];
                   }}
                 />
               ) : null}
-              {step === 'readiness_confirmed' || step === 'accepted' ? (
+              {step === 'card_complete' || step === 'readiness_confirmed' || step === 'accepted' ? (
                 <StepChecklistNote
                   siteId={props.siteId}
                   checklist={data.checklists[step]}
+                  card={step === 'card_complete'}
                   onUse={(proof) => {
                     setKind('record');
                     setEvidence(proof);

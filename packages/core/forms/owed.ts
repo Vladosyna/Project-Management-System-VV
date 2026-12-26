@@ -1,17 +1,7 @@
 // What the market still owes on its open forms (R34, R35, R38, R39), for the hourly alert run (lifecycle.formReminders).
 import { ChecklistValue } from './checklist.ts';
-import { formView } from './form-view.ts';
-import { overrideOf, requirementOf } from './overrides.ts';
-import {
-  answerHistory,
-  currentAnswersOf,
-  fieldsOfTemplate,
-  openForms,
-  openMarketLinks,
-  overridesFor,
-  returnedAt,
-  type Tx,
-} from './repository.ts';
+import { answerHistory, openForms, openMarketLinks, returnedAt, type Tx } from './repository.ts';
+import { storeView } from './store-view.ts';
 
 /** The day something is promised for: a file "to be provided", or a checklist item that comes later. */
 export function promisedFor(type: string, value: unknown): string | null {
@@ -36,19 +26,9 @@ export async function owedForms(tx: Tx, now: Date) {
   const owed = [];
   for (const f of forms) {
     const store = { id: f.siteId, clientId: f.clientId, countryCode: f.countryCode };
-    const all = (await fieldsOfTemplate(tx, f.templateId, f.siteId)).filter((x) => x.archivedAt === null);
-    const overrides = await overridesFor(
-      tx,
-      store,
-      all.map((x) => x.id),
-    );
-    const fields = all.flatMap((x) => {
-      const requirement = requirementOf(x.requirement, overrideOf(x.id, store.id, overrides));
-      return requirement === null ? [] : [{ ...x, requirement: requirement as typeof x.requirement }];
-    });
-    const view = formView(fields, await currentAnswersOf(tx, f.id));
+    const view = await storeView(tx, store, f);
     // A form Vionvision fills in itself was never sent to the market.
-    const forMarket = fields.some((x) => x.answeredBy === 'market');
+    const forMarket = view.fields.some((x) => x.answeredBy === 'market');
     const link = links.find((l) => l.clientId === f.clientId && l.countryCode === f.countryCode);
     owed.push({
       requestId: f.id,

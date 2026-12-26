@@ -58,7 +58,7 @@ Every submission stands in the [Intake Register](08-reports.md#84-intake-registe
 
 Open **Market input → Open a form**, pick the form and a **Due date**: **Site Information Card (CIP-S)** for a standard store, **(CIP-L)** for a large site, or the client's Market Input where it has one. One of them per store, not two. The form is in sections: each says how much is answered and what is missing, and one is open at a time. Fill it from what the market writes, let an AI assistant suggest answers from its mail, or load the filled Excel file. Details: [Market Input](07-market-and-installers.md#71-market-input).
 
-When the data is there, **Record a step** → *Card complete*. If a requested card is still incomplete after 10 days, the PM gets an action (R7).
+When the data is there, **Record a step** → *Card complete*. The step shows how many required questions of the store's form are answered and which are missing; with all of them, **Use the form as proof**. It is a check for you, not a block. If a requested card is still incomplete after 10 days, the PM gets an action (R7).
 
 ## 2.4 Plan the date
 
