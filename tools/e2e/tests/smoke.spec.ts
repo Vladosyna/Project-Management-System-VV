@@ -1134,7 +1134,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
   await pm.emulateMedia({ media: 'print' });
   await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
-  await expect(pm.getByRole('navigation', { name: 'Reports sections' })).toBeHidden();
+  await expect(pm.getByRole('navigation', { name: 'Reports', exact: true })).toBeHidden();
   await expect(pm.getByLabel('Client')).toBeHidden();
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
