@@ -419,6 +419,8 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   ];
   const counts = storeCounts(filtered, facts.today);
   const views = viewCounts(filtered, facts, view);
+  /** A store that lacks something is one to install: that view stays marked while the filter is on. */
+  const tab = MISSING_VIEWS.includes(view) ? PROJECT_VIEWS[0] : view;
   const [showClients, setShowClients] = useState(false);
   const [adding, setAdding] = useState(false);
   const mayAssign = pms !== null && props.roles.includes('director');
@@ -493,7 +495,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                     ({ ...prev, view: v.view === PROJECT_VIEWS[0] ? undefined : v.view }) as never
                   }
                   activeOptions={{ includeSearch: true, explicitUndefined: true }}
-                  aria-current={v.view === view ? 'page' : undefined}
+                  aria-current={v.view === tab ? 'page' : undefined}
                 >
                   {t(`projects.view.${v.view}`)} <span className="ocs-tabs__count">{v.count}</span>
                 </Link>
