@@ -19,6 +19,8 @@ export const PROJECT_VIEWS = [
   'paused',
   'all',
 ] as const;
+/** What a store lacks: one filter instead of four tabs, so the views stay on one line (visual audit, 26 Dec). */
+export const MISSING_VIEWS: readonly ProjectView[] = ['noDate', 'noPm', 'noStep', 'noPo'];
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 
 export interface ViewFacts {

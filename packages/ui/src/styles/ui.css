@@ -648,6 +648,10 @@ a:hover {
 .ocs-content > div:not([class]) > * + :not(span, a, strong, em, small, code, button) {
   margin-top: 12px;
 }
+/* Buttons side by side stand on one line, whatever comes before them. */
+.ocs-card .ocs-row > :is(button, .ocs-button) {
+  margin-top: 0;
+}
 .ocs-card :is(label, .ui-label) + :is(input, select, textarea, .ocs-select) {
   margin-top: 4px;
 }
@@ -750,8 +754,14 @@ a:hover {
 @media print {
   .ocs-nav,
   .ocs-topbar,
+  .ocs-tabs,
   .ocs-no-print {
     display: none;
+  }
+  /* The colours are the figures: browsers leave backgrounds out of a print unless asked. */
+  .ocs-share__part,
+  .ocs-share__key {
+    print-color-adjust: exact;
   }
   .ocs-shell,
   .ocs-main {

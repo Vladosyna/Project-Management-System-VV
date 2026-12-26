@@ -1317,6 +1317,7 @@ export const en = {
   'cameras.notInOcs': '{count} not in OCS',
   'cameras.notOnPlatform': '{count} not on the platform',
   'cameras.read': 'Platform read',
+  'projects.missing': 'What is missing',
   'projects.view.noPo': 'No client PO',
   'projects.filter.pm': 'PM',
   'projects.filter.allPms': 'All PMs',

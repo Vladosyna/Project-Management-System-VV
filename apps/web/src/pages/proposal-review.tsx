@@ -55,30 +55,32 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
               setReason(e.currentTarget.value);
             }}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label={`${t('mi.proposal.reject')}: ${label}`}
-            onClick={() => {
-              void decide('rejected');
-            }}
-          >
-            {t('mi.proposal.reject')}
-          </Button>{' '}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setRejecting(false);
-              setReason('');
-              setOutcome(null);
-            }}
-          >
-            {t('mi.proposal.cancel')}
-          </Button>
+          <div className="ocs-row">
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label={`${t('mi.proposal.reject')}: ${label}`}
+              onClick={() => {
+                void decide('rejected');
+              }}
+            >
+              {t('mi.proposal.reject')}
+            </Button>{' '}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setRejecting(false);
+                setReason('');
+                setOutcome(null);
+              }}
+            >
+              {t('mi.proposal.cancel')}
+            </Button>
+          </div>
         </>
       ) : (
-        <>
+        <div className="ocs-row">
           <Button
             type="button"
             aria-label={`${t('mi.proposal.accept')}: ${label}`}
@@ -98,7 +100,7 @@ function ProposalRow(props: { proposal: MarketProposal; onDone: () => void }) {
           >
             {t('mi.proposal.reject')}
           </Button>
-        </>
+        </div>
       )}
       {outcome ? <FormMessage tone="error">{t(`mi.proposal.${outcome}`)}</FormMessage> : null}
     </li>
