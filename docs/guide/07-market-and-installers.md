@@ -4,9 +4,11 @@
 
 ## 7.1 Market Input
 
-The store's forms: site data, readiness checklist, acceptance form, our own installation day checklist.
+The store's forms: site data (Market Input or the Site Information Card of the client pack, CIP-S or CIP-L), readiness checklist, acceptance form, our own installation day checklist.
 
 ![Market Input of a store](img/store-form.jpg)
+
+![The Site Information Card of a standard store](img/store-card.jpg)
 
 The line on top says how many required questions are answered. Missing ones come first. An answer saves when you leave the field; the one before stays in the history. **TBC** is an answer that must still be settled.
 

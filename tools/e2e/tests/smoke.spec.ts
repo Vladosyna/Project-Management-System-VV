@@ -405,6 +405,13 @@ test('a director sets the gates of a client and a country; an admin may not see 
   await director.getByRole('tab', { name: 'Market Input template' }).click();
   await director.getByRole('button', { name: 'Load template v2' }).click();
   await expect(director.getByText('This template is already loaded.')).toBeVisible();
+  // SOP-DEL-04 §3: the Site Information Cards of the two client packs.
+  for (const pack of ['CIP-S', 'CIP-L']) {
+    const loaded = director.waitForResponse((r) => r.url().includes('/forms/templates/site-card-'));
+    await director.getByRole('button', { name: `Load site card (${pack})` }).click();
+    expect((await loaded).status()).toBe(201);
+    await expect(director.getByText('The template is loaded.')).toBeVisible();
+  }
   await director.getByRole('tab', { name: 'Gate templates' }).click();
   await expect(director.getByText('No gate templates yet.')).toBeVisible();
   // Base template: two gates, typed in reverse and reordered; the key comes from the name.

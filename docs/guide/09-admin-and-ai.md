@@ -31,7 +31,7 @@ Who of us holds which role in a client's system, and until when. **Extend** it o
 
 ![Gate templates](img/admin-gates.jpg)
 
-**Market Input template** (director, sponsor): press each **Load…** button once: the form, the two acceptance forms, the installation day checklist.
+**Market Input template** (director, sponsor): press each **Load…** button once: the Market Input form, the two Site Information Cards (CIP-S and CIP-L), the two acceptance forms, the installation day checklist.
 
 ![Form templates](img/admin-form.jpg)
 

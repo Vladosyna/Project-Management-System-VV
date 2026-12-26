@@ -22,10 +22,14 @@ export function MarketInputTemplateCard() {
   return (
     <Card title={t('admin.marketInput.title')} titleId="admin-market-input">
       <p>{t('admin.marketInput.intro')}</p>
-      <Button onClick={() => void load('market-input-v1')}>{t('admin.marketInput.load')}</Button>{' '}
-      <Button onClick={() => void load('acceptance-s')}>{t('admin.marketInput.loadS')}</Button>{' '}
-      <Button onClick={() => void load('acceptance-l')}>{t('admin.marketInput.loadL')}</Button>{' '}
-      <Button onClick={() => void load('installation-checklist')}>{t('admin.marketInput.loadDay')}</Button>
+      <div className="ocs-row">
+        <Button onClick={() => void load('market-input-v1')}>{t('admin.marketInput.load')}</Button>
+        <Button onClick={() => void load('site-card-s')}>{t('admin.marketInput.loadCardS')}</Button>
+        <Button onClick={() => void load('site-card-l')}>{t('admin.marketInput.loadCardL')}</Button>
+        <Button onClick={() => void load('acceptance-s')}>{t('admin.marketInput.loadS')}</Button>
+        <Button onClick={() => void load('acceptance-l')}>{t('admin.marketInput.loadL')}</Button>
+        <Button onClick={() => void load('installation-checklist')}>{t('admin.marketInput.loadDay')}</Button>
+      </div>
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>
           {t(`admin.marketInput.outcome.${outcome}`)}
