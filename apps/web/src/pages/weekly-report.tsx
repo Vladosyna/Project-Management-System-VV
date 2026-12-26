@@ -273,6 +273,7 @@ export function WeeklyReportPage() {
                 <Button
                   size="sm"
                   variant="quiet"
+                  className="ocs-no-print"
                   aria-expanded={showLater}
                   onClick={() => {
                     setShowLater(!showLater);
