@@ -125,7 +125,7 @@ test('pictures of the guide', async ({ browser }) => {
     ['projects-selected', 'director', '/projects', select],
     ['column-filter', 'director', '/projects', button(/^Filter: Project ID/)],
     ['mark-installed', 'director', '/projects', (p) => select(p).then(() => button(/^Mark as installed/)(p))],
-    ['new-store', 'admin', '/projects', fold('Add a store')],
+    ['new-store', 'admin', '/projects', (page) => page.getByRole('button', { name: 'Add a store' }).click()],
     ['schedule', 'pm', '/installation-schedule'],
     ['decisions', 'pm', '/proposals'],
     ['decisions-records', 'director', '/proposals?tab=records'],

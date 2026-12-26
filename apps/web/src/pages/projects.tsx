@@ -48,6 +48,7 @@ import {
   gateMarks,
   inView,
   isDone,
+  MISSING_VIEWS,
   PROJECT_VIEWS,
   storeCounts,
   viewCounts,
@@ -417,6 +418,11 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
     ...columns.filter((c) => c.key === 'pm'),
   ];
   const counts = storeCounts(filtered, facts.today);
+  const views = viewCounts(filtered, facts, view);
+  /** A store that lacks something is one to install: that view stays marked while the filter is on. */
+  const tab = MISSING_VIEWS.includes(view) ? PROJECT_VIEWS[0] : view;
+  const [showClients, setShowClients] = useState(false);
+  const [adding, setAdding] = useState(false);
   const mayAssign = pms !== null && props.roles.includes('director');
   /** The stores being marked as installed; null: the panel is closed. */
   const [marking, setMarking] = useState<readonly string[] | null>(null);
@@ -447,33 +453,53 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
         }
         title={t('projects.title')}
         {...(loaded ? { count: counts.all } : {})}
+        actions={
+          <>
+            <Button
+              aria-expanded={showClients}
+              onClick={() => {
+                setShowClients(!showClients);
+              }}
+            >
+              {t('portfolio.clients')}
+            </Button>
+            {loaded && props.roles.some((r) => r === 'director' || r === 'admin') ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setMarking(null);
+                  setCalibrating(null);
+                  setAdding(true);
+                }}
+              >
+                {t('newStore.title')}
+              </Button>
+            ) : null}
+          </>
+        }
       />
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}
       {data === 'failed' ? <FormMessage tone="error">{t('projects.failed')}</FormMessage> : null}
-      <details className="ocs-more">
-        <summary>{t('portfolio.clients')}</summary>
-        <PortfolioClients />
-      </details>
-      {loaded && props.roles.some((r) => r === 'director' || r === 'admin') ? (
-        <NewStore clients={loaded.clients} />
-      ) : null}
+      {showClients ? <PortfolioClients /> : null}
       {loaded ? (
         <>
           <nav className="ocs-tabs" aria-label={t('projects.views')}>
-            {viewCounts(filtered, facts, view).map((v) => (
-              <Link
-                key={v.view}
-                to="/projects"
-                search={(prev: Record<string, unknown>) =>
-                  ({ ...prev, view: v.view === PROJECT_VIEWS[0] ? undefined : v.view }) as never
-                }
-                activeOptions={{ includeSearch: true, explicitUndefined: true }}
-                aria-current={v.view === view ? 'page' : undefined}
-              >
-                {t(`projects.view.${v.view}`)} <span className="ocs-tabs__count">{v.count}</span>
-              </Link>
-            ))}
+            {views
+              .filter((v) => !MISSING_VIEWS.includes(v.view))
+              .map((v) => (
+                <Link
+                  key={v.view}
+                  to="/projects"
+                  search={(prev: Record<string, unknown>) =>
+                    ({ ...prev, view: v.view === PROJECT_VIEWS[0] ? undefined : v.view }) as never
+                  }
+                  activeOptions={{ includeSearch: true, explicitUndefined: true }}
+                  aria-current={v.view === tab ? 'page' : undefined}
+                >
+                  {t(`projects.view.${v.view}`)} <span className="ocs-tabs__count">{v.count}</span>
+                </Link>
+              ))}
           </nav>
           {inCalibration && props.roles.includes('director') ? (
             <CalibrationClients
@@ -484,7 +510,10 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             />
           ) : null}
           <FilterBar
-            value={{ client: clientId, country, pm, engineer }}
+            value={{
+              ...{ client: clientId, country, pm, engineer },
+              view: MISSING_VIEWS.includes(view) ? view : ALL,
+            }}
             onChange={(change) => {
               address.set('client' in change ? { ...change, country: ALL } : change);
             }}
@@ -521,6 +550,16 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                     },
                   ]
                 : []),
+              {
+                key: 'view',
+                label: t('projects.missing'),
+                options: views
+                  .filter((v) => MISSING_VIEWS.includes(v.view))
+                  .map((v) => ({
+                    value: v.view,
+                    label: `${t(`projects.view.${v.view}`)} · ${String(v.count)}`,
+                  })),
+              },
             ]}
             actions={
               shown.length > 0 ? (
@@ -549,20 +588,29 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             }
           />
           {/* The panel says what was recorded, so it stays when the last store has left the list. */}
-          {shown.length === 0 && marking === null && calibrating === null ? (
+          {shown.length === 0 && marking === null && calibrating === null && !adding ? (
             <Card>
               <p>{t('projects.empty')}</p>
             </Card>
           ) : (
             <WithPanel
-              open={marking !== null || calibrating !== null}
-              title={t(calibrating ? 'projects.view.calibration' : 'projects.installed.title')}
+              open={adding || marking !== null || calibrating !== null}
+              title={t(
+                adding
+                  ? 'newStore.title'
+                  : calibrating
+                    ? 'projects.view.calibration'
+                    : 'projects.installed.title',
+              )}
               onClose={() => {
+                setAdding(false);
                 setMarking(null);
                 setCalibrating(null);
               }}
               panel={
-                calibrating ? (
+                adding ? (
+                  <NewStore clients={loaded.clients} />
+                ) : calibrating ? (
                   <CalibrationBulkForm
                     key={`${calibrating.step}-${calibrating.ids.join()}`}
                     step={calibrating.step}
@@ -633,6 +681,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                                   variant="secondary"
                                   disabled={toRecord(step, ids).length === 0}
                                   onClick={() => {
+                                    setAdding(false);
                                     setMarking(null);
                                     setCalibrating({ step, ids });
                                   }}
@@ -649,6 +698,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                               variant="secondary"
                               disabled={toMark(ids).length === 0}
                               onClick={() => {
+                                setAdding(false);
                                 setMarking(ids);
                               }}
                             >

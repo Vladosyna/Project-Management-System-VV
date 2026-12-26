@@ -1295,6 +1295,7 @@ export const zh = {
   'cameras.notInOcs': '{count} 台未在 OCS 登记',
   'cameras.notOnPlatform': '{count} 台不在平台上',
   'cameras.read': '平台读取时间',
+  'projects.missing': '缺少内容',
   'projects.view.noPo': '无客户 PO',
   'projects.filter.pm': '项目经理',
   'projects.filter.allPms': '全部项目经理',

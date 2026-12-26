@@ -115,8 +115,7 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
     else await navigate({ to: '/sites/$siteId/$tab', params: { siteId: r.id, tab: 'overview' } });
   };
   return (
-    <details className="ocs-more">
-      <summary>{t('newStore.title')}</summary>
+    <>
       <NewClient
         onCreated={(c) => {
           setAdded([...added, c]);
@@ -185,6 +184,6 @@ export function NewStore(props: { clients: readonly ClientSummary[] }) {
         </Button>
         {failed ? <FormMessage tone="error">{t(`newStore.${failed}`)}</FormMessage> : null}
       </Form>
-    </details>
+    </>
   );
 }

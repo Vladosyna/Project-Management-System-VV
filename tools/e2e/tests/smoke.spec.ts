@@ -140,11 +140,7 @@ test('Projects: the client summary (was Portfolio) on top, one row per client (V
 }) => {
   await signInWithPassword(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
-  // The list above it grows once loaded and moves the fold: click only after that.
-  await expect(page.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).first()).toBeVisible();
-  const fold = page.locator('details', { has: page.locator('summary', { hasText: /^Clients$/ }) });
-  await fold.locator('summary').click(); // folded: the stores come first (D-69)
-  await expect(fold).toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Clients', exact: true }).click(); // closed: the stores come first (D-69)
   const clients = page.getByRole('region', { name: 'Clients' });
   for (const client of ['Client A', 'Client B', 'Client C']) {
     await expect(clients.getByRole('cell', { name: new RegExp(client) })).toBeVisible();
@@ -1092,11 +1088,13 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(strings).not.toContain('CLIENTC-');
   // UX audit, step 1: view and filters are in the address; a store and Back return to the same rows.
   const views = pm.getByRole('navigation', { name: 'Views' });
-  await views.getByRole('link', { name: /^No PM \d/ }).click();
+  // What a store lacks is one filter: the views stay on one line (visual audit, 26 Dec).
+  const missing = pm.getByLabel('What is missing', { exact: true });
+  await missing.selectOption('noPm');
   await expect(pm).toHaveURL(/client=.*country=ES.*view=noPm/);
   await pm.reload();
   await expect(pm.getByLabel('Country')).toHaveValue('ES');
-  await expect(views.getByRole('link', { name: /^No PM \d/ })).toHaveAttribute('aria-current', 'page');
+  await expect(missing).toHaveValue('noPm');
   await views.getByRole('link', { name: /^All \d/ }).click();
   // Each Project ID opens the project (Overview), as the Sites list did (interface revision, 21 Dec).
   await pm.getByRole('link', { name: 'CLIENTA-ES-MAD-001' }).click();
@@ -1136,6 +1134,7 @@ test('Weekly report: what changed this week for one client — projects and comm
   // Print / PDF layout: the menu and the pickers are left off the page; the report stays.
   await pm.emulateMedia({ media: 'print' });
   await expect(pm.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(pm.getByRole('navigation', { name: 'Reports', exact: true })).toBeHidden();
   await expect(pm.getByLabel('Client')).toBeHidden();
   await expect(projects.getByRole('link', { name: 'CLIENTA-ES-MAD-002' }).first()).toBeVisible();
   await pm.screenshot({ path: 'test-results/weekly-report-print.png', fullPage: true });
@@ -3228,7 +3227,7 @@ test('Admin ends the access of a person at once and gives it back (ADR-002)', as
 test('A client and a store are added by hand; the store gets its Project ID (E1)', async ({ page }) => {
   await signInWithPassword(page);
   await page.goto('/projects');
-  await page.getByText('Add a store', { exact: true }).click();
+  await page.getByRole('button', { name: 'Add a store' }).click();
   await page.getByText('The client is new').click();
   await page.getByLabel('Client name').fill('Client N');
   await page.getByLabel('Client code').fill('clientn');
