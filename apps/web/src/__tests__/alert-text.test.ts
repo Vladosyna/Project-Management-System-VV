@@ -30,6 +30,23 @@ it('what has facts of its own keeps them, without the Project ID and the rule', 
   expect(alertText(say('en'), 'en', { ...short, source: { kind: 'manual', ref: null } })).toBe(short.title);
 });
 
+it('R53: the readiness check says which one it is and what is open, in the language of the screen', () => {
+  const check = (left: string) =>
+    alert(
+      'R53:x:2027-01-05:14',
+      `CLIENTA-PT-LIS-001: installation 2027-01-05, check readiness with the client (14 days before) — ${left} (R53)`,
+    );
+  expect(alertText(say('en'), 'en', check('still open: Ladder, Permits and 2 more'))).toMatch(
+    /^Installation Tue 5 Jan.*, 14-day check: .* Still open: Ladder, Permits and 2 more$/,
+  );
+  expect(alertText(say('zh'), 'zh', check('no readiness checklist is open for the store'))).toMatch(
+    /^安装日 .*提前 14 天检查：.*没有打开的就绪检查清单$/,
+  );
+  expect(alertText(say('en'), 'en', check('every item is settled, get the written confirmation'))).toMatch(
+    /get the written confirmation$/,
+  );
+});
+
 it('a PO that is exceeded and a store missing on the platform read in the language of the screen', () => {
   const po = (by: string) =>
     alert(

@@ -36,6 +36,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | R7 | Card still incomplete 10 days after the request | PM | P1 |
 | R8 | 20 working days before: date not agreed with the market | PM | P1 |
 | R32 | 20 working days before: readiness not confirmed | PM | P1 |
+| R53 | 14 and again 7 days before: check readiness with the client, with what is still open | PM | P1 |
 | R9 | Shortly before (template, e.g. 2 working days): readiness not confirmed | PM | P0 |
 | R31 | 2 working days before: a readiness item has no evidence | PM | P0 |
 | R44 | From 10 working days before: devices short | PM | P1 |

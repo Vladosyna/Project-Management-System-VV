@@ -102,4 +102,23 @@ describe('work.alert.resolve', () => {
     expect(none.withdrawn.map((x) => x.ref)).toEqual(['RECON:s1:bbb']);
     expect(await Promise.all(status('RECON:s2:ccc'))).toEqual([1, 0, 0]);
   });
+
+  it('a whole rule at once: what is not in the list of due alerts goes (R53: a moved date, the next check)', async () => {
+    const refs = ['R53:s1:2027-01-05:14', 'R53:s1:2027-01-05:7', 'R53:s2:2027-01-08:14'];
+    const alerts = refs.map((ref) => ({ siteId: w.siteId, ref, title: ref, level: 'P1' as const }));
+    await w.t.kernel.execute(raiseAlert, job, { alerts }, 'system');
+    const clear = async (keep: string[]) =>
+      (
+        await w.t.kernel.execute(
+          resolveAlert,
+          job,
+          { refs: [], reason: 'Not due now', superseded: { prefix: 'R53:', keep } },
+          'system',
+        )
+      ).withdrawn
+        .map((x) => x.ref)
+        .sort();
+    expect(await clear(refs.slice(1))).toEqual([refs[0]]);
+    expect(await clear([])).toEqual(refs.slice(1));
+  });
 });

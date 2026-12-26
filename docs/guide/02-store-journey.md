@@ -74,6 +74,7 @@ When the data is there, **Record a step** → *Card complete*. The step shows ho
 | The market has agreed the date | Press **Date agreed with the market**; if it was earlier, fill **Agreed on (optional)** first. A new date clears the agreement |
 | 20 working days before, date not agreed | Action for the PM (R8) |
 | 20 working days before, readiness not confirmed | Action for the PM; a reminder only, the installer may be booked (R32) |
+| 14 and 7 days before, readiness not confirmed | Action for the PM: check readiness with the client, with the checklist items still open (R53). A new date starts the checks again |
 | The day is a public holiday there | A warning on the schedule; you may still plan |
 | The store is on hold or closed | No date can be set |
 

@@ -8,9 +8,13 @@
 // R8 (D-44 (4)): r8 set when the planned installation is 20 working days away or closer and the date is not agreed.
 // R7 (SOP-DEL-04; Vlad 29 Nov): r7 set when card_requested is 10 calendar days old or more and the card is not complete.
 // R4: r4 set when the planned installation day has passed and the installation is not recorded.
+// R53 (SOP-DEL-04 §3 step 6; Vlad 26 Dec): r53 names the readiness check to do with the client now, 14 or 7 calendar days
+// before the planned installation, and what its checklist still leaves open (null = no checklist).
 // The system actor only.
 import { z } from 'zod';
+import { localDateIn } from '../../calendar/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
+import { asChecklist } from '../open-readiness.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import {
   activeSites,
@@ -22,10 +26,12 @@ import {
 import { dateNotAgreedAtD20 } from '../rules/agreed-date.ts';
 import { cardMissingAfterRequest } from '../rules/card-request.ts';
 import { installationLate } from '../rules/late-installation.ts';
+import { readinessCheckDue } from '../rules/readiness-check.ts';
 import { readinessRule } from '../rules/readiness.config.ts';
 import { readinessMissingAtD20 } from '../rules/readiness-d20.ts';
 import { readinessEvidenceRule } from '../rules/readiness-evidence.config.ts';
 import { readinessItemsWithoutEvidence } from '../rules/readiness-evidence.ts';
+import { stepChecklist } from '../rules/step-checklist.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
 
@@ -44,10 +50,16 @@ export const readinessGaps = defineQuery({
     const items = await readinessItemsOf(
       ctx.tx,
       sites.map((s) => s.id),
-      { type: readinessEvidenceRule.itemType, dueOffset: readinessEvidenceRule.itemDueOffset },
+      { type: readinessEvidenceRule.itemType },
     );
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
+      const own = items.filter((i) => i.siteId === s.id);
+      const check = readinessCheckDue({
+        plannedInstallationDate: s.plannedInstallationDate,
+        today: localDateIn(ctx.now, 'UTC'),
+        reached: mine.map((st) => st.step),
+      });
       const view = lifecycleView({
         steps: mine,
         gates: pickTemplate(templates, s)?.gates ?? [],
@@ -78,8 +90,18 @@ export const readinessGaps = defineQuery({
         r31: readinessItemsWithoutEvidence({
           workingDaysToInstallation: view.workingDaysToInstallation,
           reached: mine.map((st) => st.step),
-          items: items.filter((i) => i.siteId === s.id),
+          items: own.filter((i) => i.dueOffset === readinessEvidenceRule.itemDueOffset),
         }),
+        r53:
+          check === null
+            ? null
+            : {
+                days: check,
+                open:
+                  stepChecklist('readiness_confirmed', s.standard, asChecklist(own))?.open.map(
+                    (i) => i.labelEn,
+                  ) ?? null,
+              },
         plannedInstallationDate: s.plannedInstallationDate,
         workingDaysToInstallation: view.workingDaysToInstallation,
       };

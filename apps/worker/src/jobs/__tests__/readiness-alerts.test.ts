@@ -4,6 +4,7 @@ import {
   agreedDateRef,
   cardRequestRef,
   lateInstallationRef,
+  readinessCheckRef,
   readinessD20Ref,
   readinessEvidenceRef,
   readinessRef,
@@ -179,6 +180,38 @@ describe('readiness alerts job (R9)', () => {
       .flatMap((c) => (c.input as { refs: string[] }).refs);
     expect(refs).toContain(cardRequestRef('s2'));
     expect(refs).not.toContain(cardRequestRef('s1'));
+  });
+
+  it('R53: asks for the check with what is open, and keeps only the checks due now', async () => {
+    const base = { projectId: 'CLIENTA-GB-LON-001', r31: [], plannedInstallationDate: '2027-01-05' };
+    const open = ['Ladder', 'Permits', 'Cables', 'Parking'];
+    const k = recordingKernel([
+      { ...base, siteId: 's1', r53: { days: 14, open } },
+      { ...base, siteId: 's2', r53: { days: 7, open: null } },
+      { ...base, siteId: 's3', r53: { days: 7, open: [] } },
+      { ...base, siteId: 's4', r53: null },
+    ]);
+    await runReadinessAlertsJob(k.kernel);
+    const { alerts } = k.calls.find((c) => c.name === 'work.alert.raise')?.input as {
+      alerts: { ref: string; title: string; level: string }[];
+    };
+    const due = [
+      ['s1', 14],
+      ['s2', 7],
+      ['s3', 7],
+    ] as const;
+    const refs = due.map(([id, days]) => readinessCheckRef(id, '2027-01-05', days));
+    expect(alerts.map((a) => [a.ref, a.level])).toEqual(refs.map((r) => [r, 'P1']));
+    expect(alerts.map((a) => a.title.slice(a.title.indexOf('('))).join('\n')).toBe(
+      [
+        '(14 days before) — still open: Ladder, Permits, Cables and 1 more (R53)',
+        '(7 days before) — no readiness checklist is open for the store (R53)',
+        '(7 days before) — every item is settled, get the written confirmation (R53)',
+      ].join('\n'),
+    );
+    expect(k.calls.map((c) => (c.input as { superseded?: unknown }).superseded).filter(Boolean)).toEqual([
+      { prefix: 'R53:', keep: refs },
+    ]);
   });
 
   it('asks nothing when there are no projects', async () => {

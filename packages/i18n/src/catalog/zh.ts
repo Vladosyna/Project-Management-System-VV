@@ -535,6 +535,10 @@ export const zh = {
   'alert.R34': '市场尚未开始填写门店表单：请提醒',
   'alert.R40': '有客户 PO，但门店所在国家没有已批准的 LPA：请登记 LPA',
   'alert.R46': '承诺函中答应的客户 PO 已逾期：请取得',
+  'alert.R53.open': '安装日 {date}，提前 {days} 天检查：请与客户核对现场就绪情况。仍未完成：{list}',
+  'alert.R53.none':
+    '安装日 {date}，提前 {days} 天检查：请与客户核对现场就绪情况。此门店没有打开的就绪检查清单',
+  'alert.R53.settled': '安装日 {date}，提前 {days} 天检查：就绪项目均已落实，请取得书面确认',
   'alert.R31': '安装日 {date}：现场就绪缺少照片或书面证明：{list}',
   'alert.R41': '客户 PO {po} 已超出：门店合计{sums}。请检查 PO 或价格',
   'alert.R41.calculated': '按价目表 {sum}',

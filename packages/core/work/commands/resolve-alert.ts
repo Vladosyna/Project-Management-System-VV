@@ -14,12 +14,16 @@ export const resolveAlert = defineCommand({
     refs: z.array(z.string().trim().min(1).max(300)).max(1000),
     /**
      * A summary alert that is replaced when its content changes, e.g. reconciliation "RECON:<siteId>:": withdraw
-     * every open action whose ref starts with `prefix`, except `keep` (the current one, or null when none is due).
+     * every open action whose ref starts with `prefix`, except `keep` (the current one, or null when none is due; a whole
+     * rule at once, e.g. "R53:", keeps the list of what is due now).
      */
     superseded: z
       .object({
         prefix: z.string().trim().min(3).max(200),
-        keep: z.string().trim().min(1).max(300).nullable(),
+        keep: z.union([
+          z.string().trim().min(1).max(300).nullable(),
+          z.array(z.string().trim().min(1).max(300)).max(5000),
+        ]),
       })
       .optional(),
     reason: z.string().trim().min(1).max(300),
