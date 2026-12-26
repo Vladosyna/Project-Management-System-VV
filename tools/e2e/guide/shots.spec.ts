@@ -166,6 +166,7 @@ test('pictures of the guide', async ({ browser }) => {
     ['store-intake-draft', 'sales', site(ids.windmill, 'intake')],
     ['store-intake-conditions', 'sponsor', site(ids.mill, 'intake')],
     ['store-form', 'pm', site(ids.mill, 'forms')],
+    ['store-card', 'pm', site(ids.lantern, 'forms')],
     ['store-settings', 'director', site(ids.mill, 'overview'), null, 'Settings'],
     ['device-log', 'rnd', site(ids.harbour, `devices/${ids.sn1}`)],
     ['site-page', 'pm', `/installer-page/${ids.mill}`],

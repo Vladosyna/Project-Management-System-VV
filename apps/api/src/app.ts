@@ -161,6 +161,8 @@ import {
   acceptanceFormS,
   installationChecklist,
   marketInputV2,
+  siteCardL,
+  siteCardS,
   openProposals,
   openRequest,
   addFormComment,
@@ -569,6 +571,13 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   );
   api.post('/forms/templates/acceptance-l', async (c) =>
     c.json(await rt.kernel.execute(createTemplate, c.get('actor'), acceptanceCertificateL, 'web'), 201),
+  );
+  // SOP-DEL-04 §3: the Site Information Card of a standard and of a large site.
+  api.post('/forms/templates/site-card-s', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), siteCardS, 'web'), 201),
+  );
+  api.post('/forms/templates/site-card-l', async (c) =>
+    c.json(await rt.kernel.execute(createTemplate, c.get('actor'), siteCardL, 'web'), 201),
   );
   // MI-2 (D-37): a store's Market Input forms for staff — its requests and the templates it can still open; one
   // request with its fields, progress, what is missing and what is TBC; saving answers; opening a request.
