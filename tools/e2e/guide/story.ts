@@ -361,14 +361,14 @@ export async function tellStory(rt: Runtime, people: People) {
 
   // A store whose client has no form of its own: the Site Information Card of CIP-S.
   const { id: cardId = '' } = await run('pm', 'forms.request.open', {
-    siteId: lantern,
+    siteId: windmill,
     templateId: templates[siteCardS.name],
     dueOn: day(9),
   });
   await run('pm', 'forms.answer.save', {
     requestId: cardId,
     answers: [
-      { field: 'store_name', value: 'Lantern Square' },
+      { field: 'store_name', value: 'Windmill Corner' },
       { field: 'entrance_count', value: 2 },
       { field: 'ip_assignment', value: 'Static' },
     ],

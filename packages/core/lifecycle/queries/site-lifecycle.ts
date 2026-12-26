@@ -2,6 +2,7 @@
 // installation date and R9 readiness, for the Lifecycle tab and the overview stage.
 import { z } from 'zod';
 import { linkedCameras } from '../../devices/index.ts';
+import { siteDataProgress } from '../../forms/index.ts';
 import { isHandoverOff } from '../../intake/index.ts';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { asChecklist, goNoGoChecklist } from '../open-readiness.ts';
@@ -41,6 +42,8 @@ export const siteLifecycle = defineQuery({
       optionalSteps: optionalSteps(await isHandoverOff(ctx.tx, project)),
       /** D-70: what the store's checklist says about each step the client confirms; null = none open. */
       checklists: {
+        /** SOP-DEL-04 §3 step 4: the site data the client answered so far. */
+        card_complete: await siteDataProgress(ctx.tx, project),
         readiness_confirmed: stepChecklist('readiness_confirmed', project.standard, items),
         /** R36: open items hold the go/no-go back unless a PM or director gives a reason. */
         go_no_go: goNoGoChecklist(project, rows, ctx.now),

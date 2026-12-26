@@ -22,6 +22,7 @@ import {
 import {
   acceptanceCertificateL,
   acceptanceFormS,
+  siteCardS,
   createTemplate,
   openRequest,
   saveAnswers,
@@ -232,6 +233,7 @@ describe('lifecycle (E3)', () => {
 
   it("D-70: a step shows the store's own checklist, and none before one is open", async () => {
     expect((await read(siteS)).checklists).toEqual({
+      card_complete: null,
       readiness_confirmed: null,
       go_no_go: null,
       accepted: null,
@@ -246,6 +248,28 @@ describe('lifecycle (E3)', () => {
     await t.kernel.execute(saveAnswers, pm, { requestId: id, answers }, 'test');
     const { accepted } = (await read(siteS)).checklists;
     expect([accepted?.settled, accepted?.total, accepted?.open.map((o) => o.key)]).toEqual([4, 5, [first]]);
+  });
+
+  it('SOP-DEL-04 §3 step 4: card complete counts the site data the client answered, not the readiness items', async () => {
+    const { id: templateId } = await t.kernel.execute(createTemplate, setup, siteCardS, 'test');
+    const { id } = await t.kernel.execute(openRequest, pm, { siteId: siteS, templateId }, 'test');
+    const card = async () => (await read(siteS)).checklists.card_complete;
+    const start = await card();
+    // The acceptance form of the test before is open too: checklists hold no site data.
+    expect(start?.forms).toEqual([siteCardS.name]);
+    expect([start?.settled, start?.open.length]).toEqual([0, start?.total]);
+    expect(start?.open.filter((o) => o.key.startsWith('c_'))).toEqual([]);
+
+    const answers = [
+      { field: 'store_name', value: 'Store 01' },
+      { field: 'firewall_on_site', value: 'tbc' },
+      { field: 'ip_assignment', value: 'Static' },
+    ];
+    await t.kernel.execute(saveAnswers, pm, { requestId: id, answers }, 'test');
+    const after = await card();
+    // Static addresses ask for their list; an answer still to be confirmed is not complete.
+    expect([after?.settled, after?.total]).toEqual([2, (start?.total ?? 0) + 1]);
+    expect(after?.open.map((o) => o.key)).toEqual(expect.arrayContaining(['ip_list', 'firewall_on_site']));
   });
 
   it('R48, D-84: the PO gate opens with a confirmed PO; without one only a director closes it, with a reason', async () => {

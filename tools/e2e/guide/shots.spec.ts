@@ -166,7 +166,7 @@ test('pictures of the guide', async ({ browser }) => {
     ['store-intake-draft', 'sales', site(ids.windmill, 'intake')],
     ['store-intake-conditions', 'sponsor', site(ids.mill, 'intake')],
     ['store-form', 'pm', site(ids.mill, 'forms')],
-    ['store-card', 'pm', site(ids.lantern, 'forms')],
+    ['store-card', 'pm', site(ids.windmill, 'forms')],
     ['store-settings', 'director', site(ids.mill, 'overview'), null, 'Settings'],
     ['device-log', 'rnd', site(ids.harbour, `devices/${ids.sn1}`)],
     ['site-page', 'pm', `/installer-page/${ids.mill}`],
@@ -177,6 +177,16 @@ test('pictures of the guide', async ({ browser }) => {
     ['form-schedule', 'pm', '/installation-schedule', button('Plan a store')],
     ['form-correct', 'pm', site(ids.mill, 'lifecycle'), button(/^Correct/)],
     ['form-step', 'pm', site(ids.mill, 'lifecycle'), button('Record a step')],
+    [
+      'form-card-complete',
+      'pm',
+      site(ids.windmill, 'lifecycle'),
+      (p) =>
+        button('Record a step')(p).then(async () => {
+          await p.getByLabel('Step', { exact: true }).selectOption('card_complete');
+        }),
+      'Record a step',
+    ],
     ['form-date', 'pm', site(ids.arcade, 'lifecycle'), button('Plan the date')],
     ['form-visit', 'pm', site(ids.mill, 'discussion'), button('Record a visit')],
     ['form-import', 'pm', site(ids.harbour, 'technical'), button('Import a device list')],
