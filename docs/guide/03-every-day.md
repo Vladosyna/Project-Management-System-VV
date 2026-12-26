@@ -110,7 +110,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 
 ![Installation schedule](img/schedule.jpg)
 
-Four weeks, one line per market. Blue: **Confirmed**. Dashed: **Tentative**. Yellow: readiness not confirmed. Red: **Blocked / delayed** or on a public holiday. Stores whose date has passed stand above the board. **List view** shows the same as a list; on a phone the list opens first and **Board** shows the four weeks.
+Four weeks, one line per market. Blue: **Confirmed**. Dashed: **Tentative**. Yellow: readiness not confirmed. Red: **Blocked / delayed** or on a public holiday. Stores whose date has passed stand above the board. **List view** shows the same as a list; on a phone the list opens first and **Board** shows the four weeks. An installed store is no longer counted as planned and leaves the list; the board shows it as **Installed** on the day it was installed.
 
 **Plan a store**, or click a bar or a store under **Ready to plan**:
 

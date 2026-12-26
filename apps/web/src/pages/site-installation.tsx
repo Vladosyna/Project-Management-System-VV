@@ -139,8 +139,11 @@ function InstallationPoints({ siteId }: { siteId: string }) {
   return (
     <Card title={t('workbench.points')} titleId="installation-points">
       <p>
-        <Day on={schedule?.date ?? null} /> · {t(`schedule.status.${schedule?.status ?? 'unscheduled'}`)} ·{' '}
-        {job?.partnerLabel ?? '—'}
+        <Day on={schedule?.installedOn ?? schedule?.date ?? null} /> ·{' '}
+        {schedule?.installedOn
+          ? t('store.installedOn')
+          : t(`schedule.status.${schedule?.status ?? 'unscheduled'}`)}{' '}
+        · {job?.partnerLabel ?? '—'}
         {job ? ' · ' + t(`installers.status.${job.status}` as MessageKey) : ''}
       </p>
       <Link to="/installation-schedule">{t('schedule.title')}</Link>

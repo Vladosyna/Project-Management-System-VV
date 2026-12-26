@@ -97,9 +97,11 @@ export async function loadPortfolio(): Promise<{ clients: ClientSummary[]; sites
   return { clients, sites };
 }
 
+/** `installedOn`: the day the store was installed; its plan is history then. */
+export type ScheduledStore = InstallationScheduleRow & { readonly installedOn: string | null };
 export function loadInstallationSchedules(siteId?: string) {
   const query = siteId ? `?siteId=${encodeURIComponent(siteId)}` : '';
-  return getJson<{ rows: InstallationScheduleRow[]; canEdit: boolean }>(`/api/installation-schedule${query}`);
+  return getJson<{ rows: ScheduledStore[]; canEdit: boolean }>(`/api/installation-schedule${query}`);
 }
 
 export interface PublicHolidays {

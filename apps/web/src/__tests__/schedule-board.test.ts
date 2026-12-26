@@ -1,6 +1,6 @@
-import type { InstallationScheduleRow } from '@ocs/contracts';
 import { boardLanes } from '@ocs/ui';
 import { expect, it } from 'vitest';
+import type { ScheduledStore } from '../api.ts';
 import { marketRows, mondayOf } from '../schedule-board.ts';
 
 const row = (siteId: string, countryCode: string, date: string | null, more: object = {}) =>
@@ -11,8 +11,9 @@ const row = (siteId: string, countryCode: string, date: string | null, more: obj
     name: siteId,
     status: 'confirmed',
     installer: null,
+    installedOn: null,
     ...more,
-  }) as InstallationScheduleRow;
+  }) as ScheduledStore;
 
 it('starts on Monday', () => {
   expect(mondayOf('2026-12-22')).toBe('2026-12-21');
@@ -48,6 +49,21 @@ it('a job on a public holiday of its market says so; the same day elsewhere does
   expect(board.map((m) => [m.country, m.holidays, m.jobs[0]?.status, m.jobs[0]?.tone])).toEqual([
     ['JP', [], 'confirmed', 'ok'],
     ['PT', [4], 'holiday', 'breach'],
+  ]);
+});
+
+it('an installed store stands on its real day, whatever its plan and the holidays say', () => {
+  const rows = [
+    row('moved', 'PT', '2026-12-31', { status: 'tentative', installedOn: '2026-12-25' }),
+    row('unplanned', 'PT', null, { status: 'unscheduled', installedOn: '2026-12-22' }),
+    row('before', 'PT', '2026-12-31', { installedOn: '2026-12-03' }),
+  ];
+  const board = marketRows(rows, '2026-12-21', new Set(['moved']), [
+    { date: '2026-12-25', countryCode: 'PT' },
+  ]);
+  expect(board[0]?.jobs.map((j) => [j.id, j.day, j.status, j.tone])).toEqual([
+    ['moved', 4, 'installed', 'ok'],
+    ['unplanned', 1, 'installed', 'ok'],
   ]);
 });
 
