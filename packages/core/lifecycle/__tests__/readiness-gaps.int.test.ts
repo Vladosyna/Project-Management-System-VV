@@ -122,6 +122,54 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
     clock.set(new Date('2026-12-07T09:00:00Z'));
   });
 
+  it('R55: the working day before, ready and without a go/no-go; without readiness it is left to R9', async () => {
+    const due = async () =>
+      (await t.kernel.read(readinessGaps, system, {}))
+        .filter((r) => r.r55)
+        .map((r) => Object.keys(ids).find((n) => ids[n] === r.siteId));
+    expect(await due()).toEqual([]);
+    clock.set(new Date('2026-12-08T09:00:00Z'));
+    expect(await due()).toEqual(['confirmed']);
+    clock.set(new Date('2026-12-07T09:00:00Z'));
+  });
+
+  it('R54: a card that came back 2 working days ago and is not checked; no form open is said', async () => {
+    const place = { clientId: ids.client ?? '', countryCode: 'GB', cityCode: 'LON', cityName: 'London' };
+    const back = async (name: string, on: string) => {
+      const { id } = await t.kernel.execute(createSite, pm, { ...place, name, standard: 'S' }, 'test');
+      await runAsOwner(
+        testDb.url,
+        `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'card_received', $4, $5)`,
+        [randomUUID(), ids.client, id, on, pm.id],
+      );
+      return id;
+    };
+    const [thursday, friday] = [await back('r54-thu', '2026-12-03'), await back('r54-fri', '2026-12-04')];
+    const r54 = async (id: string) =>
+      (await t.kernel.read(readinessGaps, system, {})).find((r) => r.siteId === id)?.r54;
+    expect(await r54(thursday)).toEqual({ received: '2026-12-03', missing: null });
+    expect(await r54(friday)).toBeNull();
+
+    const [template, request] = [randomUUID(), randomUUID()];
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO form_template (id, client_id, name, version, created_by) VALUES ($1, $2, 'Site card', 1, $3)`,
+      [template, ids.client, pm.id],
+    );
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO form_field (id, template_id, key, section, sort_order, label_en, label_zh, type, requirement, answered_by)
+       VALUES ($1, $2, 'address', 'A', 1, 'Address', '地址', 'text', 'required', 'market')`,
+      [randomUUID(), template],
+    );
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO form_request (id, client_id, site_id, template_id, created_by) VALUES ($1, $2, $3, $4, $5)`,
+      [request, ids.client, thursday, template, pm.id],
+    );
+    expect(await r54(thursday)).toEqual({ received: '2026-12-03', missing: ['Address'] });
+  });
+
   it('R7: flags the card 10 calendar days after card_requested, not at day 9, never without the request or once complete', async () => {
     const place = {
       clientId: ids.client ?? '',

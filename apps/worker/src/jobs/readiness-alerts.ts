@@ -15,6 +15,9 @@
 // R53 (P1, SOP-DEL-04 §3 step 6; Vlad 26 Dec): the readiness check with the client, 14 and again 7 calendar days before the
 // planned installation, with what the checklist still leaves open. Its ref holds the date and the check: the second
 // replaces the first, a moved date brings them back, and all go once readiness is confirmed or the store is installed.
+// R54 (P1, SOP-DEL-04 §3 step 4; Vlad 27 Dec): the card came back and its completeness check is not recorded 2 working days
+// later, with what the form still misses; withdrawn once the card is complete or the store is installed.
+// R55 (P0, step 7): the working day before the installation, ready but without a go/no-go; withdrawn once it is recorded.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -26,6 +29,8 @@ export const readinessEvidenceRef = (siteId: string) => `R31:${siteId}`;
 export const lateInstallationRef = (siteId: string) => `R4:${siteId}`;
 export const readinessCheckRef = (siteId: string, date: string, days: number) =>
   `R53:${siteId}:${date}:${String(days)}`;
+export const cardCheckRef = (siteId: string, received: string) => `R54:${siteId}:${received}`;
+export const goNoGoDueRef = (siteId: string, date: string) => `R55:${siteId}:${date}`;
 export const cardRequestRef = (siteId: string) => `R7:${siteId}`;
 export const agreedDateRef = (siteId: string) => `R8:${siteId}`;
 
@@ -40,7 +45,8 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const clearCard: string[] = [];
   const clearAgreed: string[] = [];
   const clearLate: string[] = [];
-  const checks: string[] = [];
+  /** What is due now, per rule whose ref holds a date: anything else of that rule goes. */
+  const due: Record<'R53' | 'R54' | 'R55', string[]> = { R53: [], R54: [], R55: [] };
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -78,12 +84,39 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
           : open.length > 0
             ? `still open: ${named(open)}`
             : 'every item is settled, get the written confirmation';
-      checks.push(ref);
+      due.R53.push(ref);
       raise.push({
         siteId: s.siteId,
         ref,
         level: 'P1',
         title: `${s.projectId}: installation ${date}, check readiness with the client (${String(days)} days before) — ${left} (R53)`,
+      });
+    }
+    if (s.r54) {
+      const { received, missing } = s.r54;
+      const ref = cardCheckRef(s.siteId, received);
+      const left =
+        missing === null
+          ? 'no form with the site data is open in OCS'
+          : missing.length > 0
+            ? `still missing: ${named(missing)}`
+            : 'every required question is answered';
+      due.R54.push(ref);
+      raise.push({
+        siteId: s.siteId,
+        ref,
+        level: 'P1',
+        title: `${s.projectId}: the site card came back ${received}, check that it is complete and send the gaps to Sales in one list — ${left} (R54)`,
+      });
+    }
+    if (s.r55) {
+      const ref = goNoGoDueRef(s.siteId, String(s.plannedInstallationDate));
+      due.R55.push(ref);
+      raise.push({
+        siteId: s.siteId,
+        ref,
+        level: 'P0',
+        title: `${s.projectId}: installation ${String(s.plannedInstallationDate)}, readiness is confirmed and no go/no-go is recorded — decide and record it (R55)`,
       });
     }
     if (s.r7)
@@ -124,15 +157,18 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
     (await resolve(clearCard, 'Site Information Card complete or not yet due')) +
     (await resolve(clearAgreed, 'Installation date agreed, date removed or not yet D−20')) +
     (await resolve(clearLate, 'Installation recorded, or its date has moved'));
-  const replaced = await kernel.execute(
-    resolveAlert,
-    actor,
-    {
-      refs: [],
-      superseded: { prefix: 'R53:', keep: checks },
-      reason: 'Readiness confirmed, date moved, or the next check is due',
-    },
-    'system',
-  );
-  return { raised: raised?.created.length ?? 0, withdrawn: withdrawn + replaced.withdrawn.length };
+  const over = async (rule: keyof typeof due, reason: string) =>
+    (
+      await kernel.execute(
+        resolveAlert,
+        actor,
+        { refs: [], superseded: { prefix: `${rule}:`, keep: due[rule] }, reason },
+        'system',
+      )
+    ).withdrawn.length;
+  const replaced =
+    (await over('R53', 'Readiness confirmed, date moved, or the next check is due')) +
+    (await over('R54', 'Site card checked, or its date corrected')) +
+    (await over('R55', 'Go/no-go recorded, date moved, or readiness is missing again'));
+  return { raised: raised?.created.length ?? 0, withdrawn: withdrawn + replaced };
 }

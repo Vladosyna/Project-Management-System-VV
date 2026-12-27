@@ -10,9 +10,13 @@
 // R4: r4 set when the planned installation day has passed and the installation is not recorded.
 // R53 (SOP-DEL-04 §3 step 6; Vlad 26 Dec): r53 names the readiness check to do with the client now, 14 or 7 calendar days
 // before the planned installation, and what its checklist still leaves open (null = no checklist).
+// R54 (SOP-DEL-04 §3 step 4; Vlad 27 Dec): r54 is set when the card came back 2 working days ago or more and its check is
+// not recorded, with what the store's forms still miss (null = no form with site data).
+// R55 (step 7): r55 set when the planned installation is 1 working day away or less, ready, without a go/no-go.
 // The system actor only.
 import { z } from 'zod';
 import { localDateIn } from '../../calendar/index.ts';
+import { siteDataProgress } from '../../forms/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { asChecklist } from '../open-readiness.ts';
 import { lifecyclePermissions } from '../permissions.ts';
@@ -24,7 +28,9 @@ import {
   readinessItemsOf,
 } from '../repository.ts';
 import { dateNotAgreedAtD20 } from '../rules/agreed-date.ts';
+import { cardCheckDue } from '../rules/card-check.ts';
 import { cardMissingAfterRequest } from '../rules/card-request.ts';
+import { goNoGoDue } from '../rules/go-no-go-due.ts';
 import { installationLate } from '../rules/late-installation.ts';
 import { readinessCheckDue } from '../rules/readiness-check.ts';
 import { readinessRule } from '../rules/readiness.config.ts';
@@ -52,6 +58,17 @@ export const readinessGaps = defineQuery({
       sites.map((s) => s.id),
       { type: readinessEvidenceRule.itemType },
     );
+    const cardChecks = new Map<string, { received: string; missing: string[] | null }>();
+    for (const s of sites) {
+      const received = cardCheckDue({
+        steps: steps.filter((st) => st.siteId === s.id),
+        today: localDateIn(ctx.now, 'UTC'),
+        countryCode: s.countryCode,
+      });
+      if (received === null) continue;
+      const data = await siteDataProgress(ctx.tx, s);
+      cardChecks.set(s.id, { received, missing: data?.open.map((o) => o.labelEn) ?? null });
+    }
     return sites.map((s) => {
       const mine = steps.filter((st) => st.siteId === s.id);
       const own = items.filter((i) => i.siteId === s.id);
@@ -91,6 +108,12 @@ export const readinessGaps = defineQuery({
           workingDaysToInstallation: view.workingDaysToInstallation,
           reached: mine.map((st) => st.step),
           items: own.filter((i) => i.dueOffset === readinessEvidenceRule.itemDueOffset),
+        }),
+        r54: cardChecks.get(s.id) ?? null,
+        r55: goNoGoDue({
+          workingDaysToInstallation: view.workingDaysToInstallation,
+          reached: mine.map((st) => st.step),
+          readinessAtRisk: view.readinessAtRisk,
         }),
         r53:
           check === null

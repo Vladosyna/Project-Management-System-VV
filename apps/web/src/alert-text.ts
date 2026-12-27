@@ -10,7 +10,7 @@ type T = ReturnType<typeof useI18n>['t'];
 /** The whole sentence is the rule's. */
 const FIXED = ['R3', 'R5', 'R7', 'R10', 'R13', 'R14', 'R24', 'R25', 'R26', 'R27', 'R34', 'R40', 'R46', 'R50'];
 /** The rule's sentence with the installation day. */
-const DATED = ['R4', 'R8', 'R9', 'R32'];
+const DATED = ['R4', 'R8', 'R9', 'R32', 'R55'];
 /** The rule's sentence about one case, task or letter. */
 const ABOUT = ['R17', 'R18', 'R19', 'R20', 'R30'];
 
@@ -37,6 +37,13 @@ const FACTS: readonly { on: string; line: RegExp; key: MessageKey }[] = [
     line: /^installation (?<date>\S+), .*?\((?<days>\d+) days before\) — every /,
     key: 'alert.R53.settled',
   },
+  {
+    on: 'R54',
+    line: /^the site card came back (?<date>\S+), .*? — still missing: (?<list>.+)$/,
+    key: 'alert.R54.missing',
+  },
+  { on: 'R54', line: /^the site card came back (?<date>\S+), .*? — no /, key: 'alert.R54.none' },
+  { on: 'R54', line: /^the site card came back (?<date>\S+), .*? — every /, key: 'alert.R54.answered' },
   { on: 'R44', line: /^installation (?<date>\S+), short (?<list>.+)$/, key: 'alert.R44' },
   {
     on: 'SETUP',
