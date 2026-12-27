@@ -552,6 +552,13 @@ export const en = {
     'Installation {date}, {days}-day check: go through readiness with the client. No readiness checklist is open for the store',
   'alert.R53.settled':
     'Installation {date}, {days}-day check: every readiness item is settled, get the written confirmation',
+  'alert.R54.missing':
+    'Site card back on {date}: check that it is complete, send the gaps to Sales in one list. Still missing: {list}',
+  'alert.R54.none':
+    'Site card back on {date}: check that it is complete. No form with the site data is open in OCS',
+  'alert.R54.answered':
+    'Site card back on {date}: every required question is answered, check it and record Card complete',
+  'alert.R55': 'Installation {date}: readiness is confirmed, record the go/no-go',
   'alert.R31': 'Installation {date}: readiness without a photo or written proof: {list}',
   'alert.R41': 'Client PO {po} exceeded: its stores come to {sums}. Check the PO or the pricing',
   'alert.R41.calculated': '{sum} by the price list',

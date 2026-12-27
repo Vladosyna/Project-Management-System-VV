@@ -47,6 +47,26 @@ it('R53: the readiness check says which one it is and what is open, in the langu
   );
 });
 
+it('R54, R55: the card to check and the go/no-go to record read in the language of the screen', () => {
+  const card = (left: string) =>
+    alert(
+      'R54:x:2026-12-03',
+      `CLIENTA-PT-LIS-001: the site card came back 2026-12-03, check that it is complete and send the gaps to Sales in one list — ${left} (R54)`,
+    );
+  expect(alertText(say('en'), 'en', card('still missing: Address'))).toMatch(
+    /^Site card back on Thu 3 Dec.* Still missing: Address$/,
+  );
+  expect(alertText(say('zh'), 'zh', card('no form with the site data is open in OCS'))).toMatch(/没有打开/);
+  expect(alertText(say('en'), 'en', card('every required question is answered'))).toMatch(
+    /record Card complete$/,
+  );
+  const go =
+    'CLIENTA-PT-LIS-001: installation 2027-01-05, readiness is confirmed and no go/no-go is recorded';
+  expect(alertText(say('en'), 'en', alert('R55:x:2027-01-05', `${go} — decide and record it (R55)`))).toMatch(
+    /^Installation Tue 5 Jan.*: readiness is confirmed, record the go\/no-go$/,
+  );
+});
+
 it('a PO that is exceeded and a store missing on the platform read in the language of the screen', () => {
   const po = (by: string) =>
     alert(

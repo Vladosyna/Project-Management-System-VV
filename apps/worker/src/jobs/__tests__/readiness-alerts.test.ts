@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   agreedDateRef,
+  cardCheckRef,
   cardRequestRef,
+  goNoGoDueRef,
   lateInstallationRef,
   readinessCheckRef,
   readinessD20Ref,
@@ -211,6 +213,37 @@ describe('readiness alerts job (R9)', () => {
     );
     expect(k.calls.map((c) => (c.input as { superseded?: unknown }).superseded).filter(Boolean)).toEqual([
       { prefix: 'R53:', keep: refs },
+      { prefix: 'R54:', keep: [] },
+      { prefix: 'R55:', keep: [] },
+    ]);
+  });
+
+  it('R54, R55: asks for the check of a returned card and for the go/no-go, and keeps only what is due', async () => {
+    const base = { projectId: 'CLIENTA-GB-LON-001', r31: [], plannedInstallationDate: '2027-01-05' };
+    const received = '2026-12-03';
+    const k = recordingKernel([
+      { ...base, siteId: 's1', r54: { received, missing: ['Address', 'Floor plan'] } },
+      { ...base, siteId: 's2', r54: { received, missing: null } },
+      { ...base, siteId: 's3', r54: { received, missing: [] } },
+      { ...base, siteId: 's4', r55: true },
+    ]);
+    await runReadinessAlertsJob(k.kernel);
+    const { alerts } = k.calls.find((c) => c.name === 'work.alert.raise')?.input as {
+      alerts: { ref: string; title: string; level: string }[];
+    };
+    const cards = ['s1', 's2', 's3'].map((id) => cardCheckRef(id, received));
+    const decision = goNoGoDueRef('s4', '2027-01-05');
+    expect(alerts.map((a) => [a.ref, a.level])).toEqual([...cards.map((r) => [r, 'P1']), [decision, 'P0']]);
+    expect(alerts.map((a) => a.title.slice(a.title.indexOf(' — ') + 3))).toEqual([
+      'still missing: Address, Floor plan (R54)',
+      'no form with the site data is open in OCS (R54)',
+      'every required question is answered (R54)',
+      'decide and record it (R55)',
+    ]);
+    const kept = k.calls.map((c) => (c.input as { superseded?: unknown }).superseded).filter(Boolean);
+    expect(kept.slice(1)).toEqual([
+      { prefix: 'R54:', keep: cards },
+      { prefix: 'R55:', keep: [decision] },
     ]);
   });
 
