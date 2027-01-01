@@ -18,6 +18,8 @@
 // R54 (P1, SOP-DEL-04 §3 step 4; Vlad 27 Dec): the card came back and its completeness check is not recorded 2 working days
 // later, with what the form still misses; withdrawn once the card is complete or the store is installed.
 // R55 (P0, step 7): the working day before the installation, ready but without a go/no-go; withdrawn once it is recorded.
+// R56 (P1, SOP-DEL-03 §5.1; Vlad 1 Jan): installed, and on the next working day the installation visit has no record;
+// withdrawn once it is recorded. Only stores installed since the rule exists.
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import { readinessGaps } from '@ocs/core/lifecycle';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
@@ -31,6 +33,7 @@ export const readinessCheckRef = (siteId: string, date: string, days: number) =>
   `R53:${siteId}:${date}:${String(days)}`;
 export const cardCheckRef = (siteId: string, received: string) => `R54:${siteId}:${received}`;
 export const goNoGoDueRef = (siteId: string, date: string) => `R55:${siteId}:${date}`;
+export const visitRecordRef = (siteId: string, installed: string) => `R56:${siteId}:${installed}`;
 export const cardRequestRef = (siteId: string) => `R7:${siteId}`;
 export const agreedDateRef = (siteId: string) => `R8:${siteId}`;
 
@@ -46,7 +49,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const clearAgreed: string[] = [];
   const clearLate: string[] = [];
   /** What is due now, per rule whose ref holds a date: anything else of that rule goes. */
-  const due: Record<'R53' | 'R54' | 'R55', string[]> = { R53: [], R54: [], R55: [] };
+  const due: Record<'R53' | 'R54' | 'R55' | 'R56', string[]> = { R53: [], R54: [], R55: [], R56: [] };
   for (const s of sites) {
     if (s.r9)
       raise.push({
@@ -119,6 +122,16 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
         title: `${s.projectId}: installation ${String(s.plannedInstallationDate)}, readiness is confirmed and no go/no-go is recorded — decide and record it (R55)`,
       });
     }
+    if (s.r56) {
+      const ref = visitRecordRef(s.siteId, s.r56);
+      due.R56.push(ref);
+      raise.push({
+        siteId: s.siteId,
+        ref,
+        level: 'P1',
+        title: `${s.projectId}: installed on ${s.r56} and the installation visit has no record — record the visit under Discussion (R56)`,
+      });
+    }
     if (s.r7)
       raise.push({
         siteId: s.siteId,
@@ -169,6 +182,7 @@ export async function runReadinessAlertsJob(kernel: Pick<Kernel, 'execute' | 're
   const replaced =
     (await over('R53', 'Readiness confirmed, date moved, or the next check is due')) +
     (await over('R54', 'Site card checked, or its date corrected')) +
-    (await over('R55', 'Go/no-go recorded, date moved, or readiness is missing again'));
+    (await over('R55', 'Go/no-go recorded, date moved, or readiness is missing again')) +
+    (await over('R56', 'Installation visit recorded, or the installed step corrected'));
   return { raised: raised?.created.length ?? 0, withdrawn: withdrawn + replaced };
 }

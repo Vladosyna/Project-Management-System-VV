@@ -11,6 +11,7 @@ import {
   readinessEvidenceRef,
   readinessRef,
   runReadinessAlertsJob,
+  visitRecordRef,
 } from '../readiness-alerts.ts';
 
 function recordingKernel(sites: unknown[]) {
@@ -215,6 +216,7 @@ describe('readiness alerts job (R9)', () => {
       { prefix: 'R53:', keep: refs },
       { prefix: 'R54:', keep: [] },
       { prefix: 'R55:', keep: [] },
+      { prefix: 'R56:', keep: [] },
     ]);
   });
 
@@ -244,7 +246,30 @@ describe('readiness alerts job (R9)', () => {
     expect(kept.slice(1)).toEqual([
       { prefix: 'R54:', keep: cards },
       { prefix: 'R55:', keep: [decision] },
+      { prefix: 'R56:', keep: [] },
     ]);
+  });
+
+  it('R56: asks for the record of the installation visit', async () => {
+    const k = recordingKernel([
+      { siteId: 's1', projectId: 'CLIENTA-GB-LON-001', r31: [], r56: '2027-01-08' },
+      { siteId: 's2', projectId: 'CLIENTA-GB-LON-002', r31: [], r56: null },
+    ]);
+    await runReadinessAlertsJob(k.kernel);
+    const ref = visitRecordRef('s1', '2027-01-08');
+    expect(k.calls[0]?.input).toEqual({
+      alerts: [
+        {
+          siteId: 's1',
+          ref,
+          level: 'P1',
+          title:
+            'CLIENTA-GB-LON-001: installed on 2027-01-08 and the installation visit has no record — record the visit under Discussion (R56)',
+        },
+      ],
+    });
+    const kept = k.calls.map((c) => (c.input as { superseded?: { prefix: string } }).superseded);
+    expect(kept.find((x) => x?.prefix === 'R56:')).toEqual({ prefix: 'R56:', keep: [ref] });
   });
 
   it('asks nothing when there are no projects', async () => {
