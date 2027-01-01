@@ -27,6 +27,7 @@ import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
 import { FillForAll } from './market-fill.tsx';
 import { MarketFieldInput } from './market-field.tsx';
+import { MarketVisits } from './market-visits.tsx';
 import { MarketSections } from './market-sections.tsx';
 
 function SignIn(props: { token: string; onDone: () => void }) {
@@ -367,11 +368,13 @@ function Stores(props: MarketData & { reload: () => void; onSignedOut: () => voi
           {t('market.intro')} {t(props.files ? 'market.intro.files' : 'market.intro.noFiles')}
         </p>
       )}
+      {store ? <MarketVisits {...props} siteId={store.id} /> : null}
       {store ? (
         store.forms.map((form) => <StoreForm key={form.requestId} {...props} form={form} />)
       ) : (
         <>
           <Overview stores={props.stores} onOpen={open} />
+          <MarketVisits {...props} />
           <AddStore proposed={props.proposed} onDone={props.reload} onSignedOut={props.onSignedOut} />
         </>
       )}

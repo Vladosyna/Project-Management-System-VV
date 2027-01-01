@@ -18,6 +18,7 @@ import {
   submitMarketForm,
   takeBackMarketFile,
 } from '@ocs/core/forms';
+import { marketCrews } from '@ocs/core/installers';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import type { Mailer } from './mailer.ts';
 import { receiveMarketFile, type MarketFileStore } from './market-files.ts';
@@ -120,7 +121,8 @@ export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market
   });
   app.get('/forms/all', async (c) => {
     const page = await kernel.read(marketForms, c.get('market'), {});
-    return c.json({ ...page, files: options.files !== undefined });
+    const { visits } = await kernel.read(marketCrews, c.get('market'), {});
+    return c.json({ ...page, visits, files: options.files !== undefined });
   });
   app.post('/forms/stores', async (c) =>
     c.json(await kernel.execute(proposeStore, c.get('market'), await c.req.json<unknown>(), 'web'), 201),

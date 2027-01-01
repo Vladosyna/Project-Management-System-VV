@@ -1,6 +1,6 @@
 // MI-5 (D-37 decisions 1 and 3): calls and logic of the market's own page, outside the staff session (/api/market). Kept
 // apart from the screen so it is tested on its own.
-import type { MarketField } from './api.ts';
+import type { MarketField, CrewMember } from './api.ts';
 
 export interface MarketPageField extends MarketField {
   /** The answer is usually the same for every store of the country: "fill for all open stores" is offered. */
@@ -51,6 +51,12 @@ export interface MarketData {
     readonly hosts: readonly string[];
     readonly ip: string;
     readonly ports: readonly number[];
+  }[];
+  /** D-50: the confirmed people who come to the stores, until the visit is closed. */
+  readonly visits: readonly {
+    readonly siteId: string;
+    readonly on: string;
+    readonly members: readonly CrewMember[];
   }[];
   /** The server takes photos and files. */
   readonly files: boolean;

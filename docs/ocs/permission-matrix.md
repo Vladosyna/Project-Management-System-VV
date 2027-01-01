@@ -155,6 +155,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.job.create` | Create an installer job on a site: installer, scope (partial/full on-site), number of sensors, SOW version; the installer's real name stays internal. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `installers.job.setStatus` | Move an installer job on: scheduled (with date), done, attended but site not ready, or cancelled, with an outcome note. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `installers.marketCosts.read` | D-66: one market's installer quotes and invoices, and per store the quoted and invoiced share in EUR, the difference, the outcome and R42. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  | ✓ |
+| `installers.marketCrews.read` | The client's market sees the confirmed people who come to its stores, until the visit is closed: names, mobile phone, vehicle; never the installer company (D-50). |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |
 | `installers.partnerCrew.read` | An installer sees the crew it named for its own job and whether it is confirmed. |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |
 | `installers.partnerFiles.read` | An installer sees the photos and papers its company sent for its own job (PC AC4). |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |
 | `installers.partnerJobs.read` | An installer sees its own jobs: store, statement of work sent, date and status; no client, price or note, never the job of another company (PC AC1). |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |

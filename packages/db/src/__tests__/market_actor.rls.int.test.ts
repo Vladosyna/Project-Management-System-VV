@@ -470,6 +470,46 @@ it('proposes stores of its own client and country only, and never decides them (
   expect((await listed(person)).map((p) => p.rejectReason)).toEqual(['Twice']);
 });
 
+it('sees the confirmed people of a visit still to come to its own stores, and no installer (0098, D-50)', async () => {
+  const crews = async (actor: DbActor) =>
+    (await as(actor, (tx) => tx.execute(sql`SELECT site_id, members FROM app.market_crews()`))).rows;
+  const [company, job, foreign] = [randomUUID(), randomUUID(), randomUUID()];
+  const [ours, french] = stores.map((s) => s.id);
+  const run = (text: string) => runAsOwner(testDb.url, text);
+  const crew = (jobId: string, name: string, outcome: string | null) =>
+    run(`INSERT INTO installer_crew (id, job_id, client_id, members, created_by, outcome, settled_by, settled_at)
+      VALUES ('${randomUUID()}', '${jobId}', '${clientA}', '[{"firstName": "${name}"}]', '${staff.id}',
+        ${outcome ? `'${outcome}', '${staff.id}', now()` : 'NULL, NULL, NULL'})`);
+  const put = (set: string) => run(`UPDATE installer_job SET ${set} WHERE id = '${job}'`);
+  await run(
+    `INSERT INTO partner (id, real_name, country_code) VALUES ('${company}', 'Installer Company 02', 'ES')`,
+  );
+  for (const [id, siteId] of [
+    [job, ours],
+    [foreign, french],
+  ])
+    await run(`INSERT INTO installer_job (id, client_id, site_id, partner_id, scope, sensor_count, status, scheduled_on, created_by)
+      VALUES ('${id ?? ''}', '${clientA}', '${siteId ?? ''}', '${company}', 'full', 1, 'scheduled', current_date + 3, '${staff.id}')`);
+  await crew(foreign, 'Abroad', 'confirmed');
+  await crew(job, 'Waiting', null);
+  expect(await crews(person)).toEqual([]);
+  await crew(job, 'Confirmed', 'confirmed');
+  const seenNow = [{ site_id: ours, members: [{ firstName: 'Confirmed' }] }];
+  expect(await crews(person)).toEqual(seenNow);
+  for (const actor of [unverified, expired, otherMarket, market(), staff])
+    expect(await crews(actor)).toEqual([]);
+  // Without a date, long after it, or once the visit is closed, nobody is shown.
+  for (const hidden of ['scheduled_on = NULL', 'scheduled_on = current_date - 8', "status = 'done'"]) {
+    await put(hidden);
+    expect(await crews(person)).toEqual([]);
+    await put("scheduled_on = current_date + 3, status = 'scheduled'");
+  }
+  expect(await crews(person)).toEqual(seenNow);
+  // A changed list waits for a person again.
+  await crew(job, 'Changed', null);
+  expect(await crews(person)).toEqual([]);
+});
+
 it('sees only the firewall lines of its own client and country, and never the lists themselves (0094, D-87)', async () => {
   const lines = async (actor: DbActor) =>
     (await as(actor, (tx) => tx.execute(sql`SELECT * FROM app.market_firewall()`))).rows;
