@@ -4,7 +4,7 @@ import type { MarketField } from './api.ts';
 import { formSections } from './market-input.ts';
 
 const field = (key: string, section: string, answered = false, applies = true) =>
-  ({ key, section, applies, answer: answered ? { value: 'x' } : null }) as MarketField;
+  ({ key, section, applies, answer: answered ? { value: 'x' } : null, comments: [] as const }) as MarketField;
 
 it('keeps the order of the form, counts what is answered and leaves out what does not apply', () => {
   const sections = formSections({

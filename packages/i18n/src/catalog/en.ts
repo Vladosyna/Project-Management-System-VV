@@ -3124,8 +3124,6 @@ export const en = {
   'market.done': 'Required answers',
   'market.doneOf': '{answered} of {required}',
   'market.due': 'Due',
-  'market.missing': 'Missing',
-  'market.more': 'and {count} more',
   'market.noForm': 'No form open yet',
   'market.intro':
     'Open each store and fill in its form; every answer is saved at once. If an answer is the same everywhere, such as a contact or the IT rules, use "Fill for all open stores": it never overwrites a store that already has an answer.',
@@ -3232,6 +3230,11 @@ export const en = {
   'mi.review.fileAdded': '{field}: file added, {name}',
   'mi.review.fileTakenBack': '{field}: file taken back, {name}',
   'mi.review.reason': 'reason: {reason}',
+  'market.section.asked': 'Vionvision wrote: {count}',
+  'market.section.next': 'Next: {section}',
+  'market.progress': '{answered} of {required} required answers',
+  'market.toSubmitCount': '{count} required answers are still missing. The sections above show where.',
+  'market.signOut': 'Sign out',
   'market.state': 'Status',
   'market.state.submitted':
     'Submitted. Vionvision is reviewing it. You can still change an answer; every change is recorded.',
