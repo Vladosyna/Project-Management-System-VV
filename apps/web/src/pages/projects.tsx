@@ -13,6 +13,7 @@ import { NewStore } from './new-store.tsx';
 import { PortfolioClients } from './portfolio.tsx';
 import {
   Button,
+  MenuButton,
   Card,
   DataTable,
   FilterBar,
@@ -563,15 +564,15 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
             ]}
             actions={
               shown.length > 0 ? (
-                <>
-                  <Button size="sm" onClick={exportCsv}>
+                <MenuButton label={t('projects.exportMenu')}>
+                  <Button size="sm" variant="quiet" onClick={exportCsv}>
                     {t('projects.export')}
                   </Button>
                   {/* E11 AC3: the full tracker from the API — key dates, gates and commercial status (config). */}
                   {(['csv', 'xlsx'] as const).map((ext) => (
                     <a
                       key={ext}
-                      className="ocs-button ocs-button--secondary ocs-button--sm"
+                      className="ocs-button ocs-button--quiet ocs-button--sm"
                       href={withBase(
                         `/api/programme-tracker/export.${ext}?${new URLSearchParams({
                           ...(clientId ? { clientId } : {}),
@@ -583,7 +584,7 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
                       {t(ext === 'csv' ? 'projects.exportFull' : 'projects.exportFullXlsx')}
                     </a>
                   ))}
-                </>
+                </MenuButton>
               ) : null
             }
           />
