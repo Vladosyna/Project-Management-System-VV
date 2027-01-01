@@ -3,7 +3,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import { createTestDatabase, type TestDatabase } from '@ocs/testing';
+import { createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import {
   client,
   clientNetwork,
@@ -506,6 +506,22 @@ it('sees only the firewall lines of its own client and country, and never the li
     { ...shown, purpose: 'control', ip: '192.0.2.11' },
   ]);
   expect((await lines(otherMarket)).map((l) => l.ip)).toEqual(['192.0.2.13']);
+  // The installer of a store there reads the same lines (0097; Vlad, 1 Jan).
+  const fitter: DbActor = { id: randomUUID(), kind: 'partner', clientIds: [] };
+  const [job, company] = [randomUUID(), randomUUID()];
+  const siteId = stores.find((s) => s.clientId === clientA && s.countryCode === 'ES')?.id;
+  await runAsOwner(
+    testDb.url,
+    `INSERT INTO auth."user" (id, name, email, kind) VALUES ('${fitter.id}', 'Person 09', 'person09@example.test', 'partner');
+     INSERT INTO partner (id, real_name, country_code) VALUES ('${company}', 'Installer Company 01', 'ES');
+     INSERT INTO partner_user (user_id, partner_id) VALUES ('${fitter.id}', '${company}');
+     INSERT INTO installer_job (id, client_id, site_id, partner_id, scope, sensor_count, status, created_by)
+       VALUES ('${job}', '${clientA}', '${siteId ?? ''}', '${company}', 'full', 1, 'approved', '${staff.id}');
+     INSERT INTO installer_page (id, client_id, site_id, content, created_by)
+       VALUES ('${randomUUID()}', '${clientA}', '${siteId ?? ''}', '{}', '${staff.id}')`,
+  );
+  const ofInstaller = await as(fitter, (tx) => tx.execute(sql`SELECT * FROM app.partner_firewall(${job})`));
+  expect(ofInstaller.rows).toEqual(await lines(person));
   for (const actor of [unverified, expired, market(), staff]) expect(await lines(actor)).toEqual([]);
   expect(await as(person, (tx) => tx.select().from(networkEndpoint))).toEqual([]);
   expect(await as(person, (tx) => tx.select().from(clientNetwork))).toEqual([]);
