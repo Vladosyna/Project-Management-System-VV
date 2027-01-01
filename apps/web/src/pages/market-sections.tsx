@@ -34,12 +34,19 @@ const NAMED = [
 ] as const;
 
 export function MarketSections(props: {
-  form: MarketForm;
+  form: Pick<MarketForm, 'missing' | 'fields'>;
   field: (field: MarketField, missing: boolean) => ReactNode;
+  /** The market's own page: questions in the order of the form, our comments marked, and a step to the next section. */
+  market?: boolean;
 }) {
   const { t } = useI18n();
-  const sections = formSections(props.form);
-  const [open, setOpen] = useState(() => (sections.find((s) => s.missing > 0) ?? sections[0])?.key ?? '');
+  const { market = false } = props;
+  const sections = formSections(props.form, market);
+  const toDo = (s: (typeof sections)[number]) => s.missing > 0 || (market && s.asked > 0);
+  const first = market ? sections.find((s) => s.asked > 0) : undefined;
+  const [open, setOpen] = useState((first ?? sections.find(toDo) ?? sections[0])?.key ?? '');
+  const at = sections.findIndex((s) => s.key === open);
+  const next = market ? (sections.slice(at + 1).find(toDo) ?? sections.slice(0, at).find(toDo)) : undefined;
   const nameOf = (key: string) => {
     const known = NAMED.find((n) => n === key);
     return known ? t(`mi.section.${known}`) : t('mi.section.other', { code: key });
@@ -49,11 +56,14 @@ export function MarketSections(props: {
       {sections.map((s) => (
         <li key={s.key}>
           <div className="ocs-settings__item">
-            <h3>{nameOf(s.key)}</h3>
+            <h3 id={`section-${s.key}`}>{nameOf(s.key)}</h3>
             <span className="ocs-row">
               {t('mi.section.answered', { answered: String(s.answered), all: String(s.fields.length) })}
               {s.missing > 0 ? (
                 <StatusChip tone="wait">{t('mi.section.missing', { count: String(s.missing) })}</StatusChip>
+              ) : null}
+              {market && s.asked > 0 ? (
+                <StatusChip tone="risk">{t('market.section.asked', { count: String(s.asked) })}</StatusChip>
               ) : null}
             </span>
             <Button
@@ -69,9 +79,23 @@ export function MarketSections(props: {
             </Button>
           </div>
           {open === s.key ? (
-            <ul className="ocs-board__list">
-              {s.fields.map(({ field, missing }) => props.field(field, missing))}
-            </ul>
+            <>
+              <ul className="ocs-board__list">
+                {s.fields.map(({ field, missing }) => props.field(field, missing))}
+              </ul>
+              {next ? (
+                <Button
+                  onClick={() => {
+                    setOpen(next.key);
+                    window.setTimeout(() => {
+                      document.getElementById(`section-${next.key}`)?.scrollIntoView();
+                    });
+                  }}
+                >
+                  {t('market.section.next', { section: nameOf(next.key) })}
+                </Button>
+              ) : null}
+            </>
           ) : null}
         </li>
       ))}

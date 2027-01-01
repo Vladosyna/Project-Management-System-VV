@@ -129,6 +129,12 @@ export async function takeBackMarketFile(requestId: string, fileId: string) {
   return ok ? ('ok' as const) : status === 401 ? ('signed_out' as const) : ('failed' as const);
 }
 
+/** Ends the visit in this browser only (D-99). */
+export const signOutOfMarket = async () => {
+  const { ok, status } = await call('/sign-out', {});
+  if (!ok && status !== 401) throw new Error(`POST /api/market/sign-out → ${String(status)}`);
+};
+
 type Sent = 'ok' | 'signed_out' | 'failed';
 const outcome = ({ ok, status }: Response): Sent => (ok ? 'ok' : status === 401 ? 'signed_out' : 'failed');
 export const submitMarketForm = async (requestId: string) =>
@@ -171,6 +177,18 @@ export function fillTargets(stores: readonly MarketStore[], from: MarketPageForm
       else if (JSON.stringify(same.answer.value) !== value) different.push(store);
     }
   return { empty, different };
+}
+
+/** What the market has to do first: a returned store, then the open ones by their date; a sent one has nothing to do. */
+export function byUrgency(stores: readonly MarketStore[]): MarketStore[] {
+  const rank = (s: MarketStore) =>
+    s.forms.some((f) => f.status === 'returned')
+      ? 0
+      : s.forms.every((f) => CLOSED.includes(f.status))
+        ? 2
+        : 1;
+  const due = (s: MarketStore) => storeProgress(s).due ?? '9999';
+  return [...stores].sort((a, b) => rank(a) - rank(b) || due(a).localeCompare(due(b)));
 }
 
 /** One store over all its forms, for the overview. */

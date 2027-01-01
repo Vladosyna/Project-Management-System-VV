@@ -380,6 +380,18 @@ a:hover {
 .ocs-public .ocs-table-wrap .ocs-table thead th {
   top: 0;
 }
+/* A person in the installer's list: no frame of the browser, and on a phone the fields take the whole width. */
+.ocs-public fieldset {
+  border: 0;
+  border-bottom: 1px solid var(--ocs-rule);
+  padding: 0 0 var(--ocs-space-3);
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .ocs-public .ocs-schedule-fields .ocs-field {
+    width: 100%;
+  }
+}
 .ocs-auth__card {
   width: 100%;
   max-width: 420px;

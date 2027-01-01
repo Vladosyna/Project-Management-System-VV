@@ -3,15 +3,17 @@
 // form. In English: the market's language (market-input-in-ocs.md §3). Nothing of the staff's screens is loaded here.
 import { useCallback, useEffect, useState } from 'react';
 import { AuthLayout, Button, Card, DataTable, Form, FormMessage, I18nProvider, LoadFailed } from '@ocs/ui';
-import { PageHeader, PublicPage, TextField, useI18n } from '@ocs/ui';
+import { PageHeader, PublicPage, StatusChip, TextField, useI18n } from '@ocs/ui';
 import type { MessageKey } from '@ocs/i18n';
-import { shownFields, takesFiles } from '../market-input.ts';
+import { takesFiles } from '../market-input.ts';
 import {
   askMarketCode,
+  byUrgency,
   commentToVionvision,
   enterMarketCode,
   loadMarketStores,
   saveMarketAnswers,
+  signOutOfMarket,
   storeProgress,
   submitMarketForm,
   type MarketData,
@@ -25,6 +27,7 @@ import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
 import { FillForAll } from './market-fill.tsx';
 import { MarketFieldInput } from './market-field.tsx';
+import { MarketSections } from './market-sections.tsx';
 
 function SignIn(props: { token: string; onDone: () => void }) {
   const { t } = useI18n();
@@ -114,12 +117,14 @@ function SignIn(props: { token: string; onDone: () => void }) {
   );
 }
 
+const TONE: Record<string, 'ok' | 'wait' | 'risk'> = { submitted: 'ok', reviewed: 'ok', returned: 'risk' };
+
 function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   return (
     <DataTable
       caption={t('market.all')}
-      rows={props.stores}
+      rows={byUrgency(props.stores)}
       rowId={(s) => s.id}
       onOpen={(s) => {
         props.onOpen(s.id);
@@ -144,35 +149,35 @@ function Overview(props: { stores: readonly MarketStore[]; onOpen: (id: string) 
         },
         { key: 'city', label: t('market.city'), sortValue: (s) => s.city, render: (s) => s.city },
         {
+          key: 'state',
+          label: t('market.state'),
+          render: (s) =>
+            s.forms.length === 0
+              ? t('market.noForm')
+              : [...new Set(s.forms.map((f) => f.status))].map((status) => (
+                  <StatusChip key={status} tone={TONE[status] ?? 'wait'}>
+                    {t(`mi.status.${status}` as MessageKey)}
+                  </StatusChip>
+                )),
+        },
+        {
           key: 'done',
           label: t('market.done'),
           sortValue: (s) => storeProgress(s).missing.length,
           render: (s) => {
             const p = storeProgress(s);
             return s.forms.length === 0
-              ? t('market.noForm')
+              ? '—'
               : t('market.doneOf', { answered: String(p.answered), required: String(p.required) });
           },
-        },
-        {
-          key: 'state',
-          label: t('market.state'),
-          render: (s) =>
-            [...new Set(s.forms.map((f) => t(`mi.status.${f.status}` as MessageKey)))].join(', ') || '—',
         },
         {
           key: 'due',
           label: t('market.due'),
           sortValue: (s) => storeProgress(s).due ?? '9999',
-          render: (s) => storeProgress(s).due ?? '—',
-        },
-        {
-          key: 'missing',
-          label: t('market.missing'),
           render: (s) => {
-            const { missing } = storeProgress(s);
-            const more = missing.length - 3;
-            return `${missing.slice(0, 3).join('; ')}${more > 0 ? ` ${t('market.more', { count: String(more) })}` : ''}`;
+            const { due } = storeProgress(s);
+            return due ? dayLabel(due, language) : '—';
           },
         },
       ]}
@@ -209,10 +214,9 @@ function StoreForm(props: {
     <Card title={form.name} titleId={`form-${form.requestId}`}>
       <p>
         <strong>
-          {t('mi.progress', {
+          {t('market.progress', {
             answered: String(form.progress.answered),
             required: String(form.progress.required),
-            tbc: String(form.progress.tbc),
           })}
         </strong>
         {form.dueOn ? ` · ${t('mi.due', { date: dayLabel(form.dueOn, language) })}` : ''}
@@ -228,45 +232,54 @@ function StoreForm(props: {
           }}
         />
       ) : null}
-      <ul className="ocs-board__list">
-        {shownFields(form).map(({ field, missing }) => (
-          <MarketFieldInput
-            key={field.key}
-            field={field}
-            missing={missing}
-            setup={
-              <>
-                {takesFiles(field.type) ? (
-                  <MarketFieldFiles
-                    requestId={form.requestId}
+      <MarketSections
+        market
+        form={form}
+        field={({ key }, missing) => {
+          const field = form.fields.find((f) => f.key === key);
+          return field ? (
+            <MarketFieldInput
+              key={field.key}
+              field={field}
+              missing={missing}
+              setup={
+                <>
+                  {takesFiles(field.type) ? (
+                    <MarketFieldFiles
+                      requestId={form.requestId}
+                      field={field}
+                      canAdd={props.files}
+                      onDone={props.reload}
+                      onSignedOut={props.onSignedOut}
+                    />
+                  ) : (
+                    <FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />
+                  )}
+                  <FieldComments
                     field={field}
-                    canAdd={props.files}
-                    onDone={props.reload}
-                    onSignedOut={props.onSignedOut}
+                    action="mi.comment.toVionvision"
+                    onAdd={async (body) => sent(await commentToVionvision(form.requestId, field.key, body))}
                   />
-                ) : (
-                  <FillForAll stores={props.stores} form={form} field={field} onDone={props.reload} />
-                )}
-                <FieldComments
-                  field={field}
-                  action="mi.comment.toVionvision"
-                  onAdd={async (body) => sent(await commentToVionvision(form.requestId, field.key, body))}
-                />
-              </>
-            }
-            onSave={async (value) => {
-              const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }], { reason });
-              if (r === 'signed_out') props.onSignedOut();
-              if (r === 'saved') props.reload();
-              return r === 'saved' || r === 'invalid' ? r : 'failed';
-            }}
-          />
-        ))}
-      </ul>
+                </>
+              }
+              onSave={async (value) => {
+                const r = await saveMarketAnswers(form.requestId, [{ field: field.key, value }], { reason });
+                if (r === 'signed_out') props.onSignedOut();
+                if (r === 'saved') props.reload();
+                return r === 'saved' || r === 'invalid' ? r : 'failed';
+              }}
+            />
+          ) : null;
+        }}
+      />
       {form.submitted ? null : (
         <div className="ocs-stack">
           {form.toSubmit.length > 0 ? (
-            <p>{t('market.toSubmit', { questions: form.toSubmit.map(label).join('; ') })}</p>
+            <p>
+              {form.toSubmit.length > 5
+                ? t('market.toSubmitCount', { count: String(form.toSubmit.length) })
+                : t('market.toSubmit', { questions: form.toSubmit.map(label).join('; ') })}
+            </p>
           ) : null}
           <div>
             <Button
@@ -328,15 +341,25 @@ function Stores(props: MarketData & { reload: () => void; onSignedOut: () => voi
         eyebrow={t('market.title')}
         title={store ? `${store.name} · ${store.city}` : t('market.all')}
         actions={
-          store ? (
+          <>
+            {store ? (
+              <Button
+                onClick={() => {
+                  open('');
+                }}
+              >
+                {t('market.back')}
+              </Button>
+            ) : null}
             <Button
+              variant="quiet"
               onClick={() => {
-                open('');
+                void signOutOfMarket().then(props.onSignedOut, props.reload);
               }}
             >
-              {t('market.back')}
+              {t('market.signOut')}
             </Button>
-          ) : null
+          </>
         }
       />
       {store ? null : (
