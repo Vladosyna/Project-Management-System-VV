@@ -169,6 +169,10 @@ export const installersPermissions = {
       'Write down the crew of a coming job as the installer gave it; it counts as confirmed (D-50, D-101). A person only.',
     roles: ['director', 'pm'],
   }),
+  erasePassports: permission('installers.crew.erasePassports', {
+    description: 'For the daily run: erase the passport numbers of crews a week after their visit (D-101).',
+    roles: ['system'],
+  }),
   siteCrews: permission('installers.siteCrews.read', {
     description:
       'See the crews named for the installer jobs of a store: names, phones, vehicles, passport numbers (D-101).',

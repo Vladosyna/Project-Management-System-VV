@@ -41,6 +41,7 @@ export { readPoint } from './commands/read-point.ts';
 export { lockReading, openReadingsOfSite, settleReading } from './repository.ts';
 /** D-101: read by the letter to the store (lifecycle). */
 export { crewOfVisit } from './repository.ts';
+export { erasePassports } from './commands/erase-passports.ts';
 export { nameCrew, recordCrew, settleCrewList } from './commands/crew.ts';
 export { partnerCrew, siteCrews } from './queries/crews.ts';
 export { sendVisitFile, takeBackVisitFile } from './commands/visit-files.ts';

@@ -146,6 +146,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.change.decide` | I2: approve a change with who pays (Vionvision, the client or the installer), or refuse it (a person only, never an agent). | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |
 | `installers.change.record` | I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `installers.changes.read` | I2: a store's changes outside the installers' quotes, the decisions and the cost per payer. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  | ✓ |
+| `installers.crew.erasePassports` | For the daily run: erase the passport numbers of crews a week after their visit (D-101). |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `installers.crew.name` | An installer names the people it sends to its own job (PC AC2). A person only. |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |
 | `installers.crew.record` | Write down the crew of a coming job as the installer gave it; it counts as confirmed (D-50, D-101). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `installers.crew.settle` | Confirm the crew an installer named, or refuse it with a reason (D-50). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |

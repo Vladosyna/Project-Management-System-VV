@@ -25,7 +25,7 @@ Last updated: 25 Dec 2026. Every store, person, number and amount in the picture
 
 | What | State |
 |---|---|
-| Link for the market, accounts for installers | Built, closed until the security review ([7.3](07-market-and-installers.md#73-the-markets-own-page--not-open-yet), [7.6](07-market-and-installers.md#76-installers-in-ocs--not-open-yet)) |
+| Link for the market, accounts for installers | Built and closed: the market until the server is ready, installers until their security review ([7.3](07-market-and-installers.md#73-the-markets-own-page--not-open-yet), [7.6](07-market-and-installers.md#76-installers-in-ocs--not-open-yet)) |
 | Letters from the case mailbox | Built, waits for the mailbox access |
 | Notices in DingTalk | Built, wait for the company's DingTalk app. Cards to answer inside DingTalk are planned |
 | A central AI agent that reads letters and forms and proposes | Built, waits for the contract with an AI provider; a person confirms everything it proposes |
