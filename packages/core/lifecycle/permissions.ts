@@ -20,6 +20,11 @@ export const lifecyclePermissions = {
     description: "See a project's steps, gates, installation plan and readiness (E3)",
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
+  visitNotice: permission('lifecycle.visitNotice.read', {
+    description:
+      'The letter that tells a store when and where the installation team comes (SOP-DEL-03 §3, R57). A person adds the names, addresses and sends it from the own mailbox; OCS never does.',
+    roles: ['director', 'pm'],
+  }),
   requestCalibration: permission('lifecycle.calibration.request', {
     description: 'Record that the calibration of a store was asked for, with the message (R10).',
     roles: ['director', 'pm', 'rnd'],

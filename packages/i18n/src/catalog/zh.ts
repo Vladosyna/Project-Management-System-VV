@@ -2913,6 +2913,8 @@ export const zh = {
   'zones.outcome.forbidden': '您的角色无法执行此操作。',
   'zones.outcome.invalid': '未保存：名称已存在，或有安装点位使用该区域。',
   'zones.outcome.failed': '出现问题，请重试。',
+  'workbench.visitNotice': '给门店的邮件草稿：谁来、到哪里、什么时间',
+  'workbench.visitNoticeHint': '在您的邮件程序中打开。请填写收件人和施工人员姓名，检查后发送。',
   'workbench.points': '安装点位',
   'workbench.number': '点位编号',
   'workbench.model': '计划型号',

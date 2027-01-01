@@ -97,7 +97,7 @@ When the data is there, **Record a step** → *Card complete*. The step shows ho
 
 From two working days before the installation, a readiness item that is no longer in place takes the go/no-go back (R43): settle it and record the go/no-go again.
 
-Three working days before the installation the PM gets an action to tell the store's security and facility manager who comes, where and when (R57). Close it once they know; a new date asks again.
+Three working days before the installation the PM gets an action to tell the store's security and facility manager who comes, where and when (R57). On **Installation**, **E-mail draft to the store** opens a letter with the day and the address; add the recipient and the names of the crew, check it and send it yourself. Close the action once they know; a new date asks again.
 
 The working day before the installation, a store that is ready but has no go/no-go gives the PM an action for the same day (R55).
 

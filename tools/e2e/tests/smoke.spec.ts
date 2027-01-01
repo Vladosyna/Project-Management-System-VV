@@ -2221,6 +2221,10 @@ test('a PM adds and edits an installation schedule for an existing store', async
   await expect(pm.getByRole('link', { name: 'Points and zones' })).toHaveAttribute('aria-current', 'page');
   const points = pm.getByRole('region', { name: 'Installation points' });
   await expect(points.getByText(/Thu 21 Jan/)).toBeVisible();
+  // R57: the letter to the store, as a draft of the PM's own.
+  const letter = pm.waitForEvent('download');
+  await points.getByRole('link', { name: 'E-mail draft to the store' }).click();
+  expect((await letter).suggestedFilename()).toMatch(/^visit-.+\.eml$/);
   // D-82: a store inside a mall is a zone; the points name it.
   await points.getByText('Zones inside the site: 0').click();
   await points.getByRole('button', { name: 'Add zones' }).click();

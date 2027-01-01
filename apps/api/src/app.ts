@@ -99,6 +99,7 @@ import {
   saveGateTemplate,
   saveInstallationSchedule,
   siteLifecycle,
+  visitNotice,
   weeklyReport,
 } from '@ocs/core/lifecycle';
 import {
@@ -836,6 +837,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.body(draftEml(draft, options.caseMailbox), 200, {
       'Content-Type': 'message/rfc822',
       'Content-Disposition': `attachment; filename="${draft.number}.eml"`,
+    });
+  });
+  // R57 (SOP-DEL-03 §3): the letter to the store before the installation, the same way.
+  api.get('/sites/:siteId/visit-notice.eml', async (c) => {
+    const letter = await rt.kernel.read(visitNotice, c.get('actor'), { siteId: c.req.param('siteId') });
+    return c.body(draftEml(letter), 200, {
+      'Content-Type': 'message/rfc822',
+      'Content-Disposition': `attachment; filename="visit-${letter.projectId}.eml"`,
     });
   });
   api.post('/cases/:caseId/comments', async (c) => {
