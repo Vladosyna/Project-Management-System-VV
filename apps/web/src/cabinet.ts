@@ -2,7 +2,7 @@
 // is tested on its own.
 import type { PartnerJob } from './api.ts';
 
-export const JOB_PARTS = ['people', 'cameras', 'files'] as const;
+export const JOB_PARTS = ['store', 'people', 'cameras', 'files'] as const;
 export type JobPart = (typeof JOB_PARTS)[number];
 
 const OVER = ['done', 'cancelled'];
@@ -17,6 +17,9 @@ export function jobsInOrder(jobs: readonly PartnerJob[]): PartnerJob[] {
     ...over.sort((a, b) => (b.scheduledOn ?? '').localeCompare(a.scheduledOn ?? '')),
   ];
 }
+
+/** The page of the store ends with the work (app.partner_store_page). */
+export const partsOf = (job: PartnerJob) => JOB_PARTS.filter((p) => p !== 'store' || !jobIsOver(job));
 
 /** Before the visit: who comes; from its day on: the cameras. */
 export const firstPart = (job: PartnerJob, today: string): JobPart =>
