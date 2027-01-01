@@ -445,14 +445,16 @@ export const en = {
   'crew.intro':
     'Name everybody who enters the store. Send the list again when somebody changes: it is then confirmed anew.',
   'crew.seenByMarket':
-    'Once you confirm, the client’s market sees these names, phones and vehicles until the visit is closed. The installer company is not shown.',
+    'Once you confirm, the client’s market sees these names, phones and vehicles until the visit is closed, never a passport number. The installer company is not shown.',
   'crew.seenByStore':
-    'Once confirmed, the store sees the names, phones and vehicles until the visit is over, to let the people in. Your company is not named.',
+    'Once confirmed, the store sees the names, phones and vehicles until the visit is over, to let the people in. A passport number goes only into the letter of the project manager to the store. Your company is not named.',
   'crew.person': 'Person {number}',
   'crew.firstName': 'First name',
   'crew.lastName': 'Last name',
   'crew.phone': 'Mobile phone',
   'crew.vehicle': 'Vehicle registration (if any)',
+  'crew.passport': 'Passport number (only if the store asks for it)',
+  'crew.passportOf': 'passport {number}',
   'crew.remove': 'Remove this person',
   'crew.add': 'Add a person',
   'crew.send': 'Send the list',
@@ -461,7 +463,8 @@ export const en = {
   'crew.state.refused': 'Not accepted',
   'crew.outcome.ok': 'Sent. The project manager confirms it.',
   'crew.outcome.forbidden': 'You cannot send this list.',
-  'crew.outcome.invalid': 'Check the names and the phone numbers (digits, with the country code).',
+  'crew.outcome.invalid':
+    'Check the names, the phone numbers (digits, with the country code) and the passport numbers (letters and digits).',
   'crew.outcome.failed': 'Something went wrong. Try again.',
   'crew.staffTitle': 'Crew named by the installer',
   'crew.confirm': 'Confirm the crew',

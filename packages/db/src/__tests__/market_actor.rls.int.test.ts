@@ -478,7 +478,7 @@ it('sees the confirmed people of a visit still to come to its own stores, and no
   const run = (text: string) => runAsOwner(testDb.url, text);
   const crew = (jobId: string, name: string, outcome: string | null) =>
     run(`INSERT INTO installer_crew (id, job_id, client_id, members, created_by, outcome, settled_by, settled_at)
-      VALUES ('${randomUUID()}', '${jobId}', '${clientA}', '[{"firstName": "${name}"}]', '${staff.id}',
+      VALUES ('${randomUUID()}', '${jobId}', '${clientA}', '[{"firstName": "${name}", "passport": "TEST-0001"}]', '${staff.id}',
         ${outcome ? `'${outcome}', '${staff.id}', now()` : 'NULL, NULL, NULL'})`);
   const put = (set: string) => run(`UPDATE installer_job SET ${set} WHERE id = '${job}'`);
   await run(
@@ -494,7 +494,9 @@ it('sees the confirmed people of a visit still to come to its own stores, and no
   await crew(job, 'Waiting', null);
   expect(await crews(person)).toEqual([]);
   await crew(job, 'Confirmed', 'confirmed');
-  const seenNow = [{ site_id: ours, members: [{ firstName: 'Confirmed' }] }];
+  // D-101: the passport number in the list is not handed out.
+  const members = [{ firstName: 'Confirmed', lastName: null, phone: null, vehicle: null }];
+  const seenNow = [{ site_id: ours, members }];
   expect(await crews(person)).toEqual(seenNow);
   for (const actor of [unverified, expired, otherMarket, market(), staff])
     expect(await crews(actor)).toEqual([]);

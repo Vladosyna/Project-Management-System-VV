@@ -46,7 +46,14 @@ export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: b
           <ul className="ocs-board__list">
             {crew.members.map((m, i) => (
               <li key={i}>
-                {[`${m.firstName} ${m.lastName}`, m.phone, m.vehicle].filter(Boolean).join(' · ')}
+                {[
+                  `${m.firstName} ${m.lastName}`,
+                  m.phone,
+                  m.vehicle,
+                  m.passport ? t('crew.passportOf', { number: m.passport }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </li>
             ))}
           </ul>

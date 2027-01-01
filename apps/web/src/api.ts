@@ -897,6 +897,8 @@ export interface CrewMember {
   readonly lastName: string;
   readonly phone: string;
   readonly vehicle: string | null;
+  /** D-101: the number, for the letter to the store; a list from before it has none. */
+  readonly passport?: string | null;
 }
 export interface Crew {
   readonly id: string;

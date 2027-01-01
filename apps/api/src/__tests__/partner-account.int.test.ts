@@ -210,6 +210,7 @@ it('AC2: the installer names its crew, the PM confirms; a changed crew is confir
     lastName: 'Crewlast',
     phone: '+34 600 000 001',
     vehicle: '0000 AAA',
+    passport: 'TEST 0001',
   };
   const crews = async (actor = pm) => (await rt.kernel.read(siteCrews, actor, { siteId })).crews;
   const settle = async (outcome: string, more: object = {}, actor = pm) => {
@@ -218,6 +219,7 @@ it('AC2: the installer names its crew, the PM confirms; a changed crew is confir
   };
   expect((await call('GET', at)).json).toEqual({ crew: null });
   expect((await call('POST', at, { members: [{ ...person, phone: 'none' }] })).status).toBe(400);
+  expect((await call('POST', at, { members: [{ ...person, passport: 'A\nB: C' }] })).status).toBe(400);
   expect((await call('POST', `/api/partner/jobs/${siteId}/crew`, { members: [person] })).status).toBe(404);
   expect((await call('POST', at, { members: [person] })).status).toBe(201);
   expect(await crews()).toMatchObject([
@@ -235,7 +237,7 @@ it('AC2: the installer names its crew, the PM confirms; a changed crew is confir
   });
   await runAsOwner(
     testDb.url,
-    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM audit_event a WHERE a::text LIKE '%Crewlast%') THEN RAISE 'name in audit'; END IF; END $$`,
+    `DO $$ BEGIN IF EXISTS (SELECT 1 FROM audit_event a WHERE a::text LIKE '%Crewlast%' OR a::text LIKE '%TEST 0001%') THEN RAISE 'name in audit'; END IF; END $$`,
   );
 });
 
