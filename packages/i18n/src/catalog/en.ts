@@ -466,7 +466,9 @@ export const en = {
   'crew.outcome.invalid':
     'Check the names, the phone numbers (digits, with the country code) and the passport numbers (letters and digits).',
   'crew.outcome.failed': 'Something went wrong. Try again.',
-  'crew.staffTitle': 'Crew named by the installer',
+  'crew.staffTitle': 'Who comes to the store',
+  'crew.write': 'Write the crew down',
+  'crew.save': 'Save the crew',
   'crew.confirm': 'Confirm the crew',
   'crew.settleFailed': 'Not saved. Reload: the installer may have sent a new list.',
   'visit.title': 'Photos and papers of the visit',
@@ -2991,7 +2993,7 @@ export const en = {
   'zones.outcome.failed': 'Something went wrong. Try again.',
   'workbench.visitNotice': 'E-mail draft to the store: who comes, where and when',
   'workbench.visitNoticeHint':
-    'Opens in your mail program. Add the recipient and the names of the crew, check it and send it.',
+    'Opens in your mail program with the confirmed crew. Add the recipient, check it and send it.',
   'workbench.points': 'Installation points',
   'workbench.number': 'Point no.',
   'workbench.model': 'Planned model',

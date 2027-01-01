@@ -825,6 +825,31 @@ export async function latestCrewOfJob(tx: Tx, jobId: string): Promise<CrewRow | 
   return rows[0];
 }
 
+/** Jobs that still bring people to the store (the same as app.market_crews and the cabinet). */
+const COMING = ['approved', 'scheduled'] as const;
+export const isComing = (status: string) => (COMING as readonly string[]).includes(status);
+
+/** D-101: the confirmed people of the store's visit on this day; a job without a day yet counts too. */
+export async function crewOfVisit(tx: Tx, siteId: string, on: string): Promise<CrewRow['members']> {
+  const jobs = await tx
+    .select({ id: installerJob.id, on: installerJob.scheduledOn })
+    .from(installerJob)
+    .where(
+      and(
+        eq(installerJob.siteId, siteId),
+        isNull(installerJob.archivedAt),
+        inArray(installerJob.status, [...COMING]),
+      ),
+    )
+    .orderBy(asc(installerJob.createdAt));
+  const members: CrewRow['members'] = [];
+  for (const job of jobs.filter((j) => (j.on ?? on) === on)) {
+    const crew = await latestCrewOfJob(tx, job.id);
+    if (crew?.outcome === 'confirmed') members.push(...crew.members);
+  }
+  return members;
+}
+
 export async function settleCrew(
   tx: Tx,
   id: string,

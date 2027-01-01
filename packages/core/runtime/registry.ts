@@ -68,6 +68,7 @@ const NOT_FOR_AGENTS = new Set([
   'installers.visitFile.send',
   'installers.visitFile.takeBack',
   'installers.crew.settle',
+  'installers.crew.record',
   'installers.partnerCrew.read',
   'installers.siteCrews.read',
   'lifecycle.installationSchedule.save',

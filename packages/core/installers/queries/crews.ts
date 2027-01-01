@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { defineQuery } from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
-import { jobsOfSite, latestCrewOfJob, type CrewRow } from '../repository.ts';
+import { isComing, jobsOfSite, latestCrewOfJob, type CrewRow } from '../repository.ts';
 
 const view = (crew: CrewRow | undefined) =>
   crew
@@ -28,10 +28,13 @@ export const siteCrews = defineQuery({
   input: z.object({ siteId: z.uuid() }),
   handle: async (ctx, { siteId }) => {
     const crews = [];
+    /** Jobs still to come: the PM may write their crew down. */
+    const coming = [];
     for (const { job, installer } of (await jobsOfSite(ctx.tx, siteId)).jobs) {
       const crew = view(await latestCrewOfJob(ctx.tx, job.id));
+      if (isComing(job.status)) coming.push({ jobId: job.id, installer, scheduledOn: job.scheduledOn });
       if (crew) crews.push({ jobId: job.id, installer, scheduledOn: job.scheduledOn, ...crew });
     }
-    return { crews };
+    return { crews, coming };
   },
 });

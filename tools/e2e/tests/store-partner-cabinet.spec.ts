@@ -119,6 +119,11 @@ test('the PM confirms the whole visit with one button', async ({ page }) => {
   await page.screenshot({ path: 'test-results/pm-readings.png', fullPage: true });
   await expect(page.getByText('Crew Member 01 · +351 900 000 001')).toBeVisible();
   await page.getByRole('button', { name: 'Confirm the crew' }).click();
+  // D-101: the PM writes the crew down; it is in the letter to the store.
+  await page.getByRole('button', { name: 'Write the crew down' }).click();
+  await page.getByLabel('First name').fill('Written');
+  await page.getByRole('button', { name: 'Save the crew' }).click();
+  await expect(page.getByText('Written Member 01')).toBeVisible();
   await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Confirm all (2)' }).click();
   await expect(page.getByText('Confirmed: 2.')).toBeVisible();

@@ -1,8 +1,10 @@
 // lifecycle.visitNotice.read — SOP-DEL-03 §3, communication norms §2: the letter that tells a store who comes, where and
 // when (R57), for a person to open in the own mail program, check, address and send. OCS never sends it (rule 4).
-// It names no installer (rule 5) and no crew: D-50 shows their names without an export, so the PM writes them in.
+// D-101: it names the confirmed crew of that day, never their company (rule 5). Without one the PM writes them in, and an AI
+// agent never reads them.
 import { z } from 'zod';
 import { installerFacts } from '../../forms/index.ts';
+import { crewOfVisit } from '../../installers/index.ts';
 import { defineQuery, NotFound, RuleViolation } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSteps, findActiveSite, scheduleSites } from '../repository.ts';
@@ -28,6 +30,14 @@ export const visitNotice = defineQuery({
     const answer = (key: string) => facts.find((f) => f.key === key && f.answer !== null)?.answer;
     const address = [answer('street'), answer('zip'), shown.cityName].filter(Boolean).join(', ');
     const time = shown.saved?.date === date ? shown.saved.localTime : null;
+    const crew = ctx.actor.via === undefined ? await crewOfVisit(ctx.tx, siteId, date) : [];
+    const person = (m: (typeof crew)[number]) =>
+      [
+        `- ${m.firstName} ${m.lastName}`,
+        `mobile ${m.phone}`,
+        ...(m.vehicle ? [`vehicle ${m.vehicle}`] : []),
+        ...(m.passport ? [`passport ${m.passport}`] : []),
+      ].join(', ');
     const lines = [
       'Hello,',
       '',
@@ -35,7 +45,9 @@ export const visitNotice = defineQuery({
       '',
       `When: ${longDay(date)}${time ? `, from ${time} local time` : ''}`,
       `Where: ${shown.name}, ${address}`,
-      'Who: [first and last name, mobile phone and vehicle registration number of each person]',
+      ...(crew.length > 0
+        ? ['Who:', ...crew.map(person)]
+        : ['Who: [first and last name, mobile phone and vehicle registration number of each person]']),
       '',
       'Please reply with:',
       '- who will meet the team on site, with a phone number;',

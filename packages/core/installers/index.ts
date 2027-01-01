@@ -39,7 +39,9 @@ export { showStorePage, withdrawStorePage } from './commands/store-page.ts';
 export { readPoint } from './commands/read-point.ts';
 /** D-83 (3): the PM settles them (lifecycle). */
 export { lockReading, openReadingsOfSite, settleReading } from './repository.ts';
-export { nameCrew, settleCrewList } from './commands/crew.ts';
+/** D-101: read by the letter to the store (lifecycle). */
+export { crewOfVisit } from './repository.ts';
+export { nameCrew, recordCrew, settleCrewList } from './commands/crew.ts';
 export { partnerCrew, siteCrews } from './queries/crews.ts';
 export { sendVisitFile, takeBackVisitFile } from './commands/visit-files.ts';
 export { partnerFiles } from './queries/partner-files.ts';

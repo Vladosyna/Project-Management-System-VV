@@ -1,9 +1,23 @@
 // PC AC2 (D-50): the installer names the people it sends to a job, a director or PM confirms them or refuses with a reason. The
 // audit keeps how many people, never their names or phones. Nobody outside Vionvision and the own company sees them here.
 import { z } from 'zod';
-import { Conflict, defineCommand, Forbidden, NotFound, type CommandContext } from '../../kernel/index.ts';
+import {
+  Conflict,
+  defineCommand,
+  Forbidden,
+  NotFound,
+  RuleViolation,
+  type CommandContext,
+} from '../../kernel/index.ts';
 import { installersPermissions } from '../permissions.ts';
-import { insertCrew, latestCrewOfJob, lockActiveJob, ownJobClient, settleCrew } from '../repository.ts';
+import {
+  insertCrew,
+  isComing,
+  latestCrewOfJob,
+  lockActiveJob,
+  ownJobClient,
+  settleCrew,
+} from '../repository.ts';
 
 const name = z.string().trim().min(1).max(100);
 export const CrewMember = z.object({
@@ -44,6 +58,33 @@ export const nameCrew = defineCommand({
       audit: {
         ...{ objectType: 'installer_crew', objectId: id, clientId, before: null },
         after: { jobId, people: members.length },
+      },
+    };
+  },
+});
+
+/** D-101: the PM writes the crew down as the installer gave it (by phone or mail); entered by a person, it is confirmed. */
+export const recordCrew = defineCommand({
+  name: 'installers.crew.record',
+  permission: installersPermissions.recordCrew,
+  input: z.object({ jobId: z.uuid(), members: z.array(CrewMember).min(1).max(20) }),
+  describe: (i) => `Record a crew of ${String(i.members.length)} for job ${i.jobId}`,
+  handle: async (ctx, { jobId, members }) => {
+    byAPerson(ctx);
+    const job = await lockActiveJob(ctx.tx, jobId);
+    if (!job) throw new NotFound('installer_job', jobId);
+    if (!isComing(job.status))
+      throw new RuleViolation('D-50, D-101', 'people are named for an approved or scheduled job');
+    const { clientId } = job;
+    const id = ctx.newId();
+    const by = { createdBy: ctx.actor.id, createdAt: ctx.now };
+    const settled = { outcome: 'confirmed' as const, settledBy: ctx.actor.id, settledAt: ctx.now };
+    await insertCrew(ctx.tx, { id, jobId, clientId, members, ...by, ...settled });
+    return {
+      result: { id },
+      audit: {
+        ...{ objectType: 'installer_crew', objectId: id, clientId, before: null },
+        after: { jobId, people: members.length, outcome: 'confirmed' },
       },
     };
   },

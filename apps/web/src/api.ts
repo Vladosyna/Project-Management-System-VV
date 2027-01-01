@@ -917,9 +917,12 @@ export const loadPartnerCrew = (jobId: string) =>
 export const sendCrew = (jobId: string, members: readonly CrewMember[]) =>
   send('POST', partnerCrewPath(jobId), { members });
 export const loadSiteCrews = (siteId: string) =>
-  getOrForbidden<{ readonly crews: readonly SiteCrew[] }>(
-    `/api/sites/${encodeURIComponent(siteId)}/installer-crews`,
-  );
+  getOrForbidden<{
+    readonly crews: readonly SiteCrew[];
+    readonly coming: readonly Pick<SiteCrew, 'jobId' | 'installer' | 'scheduledOn'>[];
+  }>(`/api/sites/${encodeURIComponent(siteId)}/installer-crews`);
+export const recordCrew = (jobId: string, members: readonly CrewMember[]) =>
+  send('POST', `/api/installer-jobs/${encodeURIComponent(jobId)}/crew`, { members });
 export const settleCrew = (
   jobId: string,
   crewId: string,

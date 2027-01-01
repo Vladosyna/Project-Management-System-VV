@@ -164,6 +164,11 @@ export const installersPermissions = {
     description: 'Confirm the crew an installer named, or refuse it with a reason (D-50). A person only.',
     roles: ['director', 'pm'],
   }),
+  recordCrew: permission('installers.crew.record', {
+    description:
+      'Write down the crew of a coming job as the installer gave it; it counts as confirmed (D-50, D-101). A person only.',
+    roles: ['director', 'pm'],
+  }),
   siteCrews: permission('installers.siteCrews.read', {
     description:
       'See the crews named for the installer jobs of a store: names, phones, vehicles, passport numbers (D-101).',

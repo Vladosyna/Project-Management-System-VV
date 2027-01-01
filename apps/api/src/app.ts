@@ -233,6 +233,7 @@ import {
   partnerStore,
   showStorePage,
   withdrawStorePage,
+  recordCrew,
   settleCrewList,
   siteCrews,
   readPoint,
@@ -520,6 +521,11 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/sites/:siteId/installer-crews', async (c) =>
     c.json(await rt.kernel.read(siteCrews, c.get('actor'), c.req.param())),
   );
+  // D-101: the PM writes the crew down as the installer gave it.
+  api.post('/installer-jobs/:jobId/crew', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
+    return c.json(await rt.kernel.execute(recordCrew, c.get('actor'), input, 'web'), 201);
+  });
   api.post('/installer-jobs/:jobId/crew/:crewId/settle', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), ...c.req.param() };
     return c.json(await rt.kernel.execute(settleCrewList, c.get('actor'), input, 'web'));

@@ -147,6 +147,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `installers.change.record` | I2: record work an installer bills outside its approved quote (extra day, extra visit, cancellation, scope), with the amount and the reason. A director decides who pays. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `installers.changes.read` | I2: a store's changes outside the installers' quotes, the decisions and the cost per payer. | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `installers.crew.name` | An installer names the people it sends to its own job (PC AC2). A person only. |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |
+| `installers.crew.record` | Write down the crew of a coming job as the installer gave it; it counts as confirmed (D-50, D-101). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `installers.crew.settle` | Confirm the crew an installer named, or refuse it with a reason (D-50). A person only. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `installers.designChecks.read` | For the hourly alert run: every active site with an installer job, flagged when an open job counts a different number of sensors than the store’s current design (active proposal; CBox not counted) — R12. |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |
 | `installers.document.confirm` | D-66: confirm an installer quote or invoice an AI agent proposed (a person only). | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
@@ -236,7 +237,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `lifecycle.storeFact.record` | Record what a source states about a store (sensors or installation date) when it differs from OCS: the value is then "to confirm" (D-85). It changes no value; an AI agent may record it. | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  | ✓ |
 | `lifecycle.storeFact.settle` | Settle which of the stated values of a store is valid, with the reason (D-85). A person only; the statements stay on record. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.storeFacts.read` | See the values sources state about a store beside the one OCS uses (D-85). | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  | ✓ |
-| `lifecycle.visitNotice.read` | The letter that tells a store when and where the installation team comes (SOP-DEL-03 §3, R57). A person adds the names, addresses and sends it from the own mailbox; OCS never does. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| `lifecycle.visitNotice.read` | The letter that tells a store when and where the installation team comes (SOP-DEL-03 §3, R57). It names the confirmed crew (D-101), never to an AI agent. A person addresses and sends it from the own mailbox; OCS never does. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `lifecycle.weeklyReport.read` | Friday weekly report per client (E11 AC1, D-44): the client's projects that changed in one week — steps recorded and planned installation dates set or moved | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `notifications.dingtalk.link` | Link a staff member to their DingTalk account for work notices, or end the link (E9 AC1). Staff only; one live link per DingTalk account; never deleted. | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `notifications.dingtalkLinks.read` | Every active staff member and their DingTalk link, for the admin screen (E9 AC1). | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
