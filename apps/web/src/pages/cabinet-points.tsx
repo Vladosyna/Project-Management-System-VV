@@ -9,7 +9,7 @@ const TONE = { waiting: 'wait', confirmed: 'ok', refused: 'risk' } as const;
 const toRead = (p: PartnerPoint) => !p.reading || p.reading.state === 'refused';
 const placeOf = (p: PartnerPoint) => [p.zone, p.location].filter(Boolean).join(' · ');
 
-export function CabinetPoints({ job, onClose }: { job: PartnerJob; onClose: () => void }) {
+export function CabinetPoints({ job }: { job: PartnerJob }) {
   const { t } = useI18n();
   const [points, setPoints] = useState<readonly PartnerPoint[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -63,6 +63,16 @@ export function CabinetPoints({ job, onClose }: { job: PartnerJob; onClose: () =
   return (
     <Card title={t('cabinet.cameras', { store: job.store })} titleId="cabinet-cameras">
       <p>{t('cabinet.camerasIntro')}</p>
+      {points && points.length > 0 ? (
+        <p>
+          <strong>
+            {t('cabinet.readOf', {
+              done: String(points.filter((p) => !toRead(p)).length),
+              all: String(points.length),
+            })}
+          </strong>
+        </p>
+      ) : null}
       {failed ? <FormMessage tone="error">{t('cabinet.readingFailed')}</FormMessage> : null}
       {points === null && !failed ? <p>{t('common.loading')}</p> : null}
       {points?.length === 0 ? <p>{t('cabinet.noPoints')}</p> : null}
@@ -135,9 +145,6 @@ export function CabinetPoints({ job, onClose }: { job: PartnerJob; onClose: () =
           ]}
         />
       ) : null}
-      <Button variant="secondary" onClick={onClose}>
-        {t('cabinet.back')}
-      </Button>
     </Card>
   );
 }
