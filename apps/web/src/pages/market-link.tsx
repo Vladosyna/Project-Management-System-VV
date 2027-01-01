@@ -13,6 +13,7 @@ import {
 } from '../market-links.ts';
 import { MarketWorkbook } from './market-workbook.tsx';
 import { withBase } from '../base-path.ts';
+import { useLatest } from '../latest.ts';
 
 export function MarketLinkCard(props: {
   clientId: string;
@@ -28,8 +29,9 @@ export function MarketLinkCard(props: {
   const [reason, setReason] = useState<string | null>(null);
   const [issued, setIssued] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadMarketLinks(clientId).then(
+    latest(loadMarketLinks(clientId)).then(
       (d) => {
         setData(d ?? null);
       },
@@ -37,7 +39,7 @@ export function MarketLinkCard(props: {
         setData(null);
       },
     );
-  }, [clientId]);
+  }, [latest, clientId]);
   useEffect(reload, [reload]);
   if (!data) return null;
   const active = data.links.find((l) => l.countryCode === countryCode && l.state === 'active');
