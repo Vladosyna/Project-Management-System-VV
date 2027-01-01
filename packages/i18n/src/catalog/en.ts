@@ -444,6 +444,10 @@ export const en = {
   'crew.title': 'Who comes to the store',
   'crew.intro':
     'Name everybody who enters the store. Send the list again when somebody changes: it is then confirmed anew.',
+  'crew.seenByMarket':
+    'Once you confirm, the client’s market sees these names, phones and vehicles until the visit is closed. The installer company is not shown.',
+  'crew.seenByStore':
+    'Once confirmed, the store sees the names, phones and vehicles until the visit is over, to let the people in. Your company is not named.',
   'crew.person': 'Person {number}',
   'crew.firstName': 'First name',
   'crew.lastName': 'Last name',
@@ -3113,6 +3117,12 @@ export const en = {
   'mi.saveItem': 'Save item',
   'mi.awaiting': 'Blocks until a Vionvision PM agrees',
   'mi.agree': 'Agree: does not block',
+  'market.visits': 'Who comes to your stores',
+  'market.visits.hint':
+    'Confirmed by Vionvision. Use the names and phones only to let these people in; they are shown until the visit is over.',
+  'market.visits.name': 'Name',
+  'market.visits.date': 'Visit',
+  'market.visits.vehicle': 'Vehicle registration',
   'market.firewall': 'For your IT: outgoing connections to allow',
   'market.firewall.hint':
     'The sensors connect out to these addresses. Please pass this list to whoever manages the network of your stores.',

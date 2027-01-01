@@ -32,7 +32,9 @@ export function CabinetCrew({ job }: { job: PartnerJob }) {
   const ready = members.every((m) => m.firstName.trim() && m.lastName.trim() && m.phone.trim());
   return (
     <Card title={t('crew.title')} titleId="cabinet-crew">
-      <p>{t('crew.intro')}</p>
+      <p>
+        {t('crew.intro')} {t('crew.seenByStore')}
+      </p>
       {crew ? (
         <p>
           <StatusChip tone={CREW_TONE[crew.state]}>{t(`crew.state.${crew.state}`)}</StatusChip> {crew.reason}

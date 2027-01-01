@@ -807,6 +807,14 @@ export async function insertCrew(tx: Tx, row: typeof installerCrew.$inferInsert)
   await tx.insert(installerCrew).values(row);
 }
 
+/** Who comes to the stores of the market that asks (app.market_crews, 0098). */
+export async function crewsOfMarket(tx: Tx) {
+  const { rows } = await tx.execute<{ siteId: string; on: string; members: CrewRow['members'] }>(
+    sql`SELECT site_id AS "siteId", to_char(visit_on, 'YYYY-MM-DD') AS "on", members FROM app.market_crews()`,
+  );
+  return rows;
+}
+
 export async function latestCrewOfJob(tx: Tx, jobId: string): Promise<CrewRow | undefined> {
   const rows = await tx
     .select()

@@ -194,5 +194,10 @@ export const installersPermissions = {
       'An installer sees the site page of the store of its own job once a PM showed it, until the work is done (PC AC1).',
     roles: ['partner'],
   }),
+  marketCrews: permission('installers.marketCrews.read', {
+    description:
+      "The client's market sees the confirmed people who come to its stores, until the visit is closed: names, mobile phone, vehicle; never the installer company (D-50).",
+    roles: ['market'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

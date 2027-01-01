@@ -34,6 +34,7 @@ export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: b
   return (
     <section className="ocs-stack" aria-labelledby="installer-crews">
       <h3 id="installer-crews">{t('crew.staffTitle')}</h3>
+      <p>{t('crew.seenByMarket')}</p>
       {failed ? <FormMessage tone="error">{t('crew.settleFailed')}</FormMessage> : null}
       {crews.map((crew) => (
         <div key={crew.id}>

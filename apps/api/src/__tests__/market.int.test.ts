@@ -117,6 +117,7 @@ it('from the link to a saved answer; the code goes by e-mail only', async () => 
   const page = await call('GET', '/forms/all');
   expect(page.text).toContain('Store manager');
   expect(page.text).not.toContain(director.id);
+  expect(JSON.parse(page.text)).toMatchObject({ visits: [], firewall: [] });
 });
 
 const JPEG = '\u00ff\u00d8\u00ff\u00e0';
