@@ -99,6 +99,35 @@ review of that scope (03-engineering-rules §7); for the market the audit of 1 J
 3. `OCS_SMTP_*` in `~/ocs-shared/ocs.env`: the one-time codes go by e-mail. Try it with a code to your own address.
 4. **Admin → Users**: end the access of test accounts.
 
+## A host name of its own
+
+OCS gets its own name before outside people sign in: a browser keeps sign-ins and storage per host name, so no other
+application shares one with OCS. `infra/pilot/nginx-ocs.conf` is the whole site: pages, API, the headers above, the
+client address and the 30 MB limit. Write the new name for `<name>`.
+
+1. DNS: an A record `<name>` → the host. Wait until `dig +short <name>` answers with its address.
+2. Certificate, as root: `certbot certonly --nginx -d <name>` (or the way the other names of this host get theirs; then
+   change the two `ssl_certificate` paths).
+3. Copy the file to the host as `ocs.conf` beside the other sites, replace `OCS_HOST` in it, `sudo nginx -t && sudo
+   systemctl reload nginx`. `curl -sI https://<name>/ocs/` shows 200 and the three headers. People still work on the
+   old address at this point.
+4. `~/ocs-shared/ocs.env`: `OCS_PUBLIC_URL=https://<name>/ocs` and `OCS_CLIENT_IP_HEADER=X-Real-IP`, then
+   `pm2 restart ocs-api ocs-worker --update-env`. From here sign-in works on the new name only. The deploy script reads
+   the same setting.
+5. Old address, in its nginx site: pages go to the new name, calls of other systems still arrive.
+
+   ```nginx
+   location /ocs/ { return 302 https://<name>$request_uri; }
+   ```
+
+   Keep a `location /ocs/api/hooks/` with the old `proxy_pass` lines until DHL has the new address.
+6. Check: sign in, open a store, upload a file, Actions → deploy-pilot → Run workflow (green).
+
+People sign in again once: password and the six-digit code stay the same. A passkey belongs to a host name: sign in with the
+code and add it again. AI clients are connected again with `https://<name>/ocs/mcp`.
+
+To go back: the old `OCS_PUBLIC_URL`, restart, and take the redirect out.
+
 ## Room on the disk: copies of files that are in DingTalk (D-97)
 
 Off by default: every copy stays. Switch it on only after the DingTalk app may read files (Q5) and

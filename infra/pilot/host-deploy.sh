@@ -12,7 +12,10 @@ sha=${1:?usage: host-deploy.sh <commit sha>}
 app=/home/deploy/ocs-app
 shared=/home/deploy/ocs-shared
 webroot=/opt/vion/ocs/webroot
-public=${OCS_DEPLOY_PUBLIC_URL:-https://valet.vion-cloud.com/ocs}
+# The address the API itself is set to, so that a new host name is changed in one place (ocs.env).
+public=$( (. "$shared/ocs.env" && printf '%s' "${OCS_PUBLIC_URL:-}") 2>/dev/null || true)
+public=${public:-https://valet.vion-cloud.com/ocs}
+public=${public%/}
 bundle=$shared/web-$sha.tgz
 log() { printf '[deploy %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 # A non-interactive SSH session has no pnpm on PATH on the pilot host (7 Dec); corepack runs the version pinned
