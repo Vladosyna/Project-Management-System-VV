@@ -22,6 +22,7 @@ import {
 } from '../market-page.ts';
 import { useAddress } from '../use-address.ts';
 import { dayLabel } from '../dates.ts';
+import { useLatest } from '../latest.ts';
 import { AddStore } from './market-add-store.tsx';
 import { FieldComments } from './field-comments.tsx';
 import { MarketFieldFiles } from './field-files.tsx';
@@ -389,8 +390,9 @@ function Market() {
   // The link's token stays in the address fragment, which never reaches a server log.
   const [token] = useState(() => window.location.hash.slice(1));
   const [data, setData] = useState<MarketData | 'signed_out' | 'failed' | null>(null);
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadMarketStores().then(
+    latest(loadMarketStores()).then(
       (s) => {
         setData(s ?? 'signed_out');
       },
@@ -398,7 +400,7 @@ function Market() {
         setData('failed');
       },
     );
-  }, []);
+  }, [latest]);
   useEffect(reload, [reload]);
   if (data === null) return <PublicPage>{t('common.loading')}</PublicPage>;
   if (data === 'failed')

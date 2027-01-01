@@ -9,6 +9,7 @@ import { acceptable, acceptSuggestions } from '../accept-suggestions.ts';
 import { dayLabel } from '../dates.ts';
 import { agentName } from '../record-words.ts';
 import { answerText, decisionInput } from '../market-input.ts';
+import { useLatest } from '../latest.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed' | 'reason_needed';
 
@@ -114,8 +115,9 @@ export function ProposalReview(props: { requestId: string; version?: number; onD
   const [sending, setSending] = useState(false);
   const [left, setLeft] = useState(0);
   const headingId = useId(); // several requests can be on one page (Proposals)
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadMarketProposals(props.requestId).then(
+    latest(loadMarketProposals(props.requestId)).then(
       (l) => {
         setList(l ?? []);
       },
@@ -123,7 +125,7 @@ export function ProposalReview(props: { requestId: string; version?: number; onD
         setList([]);
       },
     );
-  }, [props.requestId]);
+  }, [latest, props.requestId]);
   // `version`: the page around it was read again.
   useEffect(reload, [reload, props.version]);
   if (list.length === 0) return null;

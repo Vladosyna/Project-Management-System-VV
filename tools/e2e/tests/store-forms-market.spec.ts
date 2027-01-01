@@ -153,6 +153,17 @@ test('a person of the market signs in with a code, fills a store and then all op
   const submit = page.getByRole('button', { name: 'Submit the form' });
   await expect(submit).toBeDisabled();
   await expect(page.getByText('Before you can submit, answer: Opening hours')).toBeVisible();
+  // The reload after this answer comes back last of all, after the form is submitted: it must not undo what is newer.
+  let late: Promise<void> | undefined;
+  await page.route(
+    '**/api/market/forms/all',
+    async (route) => {
+      const response = await route.fetch();
+      late = page.waitForTimeout(4000).then(() => route.fulfill({ response }));
+      await late;
+    },
+    { times: 1 },
+  );
   await page.getByLabel(/^Opening hours/).fill('9 to 18');
   await page.getByLabel(/^Opening hours/).press('Tab');
   await page.getByRole('button', { name: 'Comment: Opening hours' }).click();
@@ -160,6 +171,8 @@ test('a person of the market signs in with a code, fills a store and then all op
   await page.getByRole('button', { name: 'Add comment' }).click();
   await expect(page.getByText('Shorter on holidays')).toBeVisible();
   await submit.click();
+  await expect(page.getByText('Submitted. Vionvision is reviewing it.', { exact: false })).toBeVisible();
+  await late;
   await expect(page.getByText('Submitted. Vionvision is reviewing it.', { exact: false })).toBeVisible();
   await page.getByLabel('Why does it change? (optional)').fill('New winter hours');
   await page.getByLabel(/^Opening hours/).fill('10 to 18');
