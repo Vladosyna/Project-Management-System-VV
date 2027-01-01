@@ -2986,6 +2986,9 @@ export const en = {
   'zones.outcome.forbidden': 'Your role may not do this.',
   'zones.outcome.invalid': 'Not saved: the name is already there, or an installation point uses this zone.',
   'zones.outcome.failed': 'Something went wrong. Try again.',
+  'workbench.visitNotice': 'E-mail draft to the store: who comes, where and when',
+  'workbench.visitNoticeHint':
+    'Opens in your mail program. Add the recipient and the names of the crew, check it and send it.',
   'workbench.points': 'Installation points',
   'workbench.number': 'Point no.',
   'workbench.model': 'Planned model',

@@ -21,6 +21,7 @@ import {
   saveInstallationPoint,
   type SiteSummary,
 } from '../api.ts';
+import { withBase } from '../base-path.ts';
 import { Day } from '../day.tsx';
 import { WithPanel } from '../with-panel.tsx';
 import { DeviceLink } from './device-log.tsx';
@@ -146,6 +147,14 @@ function InstallationPoints({ siteId }: { siteId: string }) {
         · {job?.partnerLabel ?? '—'}
         {job ? ' · ' + t(`installers.status.${job.status}` as MessageKey) : ''}
       </p>
+      {canEdit && schedule?.date && schedule.status !== 'unscheduled' && !schedule.installedOn ? (
+        <p>
+          <a href={withBase(`/api/sites/${siteId}/visit-notice.eml`)} download>
+            {t('workbench.visitNotice')}
+          </a>{' '}
+          <span className="ocs-muted">{t('workbench.visitNoticeHint')}</span>
+        </p>
+      ) : null}
       <Link to="/installation-schedule">{t('schedule.title')}</Link>
       {proposal ? (
         <p>{t('workbench.proposal', { version: String(proposal.version) })}</p>
