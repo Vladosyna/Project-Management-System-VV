@@ -310,7 +310,7 @@ import { draftEml } from './mail-draft.ts';
 import { programmeTrackerFile, XLSX_TYPE } from './reports.ts';
 import { confirmFile, rejectFile, requestUpload, siteFiles, storedCopy } from '@ocs/core/files';
 import { openApiDocument } from './openapi.ts';
-import { apiHeaders, requestLimits } from './request-limits.ts';
+import { apiHeaders, limiter, OUTSIDE_WRITES, ownPagesOnly, requestLimits } from './request-limits.ts';
 import { createAgentTokenCheck, type IntrospectionClient } from './agent-tokens.ts';
 
 interface Env {
@@ -459,7 +459,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     app.route('/api/market', marketRoutes({ kernel: rt.kernel, publicUrl, mailer, files, clientIpHeader }));
   }
 
-  app.post('/api/invitations/accept', async (c) => {
+  const ownPages = ownPagesOnly(new URL(rt.baseURL).origin);
+  app.post('/api/invitations/accept', ownPages, async (c) => {
     const { userId, headers } = await rt.identity.acceptInvitation(await c.req.json(), c.req.raw.headers);
     const res = c.json({ userId }, 201);
     for (const cookie of headers.getSetCookie()) res.headers.append('set-cookie', cookie);
@@ -468,6 +469,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
 
   // Everything else needs a signed-in, unarchived user with MFA set up.
   const api = new Hono<Env>();
+  const allowed = limiter();
+  api.use('*', ownPages);
   api.use('*', async (c, next) => {
     const session = await rt.auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: 'unauthenticated' }, 401);
@@ -479,6 +482,8 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     // Before a route reads a body, a workbook or a file: a person from outside reaches these pages alone. The commands
     // check their rights again.
     if (actor.kind !== 'staff' && !isOutsideRoute(c.req.path)) return c.json({ error: 'forbidden' }, 403);
+    if (actor.kind !== 'staff' && c.req.method !== 'GET' && !allowed(actor.id, OUTSIDE_WRITES))
+      return c.json({ error: 'too_many' }, 429);
     c.set('actor', actor);
     await next();
     return undefined;

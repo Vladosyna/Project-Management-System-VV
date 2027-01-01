@@ -22,6 +22,7 @@ import { marketCrews } from '@ocs/core/installers';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
 import type { Mailer } from './mailer.ts';
 import { receiveMarketFile, type MarketFileStore } from './market-files.ts';
+import { limiter } from './request-limits.ts';
 
 export interface MarketOptions {
   readonly kernel: Kernel;
@@ -39,21 +40,6 @@ const SIGN_IN = ['/code', '/session'] as const;
 const UPLOAD_BYTES = marketFilePolicy.maxBytes + 64 * 1024;
 /** Per client address and minute: signing in, files, and everything else. In memory, like the staff sign-in limits. */
 const LIMITS = { signIn: 10, upload: 60, page: 300 } as const;
-
-function limiter() {
-  let minute = 0;
-  let hits = new Map<string, number>();
-  return (key: string, max: number) => {
-    const current = Math.floor(Date.now() / 60_000);
-    if (current !== minute) {
-      minute = current;
-      hits = new Map();
-    }
-    const n = (hits.get(key) ?? 0) + 1;
-    hits.set(key, n);
-    return n <= max;
-  };
-}
 
 export function marketRoutes(options: MarketOptions): Hono<{ Variables: { market: Actor } }> {
   const { kernel, mailer } = options;

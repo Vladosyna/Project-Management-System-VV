@@ -30,6 +30,15 @@ export function errorResponse(err: unknown, c: Context): Response {
   if (err instanceof SyntaxError) {
     return c.json({ error: 'invalid_json', message: 'The request body is not valid JSON' }, 400);
   }
+  // A character no text can hold (NUL), refused by PostgreSQL: the caller's mistake too.
+  if (
+    err instanceof Error &&
+    ['22021', '22P05'].includes((err.cause as { code?: string } | undefined)?.code ?? '')
+  )
+    return c.json(
+      { error: 'validation_failed', message: 'The text has a character that cannot be stored' },
+      400,
+    );
   if (isApiError(err)) {
     return c.json({ error: 'auth', message: err.message }, err.statusCode as ContentfulStatusCode);
   }
