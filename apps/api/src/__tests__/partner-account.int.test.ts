@@ -326,6 +326,25 @@ it('the pages and actions of staff stay closed to an installer', async () => {
   expect((await call('POST', '/api/users/invitations', invite)).status).toBe(403);
 });
 
+it('a session writes from our own pages only, and no faster than a person', async () => {
+  const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+  const members = [{ firstName: 'A', lastName: 'B', phone: '+34 600 000 001', vehicle: '0000 AAA' }];
+  const write = async (origin: string, body: unknown = { members }) => {
+    const headers = { origin, cookie, 'content-type': 'text/plain' };
+    const at = `${O}/api/partner/jobs/${jobIds[0] ?? ''}/crew`;
+    return (await app.request(at, { method: 'POST', headers, body: JSON.stringify(body) })).status;
+  };
+  // Another address of our own domain is not a page of OCS either.
+  for (const origin of ['https://evil.test', 'null', 'http://other.localhost:3000'])
+    expect([origin, await write(origin)]).toEqual([origin, 403]);
+  expect(await write(O, { members: [{ ...members[0], firstName: 'a\u0000b' }] })).toBe(400);
+  expect(await write(O)).toBe(201);
+  const many: number[] = [];
+  for (let n = 0; n < 130; n += 1) many.push(await write(O));
+  expect(many).toContain(429);
+  expect((await call('GET', '/api/partner/jobs')).status).toBe(200);
+});
+
 it('is closed by default: an installer account has no right', async () => {
   const closed = runtime();
   expect(closed.partnerAccess).toBe(false);
