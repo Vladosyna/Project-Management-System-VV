@@ -30,6 +30,7 @@ import { nextStepOf } from '../next-step.ts';
 import { storeGates } from '../project-views.ts';
 import { sourceLabel } from '../source.ts';
 import { installationDay, useStoreFacts } from '../store-facts.ts';
+import { useLatest } from '../latest.ts';
 import { CommentToAction } from './comment-to-action.tsx';
 import { AiProposalList } from './site-ai-proposals.tsx';
 import { SiteAccuracy } from './site-accuracy.tsx';
@@ -83,8 +84,9 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
   };
   const [commentError, setCommentError] = useState<'failed' | 'forbidden' | null>(null);
 
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadSite(props.siteId).then(
+    latest(loadSite(props.siteId)).then(
       (data) => {
         setState(data ? { kind: 'loaded', ...data } : { kind: 'missing' });
       },
@@ -92,7 +94,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
         setState({ kind: 'failed' });
       },
     );
-  }, [props.siteId]);
+  }, [latest, props.siteId]);
 
   useEffect(() => {
     reload();

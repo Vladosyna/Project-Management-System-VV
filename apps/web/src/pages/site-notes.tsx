@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, CheckboxGroup, Form, FormMessage, TextArea, useI18n } from '@ocs/ui';
 import { archiveNote, loadNotes, saveNote, type ProjectNote } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { useLatest } from '../latest.ts';
 
 type Outcome = 'forbidden' | 'invalid' | 'failed';
 const SHOWN = 'client';
@@ -64,8 +65,9 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadNotes(props.siteId).then(
+    latest(loadNotes(props.siteId)).then(
       (n) => {
         setNotes(n ?? 'forbidden');
       },
@@ -73,7 +75,7 @@ export function SiteNotes(props: { siteId: string; onChange?: () => void }) {
         setNotes([]);
       },
     );
-  }, [props.siteId]);
+  }, [latest, props.siteId]);
   useEffect(reload, [reload]);
 
   const run = async (write: () => Promise<'ok' | 'forbidden' | 'invalid'>) => {

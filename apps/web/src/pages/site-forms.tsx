@@ -23,6 +23,7 @@ import { ProposalReview } from './proposal-review.tsx';
 import type { MessageKey } from '@ocs/i18n';
 import { FormButton } from '../form-button.tsx';
 import { dayLabel } from '../dates.ts';
+import { useLatest } from '../latest.ts';
 
 export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
   const { t, language } = useI18n();
@@ -34,8 +35,9 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
   const [dueOn, setDueOn] = useState('');
   const [openOutcome, setOpenOutcome] = useState<Outcome | null>(null);
 
+  const latest = useLatest();
   const reload = useCallback(() => {
-    loadSiteForms(props.siteId).then(
+    latest(loadSiteForms(props.siteId)).then(
       (l) => {
         setList(l ?? 'forbidden');
         if (l) setChosen((c) => c ?? l.requests[0]?.id ?? null);
@@ -44,11 +46,12 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
         setList('forbidden');
       },
     );
-  }, [props.siteId]);
+  }, [latest, props.siteId]);
   useEffect(reload, [reload]);
+  const latestForm = useLatest();
   const reloadForm = useCallback(() => {
     if (chosen)
-      loadMarketForm(chosen).then(
+      latestForm(loadMarketForm(chosen)).then(
         (f) => {
           setForm(f ?? null);
         },
@@ -56,7 +59,7 @@ export function SiteForms(props: { siteId: string; canSetUp: boolean }) {
           setForm(null);
         },
       );
-  }, [chosen]);
+  }, [latestForm, chosen]);
   useEffect(reloadForm, [reloadForm]);
 
   if (list === null) return <p>{t('common.loading')}</p>;
