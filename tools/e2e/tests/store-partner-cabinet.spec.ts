@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { invitePartnerUser, inviteUser } from '@ocs/core/identity';
-import { createJob } from '@ocs/core/installers';
+import { createJob, showStorePage } from '@ocs/core/installers';
 import { installerReadings, saveInstallationPoint } from '@ocs/core/lifecycle';
 import { createClient, createPartner, createSite } from '@ocs/core/org';
 import { saveProposal } from '@ocs/core/quotations';
@@ -45,6 +45,7 @@ test.beforeAll(async () => {
     const told = `UPDATE installer_job SET status = 'scheduled', scheduled_on = '2027-02-01' WHERE id = $1`;
     await runAsOwner(databaseUrl, told, [id]);
   }
+  await rt.kernel.execute(showStorePage, director, { siteId: store }, 'test');
   const person = { partnerId: ids[0], email: 'installer01@example.test' };
   ({ token } = await rt.kernel.execute(invitePartnerUser, director, person, 'test'));
 });
@@ -67,6 +68,10 @@ test('an installer signs in and sees the own jobs only, on every address', async
   await expect(page.getByText('Cabinet store 2', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cabinet store 1', exact: false }).click();
+  // E12 AC2: the site page a PM showed.
+  await page.getByRole('tab', { name: 'Store' }).click();
+  await expect(page.getByRole('row', { name: 'G6S-W 2' })).toBeVisible();
+  await page.getByRole('tab', { name: 'People' }).click();
   // PC AC2: who comes to the store.
   await page.getByLabel('First name').fill('Crew');
   await page.getByLabel('Last name').fill('Member 01');

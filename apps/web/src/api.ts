@@ -795,6 +795,9 @@ export interface InstallerPage {
   readonly missing: readonly string[];
   /** I10: what the store's firewall must open; null when no list is chosen for the client and country. */
   readonly firewall: readonly NetworkLine[] | null;
+  /** The copy its installer sees in the cabinet; `changed` once the page says something else. */
+  readonly shown: { readonly at: string; readonly changed: boolean } | null;
+  readonly cabinetOpen: boolean;
 }
 export async function loadInstallerPage(siteId: string): Promise<InstallerPage | undefined> {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/installer-page`, {
@@ -841,6 +844,14 @@ export interface PartnerPoint {
     readonly reason: string | null;
   } | null;
 }
+export interface PartnerStorePage extends Pick<InstallerPage, 'devices' | 'facts' | 'readiness'> {
+  readonly firewall: readonly Pick<NetworkLine, 'hosts' | 'ip' | 'ports'>[];
+  readonly shownAt: string;
+}
+export const loadPartnerStore = (jobId: string) =>
+  getOrForbidden<{ readonly page: PartnerStorePage | null }>(
+    `/api/partner/jobs/${encodeURIComponent(jobId)}/store`,
+  );
 const partnerPointsPath = (jobId: string) => `/api/partner/jobs/${encodeURIComponent(jobId)}/points`;
 export const loadPartnerPoints = (jobId: string) =>
   getOrForbidden<{ readonly points: readonly PartnerPoint[] }>(partnerPointsPath(jobId));

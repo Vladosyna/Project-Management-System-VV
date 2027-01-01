@@ -84,10 +84,12 @@ Store → **Devices and network → Installers**:
 
 **Site page for the installer**: store, date, devices, site answers, what the store prepares, the firewall addresses of this client. Always in English, without prices, names or contacts. It says what is still unanswered. If no firewall list is chosen for the client in this country, choose it right there: **Use this list** sets it for all the client's stores in the country. **Print / save as PDF** and send it yourself.
 
+Once installers have access, **Show to the installer** puts the same page into its cabinet. Read it first: the answers are the market's own words and may hold a name or a phone number. If an answer changes later, the page says so and **Show the changes** replaces what the installer sees; **Take back** ends it. The firewall addresses are always the current ones, the same your client's market sees.
+
 ![Site page for the installer](img/site-page.jpg)
 
 ## 7.6 Installers in OCS — not open yet
 
-Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. The next visit stands first. Each job opens on its own page with three parts: **People** (who comes to the store), **Cameras** (scanned point by point) and **Photos and papers** (photos, the signed form). Before the visit the people open first, from its day on the cameras.
+Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. The next visit stands first. Each job opens on its own page with four parts: **Store** (the site page you showed, until the work is done), **People** (who comes to the store), **Cameras** (scanned point by point) and **Photos and papers** (photos, the signed form). Before the visit the people open first, from its day on the cameras.
 
 For you these appear on the store: **Scanned by the installer → Confirm all**, **Crew named by the installer → Confirm the crew**, and files that wait for **Confirm**. **Refuse** needs a reason, which the installer reads. Only a confirmed camera counts as installed.

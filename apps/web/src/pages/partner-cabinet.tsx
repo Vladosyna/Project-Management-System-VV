@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { AuthLayout, Button, DataTable, FormMessage, PageHeader, PublicPage, StatusChip } from '@ocs/ui';
 import { useI18n } from '@ocs/ui';
 import { loadPartnerJobs, type PartnerJob } from '../api.ts';
-import { firstPart, JOB_PARTS, jobsInOrder } from '../cabinet.ts';
+import { firstPart, jobsInOrder, partsOf } from '../cabinet.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { useAddress } from '../use-address.ts';
 import { CabinetCrew } from './cabinet-crew.tsx';
 import { CabinetFiles } from './cabinet-files.tsx';
 import { CabinetPoints } from './cabinet-points.tsx';
+import { CabinetStore } from './cabinet-store.tsx';
 import { UserMenu } from '../user-menu.tsx';
 
 /** The account exists, but external access is switched off (core/permissions). */
@@ -86,7 +87,8 @@ function JobList(props: { jobs: readonly PartnerJob[]; onOpen: (id: string) => v
 function JobPage({ job }: { job: PartnerJob }) {
   const { t, language } = useI18n();
   const address = useAddress();
-  const asked = JOB_PARTS.find((p) => p === address.get('part'));
+  const parts = partsOf(job);
+  const asked = parts.find((p) => p === address.get('part'));
   const part = asked ?? firstPart(job, new Date().toISOString().slice(0, 10));
   return (
     <>
@@ -96,7 +98,7 @@ function JobPage({ job }: { job: PartnerJob }) {
         {job.sowVersion ? ` · ${t('cabinet.sow')} ${job.sowVersion}` : ''}
       </p>
       <div className="ocs-tabs" role="tablist" aria-label={job.store}>
-        {JOB_PARTS.map((p) => (
+        {parts.map((p) => (
           <a
             key={p}
             id={`job-tab-${p}`}
@@ -115,7 +117,7 @@ function JobPage({ job }: { job: PartnerJob }) {
         ))}
       </div>
       {/* Every part stays in the page: names typed and not sent yet are still there after a look at the cameras. */}
-      {JOB_PARTS.map((p) => (
+      {parts.map((p) => (
         <div
           key={p}
           id={`job-part-${p}`}
@@ -123,6 +125,7 @@ function JobPage({ job }: { job: PartnerJob }) {
           aria-labelledby={`job-tab-${p}`}
           hidden={p !== part}
         >
+          {p === 'store' ? <CabinetStore job={job} /> : null}
           {p === 'people' ? <CabinetCrew job={job} /> : null}
           {p === 'cameras' ? <CabinetPoints job={job} /> : null}
           {p === 'files' ? <CabinetFiles job={job} /> : null}

@@ -7,26 +7,10 @@ import { Button, Card, FormMessage, PageHeader, useI18n } from '@ocs/ui';
 import { loadInstallerPage, type InstallerPage } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { NetworkChoice } from './network-choice.tsx';
+import { ShowToInstaller } from './show-to-installer.tsx';
+import { SitePageRows } from './site-page-rows.tsx';
 
 const en = (key: MessageKey, params?: Record<string, string>) => translate('en', key, params);
-
-function Rows(props: { title: string; rows: readonly (readonly [string, string])[] }) {
-  return (
-    <section>
-      <h3>{props.title}</h3>
-      <table className="ocs-table">
-        <tbody>
-          {props.rows.map(([name, value]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              <td>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
 
 export function InstallerPageScreen(props: { siteId: string }) {
   const { t } = useI18n();
@@ -77,11 +61,12 @@ export function InstallerPageScreen(props: { siteId: string }) {
             {t('weeklyReport.print')}
           </Button>
         </p>
+        <ShowToInstaller siteId={props.siteId} page={page} onDone={load} />
       </div>
       <Card>
         <div lang="en" className="ocs-stack">
           <h2>{`${en('installerPage.title')} · ${page.projectId}`}</h2>
-          <Rows
+          <SitePageRows
             title={en('installerPage.store')}
             rows={[
               [en('installerPage.name'), page.storeName],
@@ -105,7 +90,7 @@ export function InstallerPageScreen(props: { siteId: string }) {
               ),
             ]}
           />
-          <Rows
+          <SitePageRows
             title={en('installerPage.devices')}
             rows={
               page.devices.length > 0
@@ -114,13 +99,13 @@ export function InstallerPageScreen(props: { siteId: string }) {
             }
           />
           {page.facts.length > 0 ? (
-            <Rows
+            <SitePageRows
               title={en('installerPage.site')}
               rows={page.facts.map((f) => [f.label, f.answer ?? open] as const)}
             />
           ) : null}
           {page.firewall !== null && page.firewall.length > 0 ? (
-            <Rows
+            <SitePageRows
               title={en('installerPage.network')}
               rows={page.firewall.map(
                 (l) =>
@@ -132,7 +117,7 @@ export function InstallerPageScreen(props: { siteId: string }) {
             />
           ) : null}
           {page.readiness.length > 0 ? (
-            <Rows
+            <SitePageRows
               title={en('installerPage.readiness')}
               rows={page.readiness.map((r) => [r.label, r.answer ?? open] as const)}
             />
