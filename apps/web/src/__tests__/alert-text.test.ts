@@ -67,6 +67,15 @@ it('R54, R55: the card to check and the go/no-go to record read in the language 
   );
 });
 
+it('R57: the notice to the store names the day of the installation', () => {
+  const a = alert(
+    'R57:x:2027-02-10',
+    'CLIENTA-PT-LIS-001: installation 2027-02-10 — tell security and the facility manager who comes, where and when (R57)',
+  );
+  expect(alertText(say('en'), 'en', a)).toMatch(/^Installation Wed 10 Feb.*: tell security/);
+  expect(alertText(say('zh'), 'zh', a)).toMatch(/请提前通知安保/);
+});
+
 it('R56: an installation visit without a record names the day of the installation', () => {
   const a = alert(
     'R56:x:2027-01-08',

@@ -581,6 +581,7 @@ export const en = {
   'alert.R54.answered':
     'Site card back on {date}: every required question is answered, check it and record Card complete',
   'alert.R55': 'Installation {date}: readiness is confirmed, record the go/no-go',
+  'alert.R57': 'Installation {date}: tell security and the facility manager who comes, where and when',
   'alert.R56': 'Installed on {date}: the installation visit has no record, record it under Discussion',
   'alert.R31': 'Installation {date}: readiness without a photo or written proof: {list}',
   'alert.R41': 'Client PO {po} exceeded: its stores come to {sums}. Check the PO or the pricing',

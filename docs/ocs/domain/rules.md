@@ -62,6 +62,7 @@ Working calendars (`packages/core/calendar`): **CN** from the State Council noti
 | R54 | Site card not checked | SOP-DEL-04 §3 step 4: `card_received` is 2 working days old (the store's country) and neither `card_complete` nor `installed` is recorded; the action names what the store's forms still miss, for one list to Sales. A reminder, not a block (Vlad, 27 Dec; `card-check.config.ts`) | P1 | V1.1 |
 | R55 | Go/no-go not recorded | SOP-DEL-04 §3 step 7: the planned installation is 1 working day away or less, readiness is confirmed and no go/no-go is recorded; without readiness R9 asks. A reminder, not a block (Vlad, 27 Dec; `go-no-go-due.config.ts`) | P0 | V1.1 |
 | R56 | Installation visit without a record | SOP-DEL-03 §5.1 (a record the same day): `installed` is recorded, it is the next working day or later (the store's country) and the store has no visit record of type installation. Only installations from 1 Jan 2027; other visits are known to OCS only once recorded. A reminder, not a block (Vlad, 1 Jan; `visit-record.config.ts`) | P1 | V1.1 |
+| R57 | Store not told of the visit | SOP-DEL-03 §3 and communication norms §2: from 3 working days before the planned installation (the store's country) the PM tells security and the facility manager who comes, where and when. OCS cannot see it, so the PM closes the action; a moved date asks again. Withdrawn once installed or the day has passed. A reminder, not a block (1 Jan; `visit-notice.config.ts`) | P1 | V1.1 |
 
 Intake (SOP-DEL-01) rules — implemented as validations, not alerts:
 

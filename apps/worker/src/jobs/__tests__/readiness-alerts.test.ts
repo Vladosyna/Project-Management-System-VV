@@ -11,6 +11,7 @@ import {
   readinessEvidenceRef,
   readinessRef,
   runReadinessAlertsJob,
+  visitNoticeRef,
   visitRecordRef,
 } from '../readiness-alerts.ts';
 
@@ -217,6 +218,7 @@ describe('readiness alerts job (R9)', () => {
       { prefix: 'R54:', keep: [] },
       { prefix: 'R55:', keep: [] },
       { prefix: 'R56:', keep: [] },
+      { prefix: 'R57:', keep: [] },
     ]);
   });
 
@@ -247,6 +249,7 @@ describe('readiness alerts job (R9)', () => {
       { prefix: 'R54:', keep: cards },
       { prefix: 'R55:', keep: [decision] },
       { prefix: 'R56:', keep: [] },
+      { prefix: 'R57:', keep: [] },
     ]);
   });
 
@@ -270,6 +273,19 @@ describe('readiness alerts job (R9)', () => {
     });
     const kept = k.calls.map((c) => (c.input as { superseded?: { prefix: string } }).superseded);
     expect(kept.find((x) => x?.prefix === 'R56:')).toEqual({ prefix: 'R56:', keep: [ref] });
+  });
+
+  it('R57: asks to tell the store of the visit; a moved date asks again', async () => {
+    const site = { siteId: 's1', projectId: 'CLIENTA-GB-LON-001', r31: [], r57: true };
+    for (const date of ['2027-02-10', '2027-02-17']) {
+      const k = recordingKernel([{ ...site, plannedInstallationDate: date }]);
+      await runReadinessAlertsJob(k.kernel);
+      const ref = visitNoticeRef('s1', date);
+      const title = `CLIENTA-GB-LON-001: installation ${date} — tell security and the facility manager who comes, where and when (R57)`;
+      expect(k.calls[0]?.input).toEqual({ alerts: [{ siteId: 's1', ref, level: 'P1', title }] });
+      const kept = k.calls.map((c) => (c.input as { superseded?: { prefix: string } }).superseded);
+      expect(kept.find((x) => x?.prefix === 'R57:')).toEqual({ prefix: 'R57:', keep: [ref] });
+    }
   });
 
   it('asks nothing when there are no projects', async () => {
