@@ -88,7 +88,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 
 ![Discussion](img/store-discussion.jpg)
 
-**Record a visit** the same day (SOP-DEL-03): type, attendees and their side, summary, what was decided and with whom, what was only discussed, coverage (X of Y), action items → **Save visit record**. A shortfall needs a reason. A client's new wish on site is not promised: it becomes an action or a case.
+**Record a visit** the same day (SOP-DEL-03): type, attendees and their side, summary, what was decided and with whom, what was only discussed, coverage (X of Y), action items → **Save visit record**. A shortfall needs a reason. A client's new wish on site is not promised: it becomes an action or a case. An installed store without a record of the installation visit gives the PM an action on the next working day (R56).
 
 ![Record a visit](img/form-visit.jpg)
 
