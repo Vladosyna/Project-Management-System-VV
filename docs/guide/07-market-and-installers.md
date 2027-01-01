@@ -88,6 +88,6 @@ Store → **Devices and network → Installers**:
 
 ## 7.6 Installers in OCS — not open yet
 
-Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. There it scans the cameras point by point, names who comes to the store and sends photos and the signed form.
+Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. The next visit stands first. Each job opens on its own page with three parts: **People** (who comes to the store), **Cameras** (scanned point by point) and **Photos and papers** (photos, the signed form). Before the visit the people open first, from its day on the cameras.
 
 For you these appear on the store: **Scanned by the installer → Confirm all**, **Crew named by the installer → Confirm the crew**, and files that wait for **Confirm**. **Refuse** needs a reason, which the installer reads. Only a confirmed camera counts as installed.

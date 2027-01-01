@@ -74,6 +74,7 @@ test('an installer signs in and sees the own jobs only, on every address', async
   await page.getByRole('button', { name: 'Send the list' }).click();
   await expect(page.getByText('Sent. The project manager confirms it.')).toBeVisible();
   // One code after another: the next point opens by itself.
+  await page.getByRole('tab', { name: 'Cameras' }).click();
   for (const n of ['1', '2']) {
     await expect(page.getByRole('heading', { name: `Now point ${n}: Door ${n}` })).toBeVisible();
     await page.getByLabel('Code on the device').fill(`SN:CABINET-E2E-${n}`);
@@ -85,6 +86,7 @@ test('an installer signs in and sees the own jobs only, on every address', async
     .poll(async () => (await rt.kernel.read(installerReadings, director, { siteId: store })).readings.length)
     .toBe(2);
   // PC AC4: a photo of the visit; one that is no photo is refused.
+  await page.getByRole('tab', { name: 'Photos and papers' }).click();
   const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
   await page.getByLabel('Choose photos or files').setInputFiles([
     { name: 'camera-1.jpg', mimeType: 'image/jpeg', buffer: jpg },
