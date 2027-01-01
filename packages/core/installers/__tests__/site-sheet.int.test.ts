@@ -1,11 +1,12 @@
 // E12 AC2 — the installer's site page. Invented names only.
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
-import { aStaffActor, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
+import { aStaffActor, countRows, createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import { createTemplate, marketInputV2, openRequest, saveAnswers } from '../../forms/index.ts';
-import { Forbidden, NotFound, openTestKernel, type TestKernel } from '../../kernel/index.ts';
+import { Conflict, Forbidden, NotFound, openTestKernel, type TestKernel } from '../../kernel/index.ts';
 import { createClient, createSite } from '../../org/index.ts';
 import { saveProposal } from '../../quotations/index.ts';
 import { createJob } from '../commands/create-job.ts';
+import { showStorePage, withdrawStorePage } from '../commands/store-page.ts';
 import { siteSheet } from '../queries/site-sheet.ts';
 
 const pm = aStaffActor({ roles: ['pm'] });
@@ -26,7 +27,7 @@ beforeAll(async () => {
     createJob,
   ])
     t.grant(pm, c.permission);
-  t.grant(pm, siteSheet.permission);
+  t.grant(pm, siteSheet.permission, showStorePage.permission, withdrawStorePage.permission);
   const { id: clientId } = await t.kernel.execute(
     createClient,
     pm,
@@ -99,6 +100,25 @@ it('puts the plan, the site answers, the readiness items and the open job on one
   expect(page.readiness.find((r) => r.answer !== null)?.answer).toBe('In place, Ladder in the back office');
   expect(JSON.stringify(page)).not.toContain('Person 01');
   expect(JSON.stringify(page)).not.toMatch(/installer"|price|partner/i);
+});
+
+it('a person shows the page to the installer, sees when it has changed since, and takes it back', async () => {
+  const shown = async () => (await t.kernel.read(siteSheet, pm, { siteId })).shown;
+  const show = (actor = pm) => t.kernel.execute(showStorePage, actor, { siteId }, 'test');
+  const withdraw = () => t.kernel.execute(withdrawStorePage, pm, { siteId }, 'test');
+  expect(await shown()).toBeNull();
+  await expect(withdraw()).rejects.toBeInstanceOf(Conflict);
+  await expect(show({ ...pm, via: 'mcp:test' })).rejects.toBeInstanceOf(Forbidden);
+  await show();
+  expect(await shown()).toMatchObject({ changed: false });
+  const items = [{ code: 'G6-W', count: 6 }];
+  await t.kernel.execute(saveProposal, pm, { siteId, items, proposalRef: 'Proposal 0002' }, 'test');
+  expect(await shown()).toMatchObject({ changed: true });
+  await show();
+  expect(await shown()).toMatchObject({ changed: false });
+  expect(await countRows(testDb.url, 'installer_page')).toBe(2);
+  await withdraw();
+  expect(await shown()).toBeNull();
 });
 
 it('an archived store is not found, and R&D may not read it', async () => {

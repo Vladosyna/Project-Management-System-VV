@@ -33,6 +33,8 @@ export { invoiceAboveQuoteRule } from './rules/invoice-above-quote.config.ts';
 export { pendingInstallerQuotes, pendingSupplierInvoices, pendingInstallerDocuments } from './repository.ts';
 export { partnerJobs } from './queries/partner-jobs.ts';
 export { partnerPoints } from './queries/partner-points.ts';
+export { partnerStore } from './queries/partner-store.ts';
+export { showStorePage, withdrawStorePage } from './commands/store-page.ts';
 export { readPoint } from './commands/read-point.ts';
 /** D-83 (3): the PM settles them (lifecycle). */
 export { lockReading, openReadingsOfSite, settleReading } from './repository.ts';

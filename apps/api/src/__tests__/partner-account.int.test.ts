@@ -5,7 +5,7 @@ import { URI, type TOTP } from 'otpauth';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { confirmFile } from '@ocs/core/files';
 import { invitePartnerUser, resetAccess, userList } from '@ocs/core/identity';
-import { createJob, partnerJobs, settleCrewList, siteCrews } from '@ocs/core/installers';
+import { createJob, partnerJobs, settleCrewList, showStorePage, siteCrews } from '@ocs/core/installers';
 import { Conflict, Forbidden, ValidationFailed } from '@ocs/core/kernel';
 import {
   confirmReading,
@@ -137,6 +137,26 @@ it('the installer reads a camera at a point of its own job; the last reading cou
   const siteId = points[0]?.siteId;
   const { points: seen } = await rt.kernel.read(installationPoints, director, { siteId });
   expect(seen[0]).toMatchObject({ device: null });
+});
+
+it('the installer sees the site page of its store once a PM shows it, without the client (E12 AC2)', async () => {
+  const [own = '', foreign = ''] = jobIds;
+  const store = async (job: string) => (await call('GET', `/api/partner/jobs/${job}/store`)).json;
+  expect(await store(own)).toEqual({ page: null });
+  const pm = aStaffActor({ roles: ['pm'] });
+  for (const { siteId } of points) await rt.kernel.execute(showStorePage, pm, { siteId }, 'test');
+  expect(await store(own)).toEqual({
+    page: {
+      devices: [{ item: 'G6S-W', count: 1 }],
+      ...{ facts: [], readiness: [], firewall: [] },
+      shownAt: expect.any(String) as string,
+    },
+  });
+  expect(await store(foreign)).toEqual({ page: null });
+  // An installer neither shows a page nor reads the one of staff.
+  const at = `/api/sites/${points[0]?.siteId ?? ''}/installer-page`;
+  expect((await call('GET', at)).status).toBe(403);
+  expect((await call('POST', `${at}/show`, {})).status).toBe(403);
 });
 
 it('the PM confirms the visit at once: the camera is installed; one a rule stops stays open and can be refused', async () => {
