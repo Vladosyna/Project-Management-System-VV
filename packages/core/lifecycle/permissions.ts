@@ -22,7 +22,7 @@ export const lifecyclePermissions = {
   }),
   visitNotice: permission('lifecycle.visitNotice.read', {
     description:
-      'The letter that tells a store when and where the installation team comes (SOP-DEL-03 §3, R57). A person adds the names, addresses and sends it from the own mailbox; OCS never does.',
+      'The letter that tells a store when and where the installation team comes (SOP-DEL-03 §3, R57). It names the confirmed crew (D-101), never to an AI agent. A person addresses and sends it from the own mailbox; OCS never does.',
     roles: ['director', 'pm'],
   }),
   requestCalibration: permission('lifecycle.calibration.request', {

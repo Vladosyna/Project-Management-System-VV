@@ -1,12 +1,16 @@
 // PC AC2 (D-50): the people an installer named for its job at this store, for the PM to confirm or refuse with a reason.
 import { useEffect, useState } from 'react';
 import { Button, FormMessage, StatusChip, TextField, useI18n } from '@ocs/ui';
-import { loadSiteCrews, settleCrew, type SiteCrew } from '../api.ts';
+import { loadSiteCrews, recordCrew, settleCrew, type SiteCrew } from '../api.ts';
 import { CREW_TONE } from './cabinet-crew.tsx';
+import { CrewForm } from './crew-form.tsx';
 
 export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: boolean }) {
   const { t } = useI18n();
   const [crews, setCrews] = useState<readonly SiteCrew[]>([]);
+  const [coming, setComing] = useState<readonly Pick<SiteCrew, 'jobId' | 'installer' | 'scheduledOn'>[]>([]);
+  const [writing, setWriting] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
@@ -15,7 +19,9 @@ export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: b
     // Undefined for a role that may not see the crews: nothing is shown then.
     loadSiteCrews(siteId).then(
       (r) => {
-        if (active) setCrews(r?.crews ?? []);
+        if (!active) return;
+        setCrews(r?.crews ?? []);
+        setComing(r?.coming ?? []);
       },
       () => {
         if (active) setFailed(true);
@@ -30,7 +36,8 @@ export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: b
     setReason('');
     setVersion((v) => v + 1);
   };
-  if (crews.length === 0 && !failed) return null;
+  const open = canEdit ? coming : [];
+  if (crews.length === 0 && open.length === 0 && !failed) return null;
   return (
     <section className="ocs-stack" aria-labelledby="installer-crews">
       <h3 id="installer-crews">{t('crew.staffTitle')}</h3>
@@ -80,6 +87,40 @@ export function InstallerCrews({ siteId, canEdit }: { siteId: string; canEdit: b
           ) : null}
         </div>
       ))}
+      {open.map((job) =>
+        writing === job.jobId ? (
+          <div key={job.jobId} className="ocs-stack">
+            <CrewForm
+              id="crew-of-job"
+              from={crews.find((c) => c.jobId === job.jobId)?.members ?? []}
+              submit={t('crew.save')}
+              onSend={async (people) => {
+                const saved = await recordCrew(job.jobId, people).catch(() => 'failed' as const);
+                setInvalid(saved === 'invalid');
+                setFailed(saved !== 'ok' && saved !== 'invalid');
+                if (saved !== 'ok') return;
+                setWriting(null);
+                setVersion((v) => v + 1);
+              }}
+            />
+            {invalid ? <FormMessage tone="error">{t('crew.outcome.invalid')}</FormMessage> : null}
+          </div>
+        ) : (
+          <p key={job.jobId}>
+            {job.installer} · {job.scheduledOn ?? t('cabinet.noDate')}{' '}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setInvalid(false);
+                setWriting(job.jobId);
+              }}
+            >
+              {t('crew.write')}
+            </Button>
+          </p>
+        ),
+      )}
     </section>
   );
 }
