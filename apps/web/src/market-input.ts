@@ -15,12 +15,21 @@ export function shownFields<F extends MarketField>(form: {
   ];
 }
 
-/** The same fields by section, in template order: how many are answered, and how many required answers are missing. */
-export function formSections<F extends MarketField>(form: {
-  readonly missing: readonly string[];
-  readonly fields: readonly F[];
-}) {
+/** The same fields by section, in template order: how many are answered, how many required answers are missing, and how
+ *  many questions end with a comment of Vionvision, which the market still has to answer. `asAsked` keeps the questions in
+ *  the order of the form, so an answered one does not move away from under the person who types. */
+export function formSections<F extends MarketField>(
+  form: {
+    readonly missing: readonly string[];
+    readonly fields: readonly F[];
+  },
+  asAsked = false,
+) {
   const shown = shownFields(form);
+  if (asAsked) {
+    const order = form.fields.map((f) => f.key);
+    shown.sort((a, b) => order.indexOf(a.field.key) - order.indexOf(b.field.key));
+  }
   const keys = [...new Set(form.fields.filter((f) => f.applies).map((f) => f.section))];
   return keys.map((key) => {
     const fields = shown.filter((x) => x.field.section === key);
@@ -29,6 +38,7 @@ export function formSections<F extends MarketField>(form: {
       fields,
       answered: fields.filter((x) => x.field.answer !== null).length,
       missing: fields.filter((x) => x.missing).length,
+      asked: fields.filter((x) => x.field.comments.at(-1)?.side === 'vionvision').length,
     };
   });
 }

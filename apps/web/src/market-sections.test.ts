@@ -3,8 +3,11 @@ import { expect, it } from 'vitest';
 import type { MarketField } from './api.ts';
 import { formSections } from './market-input.ts';
 
-const field = (key: string, section: string, answered = false, applies = true) =>
-  ({ key, section, applies, answer: answered ? { value: 'x' } : null }) as MarketField;
+const field = (key: string, section: string, answered = false, applies = true) => {
+  const answer = answered ? { value: 'x', via: 'web', at: '2026-12-25T10:00:00Z' } : null;
+  const given: Partial<MarketField> = { key, section, applies, answer, comments: [] };
+  return given as MarketField;
+};
 
 it('keeps the order of the form, counts what is answered and leaves out what does not apply', () => {
   const sections = formSections({
