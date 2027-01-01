@@ -11,6 +11,7 @@ import {
   installerDocumentSite,
   installerJob,
   installerCrew,
+  installerPage,
   installerReading,
   isNotNull,
   isNull,
@@ -696,6 +697,49 @@ export async function ownJobs(tx: Tx) {
            sensor_count AS "sensorCount", sow_version AS "sowVersion", sow_sent_on::text AS "sowSentOn",
            scheduled_on::text AS "scheduledOn", status
          FROM app.partner_jobs() ORDER BY scheduled_on NULLS LAST, project_id`);
+  return rows;
+}
+
+export async function insertStorePage(tx: Tx, row: typeof installerPage.$inferInsert): Promise<void> {
+  await tx.insert(installerPage).values(row);
+}
+
+/** The copy of a store's page its installer sees now. */
+export async function shownStorePage(tx: Tx, siteId: string) {
+  const { id, clientId, content, createdAt: at } = installerPage;
+  return (
+    await tx
+      .select({ id, clientId, content, at })
+      .from(installerPage)
+      .where(and(eq(installerPage.siteId, siteId), isNull(installerPage.archivedAt)))
+  )[0];
+}
+
+/** Ends that copy; its id, undefined when there was none. */
+export async function archiveStorePage(tx: Tx, siteId: string, archivedAt: Date) {
+  const ended = await tx
+    .update(installerPage)
+    .set({ archivedAt })
+    .where(and(eq(installerPage.siteId, siteId), isNull(installerPage.archivedAt)))
+    .returning({ id: installerPage.id });
+  return ended[0]?.id;
+}
+
+/** The page of the store of one own job (app.partner_store_page, 0097). */
+export async function ownStorePage(tx: Tx, jobId: string) {
+  const { rows } = await tx.execute<{ content: typeof installerPage.$inferSelect.content; shownAt: string }>(
+    sql`SELECT content, shown_at AS "shownAt" FROM app.partner_store_page(${jobId})`,
+  );
+  const [page] = rows;
+  if (!page) return null;
+  // The key of a question is ours; the installer needs its words.
+  const facts = page.content.facts.map(({ label, answer }) => ({ label, answer }));
+  return { ...page.content, facts, shownAt: new Date(page.shownAt).toISOString() };
+}
+export async function ownFirewall(tx: Tx, jobId: string) {
+  const { rows } = await tx.execute<{ hosts: string[]; ip: string; ports: number[] }>(
+    sql`SELECT hosts, ip, ports FROM app.partner_firewall(${jobId})`,
+  );
   return rows;
 }
 

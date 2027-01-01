@@ -258,6 +258,23 @@ export const installerCrew = pgTable('installer_crew', {
   settledReason: text('settled_reason'),
 });
 
+/** Migration 0097. The site page of a store as its installer sees it in the cabinet (E12 AC2); the newest copy counts. */
+export const installerPage = pgTable('installer_page', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  content: jsonb('content')
+    .$type<{
+      devices: { item: string; count: number }[];
+      facts: { key: string; label: string; answer: string | null }[];
+      readiness: { label: string; answer: string | null }[];
+    }>()
+    .notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** Migration 0006. A partner working for a client; the client sees only `Partner <letter>`. */
 export const partnerAssignment = pgTable('partner_assignment', {
   id: uuid('id').primaryKey(),

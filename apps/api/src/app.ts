@@ -229,6 +229,9 @@ import {
   takeBackVisitFile,
   visitFilePolicy,
   partnerPoints,
+  partnerStore,
+  showStorePage,
+  withdrawStorePage,
   settleCrewList,
   siteCrews,
   readPoint,
@@ -495,6 +498,10 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.get('/partner/jobs', async (c) => c.json(await rt.kernel.read(partnerJobs, c.get('actor'), {})));
   api.get('/partner/jobs/:jobId/points', async (c) =>
     c.json(await rt.kernel.read(partnerPoints, c.get('actor'), c.req.param())),
+  );
+  // E12 AC2: the site page of the store, as a PM showed it.
+  api.get('/partner/jobs/:jobId/store', async (c) =>
+    c.json(await rt.kernel.read(partnerStore, c.get('actor'), c.req.param())),
   );
   // PC AC2 (D-50): the people the installer sends; a director or PM confirms them.
   api.get('/partner/jobs/:jobId/crew', async (c) =>
@@ -1101,7 +1108,19 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     c.json(await rt.kernel.read(siteJobs, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
   api.get('/sites/:siteId/installer-page', async (c) =>
-    c.json(await rt.kernel.read(siteSheet, c.get('actor'), { siteId: c.req.param('siteId') })),
+    c.json({
+      ...(await rt.kernel.read(siteSheet, c.get('actor'), { siteId: c.req.param('siteId') })),
+      cabinetOpen: rt.partnerAccess,
+    }),
+  );
+  // Shown in the cabinet, or taken back; nothing is shown while installers have no access (core/permissions).
+  api.post('/sites/:siteId/installer-page/show', async (c) =>
+    rt.partnerAccess
+      ? c.json(await rt.kernel.execute(showStorePage, c.get('actor'), c.req.param(), 'web'), 201)
+      : c.json({ error: 'closed' }, 409),
+  );
+  api.post('/sites/:siteId/installer-page/withdraw', async (c) =>
+    c.json(await rt.kernel.execute(withdrawStorePage, c.get('actor'), c.req.param(), 'web')),
   );
   api.post('/sites/:siteId/installer-jobs', async (c) => {
     const input = { ...(await c.req.json<Record<string, unknown>>()), siteId: c.req.param('siteId') };

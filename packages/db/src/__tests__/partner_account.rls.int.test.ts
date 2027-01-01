@@ -4,12 +4,15 @@ import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { createTestDatabase, runAsOwner, type TestDatabase } from '@ocs/testing';
 import {
   client,
+  clientNetwork,
   createDatabase,
   inActorTransaction,
   installerCrew,
+  installerPage,
   installerReading,
   installerJob,
   migrateUp,
+  networkEndpoint,
   partner,
   partnerUser,
   site,
@@ -184,6 +187,62 @@ it('an installer sends a file for its own job, sees no file of staff and cannot 
   expect(await seen(installer)).toEqual(['photo.jpg']);
   expect(await seen(stranger)).toEqual([]);
   expect(await seen(staff)).toEqual(['internal.pdf', 'photo.jpg']);
+});
+
+it('an installer sees the page of the store of its own open job once it is shown, and the firewall lines with it (0097)', async () => {
+  const { rows } = await as(staff, (tx) =>
+    tx.execute<{ id: string }>(
+      sql`SELECT id FROM installer_job WHERE sow_version IN ('own-approved', 'own-not-told', 'of-another') ORDER BY sow_version`,
+    ),
+  );
+  const [foreign = '', own = '', notTold = ''] = rows.map((r) => r.id);
+  const seen = (actor: DbActor, job: string) =>
+    as(actor, async (tx) => {
+      const page = await tx.execute<{ content: object }>(
+        sql`SELECT content FROM app.partner_store_page(${job})`,
+      );
+      const lines = await tx.execute<{ ip: string }>(sql`SELECT * FROM app.partner_firewall(${job})`);
+      return [page.rows.length, lines.rows.map((l) => l.ip)];
+    });
+  const content = {
+    devices: [],
+    facts: [{ key: 'street', label: 'Street', answer: 'Example 1' }],
+    readiness: [],
+  };
+  const page = { id: randomUUID(), clientId, siteId, content, createdBy: staff.id };
+  const list = { platform: 'store' as const, region: 'Europe' };
+  await as(staff, async (tx) => {
+    const line = { id: randomUUID(), ...list, purpose: 'data' as const, hosts: ['data.example.test'] };
+    await tx
+      .insert(networkEndpoint)
+      .values({ ...line, ip: '192.0.2.10', ports: [443], note: 'Internal note', recordedBy: staff.id });
+    await tx
+      .insert(clientNetwork)
+      .values({ id: randomUUID(), clientId, countryCode: 'ES', ...list, setBy: staff.id });
+  });
+  // No page shown: nothing, the addresses neither.
+  expect(await seen(installer, own)).toEqual([0, []]);
+  await expect(as(installer, (tx) => tx.insert(installerPage).values(page))).rejects.toThrow();
+  await as(staff, (tx) => tx.insert(installerPage).values(page));
+  expect(await seen(installer, own)).toEqual([1, ['192.0.2.10']]);
+  for (const [actor, job] of [
+    [installer, foreign],
+    [installer, notTold],
+    [stranger, own],
+    [staff, own],
+  ] as const)
+    expect(await seen(actor, job)).toEqual([0, []]);
+  // The tables stay closed, and a copy is never rewritten.
+  for (const table of [installerPage, networkEndpoint, clientNetwork])
+    expect(await as(installer, (tx) => tx.select().from(table))).toEqual([]);
+  await expect(as(staff, (tx) => tx.update(installerPage).set({ content }))).rejects.toThrow();
+  const status = (to: 'done' | 'approved') =>
+    as(staff, (tx) => tx.execute(sql`UPDATE installer_job SET status = ${to} WHERE id = ${own}`));
+  await status('done');
+  expect(await seen(installer, own)).toEqual([0, []]);
+  await status('approved');
+  await as(staff, (tx) => tx.update(installerPage).set({ archivedAt: new Date() }));
+  expect(await seen(installer, own)).toEqual([0, []]);
 });
 
 it('an ended account loses its jobs at once', async () => {

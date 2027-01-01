@@ -180,5 +180,19 @@ export const installersPermissions = {
     description: 'An installer takes back a file it sent, until it is confirmed.',
     roles: ['partner'],
   }),
+  showStorePage: permission('installers.storePage.show', {
+    description:
+      'Show the site page of a store to its installer in the cabinet: devices, site answers, readiness items, firewall lines; no price, name or contact (E12 AC2). A person only.',
+    roles: ['director', 'pm'],
+  }),
+  withdrawStorePage: permission('installers.storePage.withdraw', {
+    description: 'Take the site page of a store back from its installer. A person only.',
+    roles: ['director', 'pm'],
+  }),
+  partnerStore: permission('installers.partnerStore.read', {
+    description:
+      'An installer sees the site page of the store of its own job once a PM showed it, until the work is done (PC AC1).',
+    roles: ['partner'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };
