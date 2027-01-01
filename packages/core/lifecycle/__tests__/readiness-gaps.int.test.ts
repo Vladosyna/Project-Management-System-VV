@@ -133,6 +133,16 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
     clock.set(new Date('2026-12-07T09:00:00Z'));
   });
 
+  it('R57: from 3 working days before the installation the store is to be told of the visit', async () => {
+    const due = async () =>
+      (await t.kernel.read(readinessGaps, system, {})).find((r) => r.siteId === ids.confirmed)?.r57;
+    clock.set(new Date('2026-12-03T09:00:00Z'));
+    expect(await due()).toBe(false);
+    clock.set(new Date('2026-12-04T09:00:00Z'));
+    expect(await due()).toBe(true);
+    clock.set(new Date('2026-12-07T09:00:00Z'));
+  });
+
   it('R54: a card that came back 2 working days ago and is not checked; no form open is said', async () => {
     const place = { clientId: ids.client ?? '', countryCode: 'GB', cityCode: 'LON', cityName: 'London' };
     const back = async (name: string, on: string) => {

@@ -15,6 +15,8 @@
 // R55 (step 7): r55 set when the planned installation is 1 working day away or less, ready, without a go/no-go.
 // R56 (SOP-DEL-03 §5.1; Vlad 1 Jan): r56 is the installation day, from the next working day, while the installation visit
 // has no record.
+// R57 (SOP-DEL-03 §3): r57 set from 3 working days before the planned installation: security and the facility manager are
+// to be told who comes, where and when.
 // The system actor only.
 import { z } from 'zod';
 import { localDateIn } from '../../calendar/index.ts';
@@ -41,6 +43,7 @@ import { readinessMissingAtD20 } from '../rules/readiness-d20.ts';
 import { readinessEvidenceRule } from '../rules/readiness-evidence.config.ts';
 import { readinessItemsWithoutEvidence } from '../rules/readiness-evidence.ts';
 import { stepChecklist } from '../rules/step-checklist.ts';
+import { visitNoticeDue } from '../rules/visit-notice.ts';
 import { visitRecordMissing } from '../rules/visit-record.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
@@ -123,6 +126,10 @@ export const readinessGaps = defineQuery({
           recorded: visited.has(s.id),
           today: localDateIn(ctx.now, 'UTC'),
           countryCode: s.countryCode,
+        }),
+        r57: visitNoticeDue({
+          workingDaysToInstallation: view.workingDaysToInstallation,
+          reached: mine.map((st) => st.step),
         }),
         r55: goNoGoDue({
           workingDaysToInstallation: view.workingDaysToInstallation,

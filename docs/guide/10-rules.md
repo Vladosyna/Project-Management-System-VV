@@ -39,6 +39,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | R32 | 20 working days before: readiness not confirmed | PM | P1 |
 | R53 | 14 and again 7 days before: check readiness with the client, with what is still open | PM | P1 |
 | R9 | Shortly before (template, e.g. 2 working days): readiness not confirmed | PM | P0 |
+| R57 | 3 working days before: tell security and the facility manager who comes, where and when; close it once they know | PM | P1 |
 | R55 | The working day before: ready, but no go/no-go recorded | PM | P0 |
 | R31 | 2 working days before: a readiness item has no evidence | PM | P0 |
 | R44 | From 10 working days before: devices short | PM | P1 |
