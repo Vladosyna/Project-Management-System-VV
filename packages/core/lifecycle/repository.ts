@@ -22,11 +22,13 @@ import {
   siteStep,
   sql,
   storedFile,
+  visit,
   storeFact,
   type Tx,
 } from '@ocs/db';
 import { overrideOf, requirementOf } from '../forms/index.ts';
 import { asBaseSteps } from './rules/installation-plan.ts';
+import { visitRecordRule } from './rules/visit-record.config.ts';
 
 export { FACT_SOURCES, STORE_FACTS } from '@ocs/db';
 export type { Tx };
@@ -181,6 +183,22 @@ export async function activeStepsOf(tx: Tx, siteIds: readonly string[]) {
     .where(and(inArray(siteStep.siteId, [...siteIds]), isNull(siteStep.archivedAt)))
     .orderBy(siteStep.doneOn);
   return siteIds.flatMap((id) => asBaseSteps(rows.filter((row) => row.siteId === id)));
+}
+
+/** The stores with a record of an installation visit (R56). */
+export async function sitesWithInstallationVisit(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return new Set<string>();
+  const rows = await tx
+    .selectDistinct({ siteId: visit.siteId })
+    .from(visit)
+    .where(
+      and(
+        inArray(visit.siteId, [...siteIds]),
+        eq(visit.type, visitRecordRule.visitType),
+        isNull(visit.archivedAt),
+      ),
+    );
+  return new Set(rows.map((r) => r.siteId));
 }
 
 export async function activeSteps(tx: Tx, siteId: string) {

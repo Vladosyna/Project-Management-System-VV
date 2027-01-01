@@ -50,6 +50,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | R43 | An accepted answer changed that a decision rests on | PM | P1; P0 from D−2 |
 | Intake | A condition's deadline has passed | Sales owner, director | P1 |
 | **After the installation** | | | |
+| R56 | Installed, and on the next working day the installation visit has no record (installations from 1 Jan 2027) | PM | P1 |
 | R4 | The planned day has passed, no installation recorded | PM | P2 |
 | R50 | Installed with an approved DPIA, not calibrated yet | PM | P2 |
 | R51 | A calibration is asked for: get the client's approval, where that client approves; elsewhere only to know | Director | P1, P2 |

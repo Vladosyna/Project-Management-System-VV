@@ -170,6 +170,35 @@ describe('lifecycle.readinessGaps.read (R9)', () => {
     expect(await r54(thursday)).toEqual({ received: '2026-12-03', missing: ['Address'] });
   });
 
+  it('R56: the working day after the installation, until its visit is recorded; earlier installations are left', async () => {
+    const place = { clientId: ids.client ?? '', countryCode: 'GB', cityCode: 'LON', cityName: 'London' };
+    const { id } = await t.kernel.execute(createSite, pm, { ...place, name: 'r56', standard: 'S' }, 'test');
+    await runAsOwner(
+      testDb.url,
+      `INSERT INTO site_step (id, client_id, site_id, step, done_on, actor_id) VALUES ($1, $2, $3, 'installed', '2027-01-08', $4)`,
+      [randomUUID(), ids.client, id, pm.id],
+    );
+    const visit = (type: string) =>
+      runAsOwner(
+        testDb.url,
+        `INSERT INTO visit (id, client_id, site_id, type, visit_date, attendees, summary, coverage_done, coverage_total, recorded_by)
+         VALUES ($1, $2, $3, $4, '2027-01-08', '[{"name":"Crew lead","side":"third_party"}]', 'Done', 1, 1, $5)`,
+        [randomUUID(), ids.client, id, type, pm.id],
+      );
+    const r56 = async (site: string) =>
+      (await t.kernel.read(readinessGaps, system, {})).find((r) => r.siteId === site)?.r56;
+    clock.set(new Date('2027-01-08T17:00:00Z'));
+    expect(await r56(id)).toBeNull();
+    clock.set(new Date('2027-01-11T09:00:00Z'));
+    expect(await r56(id)).toBe('2027-01-08');
+    expect(await r56(ids.installed ?? '')).toBeNull();
+    await visit('site_survey');
+    expect(await r56(id)).toBe('2027-01-08');
+    await visit('installation');
+    expect(await r56(id)).toBeNull();
+    clock.set(new Date('2026-12-07T09:00:00Z'));
+  });
+
   it('R7: flags the card 10 calendar days after card_requested, not at day 9, never without the request or once complete', async () => {
     const place = {
       clientId: ids.client ?? '',

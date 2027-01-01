@@ -13,6 +13,8 @@
 // R54 (SOP-DEL-04 §3 step 4; Vlad 27 Dec): r54 is set when the card came back 2 working days ago or more and its check is
 // not recorded, with what the store's forms still miss (null = no form with site data).
 // R55 (step 7): r55 set when the planned installation is 1 working day away or less, ready, without a go/no-go.
+// R56 (SOP-DEL-03 §5.1; Vlad 1 Jan): r56 is the installation day, from the next working day, while the installation visit
+// has no record.
 // The system actor only.
 import { z } from 'zod';
 import { localDateIn } from '../../calendar/index.ts';
@@ -26,6 +28,7 @@ import {
   activeTemplates,
   pickTemplate,
   readinessItemsOf,
+  sitesWithInstallationVisit,
 } from '../repository.ts';
 import { dateNotAgreedAtD20 } from '../rules/agreed-date.ts';
 import { cardCheckDue } from '../rules/card-check.ts';
@@ -38,6 +41,7 @@ import { readinessMissingAtD20 } from '../rules/readiness-d20.ts';
 import { readinessEvidenceRule } from '../rules/readiness-evidence.config.ts';
 import { readinessItemsWithoutEvidence } from '../rules/readiness-evidence.ts';
 import { stepChecklist } from '../rules/step-checklist.ts';
+import { visitRecordMissing } from '../rules/visit-record.ts';
 import { gateCoverage, lifecycleView } from './lifecycle-view.ts';
 import { commercialCoverage } from '../../commercial/index.ts';
 
@@ -57,6 +61,10 @@ export const readinessGaps = defineQuery({
       ctx.tx,
       sites.map((s) => s.id),
       { type: readinessEvidenceRule.itemType },
+    );
+    const visited = await sitesWithInstallationVisit(
+      ctx.tx,
+      sites.map((s) => s.id),
     );
     const cardChecks = new Map<string, { received: string; missing: string[] | null }>();
     for (const s of sites) {
@@ -110,6 +118,12 @@ export const readinessGaps = defineQuery({
           items: own.filter((i) => i.dueOffset === readinessEvidenceRule.itemDueOffset),
         }),
         r54: cardChecks.get(s.id) ?? null,
+        r56: visitRecordMissing({
+          steps: mine,
+          recorded: visited.has(s.id),
+          today: localDateIn(ctx.now, 'UTC'),
+          countryCode: s.countryCode,
+        }),
         r55: goNoGoDue({
           workingDaysToInstallation: view.workingDaysToInstallation,
           reached: mine.map((st) => st.step),

@@ -67,6 +67,17 @@ it('R54, R55: the card to check and the go/no-go to record read in the language 
   );
 });
 
+it('R56: an installation visit without a record names the day of the installation', () => {
+  const a = alert(
+    'R56:x:2027-01-08',
+    'CLIENTA-PT-LIS-001: installed on 2027-01-08 and the installation visit has no record — record the visit under Discussion (R56)',
+  );
+  expect(alertText(say('en'), 'en', a)).toMatch(
+    /^Installed on Fri 8 Jan.*: the installation visit has no record/,
+  );
+  expect(alertText(say('zh'), 'zh', a)).toMatch(/缺少安装到访记录/);
+});
+
 it('a PO that is exceeded and a store missing on the platform read in the language of the screen', () => {
   const po = (by: string) =>
     alert(

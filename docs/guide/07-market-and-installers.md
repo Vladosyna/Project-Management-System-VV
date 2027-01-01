@@ -53,7 +53,7 @@ Each submission is a revision (R1, R2…) with **Excel file** and **Print or PDF
 
 ## 7.3 The market's own page — not open yet
 
-Built, and closed until the security review. Then a PM or director issues one link per client and country with a last day and the client's e-mail domains (only people with such an address can sign in, so a forwarded link opens nothing for others), copies it (it is shown once) and sends it. People of the market sign in with their work e-mail and a one-time code, answer for all their stores, add photos and files (checked for viruses first, then **Confirm** by you), submit, and may propose a store: under **Decisions** you **Check the store** → **Create the store** or **Refuse** with a reason they read. **Revoke the link** closes it at once. The page also shows the market's IT what the store firewall must let out, once a director or PM has chosen the list under **Admin → Network** (9.6).
+Built, and closed until the security review. Then a PM or director issues one link per client and country with a last day and the client's e-mail domains (only people with such an address can sign in, so a forwarded link opens nothing for others), copies it (it is shown once) and sends it. People of the market sign in with their work e-mail and a one-time code, answer for all their stores, add photos and files (checked for viruses first, then **Confirm** by you), submit, and may propose a store. The list shows first what the market has to do: returned stores, then the open ones by date. A form opens section by section; a section says how many required answers are missing and where you left a comment. **Sign out** ends the visit in that browser only. under **Decisions** you **Check the store** → **Create the store** or **Refuse** with a reason they read. **Revoke the link** closes it at once. The page also shows the market's IT what the store firewall must let out, once a director or PM has chosen the list under **Admin → Network** (9.6).
 
 ## 7.4 Installer jobs
 
@@ -88,6 +88,6 @@ Store → **Devices and network → Installers**:
 
 ## 7.6 Installers in OCS — not open yet
 
-Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. There it scans the cameras point by point, names who comes to the store and sends photos and the signed form.
+Built, and closed until the security review: until then OCS creates no invitation (**Admin → Partners → Invite a person of an installer**). An installer will see only the jobs of its own company. The next visit stands first. Each job opens on its own page with three parts: **People** (who comes to the store), **Cameras** (scanned point by point) and **Photos and papers** (photos, the signed form). Before the visit the people open first, from its day on the cameras.
 
 For you these appear on the store: **Scanned by the installer → Confirm all**, **Crew named by the installer → Confirm the crew**, and files that wait for **Confirm**. **Refuse** needs a reason, which the installer reads. Only a confirmed camera counts as installed.

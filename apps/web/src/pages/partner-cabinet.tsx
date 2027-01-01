@@ -2,8 +2,12 @@
 // statement of work and the date. Outside the shell of staff: no menu, no search, no other page.
 import type { MessageKey } from '@ocs/i18n';
 import { useEffect, useState } from 'react';
-import { AuthLayout, Button, Card, DataTable, FormMessage, PublicPage, useI18n } from '@ocs/ui';
+import { AuthLayout, Button, DataTable, FormMessage, PageHeader, PublicPage, StatusChip } from '@ocs/ui';
+import { useI18n } from '@ocs/ui';
 import { loadPartnerJobs, type PartnerJob } from '../api.ts';
+import { firstPart, JOB_PARTS, jobsInOrder } from '../cabinet.ts';
+import { countryName, dayLabel } from '../dates.ts';
+import { useAddress } from '../use-address.ts';
 import { CabinetCrew } from './cabinet-crew.tsx';
 import { CabinetFiles } from './cabinet-files.tsx';
 import { CabinetPoints } from './cabinet-points.tsx';
@@ -20,9 +24,117 @@ export function AccessClosedPage() {
   );
 }
 
-export function PartnerCabinet({ name }: { name: string }) {
+const TONE: Record<string, 'ok' | 'wait' | 'risk'> = { done: 'ok', attended_not_ready: 'risk' };
+
+function Status({ job }: { job: PartnerJob }) {
+  const { t } = useI18n();
+  return (
+    <StatusChip tone={TONE[job.status] ?? 'wait'}>
+      {t(`installers.status.${job.status}` as MessageKey)}
+    </StatusChip>
+  );
+}
+
+const workOf = (job: PartnerJob, t: ReturnType<typeof useI18n>['t']) =>
+  `${t(`installers.scope.${job.scope}`)} · ${t('cabinet.sensors', { n: String(job.sensorCount) })}`;
+
+function JobList(props: { jobs: readonly PartnerJob[]; onOpen: (id: string) => void }) {
   const { t, language } = useI18n();
-  const [openJob, setOpenJob] = useState<PartnerJob | null>(null);
+  return (
+    <DataTable
+      caption={t('cabinet.jobs')}
+      rows={jobsInOrder(props.jobs)}
+      rowId={(j) => j.id}
+      onOpen={(j) => {
+        props.onOpen(j.id);
+      }}
+      columns={[
+        {
+          key: 'store',
+          label: t('cabinet.store'),
+          phone: 'title',
+          render: (j) => (
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => {
+                props.onOpen(j.id);
+              }}
+            >
+              {j.store}
+            </Button>
+          ),
+        },
+        {
+          key: 'place',
+          label: t('cabinet.place'),
+          render: (j) => `${j.city}, ${countryName(j.countryCode, language)}`,
+        },
+        {
+          key: 'date',
+          label: t('cabinet.date'),
+          render: (j) => (j.scheduledOn ? dayLabel(j.scheduledOn, language) : t('cabinet.noDate')),
+        },
+        { key: 'work', label: t('cabinet.work'), render: (j) => workOf(j, t) },
+        { key: 'status', label: t('cabinet.status'), render: (j) => <Status job={j} /> },
+      ]}
+    />
+  );
+}
+
+/** One job on its own page: what, where and when, then one part at a time. */
+function JobPage({ job }: { job: PartnerJob }) {
+  const { t, language } = useI18n();
+  const address = useAddress();
+  const asked = JOB_PARTS.find((p) => p === address.get('part'));
+  const part = asked ?? firstPart(job, new Date().toISOString().slice(0, 10));
+  return (
+    <>
+      <p>
+        <Status job={job} /> {job.scheduledOn ? dayLabel(job.scheduledOn, language) : t('cabinet.noDate')} ·{' '}
+        {workOf(job, t)}
+        {job.sowVersion ? ` · ${t('cabinet.sow')} ${job.sowVersion}` : ''}
+      </p>
+      <div className="ocs-tabs" role="tablist" aria-label={job.store}>
+        {JOB_PARTS.map((p) => (
+          <a
+            key={p}
+            id={`job-tab-${p}`}
+            href={`?job=${job.id}&part=${p}`}
+            role="tab"
+            aria-selected={p === part}
+            aria-current={p === part ? 'page' : undefined}
+            aria-controls={`job-part-${p}`}
+            onClick={(e) => {
+              e.preventDefault();
+              address.set({ part: p });
+            }}
+          >
+            {t(`cabinet.part.${p}`)}
+          </a>
+        ))}
+      </div>
+      {/* Every part stays in the page: names typed and not sent yet are still there after a look at the cameras. */}
+      {JOB_PARTS.map((p) => (
+        <div
+          key={p}
+          id={`job-part-${p}`}
+          role="tabpanel"
+          aria-labelledby={`job-tab-${p}`}
+          hidden={p !== part}
+        >
+          {p === 'people' ? <CabinetCrew job={job} /> : null}
+          {p === 'cameras' ? <CabinetPoints job={job} /> : null}
+          {p === 'files' ? <CabinetFiles job={job} /> : null}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function PartnerCabinet({ name }: { name: string }) {
+  const { t } = useI18n();
+  const address = useAddress();
   const [jobs, setJobs] = useState<readonly PartnerJob[] | 'closed' | 'failed' | null>(null);
   useEffect(() => {
     loadPartnerJobs().then(
@@ -34,69 +146,38 @@ export function PartnerCabinet({ name }: { name: string }) {
       },
     );
   }, []);
-  const countries = new Intl.DisplayNames([language], { type: 'region' });
+  const job = Array.isArray(jobs)
+    ? (jobs as readonly PartnerJob[]).find((j) => j.id === address.get('job'))
+    : undefined;
   return (
     <PublicPage>
-      <h1>{t('cabinet.title')}</h1>
-      <Card title={t('cabinet.jobs')} titleId="cabinet-jobs">
-        {jobs === null ? <p>{t('common.loading')}</p> : null}
-        {typeof jobs === 'string' ? <FormMessage tone="error">{t(`cabinet.${jobs}`)}</FormMessage> : null}
-        {Array.isArray(jobs) && jobs.length === 0 ? <p>{t('cabinet.none')}</p> : null}
-        {Array.isArray(jobs) && jobs.length > 0 ? (
-          <DataTable
-            caption={t('cabinet.jobs')}
-            rows={jobs as readonly PartnerJob[]}
-            rowId={(j) => j.id}
-            columns={[
-              {
-                key: 'store',
-                label: t('cabinet.store'),
-                phone: 'title',
-                render: (j) => (
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    onClick={() => {
-                      setOpenJob(j);
-                    }}
-                  >
-                    {`${j.store} · ${j.projectId}`}
-                  </Button>
-                ),
-              },
-              {
-                key: 'place',
-                label: t('cabinet.place'),
-                render: (j) => `${j.city}, ${countries.of(j.countryCode) ?? j.countryCode}`,
-              },
-              { key: 'date', label: t('cabinet.date'), render: (j) => j.scheduledOn ?? t('cabinet.noDate') },
-              {
-                key: 'work',
-                label: t('cabinet.work'),
-                render: (j) =>
-                  `${t(`installers.scope.${j.scope}`)} · ${t('cabinet.sensors', { n: String(j.sensorCount) })}`,
-              },
-              { key: 'sow', label: t('cabinet.sow'), render: (j) => j.sowVersion ?? '—' },
-              {
-                key: 'status',
-                label: t('cabinet.status'),
-                render: (j) => t(`installers.status.${j.status}` as MessageKey),
-              },
-            ]}
-          />
-        ) : null}
-      </Card>
-      {openJob ? <CabinetCrew key={`crew-${openJob.id}`} job={openJob} /> : null}
-      {openJob ? (
-        <CabinetPoints
-          key={openJob.id}
-          job={openJob}
-          onClose={() => {
-            setOpenJob(null);
+      <PageHeader
+        eyebrow={job ? job.projectId : name}
+        title={job ? `${job.store} · ${job.city}` : t('cabinet.title')}
+        actions={
+          job ? (
+            <Button
+              onClick={() => {
+                address.open({ job: '', part: '' });
+              }}
+            >
+              {t('cabinet.all')}
+            </Button>
+          ) : null
+        }
+      />
+      {jobs === null ? <p>{t('common.loading')}</p> : null}
+      {typeof jobs === 'string' ? <FormMessage tone="error">{t(`cabinet.${jobs}`)}</FormMessage> : null}
+      {Array.isArray(jobs) && jobs.length === 0 ? <p>{t('cabinet.none')}</p> : null}
+      {job ? <JobPage key={job.id} job={job} /> : null}
+      {!job && Array.isArray(jobs) && jobs.length > 0 ? (
+        <JobList
+          jobs={jobs as readonly PartnerJob[]}
+          onOpen={(id) => {
+            address.open({ job: id, part: '' });
           }}
         />
       ) : null}
-      {openJob ? <CabinetFiles key={`files-${openJob.id}`} job={openJob} /> : null}
       <p data-testid="signed-in-user">{t('cabinet.signedInAs', { name })}</p>
       <div className="ocs-schedule-fields">
         <UserMenu external />
