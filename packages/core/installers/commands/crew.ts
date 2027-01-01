@@ -14,6 +14,13 @@ export const CrewMember = z.object({
     .trim()
     .regex(/^\+?[\d ()-]{6,25}$/),
   vehicle: z.string().trim().min(1).max(20).nullable().default(null),
+  /** D-101: the number only, where a store asks for it at the door; never a scan. */
+  passport: z
+    .string()
+    .trim()
+    .regex(/^[\p{L}\d][\p{L}\d -]{3,29}$/u)
+    .nullable()
+    .default(null),
 });
 
 const byAPerson = (ctx: CommandContext) => {

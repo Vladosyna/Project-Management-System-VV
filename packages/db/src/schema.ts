@@ -248,7 +248,16 @@ export const installerCrew = pgTable('installer_crew', {
   jobId: uuid('job_id').notNull(),
   clientId: uuid('client_id').notNull(),
   members: jsonb('members')
-    .$type<{ firstName: string; lastName: string; phone: string; vehicle: string | null }[]>()
+    /** `passport` (D-101): its number, for the letter to the store only; lists from before it have none. */
+    .$type<
+      {
+        firstName: string;
+        lastName: string;
+        phone: string;
+        vehicle: string | null;
+        passport?: string | null;
+      }[]
+    >()
     .notNull(),
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

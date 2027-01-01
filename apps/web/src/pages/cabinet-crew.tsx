@@ -4,8 +4,9 @@ import { Button, Card, Form, FormMessage, StatusChip, TextField, useI18n } from 
 import { loadPartnerCrew, sendCrew, type Crew, type CrewMember, type PartnerJob } from '../api.ts';
 
 export const CREW_TONE = { waiting: 'wait', confirmed: 'ok', refused: 'risk' } as const;
-const NOBODY = { firstName: '', lastName: '', phone: '', vehicle: '' };
-const FIELDS = ['firstName', 'lastName', 'phone', 'vehicle'] as const;
+const NOBODY = { firstName: '', lastName: '', phone: '', vehicle: '', passport: '' };
+const FIELDS = ['firstName', 'lastName', 'phone', 'vehicle', 'passport'] as const;
+const MAX: Partial<Record<(typeof FIELDS)[number], number>> = { vehicle: 20, passport: 30 };
 
 export function CabinetCrew({ job }: { job: PartnerJob }) {
   const { t } = useI18n();
@@ -19,7 +20,9 @@ export function CabinetCrew({ job }: { job: PartnerJob }) {
       (r) => {
         if (!active || !r?.crew) return;
         setCrew(r.crew);
-        setMembers(r.crew.members.map((m) => ({ ...m, vehicle: m.vehicle ?? '' })));
+        setMembers(
+          r.crew.members.map((m) => ({ ...m, vehicle: m.vehicle ?? '', passport: m.passport ?? '' })),
+        );
       },
       () => {
         if (active) setOutcome('failed');
@@ -43,7 +46,11 @@ export function CabinetCrew({ job }: { job: PartnerJob }) {
       {['approved', 'scheduled'].includes(job.status) ? (
         <Form
           onSubmit={async () => {
-            const people: CrewMember[] = members.map((m) => ({ ...m, vehicle: m.vehicle.trim() || null }));
+            const people: CrewMember[] = members.map((m) => ({
+              ...m,
+              vehicle: m.vehicle.trim() || null,
+              passport: m.passport.trim() || null,
+            }));
             const sent = await sendCrew(job.id, people).catch(() => 'failed' as const);
             setOutcome(sent);
             if (sent === 'ok') setVersion((v) => v + 1);
@@ -57,7 +64,7 @@ export function CabinetCrew({ job }: { job: PartnerJob }) {
                   key={field}
                   id={`crew-${String(i)}-${field}`}
                   label={t(`crew.${field}`)}
-                  maxLength={field === 'vehicle' ? 20 : 100}
+                  maxLength={MAX[field] ?? 100}
                   value={member[field]}
                   onChange={(e) => {
                     const { value } = e.currentTarget;

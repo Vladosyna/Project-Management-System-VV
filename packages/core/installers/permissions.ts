@@ -165,7 +165,8 @@ export const installersPermissions = {
     roles: ['director', 'pm'],
   }),
   siteCrews: permission('installers.siteCrews.read', {
-    description: 'See the crews named for the installer jobs of a store: names, phones, vehicles.',
+    description:
+      'See the crews named for the installer jobs of a store: names, phones, vehicles, passport numbers (D-101).',
     roles: ['director', 'pm'],
   }),
   partnerFiles: permission('installers.partnerFiles.read', {

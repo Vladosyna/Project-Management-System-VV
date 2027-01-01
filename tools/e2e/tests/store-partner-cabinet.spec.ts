@@ -76,6 +76,7 @@ test('an installer signs in and sees the own jobs only, on every address', async
   await page.getByLabel('First name').fill('Crew');
   await page.getByLabel('Last name').fill('Member 01');
   await page.getByLabel('Mobile phone').fill('+351 900 000 001');
+  await page.getByLabel('Passport number').fill('TEST 0001');
   await page.getByRole('button', { name: 'Send the list' }).click();
   await expect(page.getByText('Sent. The project manager confirms it.')).toBeVisible();
   // One code after another: the next point opens by itself.
