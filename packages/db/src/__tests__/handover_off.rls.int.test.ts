@@ -57,3 +57,9 @@ it('one active row per market', async () => {
   await add(staff, { archivedAt: new Date() });
   await add(staff, { countryCode: 'ES' });
 });
+
+it('D-105: once for the client in every country, beside its markets', async () => {
+  await add(staff, { countryCode: null });
+  await expect(add(staff, { countryCode: null })).rejects.toThrow();
+  await add(staff, { countryCode: 'FR' });
+});

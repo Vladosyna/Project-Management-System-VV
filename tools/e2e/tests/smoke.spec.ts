@@ -546,6 +546,17 @@ test('the Delivery Director decides on the submitted card: a blocking item is re
   await director.getByLabel('Reason', { exact: true }).fill('Handover needed again');
   await director.getByRole('button', { name: /^Switch the handover on for/ }).click();
   await expect(director.getByRole('button', { name: /^Switch the handover off for/ })).toBeVisible();
+  // D-105: and for the client in every country.
+  for (const way of ['off', 'on']) {
+    const button = director.getByRole('button', {
+      name: `Switch it ${way} for the whole client, every country`,
+    });
+    await button.click();
+    await director.getByLabel('Reason', { exact: true }).last().fill('One rule for all stores');
+    await button.click();
+    await expect(director.getByText(/in every country, since/)).toHaveCount(way === 'off' ? 1 : 0);
+  }
+  await expect(director.getByRole('button', { name: /^Switch the handover off for/ })).toBeVisible();
   await director.screenshot({ path: 'test-results/intake-decided-en.png', fullPage: true });
   // SOP-DEL-01 §12: the submission is in the Intake Register.
   await director.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();

@@ -1258,7 +1258,8 @@ export async function loadHandoverCard(siteId: string): Promise<HandoverCardView
 export interface HandoverNeeded {
   readonly clientId: string;
   readonly countryCode: string;
-  readonly off: { readonly reason: string; readonly since: string } | null;
+  /** `wholeClient` (D-105): off in every country of the client. */
+  readonly off: { readonly reason: string; readonly since: string; readonly wholeClient: boolean } | null;
 }
 
 export async function loadHandoverNeeded(siteId: string): Promise<HandoverNeeded | undefined> {
@@ -1271,7 +1272,7 @@ export async function loadHandoverNeeded(siteId: string): Promise<HandoverNeeded
 }
 
 export async function setHandoverNeeded(
-  market: HandoverNeeded,
+  market: { readonly clientId: string; readonly countryCode: string | null },
   needed: boolean,
   reason: string,
 ): Promise<boolean> {

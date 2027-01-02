@@ -187,7 +187,7 @@ export async function lockOverdueConditions(tx: Tx, today: string) {
       and(
         // D-71: a market without the handover gets no intake alerts.
         sql`NOT EXISTS (SELECT 1 FROM ${handoverOff} o WHERE o.client_id = ${site.clientId}
-          AND o.country_code = ${site.countryCode} AND o.archived_at IS NULL)`,
+          AND (o.country_code IS NULL OR o.country_code = ${site.countryCode}) AND o.archived_at IS NULL)`,
         eq(intakeCondition.status, 'open'),
         isNull(intakeCondition.archivedAt),
         sql`${intakeCondition.deadline} < ${today}`,
@@ -331,14 +331,17 @@ export async function openDisputeOnSite(tx: Tx, siteId: string) {
   return rows.length > 0;
 }
 
-/** D-71: the row that says the handover is off for this market; undefined = the handover is needed. */
-export async function handoverOffFor(tx: Tx, clientId: string, countryCode: string) {
-  const market = and(eq(handoverOff.clientId, clientId), eq(handoverOff.countryCode, countryCode));
-  const rows = await tx
+/** D-71: every active row that switches the handover off for this client, one country each; null = all countries (D-105). */
+export async function handoverOffRows(tx: Tx, clientId: string) {
+  return tx
     .select()
     .from(handoverOff)
-    .where(and(market, isNull(handoverOff.archivedAt)));
-  return rows[0];
+    .where(and(eq(handoverOff.clientId, clientId), isNull(handoverOff.archivedAt)));
+}
+/** The row that says the handover is off for this market, the whole client first; undefined = the handover is needed. */
+export async function handoverOffFor(tx: Tx, clientId: string, countryCode: string) {
+  const rows = await handoverOffRows(tx, clientId);
+  return rows.find((r) => r.countryCode === null) ?? rows.find((r) => r.countryCode === countryCode);
 }
 
 /** D-74: for other modules, whether this project's market has the handover off. */
@@ -356,8 +359,12 @@ export async function handoverOffAt(tx: Tx, siteId: string) {
   return market && { ...market, off: await handoverOffFor(tx, market.clientId, market.countryCode) };
 }
 
-export async function hasStoreIn(tx: Tx, clientId: string, countryCode: string): Promise<boolean> {
-  const market = and(eq(site.clientId, clientId), eq(site.countryCode, countryCode));
+/** `countryCode` null: in any country. */
+export async function hasStoreIn(tx: Tx, clientId: string, countryCode: string | null): Promise<boolean> {
+  const market = and(
+    eq(site.clientId, clientId),
+    countryCode === null ? undefined : eq(site.countryCode, countryCode),
+  );
   const rows = await tx
     .select({ id: site.id })
     .from(site)

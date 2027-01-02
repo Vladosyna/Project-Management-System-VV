@@ -10,7 +10,7 @@ Source of truth: the SOPs (`docs/ocs/domain/sop/`), the rule list (`docs/ocs/dom
 |---|---|---|
 | Submit a Handover Card | An item is blank or an N/A has no reason | Nobody |
 | Accept it with a condition on A1, A4, A6, C2, D1, F1 | Always | Nobody; the sponsor may authorise a Conditional Start |
-| Set an installation date | *Card complete* is missing; the store is on hold or closed | Director or sponsor, by switching the handover off for the market |
+| Set an installation date | *Card complete* is missing; the store is on hold or closed | Director or sponsor, by switching the handover off for the market or the client |
 | Mark the date **Confirmed** | There is no confirmation reference | Nobody |
 | Record a step | Earlier steps are missing | Tick **Done as well** |
 | Record readiness or acceptance | There is no written confirmation of the client | Nobody |

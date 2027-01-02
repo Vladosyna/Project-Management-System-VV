@@ -607,7 +607,8 @@ export const siteStep = pgTable('site_step', {
 export const handoverOff = pgTable('handover_off', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
-  countryCode: text('country_code').notNull(),
+  /** Null (0103, D-105): the client in every country. */
+  countryCode: text('country_code'),
   reason: text('reason').notNull(),
   setBy: uuid('set_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

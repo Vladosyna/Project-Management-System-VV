@@ -48,7 +48,7 @@ The **Delivery Director** then decides: **Accepted**, **Accepted with conditions
 | A1, A4, A6, C2, D1 or F1 is missing | It can never be a condition: OCS refuses, the card must be returned (§8) |
 | Work must start before acceptance | Only the **sponsor**: tick the missing items, a deadline within 5 working days, the DingTalk reference → **Authorise Conditional Start** (§9) |
 | Sales disagrees with a return | Once: **Why the return is wrong** → **Dispute this return**. The sponsor decides within 2 working days. Meanwhile no Conditional Start |
-| The market needs no handover | A director or the sponsor: **Switch the handover off for …**, with a reason. It holds for all stores of the client in that country. Card steps become optional (D-74) |
+| The market needs no handover | A director or the sponsor: **Switch the handover off for …**, with a reason. It holds for all stores of the client in that country. **Switch it off for the whole client, every country** holds for all its stores, also in countries added later. Card steps become optional (D-74) |
 
 ![Accepted with conditions](img/store-intake-conditions.jpg)
 
