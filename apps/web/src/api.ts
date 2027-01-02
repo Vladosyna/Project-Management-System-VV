@@ -1310,7 +1310,7 @@ export interface Warranty {
   readonly until: string | null;
   readonly terms: {
     readonly months: number;
-    readonly startsAt: 'installed' | 'accepted';
+    readonly startsAt: 'delivered' | 'installed' | 'accepted';
     readonly reference: string;
     readonly wholeClient: boolean;
   } | null;

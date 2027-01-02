@@ -6,6 +6,8 @@ import { loadWarranty, saveWarranty, type Warranty } from '../api.ts';
 import { countryName, dayLabel } from '../dates.ts';
 import { FormButton } from '../form-button.tsx';
 
+const STARTS = ['delivered', 'installed', 'accepted'] as const;
+type Start = (typeof STARTS)[number];
 const TONE = { no_terms: 'wait', not_started: 'wait', running: 'ok', ended: 'breach' } as const;
 
 /** One line for a store page or a case: in warranty until a day, ended, not started or not recorded. */
@@ -22,7 +24,7 @@ export function SiteWarranty(props: { siteId: string }) {
   const [version, setVersion] = useState(0);
   const [scope, setScope] = useState<'client' | 'country'>('client');
   const [months, setMonths] = useState('');
-  const [startsAt, setStartsAt] = useState<'installed' | 'accepted'>('accepted');
+  const [startsAt, setStartsAt] = useState<Start>('accepted');
   const [reference, setReference] = useState('');
   const [failed, setFailed] = useState<'months' | 'forbidden' | 'conflict' | 'failed' | null>(null);
   useEffect(() => {
@@ -102,12 +104,13 @@ export function SiteWarranty(props: { siteId: string }) {
               id="warranty-start"
               label={t('warranty.startsAt')}
               value={startsAt}
-              options={(['accepted', 'installed'] as const).map((value) => ({
+              options={STARTS.map((value) => ({
                 value,
                 label: t(`warranty.start.${value}`),
               }))}
               onChange={(e) => {
-                setStartsAt(e.currentTarget.value === 'installed' ? 'installed' : 'accepted');
+                const picked = e.currentTarget.value;
+                setStartsAt(STARTS.find((x) => x === picked) ?? 'accepted');
               }}
             />
             <TextField
