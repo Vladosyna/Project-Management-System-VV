@@ -107,6 +107,14 @@ export const devicesPermissions = {
     description: 'I8: record a counting point compared with a manual count, on a device of the store.',
     roles: ['director', 'pm', 'rnd'],
   }),
+  importAccuracyTests: permission('devices.accuracyTest.import', {
+    description: 'D-108: record the accuracy tests of a store from one test sheet.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
+  setPointOut: permission('devices.accuracyPoint.setOut', {
+    description: 'D-108: note a counting point that cannot be tested yet and why, or that it is back.',
+    roles: ['director', 'pm', 'rnd'],
+  }),
   archiveAccuracyTest: permission('devices.accuracyTest.archive', {
     description: 'I8: take back a wrong accuracy test, with the reason; it is archived, never deleted.',
     roles: ['director', 'pm', 'rnd'],

@@ -36,3 +36,5 @@ export { deviceLog } from './queries/device-log.ts';
 export { normaliseMac } from './mac.ts';
 export { saveNetwork, setClientNetwork } from './commands/network.ts';
 export { firewallOf, firewallOfMarket, network } from './queries/network.ts';
+/** D-108: a whole test sheet, and the counting points that cannot be tested yet. */
+export { importAccuracyTests, setPointOut } from './commands/accuracy-sheet.ts';
