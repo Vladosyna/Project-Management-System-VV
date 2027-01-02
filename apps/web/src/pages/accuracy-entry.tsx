@@ -2,7 +2,7 @@
 // person sums them to reach the number of people. Gender and age are counted per class.
 import { useState } from 'react';
 import { Button, Form, FormMessage, SelectField, TextField, useI18n } from '@ocs/ui';
-import { AGES, sumTests, type SheetTest, type Summing } from '../accuracy-sheet.ts';
+import { AGES, readCount, sumTests, type SheetTest, type Summing } from '../accuracy-sheet.ts';
 import { importAccuracyTests, type SiteAccuracy } from '../api.ts';
 import { storeMoment } from '../store-time.ts';
 
@@ -19,7 +19,7 @@ const classesOf = (metric: Metric): readonly ClassName[] =>
 function readRow(row: Row, metric: Metric, countryCode: string) {
   const at = (key: string) =>
     storeMoment((row[key] ?? '').slice(0, 10), (row[key] ?? '').slice(11, 16), countryCode);
-  const count = (key: string) => (/^\d+$/.test(row[key] ?? '') ? Number(row[key]) : NaN);
+  const count = (key: string) => readCount(row[key]) ?? NaN;
   const [windowFrom, windowTo] = [at('from'), at('to')];
   const classes = classesOf(metric).map((name) => ({
     ...{ name, system: count(`${name} system`), manual: count(`${name} manual`) },
