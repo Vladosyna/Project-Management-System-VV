@@ -19,6 +19,7 @@ export { storeAmounts } from './queries/store-amounts.ts';
 export { saveSitePricing } from './commands/save-site-pricing.ts';
 /** D-60: the codes an installation plan and an installer's stock (D-59) are counted in. */
 export { CATALOGUE_CODES, catalogueItem } from './rules/catalogue.config.ts';
+export { SENSOR_TYPES, statedSensors, type StatedSensors } from './rules/stated-sensors.ts';
 export { plannedItems } from './planned-items.ts';
 /** R41 (D-62): a client PO exceeded by its stores' calculated or quoted amounts. */
 export { poOverrun } from './rules/po-overrun.ts';

@@ -1,5 +1,7 @@
 // What the central agent is told before every text. The shape must match `letterReading` in port.ts: the job refuses
 // anything else, so a mistake here gives no findings, never a wrong record.
+import { SENSOR_TYPES } from '@ocs/core/quotations';
+
 export const INSTRUCTIONS = `You read one text for a team that installs people-counting cameras in shops, and list what it says that somebody has to do or know. The text is a client's letter or a form the client filled in.
 
 You answer with one JSON object: {"findings": [ ... ]}, at most 30 findings, or {"findings": []}.
@@ -10,7 +12,7 @@ Each finding has "kind" and "projectId". "projectId" is copied from "stores"; us
 - {"kind":"case","projectId","title","priority":"P1"|"P2","type":"bug"|"data"|"feature"|"configuration"|"hardware"|"network"|"infrastructure"|"question"}: a problem with cameras, data or the platform that no open case covers. P1 only when the shop has no data at all.
 - {"kind":"task","projectId","title","due":"YYYY-MM-DD"|null}: something our team has to do that no open task covers. "due" only when the text names the day.
 - {"kind":"note","projectId","body"}: a lasting fact about the store, such as access or working hours, that asks for nothing.
-- {"kind":"sensor_count","projectId","value"}: the number of cameras the text states for the store, digits only.
+- {"kind":"sensor_count","projectId","value","sensors":[{"type","count"}]|null}: the number of cameras the text states for the store, digits only, and which ones. "type" is one of: ${SENSOR_TYPES.join(', ')}. "-W" is white and "-B" is black; when the text names the model and not the colour, give the model alone. The counts add up to "value"; null when the text does not name the model of every camera.
 - {"kind":"installation_date","projectId","value":"YYYY-MM-DD"}: the day the installation is planned for.
 - {"kind":"store_status","projectId","status":"open"|"on_hold"|"closed","reason"}: the store's project stops, goes on again or is cancelled for good; the reason as the text gives it.
 - {"kind":"installed","projectId","doneOn":"YYYY-MM-DD"}: the text says the installation has taken place, and on which day.

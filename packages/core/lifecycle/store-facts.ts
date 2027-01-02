@@ -10,7 +10,7 @@ import {
   NotFound,
   ValidationFailed,
 } from '../kernel/index.ts';
-import { designSensors } from '../quotations/index.ts';
+import { designSensors, statedSensors, type StatedSensors } from '../quotations/index.ts';
 import { lifecyclePermissions } from './permissions.ts';
 import {
   FACT_SOURCES,
@@ -62,6 +62,16 @@ async function valuesInUse(tx: Tx, stores: readonly Store[]) {
   });
 }
 
+/** The sensors behind a stated number: what the sources of that value say, when they say one and the same. */
+function typesOf(rows: readonly { readonly value: string; readonly sensors: StatedSensors | null }[]) {
+  const said = new Map(
+    rows.flatMap((r) =>
+      r.sensors ? [[JSON.stringify(r.sensors.map((s) => [s.type, s.count])), r.sensors]] : [],
+    ),
+  );
+  return said.size === 1 ? ([...said.values()][0] ?? null) : null;
+}
+
 /** For the tracker and the client report: the stores whose installation date is in doubt. */
 export async function datesInDoubt(tx: Tx, stores: readonly Store[]): Promise<Set<string>> {
   const ids = stores.map((s) => s.id);
@@ -78,7 +88,13 @@ export async function datesInDoubt(tx: Tx, stores: readonly Store[]): Promise<Se
 const stated = (
   siteId: string,
   clientId: string,
-  value: { fact: Fact; used: string | null; values: readonly string[]; source: string },
+  value: {
+    fact: Fact;
+    used: string | null;
+    values: readonly string[];
+    source: string;
+    sensors?: StatedSensors | null;
+  },
 ) => ({
   ...{ kind: 'storeFact', id: `${siteId}:${value.fact}`, clientId, siteId },
   label: `${value.fact} ${value.values.join(' / ')}`,
@@ -102,7 +118,8 @@ export async function pendingStoreFacts(tx: Tx) {
       const open = ofFact.filter((r) => r.settledAt === null && r.value !== used);
       const values = [...new Set(open.map((r) => r.value))];
       const source = [...new Set(open.map((r) => r.sourceRef))].join('; ');
-      return [stated(store.id, store.clientId, { fact, used, values, source })];
+      const sensors = values.length === 1 ? typesOf(open) : null;
+      return [stated(store.id, store.clientId, { fact, used, values, source, sensors })];
     });
   });
 }
@@ -150,6 +167,7 @@ export const storeFacts = defineQuery({
           ...{
             id: r.id,
             value: r.value,
+            sensors: r.sensors,
             sourceKind: r.sourceKind,
             sourceRef: r.sourceRef,
             statedOn: r.statedOn,
@@ -170,6 +188,8 @@ export const recordStoreFact = defineCommand({
     fact: z.enum(STORE_FACTS),
     /** A whole number for sensor_count, YYYY-MM-DD for installation_date. */
     value: z.string().trim().min(1).max(200),
+    /** For sensor_count: which sensors make up the number, when the source says it. */
+    sensors: statedSensors.optional(),
     sourceKind: z.enum(FACT_SOURCES),
     /** Which mail, file or record states it, so that another person finds it. */
     sourceRef: z.string().trim().min(1).max(500),
@@ -181,6 +201,10 @@ export const recordStoreFact = defineCommand({
     const store = await lockActiveSite(ctx.tx, siteId);
     if (!store) throw new NotFound('site', siteId);
     const value = parseValue(i.fact, raw);
+    if (i.sensors && i.fact !== 'sensor_count')
+      throw new ValidationFailed([{ path: 'sensors', message: 'only with sensor_count' }]);
+    if (i.sensors && i.sensors.reduce((sum, s) => sum + s.count, 0) !== Number(value))
+      throw new ValidationFailed([{ path: 'sensors', message: 'must add up to the value' }]);
     if (i.statedOn > ctx.now.toISOString().slice(0, 10))
       throw new ValidationFailed([{ path: 'statedOn', message: 'not later than today' }]);
     const used = (await valuesInUse(ctx.tx, [store]))(store)[i.fact];

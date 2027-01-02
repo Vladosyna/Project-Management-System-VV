@@ -59,6 +59,8 @@ export interface Confirmation {
     readonly used: string | null;
     readonly values: readonly string[];
     readonly source: string;
+    /** Which sensors make up the only value stated; null: the source does not say. */
+    readonly sensors?: readonly { readonly type: string; readonly count: number }[] | null;
   };
   /** With state "decided": what was decided, by whom and when. */
   readonly decided?: {

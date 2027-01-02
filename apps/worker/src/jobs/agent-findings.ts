@@ -7,6 +7,7 @@ import { aiAgentActor, DomainError, type Kernel } from '@ocs/core/kernel';
 import { countryCompliance, proposeCountry, proposeRecord, siteCommercial } from '@ocs/core/commercial';
 import { proposeAnswers } from '@ocs/core/forms';
 import { recordStoreFact } from '@ocs/core/lifecycle';
+import { statedSensors } from '@ocs/core/quotations';
 import type { caseList } from '@ocs/core/cases';
 import type { siteList } from '@ocs/core/org';
 import { createAiProposal, type openActions } from '@ocs/core/work';
@@ -183,6 +184,14 @@ async function putApproval(
   return true;
 }
 
+/** The types a text names, left out when one is not ours or they do not add up: the number is still worth recording. */
+function typesOf(f: Extract<Finding, { kind: 'sensor_count' }>) {
+  const read = statedSensors.safeParse(f.sensors);
+  return read.success && read.data.reduce((sum, s) => sum + s.count, 0) === Number(f.value)
+    ? read.data
+    : undefined;
+}
+
 /** Writes the findings of one source and says how many were written. OCS refusing one does not hold up the others. */
 export async function putFindings(
   kernel: Pick<Kernel, 'execute' | 'read'>,
@@ -213,7 +222,14 @@ export async function putFindings(
         if (!site) continue;
         const said = { fact: f.kind, value: f.value, statedOn: day(from.saidAt < now ? from.saidAt : now) };
         const sourceKind = from.kind === 'mail' ? 'email' : 'record';
-        const fact = { siteId: site.id, ...said, sourceKind, sourceRef: from.ref };
+        const sensors = f.kind === 'sensor_count' ? typesOf(f) : undefined;
+        const fact = {
+          siteId: site.id,
+          ...said,
+          ...(sensors && { sensors }),
+          sourceKind,
+          sourceRef: from.ref,
+        };
         await kernel.execute(recordStoreFact, actor, fact, 'system');
       } else if (f.kind === 'client_po') {
         if (!(await putPo(kernel, f, sites, from, now))) continue;

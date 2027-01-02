@@ -85,3 +85,12 @@ it('settling needs the value, who, when and why; nothing else changes and nothin
   await add(staff, {});
   expect(await seen(staff)).toBe(2);
 });
+
+it('0101: the types of the sensors are another statement, and only of a number of sensors', async () => {
+  const sensors = [{ type: 'G6-W', count: 9 }];
+  const nine = { value: '9', sourceRef: 'Layout v4' };
+  await add(staff, nine);
+  await add(staff, { ...nine, sensors });
+  await expect(add(staff, { ...nine, sensors })).rejects.toThrow();
+  await expect(add(staff, { fact: 'installation_date', value: '2027-02-01', sensors })).rejects.toThrow();
+});

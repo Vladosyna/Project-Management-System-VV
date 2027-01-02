@@ -161,11 +161,15 @@ describe('work.confirmation.list', () => {
       (await w.t.kernel.read(openConfirmations, who, state ? { state } : {})).filter(
         (r) => r.kind === 'storeFact',
       );
+    // The same source with the types of its sensors (D-103): still one line, now with the types.
+    const typed = { fact: 'sensor_count', value: '3', sensors: [{ type: 'G6-W', count: 3 }] };
+    const row = { ...typed, sourceKind: 'file', sourceRef: 'List row 2', statedOn: '2026-01-10' };
+    await w.t.kernel.execute(recordStoreFact, agent, { siteId: w.siteId, ...row }, 'test');
     const waiting = await facts();
     expect(waiting).toHaveLength(2);
     expect(waiting.find((r) => r.stated?.fact === 'sensor_count')).toMatchObject({
       ...{ siteId: w.siteId, clientId: w.clientId },
-      stated: { used: null, values: ['3'], source: 'List row 2' },
+      stated: { used: null, values: ['3'], source: 'List row 2', sensors: typed.sensors },
     });
     expect(waiting.find((r) => r.stated?.fact === 'installation_date')?.stated?.values).toEqual([
       '2026-01-13',

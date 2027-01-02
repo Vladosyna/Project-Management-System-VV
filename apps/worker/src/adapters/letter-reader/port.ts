@@ -23,7 +23,14 @@ export const finding = z.discriminatedUnion('kind', [
   }),
   /** What the text says about a store and nobody has to act on, such as access or working hours. */
   z.object({ kind: z.literal('note'), projectId, body: z.string().trim().min(1).max(2000) }),
-  z.object({ kind: z.literal('sensor_count'), projectId, value: z.string().regex(/^\d{1,4}$/) }),
+  z.object({
+    ...{ kind: z.literal('sensor_count'), projectId, value: z.string().regex(/^\d{1,4}$/) },
+    /** Which ones, when the text names them: a catalogue code, or a model without its colour. */
+    sensors: z
+      .array(z.object({ type: z.string(), count: z.number().int() }))
+      .nullable()
+      .default(null),
+  }),
   z.object({ kind: z.literal('installation_date'), projectId, value: z.iso.date() }),
   /** D-91. The store stops, goes on or closes for good; the reason as the text gives it. */
   z.object({

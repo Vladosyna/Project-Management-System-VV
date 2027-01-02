@@ -22,10 +22,11 @@ import {
   type FactSource,
   type SiteSummary,
   type StatedFact,
+  type StatedSensors,
   type StoreFact,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
-import { confirmStated, SensorModelField } from '../stated-value.tsx';
+import { confirmStated, openTypes, SensorModelField, sensorsText, type Picks } from '../stated-value.tsx';
 import { FormButton } from '../form-button.tsx';
 
 const FACTS: readonly StatedFact[] = ['installation_date', 'sensor_count'];
@@ -58,13 +59,20 @@ export function choicesOf(f: StoreFact) {
   return values.map((value) => ({ value, sources: open.filter((s) => s.value === value) }));
 }
 
+/** The sensors behind a stated number, when the sources that name them agree. */
+export function typesOf(sources: readonly { readonly sensors: StatedSensors | null }[]) {
+  const said = new Map(sources.flatMap((s) => (s.sensors ? [[sensorsKey(s.sensors), s.sensors]] : [])));
+  return said.size === 1 ? ([...said.values()][0] ?? null) : null;
+}
+const sensorsKey = (sensors: StatedSensors) => sensors.map((s) => `${s.type} ${String(s.count)}`).join();
+
 export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly string[] }) {
   const { t, language } = useI18n();
   const [facts, setFacts] = useState<StoreFact[] | 'failed' | null | undefined>(null);
   const [version, setVersion] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [reason, setReason] = useState('');
-  const [model, setModel] = useState('');
+  const [picks, setPicks] = useState<Picks>({});
   const [error, setError] = useState<{ in: 'card' | 'form'; why: 'forbidden' | 'invalid' | 'failed' } | null>(
     null,
   );
@@ -92,7 +100,11 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
   };
   const choices = (f: StoreFact): ValueChoice[] =>
     choicesOf(f).map(({ value, sources }) => ({
-      ...{ value, label: label(f.fact, value) },
+      value,
+      label: [
+        label(f.fact, value),
+        ...[typesOf(sources)].flatMap((s) => (s ? [sensorsText(t, s)] : [])),
+      ].join(': '),
       ...(value === f.used ? { inUse: t('facts.inUse') } : {}),
       sources: sources.map((s) => ({
         ...{ id: s.id, kind: ICON[s.sourceKind] },
@@ -104,7 +116,14 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
     }));
   const conflict = (f: StoreFact) => {
     const all = choices(f);
-    const asksModel = f.fact === 'sensor_count' && f.used === null;
+    const stated = choicesOf(f);
+    const asks =
+      f.fact === 'sensor_count' && f.used === null
+        ? [...new Set(stated.flatMap((c) => openTypes(typesOf(c.sources))))]
+        : [];
+    // Nothing to choose between: the source is the reason.
+    const agreed = f.used === null && stated.length === 1;
+    const source = (value: string) => f.statements.find((s) => s.value === value)?.sourceRef ?? '';
     return (
       <div key={f.fact} className="ocs-stack">
         <ValueConflict
@@ -114,14 +133,15 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
           })}
           choices={all}
           confirmLabel={(value) => t('facts.confirm', { value })}
-          disabled={reason.trim() === '' || (asksModel && model === '')}
+          disabled={(!agreed && reason.trim() === '') || asks.some((type) => !picks[type])}
           {...(settles
             ? {
                 onConfirm: (value: string) =>
                   void run('card', () =>
                     confirmStated(site.id, {
-                      ...{ fact: f.fact, value, reason, model, settleAnyway: true },
-                      source: f.statements.find((s) => s.value === value)?.sourceRef ?? '',
+                      ...{ fact: f.fact, value, picks, settleAnyway: true, source: source(value) },
+                      reason: reason.trim() || t('facts.asStated', { source: source(value) }).slice(0, 500),
+                      sensors: typesOf(stated.find((c) => c.value === value)?.sources ?? []),
                     }),
                   ).then((ok) => {
                     if (ok) setReason('');
@@ -138,9 +158,18 @@ export function SiteValues({ site, roles }: { site: SiteSummary; roles: readonly
               setReason(e.currentTarget.value);
             }}
           />
-          {asksModel ? (
-            <SensorModelField id="facts-model" siteId={site.id} value={model} onChange={setModel} />
-          ) : null}
+          {asks.map((type) => (
+            <SensorModelField
+              key={type}
+              id={`facts-model-${type}`}
+              siteId={site.id}
+              type={type}
+              value={picks[type] ?? ''}
+              onChange={(code) => {
+                setPicks({ ...picks, [type]: code });
+              }}
+            />
+          ))}
         </ValueConflict>
         <FormButton label={t('facts.ask')}>
           {() => (
