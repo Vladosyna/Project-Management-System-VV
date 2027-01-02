@@ -142,6 +142,8 @@ Never write a password or a network link here.
 
 **Points not in operation**: name a counting point that cannot be tested yet and why (the store is closed, the sensor was taken down). The client reads the reason in the report. Press **In operation again** when it is back.
 
+**Accuracy Test Report for the client** puts it all into one document: scope, method, the results per level with the sums, the points not in operation, the conclusion and the place to sign. Type the report number, the contract and the contact (OCS does not store them), check it, **Print or save as PDF** and send it yourself. It says that the accuracy is reached only when every point reaches what the client accepts. Serial numbers, notes and names of testers are never in it.
+
 ![Accuracy tests](img/store-accuracy.jpg)
 
 Click a serial number for the log of that device: what was done, when, the result, photos. The log stays with the device when it moves to another store. **Take back** a wrong entry with a reason.

@@ -1,6 +1,7 @@
 // The store's accuracy tests (I8, D-58; CIP-L Accuracy Test Report): each counting point compared with a manual count, its
 // percent, and pass or fail by what the client accepts. Record a test, take back a wrong one, set the threshold. Internal.
 import { useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import {
   Button,
   DataTable,
@@ -133,6 +134,13 @@ export function SiteAccuracy({
             points: data.retest.map((x) => `${x.place} (${String(x.percent)} %)`).join(', '),
           })}
         </FormMessage>
+      ) : null}
+      {data.tests.length > 0 ? (
+        <p>
+          <Link to="/accuracy-report/$siteId" params={{ siteId }}>
+            {t('accuracyReport.open')}
+          </Link>
+        </p>
       ) : null}
       {data.tests.length === 0 ? (
         <p>{t('accuracy.none')}</p>
