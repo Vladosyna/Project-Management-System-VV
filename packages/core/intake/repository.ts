@@ -164,7 +164,7 @@ export async function submissions(tx: Tx) {
       intakeDispute,
       and(eq(intakeDispute.decisionId, intakeDecision.id), isNull(intakeDispute.archivedAt)),
     )
-    .where(and(isNotNull(handoverCard.submittedAt), isNull(handoverCard.archivedAt)))
+    .where(and(isNotNull(handoverCard.submittedAt), isNull(handoverCard.archivedAt), isNull(site.archivedAt)))
     .orderBy(site.projectId, handoverCard.version);
 }
 

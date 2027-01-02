@@ -182,7 +182,7 @@ export async function allCases(tx: Tx) {
     .select({ c: supportCase, clientCode: client.shortCode })
     .from(supportCase)
     .innerJoin(client, eq(client.id, supportCase.clientId))
-    .where(isNull(supportCase.archivedAt))
+    .where(and(isNull(supportCase.archivedAt), isNull(client.archivedAt)))
     .orderBy(desc(supportCase.number));
 }
 
@@ -283,6 +283,8 @@ export async function casesForAlerts(tx: Tx, closedSince: Date) {
     .where(
       and(
         isNull(supportCase.archivedAt),
+        // D-106: a client in the archive raises no alerts.
+        sql`NOT EXISTS (SELECT 1 FROM client gone WHERE gone.id = ${supportCase.clientId} AND gone.archived_at IS NOT NULL)`,
         or(isNull(supportCase.closedAt), gt(supportCase.closedAt, closedSince)),
       ),
     );

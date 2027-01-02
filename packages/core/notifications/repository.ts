@@ -129,6 +129,7 @@ export async function dueOnWithLinks(tx: Tx, day: string) {
         eq(action.due, day),
         inArray(action.status, ['open', 'in_progress']),
         isNull(action.archivedAt),
+        isNull(site.archivedAt),
         // D-69 (3): alerts of a store on hold or closed rest.
         sql`(${action.sourceKind} <> 'alert' OR ${site.id} IS NULL OR ${site.status} = 'open')`,
       ),

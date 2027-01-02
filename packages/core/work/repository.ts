@@ -122,6 +122,8 @@ export async function listOpenActions(
       and(
         inArray(action.status, ['open', 'in_progress']),
         isNull(action.archivedAt),
+        // D-106: a store in the archive has no work.
+        isNull(site.archivedAt),
         // D-69 (3): alerts of a store on hold or closed rest; tasks people gave each other stay.
         sql`(${action.sourceKind} <> 'alert' OR ${site.id} IS NULL OR ${site.status} = 'open')`,
         filter.siteId ? eq(action.siteId, filter.siteId) : undefined,
@@ -321,10 +323,19 @@ export async function feedRows(
     LEFT JOIN auth."user" u ON u.id = p.actor_id
     -- D-57 (3): an item a person hid from the client.
     LEFT JOIN feed_client_hide h ON h.item_kind = p.kind AND h.item_id = p.id AND h.lifted_at IS NULL
-    WHERE (${!q.clientOnly} OR (p.visibility = 'client' AND h.id IS NULL)) ${cursor}
+    WHERE st.archived_at IS NULL AND (${!q.clientOnly} OR (p.visibility = 'client' AND h.id IS NULL)) ${cursor}
     ORDER BY p.at DESC, ${key} DESC
     LIMIT ${q.limit}`);
   return res.rows as unknown as FeedRow[];
+}
+
+/** D-106: the clients in the archive; what waits for a decision there is not shown. */
+export async function archivedClientIds(tx: Tx): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ id: client.id })
+    .from(client)
+    .where(sql`${client.archivedAt} IS NOT NULL`);
+  return new Set(rows.map((r) => r.id));
 }
 
 /** Active staff accounts by name — who may be @mentioned or own an action (E5 AC2). */
@@ -751,6 +762,7 @@ export async function listProposals(tx: Tx, f: { siteId?: string | undefined; de
         decidedSince
           ? sql`${aiProposal.decidedAt} >= ${decidedSince.toISOString()}::timestamptz`
           : eq(aiProposal.status, 'open'),
+        isNull(site.archivedAt),
         f.siteId ? eq(aiProposal.siteId, f.siteId) : undefined,
       ),
     )
@@ -784,7 +796,13 @@ export async function decisionRequests(tx: Tx, deciderId?: string) {
     .from(decisionRequest)
     .leftJoin(client, eq(client.id, decisionRequest.clientId))
     .leftJoin(site, eq(site.id, decisionRequest.siteId))
-    .where(deciderId ? eq(decisionRequest.deciderId, deciderId) : undefined)
+    .where(
+      and(
+        isNull(client.archivedAt),
+        isNull(site.archivedAt),
+        deciderId ? eq(decisionRequest.deciderId, deciderId) : undefined,
+      ),
+    )
     .orderBy(
       sql`${decisionRequest.status} <> 'open'`,
       desc(decisionRequest.closedAt),

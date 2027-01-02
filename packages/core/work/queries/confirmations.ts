@@ -23,7 +23,7 @@ import { defineQuery, grantOf, type PermissionKey } from '../../kernel/index.ts'
 import { lifecyclePermissions, pendingStoreFacts, settledStoreFacts } from '../../lifecycle/index.ts';
 import { pendingShipments, shipmentsPermissions } from '../../shipments/index.ts';
 import { workPermissions } from '../permissions.ts';
-import { decisionsSince } from '../repository.ts';
+import { archivedClientIds, decisionsSince } from '../repository.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -130,7 +130,9 @@ export const openConfirmations = defineQuery({
     if (i.state !== 'decided') {
       for (const [, load] of mine) out.push(...(await load(ctx.tx)));
       if (settles) out.push(...(await pendingStoreFacts(ctx.tx)));
-      return out;
+      // D-106: nothing waits for a decision at a client in the archive.
+      const gone = await archivedClientIds(ctx.tx);
+      return out.filter((c) => !gone.has(c.clientId));
     }
     // A permission has the name of its command, and the audit log names the command.
     const since = new Date(ctx.now.getTime() - WEEK_MS);
