@@ -94,6 +94,7 @@ export function useWorkRow(onDone: (id: string) => void) {
 export const VIEW: Readonly<Record<string, 'calibration' | 'noPm'>> = {
   R3: 'calibration',
   R50: 'calibration',
+  R58: 'calibration',
   R26: 'noPm',
 };
 

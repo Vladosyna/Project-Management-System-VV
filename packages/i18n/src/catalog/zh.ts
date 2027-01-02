@@ -1898,6 +1898,7 @@ export const zh = {
   'calibration.queue.state.access_ended': '访问已结束，需重新申请',
   'calibration.queue.state.access_planned': '已批准，稍后开放',
   'calibration.queue.access': '访问时间',
+  'calibration.queue.opening': '门店即将开业，摄像头已安装',
   'calibration.queue.until': '至 {until}',
   'calibration.queue.left': '剩余 {hours} 小时',
   'calibration.queue.window': '{from} – {until}',

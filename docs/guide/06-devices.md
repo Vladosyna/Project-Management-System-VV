@@ -116,7 +116,7 @@ A director ticks the clients that approve first: **Projects → Waiting for cali
 | The platform calls the store pending opening and its cameras are up | An action for the engineer, or the PM: calibrate it, with the DPIA approved first (R58) |
 | 7 days after the installation, not calibrated | Action for the PM (R3), in place of the reminder |
 
-**Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, grouped by status, what can be done now first:
+**Projects → Waiting for calibration** lists every store that is installed and not calibrated, every store the platform calls pending opening whose cameras are up (**Store opens soon, cameras are up**), and calibrations under way, grouped by status, what can be done now first:
 
 ![Stores waiting for calibration](img/calibration.jpg)
 

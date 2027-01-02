@@ -1,7 +1,9 @@
 // lifecycle.calibrationQueue.read — the stores waiting for their calibration (Vlad, 25 Dec): installed and never calibrated,
-// or with a calibration under way, and what each waits for. Without an approved DPIA nothing is calibrated (D-34 C2).
+// or with a calibration under way, and what each waits for. Also a store the device platform calls pending opening whose
+// cameras are up (R58, 2 Jan). Without an approved DPIA nothing is calibrated (D-34 C2).
 import { z } from 'zod';
 import { commercialCoverage } from '../../commercial/index.ts';
+import { sitesWithCamerasUp } from '../../devices/index.ts';
 import { defineQuery } from '../../kernel/index.ts';
 import { lifecyclePermissions } from '../permissions.ts';
 import { activeSites, activeStepsOf, approvingClientIds, everyCalibration } from '../repository.ts';
@@ -20,6 +22,8 @@ export const calibrationQueue = defineQuery({
     const coverage = await commercialCoverage(ctx.tx);
     const all = (await everyCalibration(ctx.tx)).filter((c) => c.archivedAt === null);
     const approving = await approvingClientIds(ctx.tx);
+    const pending = sites.filter((s) => s.platformStatus === 'pending').map((s) => s.id);
+    const opening = await sitesWithCamerasUp(ctx.tx, pending);
     return sites.flatMap((s) => {
       const mine = all.filter((c) => c.siteId === s.id);
       const underWay = mine.filter((c) => c.doneOn === null);
@@ -30,7 +34,7 @@ export const calibrationQueue = defineQuery({
         standard: s.standard,
       });
       const installedOn = installedDay(steps.filter((x) => x.siteId === s.id));
-      if (!running && (installedOn === null || isCalibrated(done))) return [];
+      if (!running && (isCalibrated(done) || (installedOn === null && !opening.has(s.id)))) return [];
       const dpiaOn = coverage.get(s.id)?.dpia ?? null;
       return [
         {
@@ -39,6 +43,8 @@ export const calibrationQueue = defineQuery({
           name: s.name,
           countryCode: s.countryCode,
           installedOn,
+          /** R58: not open yet on the platform, its cameras are up. */
+          openingSoon: opening.has(s.id),
           dpiaOn,
           requestedOn: running?.requestedOn ?? null,
           accessFrom: running?.accessFrom?.toISOString() ?? null,

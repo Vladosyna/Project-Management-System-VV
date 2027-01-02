@@ -1948,6 +1948,7 @@ export const en = {
   'calibration.queue.state.access_ended': 'Access ended, ask again',
   'calibration.queue.state.access_planned': 'Approved, opens later',
   'calibration.queue.access': 'Access',
+  'calibration.queue.opening': 'Store opens soon, cameras are up',
   'calibration.queue.until': 'until {until}',
   'calibration.queue.left': '{hours} h left',
   'calibration.queue.window': '{from} – {until}',

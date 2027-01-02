@@ -1,6 +1,7 @@
 // calibration, client and site (0095, D-98) — RLS and integrity: internal only; one running calibration per store and per
 // part of a large site; a done one names who and the result; "more to come" only with a done part. Anonymised data only.
 import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '@ocs/testing';
 import {
@@ -72,4 +73,13 @@ it('no client asks for an approval until it is set, and nobody outside sees or w
     expect(await as(outsider, (tx) => tx.select().from(calibration))).toEqual([]);
     await expect(add({ part: 'Shop 04' }, outsider)).rejects.toThrow();
   }
+});
+
+it('the platform’s word on a store is one of three, or nothing (0102)', async () => {
+  const say = (platformStatus: string) =>
+    as(staff, (tx) =>
+      tx.execute(sql`UPDATE site SET platform_status = ${platformStatus} WHERE id = ${mall}`),
+    );
+  await say('pending');
+  await expect(say('soon')).rejects.toThrow();
 });

@@ -28,7 +28,11 @@ export const setDeviceAlerts = defineCommand({
       if (other) throw new Conflict(`this mall is already linked to ${other.projectId}`);
     }
     const after = { platformRef: i.platformRef, deviceAlertsEnabled: i.alertsEnabled };
-    await setSiteDevicePlatform(ctx.tx, current.id, after);
+    await setSiteDevicePlatform(ctx.tx, current.id, {
+      ...after,
+      // R58: what the platform said of the other mall is no longer about this store.
+      ...(i.platformRef === current.platformRef ? {} : { platformStatus: null }),
+    });
     ctx.emit('org.site.deviceAlertsSet', { siteId: current.id, ...after }, current.clientId);
     return {
       result: after,

@@ -201,7 +201,7 @@ export async function partnersWithLetters(tx: Tx) {
 export async function setSiteDevicePlatform(
   tx: Tx,
   id: string,
-  values: { platformRef: string | null; deviceAlertsEnabled: boolean },
+  values: { platformRef: string | null; deviceAlertsEnabled: boolean; platformStatus?: null },
 ): Promise<void> {
   await tx.update(site).set(values).where(eq(site.id, id));
 }

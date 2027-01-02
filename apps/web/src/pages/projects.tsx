@@ -754,6 +754,8 @@ function CalibrationAccess(props: { row: CalibrationQueueRow | undefined }) {
   if (!accessFrom || !accessUntil)
     return props.row?.partsDone ? (
       <>{t('calibration.partsDone', { count: String(props.row.partsDone) })}</>
+    ) : props.row?.openingSoon ? (
+      <>{t('calibration.queue.opening')}</>
     ) : (
       <>—</>
     );
