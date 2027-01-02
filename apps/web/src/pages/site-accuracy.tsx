@@ -16,20 +16,42 @@ import {
   archiveAccuracyTest,
   loadAccuracy,
   loadSiteDevices,
-  recordAccuracyTest,
   setAccuracyThreshold,
   type SiteAccuracy as Accuracy,
 } from '../api.ts';
-import { storeClock, storeMoment } from '../store-time.ts';
+import { storeClock } from '../store-time.ts';
+import { AccuracyEntry } from './accuracy-entry.tsx';
 import { AccuracyImport } from './accuracy-import.tsx';
 import { DeviceLink } from './device-log.tsx';
 import { loadPart } from '../load-part.ts';
 
 const METRICS = ['traffic', 'people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
-const TEST = { sn: '', metric: 'people_in', from: '', to: '', system: '', manual: '', note: '' };
 const LIMIT = { metric: 'people_in', minPercent: '', sourceRef: '' };
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 type Change = (e: { currentTarget: { value: string } }) => void;
+
+/** What the test means for its point: the result, a part of it, or replaced by a later test. */
+function TestState({ test, results }: { test: Accuracy['tests'][number]; results: Accuracy['results'] }) {
+  const { t } = useI18n();
+  const name = (test.place ?? test.sn ?? '').toLowerCase();
+  const point = results.find(
+    (r) => r.name.toLowerCase() === name && r.metric === test.metric && r.level === test.level,
+  );
+  if (!point?.windows.some((w) => w.from === test.windowFrom && w.to === test.windowTo))
+    return <span className="ocs-muted">{t('accuracy.replaced')}</span>;
+  return (
+    <>
+      {point.windows.length > 1
+        ? `${t('accuracy.summed', { percent: String(point.percent), tests: String(point.windows.length) })} `
+        : null}
+      {point.verdict ? (
+        <StatusChip tone={point.verdict === 'passed' ? 'ok' : 'breach'}>
+          {t(`accuracy.verdict.${point.verdict}`)}
+        </StatusChip>
+      ) : null}
+    </>
+  );
+}
 
 export function SiteAccuracy({
   siteId,
@@ -43,7 +65,6 @@ export function SiteAccuracy({
   const { t } = useI18n();
   const [data, setData] = useState<Accuracy | 'forbidden' | 'failed' | null>(null);
   const [sns, setSns] = useState<readonly string[]>([]);
-  const [test, setTest] = useState(TEST);
   const [limit, setLimit] = useState(LIMIT);
   const [wrong, setWrong] = useState({ id: '', reason: '' });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -73,46 +94,11 @@ export function SiteAccuracy({
     reload();
   };
   const metrics = METRICS.map((m) => ({ value: m, label: t(`accuracy.metric.${m}`) }));
-  const setT =
-    (key: keyof typeof TEST): Change =>
-    (e) => {
-      setTest({ ...test, [key]: e.currentTarget.value });
-    };
   const setL =
     (key: keyof typeof LIMIT): Change =>
     (e) => {
       setLimit({ ...limit, [key]: e.currentTarget.value });
     };
-  const field = (key: 'from' | 'to' | 'system' | 'manual' | 'note', type: string) => (
-    <TextField
-      id={`ac-${key}`}
-      type={type}
-      label={t(`accuracy.${key}`)}
-      value={test[key]}
-      onChange={setT(key)}
-    />
-  );
-  const save = () => {
-    const [from, to] = [test.from, test.to].map((x) =>
-      storeMoment(x.slice(0, 10), x.slice(11, 16), countryCode),
-    );
-    const input = () => ({
-      sn: test.sn,
-      metric: test.metric,
-      windowFrom: from,
-      windowTo: to,
-      systemCount: Number(test.system),
-      manualCount: Number(test.manual),
-      ...(test.note.trim() ? { note: test.note } : {}),
-    });
-    const bad = !from || !to || test.system === '';
-    return run(
-      () => (bad ? Promise.resolve('invalid' as const) : recordAccuracyTest(siteId, input())),
-      () => {
-        setTest({ ...TEST, sn: test.sn, metric: test.metric, from: test.from, to: test.to });
-      },
-    );
-  };
   const time = (iso: string) => Object.values(storeClock(iso, countryCode)).join(' ');
   return (
     <div className="ocs-stack">
@@ -166,8 +152,11 @@ export function SiteAccuracy({
             },
             { key: 'level', label: t('accuracy.level'), render: (x) => x.level ?? '—' },
             { key: 'metric', label: t('accuracy.metric'), render: (x) => t(`accuracy.metric.${x.metric}`) },
-            { key: 'from', label: t('accuracy.from'), render: (x) => time(x.windowFrom) },
-            { key: 'to', label: t('accuracy.to'), render: (x) => time(x.windowTo) },
+            {
+              key: 'window',
+              label: t('accuracy.window'),
+              render: (x) => `${time(x.windowFrom)}–${storeClock(x.windowTo, countryCode).time}`,
+            },
             { key: 'system', label: t('accuracy.system'), align: 'end', render: (x) => x.systemCount },
             { key: 'manual', label: t('accuracy.manual'), align: 'end', render: (x) => x.manualCount },
             {
@@ -176,12 +165,7 @@ export function SiteAccuracy({
               sortValue: (x) => x.percent,
               render: (x) => (
                 <>
-                  {x.percent} %{' '}
-                  {x.verdict ? (
-                    <StatusChip tone={x.verdict === 'passed' ? 'ok' : 'breach'}>
-                      {t(`accuracy.verdict.${x.verdict}`)}
-                    </StatusChip>
-                  ) : null}
+                  {x.percent} % <TestState test={x} results={data.results} />
                 </>
               ),
             },
@@ -234,28 +218,13 @@ export function SiteAccuracy({
       </details>
       <details onToggle={loadSns}>
         <summary>{t('accuracy.record')}</summary>
-        <Form onSubmit={save}>
-          <SelectField
-            id="ac-sn"
-            label={t('accuracy.sn')}
-            value={test.sn}
-            options={[{ value: '', label: '—' }, ...sns.map((sn) => ({ value: sn, label: sn }))]}
-            onChange={setT('sn')}
-          />
-          <SelectField
-            id="ac-metric"
-            label={t('accuracy.metric')}
-            value={test.metric}
-            options={metrics}
-            onChange={setT('metric')}
-          />
-          {field('from', 'datetime-local')}
-          {field('to', 'datetime-local')}
-          {field('system', 'number')}
-          {field('manual', 'number')}
-          {field('note', 'text')}
-          <Button type="submit">{t('accuracy.save')}</Button>
-        </Form>
+        <AccuracyEntry
+          siteId={siteId}
+          countryCode={countryCode}
+          sns={sns}
+          results={data.results}
+          onDone={reload}
+        />
       </details>
       {canSet ? (
         <details>
