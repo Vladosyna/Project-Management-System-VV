@@ -38,6 +38,8 @@ A device belongs to a store only once it is installed or registered there.
 
 Compares the device list in OCS, the platform and the shipments that arrived, and says what to do. A line goes away once the records agree.
 
+A camera that is on the platform or arrived, and is not in the store's list, comes to **Decisions → AI proposals** by itself, one proposal per store: **Accept** enters it. One you reject is not proposed again for a week. Your AI agent can check the rows first: "Check the device proposals of this store".
+
 ![Device check](img/device-check.jpg)
 
 ## 6.4 Installer stock

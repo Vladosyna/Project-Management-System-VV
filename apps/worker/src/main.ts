@@ -16,6 +16,7 @@ import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
 import { runCrewPassportsJob } from './jobs/crew-passports.ts';
+import { runDeviceProposalsJob } from './jobs/device-proposals.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runFormRecheckJob } from './jobs/form-recheck.ts';
 import { runFormRemindersJob } from './jobs/form-reminders.ts';
@@ -347,6 +348,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runCrewPassportsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'crew-passports', ...run }));
+    },
+  },
+  {
+    // Cameras on the platform or arrived, and not in the store's device list: proposed for it.
+    name: 'device-proposals',
+    everyMinutes: 60,
+    run: async () => {
+      const run = await runDeviceProposalsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'device-proposals', ...run }));
     },
   },
   {
