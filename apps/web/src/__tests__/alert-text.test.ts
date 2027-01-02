@@ -99,6 +99,8 @@ it('a PO that is exceeded and a store missing on the platform read in the langua
   expect(alertText(say('zh'), 'zh', po('quoted 130.00'))).toBe(
     '客户 PO 100.00 EUR 已超出：门店合计已报价 130.00。请检查 PO 或价格',
   );
+  const closed = 'CLIENTA-PT-LIS-001: closed on the device platform, open in OCS — close it';
+  expect(alertText(say('zh'), 'zh', alert('CLOSED:x', closed))).toMatch(/^设备平台上显示已关闭/);
   const setup = (gaps: string, end = '. Set it up on the platform, or ask the platform team') =>
     alert('SETUP:x:y', `CLIENTA-PT-LIS-001: not set up on the device platform — ${gaps}${end}`);
   expect(

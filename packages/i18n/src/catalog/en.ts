@@ -593,6 +593,8 @@ export const en = {
   'alert.R41.calculated': '{sum} by the price list',
   'alert.R41.quoted': '{sum} quoted',
   'alert.R44': 'Installation {date}: short of {list}',
+  'alert.closed':
+    'Closed on the device platform, open in OCS. Close it in OCS with a reason, or ask the platform team to correct it',
   'alert.setup': 'Not set up on the device platform: {gaps}. Set it up there or ask the platform team',
   'alert.setup.entrance': 'no entrance',
   'alert.setup.cameras': 'no camera on an entrance or a zone',

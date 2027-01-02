@@ -107,6 +107,7 @@ export function alertText(
   const told = (own && a.title.startsWith(own) ? a.title.slice(own.length) : a.title).trim();
   const end = rule ? ` (${rule})` : '';
   const stored = end && told.endsWith(end) ? told.slice(0, -end.length) : told;
+  if (a.source.ref?.startsWith('CLOSED:')) return t('alert.closed');
   if (rule && FIXED.includes(rule)) return t(`alert.${rule}` as MessageKey);
   const day = /\d{4}-\d\d-\d\d/.exec(stored)?.[0];
   if (rule && DATED.includes(rule) && day)

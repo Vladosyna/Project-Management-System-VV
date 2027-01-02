@@ -574,6 +574,7 @@ export const zh = {
   'alert.R41.calculated': '按价目表 {sum}',
   'alert.R41.quoted': '已报价 {sum}',
   'alert.R44': '安装日 {date}：缺少 {list}',
+  'alert.closed': '设备平台上显示已关闭，OCS 中仍为营业。请在 OCS 中关闭并填写原因，或请平台团队更正',
   'alert.setup': '设备平台上尚未设置：{gaps}。请在平台上设置，或联系平台团队',
   'alert.setup.entrance': '没有出入口',
   'alert.setup.cameras': '没有摄像头绑定到出入口或区域',

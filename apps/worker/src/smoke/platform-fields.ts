@@ -1,6 +1,6 @@
 // What the device platform answers (Q7), run by a person on the server: the names of the fields of malls, stores, gates and
-// devices, to find the one that says a store is calibrated. Read only. It prints field names, and for fields whose name
-// speaks of a calibration also how often each value occurs; never another value, a name, a serial number or a secret.
+// devices, to find the one that says a store is calibrated. Read only. It prints field names, and for a mall's status and
+// fields whose name speaks of a calibration also how often each value occurs; never another value, a name, a serial number or a secret.
 //
 //   cd <OCS folder> && set -a && . ~/ocs-shared/ocs.env && set +a && node --import tsx apps/worker/src/smoke/platform-fields.ts
 import { createDevicePlatform, fieldsOf } from '../adapters/device-platform/index.ts';

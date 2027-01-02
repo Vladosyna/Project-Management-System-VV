@@ -1,6 +1,6 @@
-// The field names of raw platform rows, and for fields that speak of a calibration how often each value occurs (for
+// The field names of raw platform rows, and for a mall's status and fields that speak of a calibration how often each value occurs (for
 // smoke/platform-fields.ts). Dates are cut to the month; any other text longer than a code is only counted as "text".
-const CALIBRATION = /calib|correct|adjust|verif|accept|jiaozhun|biaoding/i;
+const CALIBRATION = /^plazaStatus$|calib|correct|adjust|verif|accept|jiaozhun|biaoding/i;
 
 function* walk(row: unknown, path = ''): Generator<readonly [string, unknown]> {
   if (Array.isArray(row)) for (const item of row) yield* walk(item, `${path}[]`);

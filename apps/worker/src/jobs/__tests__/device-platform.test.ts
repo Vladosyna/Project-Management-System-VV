@@ -2,7 +2,7 @@
 // integration tests; here a recording kernel stands in for them.
 import { describe, expect, it } from 'vitest';
 import { fakeDevicePlatform, PlatformError, sampleWorld } from '../../adapters/device-platform/index.ts';
-import { r15Ref, runDevicePlatformJob, setupGaps } from '../device-platform.ts';
+import { closedRef, r15Ref, runDevicePlatformJob, setupGaps } from '../device-platform.ts';
 
 interface Call {
   name: string;
@@ -220,6 +220,7 @@ describe('device platform job', () => {
         reason: 'Set-up on the platform changed',
         superseded: { prefix: 'SETUP:site-a:', keep: raised[0]?.ref },
       },
+      { refs: [closedRef('site-x')], reason: 'OCS and the device platform agree on the store' },
     ]);
 
     const fixed = recordingKernel({ sites: [open] });
@@ -232,6 +233,56 @@ describe('device platform job', () => {
         superseded: { prefix: 'SETUP:site-a:', keep: null },
       },
     ]);
+  });
+
+  describe('the status of the store on the platform (plazaStatus, 2 Jan 2027)', () => {
+    const open = { ...site, status: 'open', alertsEnabled: false };
+    const withStatus = (plazaStatus: number | string | null) => {
+      const world = sampleWorld();
+      return { ...world, gates: {}, malls: world.malls.map((m) => ({ ...m, plazaStatus })) };
+    };
+    const refs = (calls: Call[]) =>
+      of(calls, 'work.alert.raise').flatMap((c) =>
+        (c.alerts as { ref: string; ownerId?: string }[]).map((a) => [
+          a.ref.replace(/:[0-9a-f]{16}$/, ''),
+          a.ownerId,
+        ]),
+      );
+
+    it('closed there and open here: one action for the PM, no set-up action; the store is not changed', async () => {
+      const k = recordingKernel({ sites: [{ ...open, engineerId: 'eng' }] });
+      const run = await runDevicePlatformJob(k.kernel, fakeDevicePlatform(withStatus(2)));
+      expect(refs(k.calls)).toEqual([[closedRef('site-a'), undefined]]);
+      expect(run.closedRaised).toBe(1);
+      expect(k.calls.some((c) => c.name === 'org.site.setStatus')).toBe(false);
+    });
+
+    it('pending opening: not checked for its set-up; open: checked as before, and the action goes', async () => {
+      const pending = recordingKernel({ sites: [open] });
+      await runDevicePlatformJob(pending.kernel, fakeDevicePlatform(withStatus('3')));
+      expect(refs(pending.calls)).toEqual([]);
+      const live = recordingKernel({ sites: [open] });
+      await runDevicePlatformJob(live.kernel, fakeDevicePlatform(withStatus(1)));
+      expect(refs(live.calls)).toEqual([['SETUP:site-a', undefined]]);
+      expect(of(live.calls, 'work.alert.resolve').at(-1)?.refs).toEqual([closedRef('site-a')]);
+    });
+
+    it('closed in OCS too: the action goes; no list, no status or an unknown code: nothing is raised or withdrawn', async () => {
+      const both = recordingKernel({ sites: [{ ...open, status: 'closed' }] });
+      await runDevicePlatformJob(both.kernel, fakeDevicePlatform(withStatus(2)));
+      expect(of(both.calls, 'work.alert.resolve').map((c) => c.refs)).toEqual([[closedRef('site-a')]]);
+      const down = { malls: () => Promise.reject(new PlatformError('/api/v2/base/plazaInfo: unreachable')) };
+      for (const platform of [
+        { ...fakeDevicePlatform(withStatus(2)), ...down },
+        fakeDevicePlatform(withStatus(null)),
+        fakeDevicePlatform(withStatus(9)),
+      ]) {
+        const k = recordingKernel({ sites: [open] });
+        await runDevicePlatformJob(k.kernel, platform);
+        expect(refs(k.calls)).toEqual([['SETUP:site-a', undefined]]);
+        expect(of(k.calls, 'work.alert.resolve').flatMap((c) => c.refs)).toEqual([]);
+      }
+    });
   });
 });
 
