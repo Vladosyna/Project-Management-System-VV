@@ -2375,7 +2375,23 @@ export interface SiteAccuracy {
     readonly percent: number;
     readonly verdict: 'passed' | 'failed' | null;
   }[];
-  /** D-108: the last test of each counting point, summed per level. */
+  /** D-108: the result of each counting point: its last test, or the tests a person summed. */
+  readonly results: readonly {
+    readonly name: string;
+    readonly sn: string | null;
+    readonly level: 'L1' | 'L2' | 'LD' | null;
+    readonly metric: AccuracyMetric;
+    readonly systemCount: number;
+    readonly manualCount: number;
+    readonly classes:
+      readonly { readonly name: string; readonly system: number; readonly manual: number }[] | null;
+    readonly lowTraffic: boolean;
+    readonly windows: readonly { readonly from: string; readonly to: string }[];
+    readonly attempts: number;
+    readonly percent: number;
+    readonly verdict: 'passed' | 'failed' | null;
+  }[];
+  /** The results summed per level. */
   readonly totals: readonly {
     readonly level: 'L1' | 'L2' | 'LD' | null;
     readonly metric: AccuracyMetric;

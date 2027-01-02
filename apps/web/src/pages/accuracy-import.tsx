@@ -1,8 +1,8 @@
 // D-108: a whole accuracy test sheet at once: paste it from Excel or open a CSV file, see what OCS read, then record it. The
 // same sheet may come again with new lines; what is recorded already stays as it is.
 import { useState } from 'react';
-import { Button, DataTable, Form, FormMessage, TextArea, TextField, useI18n } from '@ocs/ui';
-import { readAccuracySheet } from '../accuracy-sheet.ts';
+import { Button, DataTable, Form, FormMessage, SelectField, TextArea, TextField, useI18n } from '@ocs/ui';
+import { hasSeveral, readAccuracySheet, sumTests } from '../accuracy-sheet.ts';
 import { importAccuracyTests } from '../api.ts';
 import { storeClock } from '../store-time.ts';
 
@@ -19,6 +19,7 @@ export function AccuracyImport(props: {
   const [outcome, setOutcome] = useState<Awaited<ReturnType<typeof importAccuracyTests>> | 'failed' | null>(
     null,
   );
+  const [summed, setSummed] = useState(false);
   const sheet = readAccuracySheet(text, props.countryCode);
   const known = new Set(props.sns.map((sn) => sn.toUpperCase()));
   const strange = [
@@ -30,12 +31,14 @@ export function AccuracyImport(props: {
     setOutcome(null);
   };
   const save = async () => {
-    const r = await importAccuracyTests(props.siteId, { source, tests: sheet.tests }).catch(
-      () => 'failed' as const,
-    );
+    const r = await importAccuracyTests(props.siteId, {
+      source,
+      tests: sumTests(sheet.tests, summed ? 'these' : 'last'),
+    }).catch(() => 'failed' as const);
     setOutcome(r);
     if (typeof r === 'string') return;
     setText('');
+    setSummed(false);
     props.onDone();
   };
   return (
@@ -100,6 +103,20 @@ export function AccuracyImport(props: {
             { key: 'system', label: t('accuracy.system'), align: 'end', render: (x) => x.systemCount },
             { key: 'manual', label: t('accuracy.manual'), align: 'end', render: (x) => x.manualCount },
           ]}
+        />
+      ) : null}
+      {hasSeveral(sheet.tests) ? (
+        <SelectField
+          id="as-summing"
+          label={t('accuracySheet.several')}
+          value={summed ? 'these' : 'last'}
+          options={(['last', 'these'] as const).map((s) => ({
+            value: s,
+            label: t(`accuracy.summing.${s}`),
+          }))}
+          onChange={(e) => {
+            setSummed(e.currentTarget.value === 'these');
+          }}
         />
       ) : null}
       <TextField

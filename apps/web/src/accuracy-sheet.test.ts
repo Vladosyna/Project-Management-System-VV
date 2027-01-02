@@ -1,6 +1,13 @@
 // D-108 — invented points and counts.
 import { expect, it } from 'vitest';
-import { readAccuracySheet, sheetDay, sheetTime } from './accuracy-sheet.ts';
+import {
+  hasSeveral,
+  readAccuracySheet,
+  sheetDay,
+  sheetTime,
+  sumTests,
+  type SheetTest,
+} from './accuracy-sheet.ts';
 
 const sheet = (...lines: string[][]) => lines.map((l) => l.join('\t')).join('\n');
 const HEAD = [
@@ -89,4 +96,18 @@ it('dates are day first unless the year leads; hours with am and pm', () => {
     '00:10',
     undefined,
   ]);
+});
+
+it('sums the tests of a point in the order of time, alone or with the ones recorded before', () => {
+  const at = (place: string, hour: string): SheetTest => ({
+    ...{ place, metric: 'traffic', systemCount: 10, manualCount: 10 },
+    ...{ windowFrom: `2026-12-19T${hour}:00:00Z`, windowTo: `2026-12-19T${hour}:10:00Z` },
+  });
+  const tests = [at('Door 1', '12'), at('Door 2', '11'), at('door 1', '10')];
+  expect([hasSeveral(tests), hasSeveral(tests.slice(1))]).toEqual([true, false]);
+  const adds = (how: 'last' | 'these' | 'all') =>
+    sumTests(tests, how).map((x) => `${String(x.place)} ${x.adds ? '+' : ''}`.trim());
+  expect(adds('last')).toEqual(['door 1', 'Door 2', 'Door 1']);
+  expect(adds('these')).toEqual(['door 1', 'Door 2', 'Door 1 +']);
+  expect(adds('all')).toEqual(['door 1 +', 'Door 2 +', 'Door 1 +']);
 });

@@ -58,7 +58,7 @@ const test = (sn: string, day: string, percent: number, verdict: 'passed' | 'fai
 const accuracy = (tests: SiteAccuracy['tests']): SiteAccuracy => ({
   clientId: 'c',
   thresholds: [{ metric: 'people_in', minPercent: 95, sourceRef: 'SOURCE-SECRET' }],
-  ...{ tests, totals: [], retest: [], notInOperation: [] },
+  ...{ tests, results: [], totals: [], retest: [], notInOperation: [] },
 });
 const life = (...steps: [string, string][]) => ({
   steps: steps.map(([step, doneOn]) => ({
