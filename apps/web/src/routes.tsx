@@ -40,6 +40,7 @@ import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallerPageScreen } from './pages/installer-page.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
 import { HandoverDocumentPage } from './pages/handover-document.tsx';
+import { AccuracyReportPage } from './pages/accuracy-report.tsx';
 import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CaseMailPage } from './pages/case-mail.tsx';
@@ -275,6 +276,13 @@ const handoverDocumentRoute = createRoute({
     return <HandoverDocumentPage {...handoverDocumentRoute.useParams()} />;
   },
 });
+const accuracyReportRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/accuracy-report/$siteId',
+  component: function HandoverDocumentScreen() {
+    return <AccuracyReportPage {...accuracyReportRoute.useParams()} />;
+  },
+});
 
 const submissionRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -317,6 +325,7 @@ const routeTree = rootRoute.addChildren([
 
     submissionRoute,
     handoverDocumentRoute,
+    accuracyReportRoute,
     guideRoute,
     wikiRoute,
     ...screenRoutes,
