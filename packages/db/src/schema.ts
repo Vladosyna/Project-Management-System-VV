@@ -621,7 +621,7 @@ export const warrantyTerm = pgTable('warranty_term', {
   clientId: uuid('client_id').notNull(),
   countryCode: text('country_code'),
   months: integer('months').notNull(),
-  startsAt: text('starts_at', { enum: ['installed', 'accepted'] }).notNull(),
+  startsAt: text('starts_at', { enum: ['delivered', 'installed', 'accepted'] }).notNull(),
   reference: text('reference').notNull(),
   setBy: uuid('set_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

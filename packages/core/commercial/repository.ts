@@ -18,6 +18,8 @@ import {
   supplierInvoice,
   quoteApproval,
   site,
+  shipment,
+  shipmentItem,
   siteStep,
   sql,
   userRole,
@@ -583,12 +585,26 @@ export async function storeWarranty(tx: Tx, siteId: string) {
     .orderBy(sql`${warrantyTerm.countryCode} NULLS LAST`)
     .limit(1);
   if (!terms) return { ...s, terms: null, from: null, until: null };
-  const [step] = await tx
+  const done = (
+    step: string,
+  ) => sql`(SELECT ${siteStep.doneOn} FROM ${siteStep} WHERE ${siteStep.siteId} = ${siteId}
+    AND ${siteStep.step} = ${step} AND ${siteStep.archivedAt} IS NULL)`;
+  // The hardware of the installation, complete: its last delivery by the installation day. Spares, replacements and what is
+  // sent later for more points do not move the start.
+  const delivered = sql`(SELECT max(${shipment.deliveredOn}) FROM ${shipment} WHERE ${shipment.archivedAt} IS NULL
+    AND ${shipment.confirmedAt} IS NOT NULL AND ${shipment.purpose} = 'installation'
+    AND ${shipment.deliveredOn} <= coalesce(${done('installed')}, 'infinity'::date)
+    AND EXISTS (SELECT 1 FROM ${shipmentItem} WHERE ${shipmentItem.shipmentId} = ${shipment.id}
+      AND ${shipmentItem.siteId} = ${siteId} AND ${shipmentItem.archivedAt} IS NULL))`;
+  const start = terms.startsAt === 'delivered' ? delivered : done(terms.startsAt);
+  const [days] = await tx
     .select({
-      from: siteStep.doneOn,
-      until: sql<string>`(${siteStep.doneOn} + make_interval(months => ${terms.months}::int) - interval '1 day')::date::text`,
+      from: sql<string | null>`${start}::text`,
+      until: sql<
+        string | null
+      >`(${start} + make_interval(months => ${terms.months}::int) - interval '1 day')::date::text`,
     })
-    .from(siteStep)
-    .where(and(eq(siteStep.siteId, siteId), eq(siteStep.step, terms.startsAt), isNull(siteStep.archivedAt)));
-  return { ...s, terms, from: step?.from ?? null, until: step?.until ?? null };
+    .from(site)
+    .where(eq(site.id, siteId));
+  return { ...s, terms, from: days?.from ?? null, until: days?.until ?? null };
 }
