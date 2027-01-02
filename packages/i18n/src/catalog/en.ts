@@ -538,6 +538,7 @@ export const en = {
   'warranty.state.running': 'In warranty until {until}',
   'warranty.state.ended': 'Warranty ended on {until}',
   'warranty.terms': '{months} months from {start}, {scope}. Stated in: {reference}',
+  'warranty.start.delivered': 'the delivery of the hardware',
   'warranty.start.accepted': 'the acceptance',
   'warranty.start.installed': 'the installation',
   'warranty.scope': 'Terms for',

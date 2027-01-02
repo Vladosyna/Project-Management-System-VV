@@ -523,6 +523,7 @@ export const zh = {
   'warranty.state.running': '质保期至 {until}',
   'warranty.state.ended': '质保已于 {until} 到期',
   'warranty.terms': '自{start}起 {months} 个月，{scope}。依据：{reference}',
+  'warranty.start.delivered': '硬件送达',
   'warranty.start.accepted': '验收',
   'warranty.start.installed': '安装',
   'warranty.scope': '适用范围',
