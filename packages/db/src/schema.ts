@@ -1842,20 +1842,38 @@ export const poException = pgTable('po_exception', {
 
 /** I8 (0065, D-58): one accuracy test of a counting point, and what a client accepts per metric. Internal only. */
 // prettier-ignore
-export const ACCURACY_METRICS = ['people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
+export const ACCURACY_METRICS = ['traffic', 'people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
 export const accuracyTest = pgTable('accuracy_test', {
   id: uuid('id').primaryKey(),
   clientId: uuid('client_id').notNull(),
   siteId: uuid('site_id').notNull(),
-  sn: text('sn').notNull(),
+  /** The sensor; empty when the sheet names only the counting point (0105). */
+  sn: text('sn'),
   metric: text('metric', { enum: ACCURACY_METRICS }).notNull(),
   windowFrom: timestamp('window_from', { withTimezone: true }).notNull(),
   windowTo: timestamp('window_to', { withTimezone: true }).notNull(),
   systemCount: integer('system_count').notNull(),
   manualCount: integer('manual_count').notNull(),
   note: text('note'),
+  /** 0105 (D-108): the counting point as on the test sheet, the level of the test, and the counts per gender or age. */
+  place: text('place'),
+  level: text('level', { enum: ['L1', 'L2', 'LD'] }),
+  lowTraffic: boolean('low_traffic').notNull().default(false),
+  classes: jsonb('classes').$type<{ name: string; system: number; manual: number }[]>(),
   caseId: uuid('case_id'),
   testedBy: uuid('tested_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
+/** 0105 (D-108): a counting point that cannot be tested yet, with the reason the client reads. */
+export const accuracyPointOut = pgTable('accuracy_point_out', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  place: text('place').notNull(),
+  reason: text('reason').notNull(),
+  recordedBy: uuid('recorded_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });

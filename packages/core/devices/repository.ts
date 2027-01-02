@@ -1,6 +1,7 @@
 // devices repository — the only place in this module that touches tables.
 import {
   ACCURACY_METRICS,
+  accuracyPointOut,
   accuracyTest,
   accuracyThreshold,
   and,
@@ -455,6 +456,26 @@ export async function caseOfSite(tx: Tx, id: string, siteId: string) {
 export async function insertAccuracyTest(tx: Tx, row: typeof accuracyTest.$inferInsert) {
   await tx.insert(accuracyTest).values(row);
 }
+export async function insertAccuracyTests(tx: Tx, rows: (typeof accuracyTest.$inferInsert)[]) {
+  if (rows.length > 0) await tx.insert(accuracyTest).values(rows);
+}
+/** D-108: the serial numbers of a store's devices. */
+export async function snsOfSite(tx: Tx, siteId: string) {
+  const here = and(eq(device.siteId, siteId), isNull(device.archivedAt));
+  return (await tx.select({ sn: device.sn }).from(device).where(here)).map((d) => d.sn);
+}
+/** D-108: the counting points of a store that cannot be tested yet. */
+export function pointsOut(tx: Tx, siteId: string) {
+  const here = and(eq(accuracyPointOut.siteId, siteId), isNull(accuracyPointOut.archivedAt));
+  const { id, place, reason } = accuracyPointOut;
+  return tx.select({ id, place, reason }).from(accuracyPointOut).where(here).orderBy(place);
+}
+export async function archivePointOut(tx: Tx, id: string, at: Date) {
+  await tx.update(accuracyPointOut).set({ archivedAt: at }).where(eq(accuracyPointOut.id, id));
+}
+export async function insertPointOut(tx: Tx, row: typeof accuracyPointOut.$inferInsert) {
+  await tx.insert(accuracyPointOut).values(row);
+}
 export async function lockAccuracyTest(tx: Tx, id: string) {
   const active = and(eq(accuracyTest.id, id), isNull(accuracyTest.archivedAt));
   return (await tx.select().from(accuracyTest).where(active).for('update'))[0];
@@ -473,6 +494,10 @@ const selectTests = (tx: Tx, which: Parameters<typeof and>[number]) =>
       systemCount: accuracyTest.systemCount,
       manualCount: accuracyTest.manualCount,
       note: accuracyTest.note,
+      place: accuracyTest.place,
+      level: accuracyTest.level,
+      lowTraffic: accuracyTest.lowTraffic,
+      classes: accuracyTest.classes,
       caseNumber: supportCase.number,
       testedBy: authUser.name,
     })

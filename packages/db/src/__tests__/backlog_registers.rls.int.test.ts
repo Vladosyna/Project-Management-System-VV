@@ -40,7 +40,12 @@ const cases = [
   [
     db.accuracyTest,
     { ...test, manualCount: 100, windowFrom: at, windowTo: new Date(at.getTime() + 3_600_000) },
-    [{ manualCount: 0 }, { windowTo: at }],
+    [{ manualCount: 0 }, { windowTo: at }, { sn: null }, { place: ' ' }],
+  ],
+  [
+    db.accuracyPointOut,
+    { ...store, place: 'Door 1', reason: 'Closed', recordedBy: by },
+    [{}, { reason: ' ' }],
   ],
   [db.accuracyThreshold, { clientId: clientA, metric: 'people_in', minPercent: '95', setBy: by }, [{}]],
   [
