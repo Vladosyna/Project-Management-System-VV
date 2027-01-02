@@ -45,6 +45,8 @@ Store → **Commercial**:
 
 ![Letter of commitment](img/store-letter.jpg)
 
+**Warranty.** At the bottom of the store's **Commercial** tab: in warranty until which day, ended, not started, or no terms recorded. **Record the warranty terms** (director, PM, finance) takes the months, the step they start with (acceptance or installation), and the contract clause or e-mail where this is stated. The terms hold for the client in every country, or only for this country, whose own terms go first. A case of the store shows the same line. The client never sees it.
+
 ## 5.4 Client quotations
 
 ![Client quotations](img/client-quotations.jpg)

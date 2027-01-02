@@ -23,18 +23,21 @@ import {
   loadCase,
   loadCaseThread,
   loadInstallerPartners,
+  loadWarranty,
   openCaseToClient,
   publishCaseComment,
   type CaseComment,
   type CaseDetail,
   type SiteSummary,
   type StaffMember,
+  type Warranty,
 } from '../api.ts';
 import { withBase } from '../base-path.ts';
 import { dayLabel } from '../dates.ts';
 import { CaseWorkItems } from './case-work-items.tsx';
 import { CaseLetters } from './case-mail.tsx';
 import { CaseStatusForm } from './case-status.tsx';
+import { useWarrantyText } from './site-warranty.tsx';
 
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed' | 'internal';
 const TEAMS = ['delivery', 'platform', 'algorithms', 'firmware', 'testing'] as const;
@@ -78,6 +81,24 @@ export function CasePanel(props: {
       },
     );
   }, []);
+  /** D-107: whether the store is in warranty, for the team that decides who pays. */
+  const warrantyText = useWarrantyText();
+  const [warranty, setWarranty] = useState<Warranty | null>(null);
+  const siteId = c?.siteId ?? null;
+  useEffect(() => {
+    let current = true;
+    setWarranty(null);
+    if (siteId)
+      loadWarranty(siteId).then(
+        (w) => {
+          if (current) setWarranty(w ?? null);
+        },
+        () => undefined,
+      );
+    return () => {
+      current = false;
+    };
+  }, [siteId]);
   const again = () => {
     setReload((n) => n + 1);
   };
@@ -146,6 +167,7 @@ export function CasePanel(props: {
         {fact(t('cases.internalEta'), day(c.eta))}
         {fact(t('cases.clientDate'), day(c.committedClientDate))}
         {c.devices.length > 0 ? fact(t('site.tile.devices'), c.devices.join(', ')) : null}
+        {warranty ? fact(t('warranty.title'), warrantyText(warranty)) : null}
         {shared ? fact(t('cases.clientSees'), c.clientTitle ?? '') : null}
       </ul>
       <CaseStatusForm

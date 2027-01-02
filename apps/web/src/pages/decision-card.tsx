@@ -77,6 +77,8 @@ const FIELDS = [
   'fields',
   'countryCode',
   'needed',
+  'months',
+  'startsAt',
   'userId',
   'leftOn',
   'successorId',
