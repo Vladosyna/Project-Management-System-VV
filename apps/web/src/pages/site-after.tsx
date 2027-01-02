@@ -75,6 +75,11 @@ export function SiteAfter(props: { siteId: string; life: SiteLifecycle }) {
             ) : undefined,
         }))}
       />
+      <p>
+        <Link to="/handover-document/$siteId" params={{ siteId: props.siteId }}>
+          {t('handoverDoc.link')}
+        </Link>
+      </p>
     </Card>
   );
 }

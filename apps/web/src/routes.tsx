@@ -39,6 +39,7 @@ import { ClientQuotationDocumentPage } from './pages/client-quotation-document.t
 import { ClientQuotationsPage } from './pages/client-quotations.tsx';
 import { InstallerPageScreen } from './pages/installer-page.tsx';
 import { InstallationCostsPage } from './pages/installation-costs.tsx';
+import { HandoverDocumentPage } from './pages/handover-document.tsx';
 import { SubmissionDocumentPage } from './pages/submission-document.tsx';
 import { TicketsPage } from './pages/tickets.tsx';
 import { CaseMailPage } from './pages/case-mail.tsx';
@@ -267,6 +268,14 @@ const installerPageRoute = createRoute({
   },
 });
 
+const handoverDocumentRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/handover-document/$siteId',
+  component: function HandoverDocumentScreen() {
+    return <HandoverDocumentPage {...handoverDocumentRoute.useParams()} />;
+  },
+});
+
 const submissionRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/submissions/$requestId/$revision',
@@ -307,6 +316,7 @@ const routeTree = rootRoute.addChildren([
     installerPageRoute,
 
     submissionRoute,
+    handoverDocumentRoute,
     guideRoute,
     wikiRoute,
     ...screenRoutes,
