@@ -19,7 +19,8 @@ import {
   type TestKernel,
 } from '../../kernel/index.ts';
 import { proposeRecord } from '../../commercial/index.ts';
-import { createClient, createSite, setCalibrationApproval } from '../../org/index.ts';
+import { syncDevices } from '../../devices/index.ts';
+import { createClient, createSite, setCalibrationApproval, setDeviceAlerts } from '../../org/index.ts';
 import {
   completeCalibration,
   openCalibrationAccess,
@@ -224,4 +225,47 @@ it('a large site goes part by part, for a client that approves too, until no par
   expect(states?.sort()).toEqual(['Shop 01 -', 'Shop 02 ready', 'Shop 03 -']);
   await part('Shop 02', { moreToCome: false });
   expect(await stateOf(mall)).toBeUndefined();
+});
+
+it('R58: pending opening on the platform with cameras up waits too, until calibrated or open', async () => {
+  const { id: clientId } = await t.kernel.execute(
+    createClient,
+    pm,
+    { shortCode: 'CLIENTE', name: 'Client E' },
+    'test',
+  );
+  const { id } = await t.kernel.execute(
+    createSite,
+    pm,
+    { clientId, countryCode: 'ES', cityCode: 'MAD', cityName: 'Madrid', name: 'Store 9', standard: 'S' },
+    'test',
+  );
+  const link = (platformRef: string) =>
+    t.kernel.execute(setDeviceAlerts, pm, { siteId: id, platformRef, alertsEnabled: false }, 'test');
+  t.grant(pm, setDeviceAlerts.permission);
+  t.grant(system, syncDevices.permission);
+  await link('mall-9');
+  const reads = (storeStatus: 'open' | 'pending' | undefined, status: 'online' | 'disabled') =>
+    t.kernel.execute(
+      syncDevices,
+      system,
+      {
+        siteId: id,
+        ...(storeStatus ? { storeStatus } : {}),
+        devices: [{ sn: 'TEST-0901', model: 'G6', status, channels: [] }],
+      },
+      'system',
+    );
+  await reads('pending', 'disabled');
+  expect(await stateOf(id)).toBeUndefined();
+  await reads('pending', 'online');
+  expect(await stateOf(id)).toMatchObject({ state: 'waiting_dpia', openingSoon: true, installedOn: null });
+  // A reading without the list of stores keeps what is known.
+  await reads(undefined, 'online');
+  expect(await stateOf(id)).toMatchObject({ openingSoon: true });
+  await reads('open', 'online');
+  expect(await stateOf(id)).toBeUndefined();
+  await reads('pending', 'online');
+  await link('mall-10');
+  expect(await stateOf(id)).toBeUndefined();
 });

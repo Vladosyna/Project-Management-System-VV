@@ -141,6 +141,8 @@ export const site = pgTable('site', {
   engineerId: uuid('engineer_id'),
   /** Migration 0015: the mall on the device platform (plazaUnid). */
   platformRef: text('platform_ref'),
+  /** Migration 0102 (R58): what the platform says of the store; never the store's own status. */
+  platformStatus: text('platform_status', { enum: ['open', 'closed', 'pending'] }),
   /** Migration 0015: offline alerts on or off for this project (checkbox, off by default). */
   deviceAlertsEnabled: boolean('device_alerts_enabled').notNull().default(false),
   /** Migration 0018 (E3): the client's gate template for this project, and the planned installation date. */

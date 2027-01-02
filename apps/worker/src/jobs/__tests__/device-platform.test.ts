@@ -261,6 +261,7 @@ describe('device platform job', () => {
       const k = recordingKernel({ sites: [{ ...open, engineerId: 'eng' }] });
       const run = await runDevicePlatformJob(k.kernel, fakeDevicePlatform(withStatus(2)));
       expect(refs(k.calls)).toEqual([[closedRef('site-a'), undefined]]);
+      expect(of(k.calls, 'devices.platform.syncDevices')[0]).toMatchObject({ storeStatus: 'closed' });
       expect(run.closedRaised).toBe(1);
       expect(k.calls.some((c) => c.name === 'org.site.setStatus')).toBe(false);
     });

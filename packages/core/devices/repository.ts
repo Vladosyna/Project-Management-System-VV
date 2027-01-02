@@ -89,6 +89,8 @@ export async function insertDevice(tx: Tx, row: typeof device.$inferInsert): Pro
 export { DEVICE_PLATFORM_STATUSES } from '@ocs/db';
 
 /** A project with its mall on the device platform (07-integrations: site = mall). */
+export const PLATFORM_STORE_STATUSES = ['open', 'closed', 'pending'] as const;
+export type PlatformStoreStatus = (typeof PLATFORM_STORE_STATUSES)[number];
 export async function findPlatformSite(tx: Tx, id: string) {
   return (
     await tx
@@ -249,6 +251,26 @@ export async function confirmDevice(
 }
 
 /** Active projects linked to a mall on the device platform (07-integrations: site = mall). */
+/** R58: what the platform says of the store at this reading. */
+export async function setPlatformStatus(tx: Tx, siteId: string, platformStatus: PlatformStoreStatus | null) {
+  await tx.update(site).set({ platformStatus }).where(eq(site.id, siteId));
+}
+/** The stores with a camera the platform lists and has not disabled. */
+export async function sitesWithCamerasUp(tx: Tx, siteIds: readonly string[]) {
+  if (siteIds.length === 0) return new Set<string>();
+  const rows = await tx
+    .selectDistinct({ siteId: device.siteId })
+    .from(device)
+    .where(
+      and(
+        inArray(device.siteId, [...siteIds]),
+        isNull(device.archivedAt),
+        isNotNull(device.platformStatus),
+        sql`${device.platformStatus} <> 'disabled'`,
+      ),
+    );
+  return new Set(rows.map((r) => r.siteId));
+}
 export async function platformLinkedSites(tx: Tx) {
   return tx
     .select({

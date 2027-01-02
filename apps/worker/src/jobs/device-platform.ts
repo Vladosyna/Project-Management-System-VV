@@ -124,7 +124,9 @@ export async function runDevicePlatformJob(
           },
         ];
       });
-      const sync = await kernel.execute(syncDevices, actor, { siteId: site.siteId, devices }, 'system');
+      const storeStatus = statusOn.get(site.platformRef);
+      const reading = { siteId: site.siteId, devices, ...(storeStatus === undefined ? {} : { storeStatus }) };
+      const sync = await kernel.execute(syncDevices, actor, reading, 'system');
 
       const ended = sync.offlineEnded.map((e) => r15Ref(e.deviceId, e.offlineSince));
       if (ended.length > 0) {

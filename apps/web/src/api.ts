@@ -2683,6 +2683,8 @@ export interface CalibrationQueueRow {
   readonly name: string;
   readonly countryCode: string;
   readonly installedOn: string | null;
+  /** R58: the platform calls the store pending opening, its cameras are up. */
+  readonly openingSoon: boolean;
   readonly dpiaOn: string | null;
   readonly requestedOn: string | null;
   readonly accessFrom: string | null;

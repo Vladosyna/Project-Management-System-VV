@@ -16,7 +16,9 @@ import {
   DEVICE_PLATFORM_STATUSES,
   findPlatformSite,
   insertDevices,
+  PLATFORM_STORE_STATUSES,
   registeredNotListed,
+  setPlatformStatus,
   unbindChannelsNotIn,
   upsertChannels,
   updateDeviceFromPlatform,
@@ -32,6 +34,8 @@ export const syncDevices = defineCommand({
   permission: devicesPermissions.syncDevices,
   input: z.object({
     siteId: z.uuid(),
+    /** R58: what the platform says of the store; null: it does not say. Left out when it could not be read. */
+    storeStatus: z.enum(PLATFORM_STORE_STATUSES).nullable().optional(),
     devices: z
       .array(
         z.object({
@@ -58,6 +62,8 @@ export const syncDevices = defineCommand({
     if (!project) throw new NotFound('site', i.siteId);
     if (project.platformRef === null)
       throw new Conflict('this project is not linked to a mall on the platform');
+
+    if (i.storeStatus !== undefined) await setPlatformStatus(ctx.tx, project.id, i.storeStatus);
 
     /** `since`: when it went offline (for offline_ended, since when it was down). */
     const event = (
@@ -176,7 +182,7 @@ export const syncDevices = defineCommand({
         objectId: project.id,
         clientId: project.clientId,
         before: null,
-        after: result,
+        after: i.storeStatus === undefined ? result : { ...result, storeStatus: i.storeStatus },
       },
     };
   },

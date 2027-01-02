@@ -154,6 +154,7 @@ export async function activeSites(tx: Tx, filter: SiteFilter = {}) {
       gateTemplateId: site.gateTemplateId,
       status: site.status,
       engineerId: site.engineerId,
+      platformStatus: site.platformStatus,
     })
     .from(site)
     .where(
