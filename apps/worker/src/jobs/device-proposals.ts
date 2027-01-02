@@ -45,12 +45,10 @@ export async function runDeviceProposalsJob(kernel: Pick<Kernel, 'execute' | 're
       return true;
     });
     if (missing.length === 0) continue;
-    const rows = missing
-      .slice(0, 1000)
-      .map((f) => ({
-        sn: f.code,
-        ...(f.kind === 'arrived_not_listed' && f.model ? { model: f.model } : {}),
-      }));
+    const rows = missing.slice(0, 1000).map((f) => ({
+      sn: f.code,
+      ...(f.kind === 'arrived_not_listed' && f.model ? { model: f.model } : {}),
+    }));
     const source = `Device check: ${sourceOf(missing)}`.slice(0, 300);
     try {
       await kernel.execute(
