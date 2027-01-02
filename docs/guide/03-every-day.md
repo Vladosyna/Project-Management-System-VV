@@ -74,7 +74,7 @@ A mail, file or order states another number of sensors or another date than OCS 
 |---|---|
 | Two values stand | OCS keeps using its own and marks the store; the client report says "Date to be confirmed" |
 | A PM or director knows which is right | Picks it, writes why, **Confirm**. Never an AI agent |
-| OCS had no value | **Confirm** writes it at once: the date as the planned installation date, the sensors as the first installation plan with the types the source names. No type named: you choose the model; only the colour missing: you choose the colour. Without the model only the number is confirmed |
+| OCS had no value | **Confirm** writes it at once: the date as the planned installation date, the sensors as the first installation plan with the types the source names. A type without a colour is planned as white and marked **colour not stated**. No type named: you choose the model. Without the model only the number is confirmed |
 | The other value is right | **Change it** opens the plan or the date; the mark stays until it is changed there |
 | Nobody knows | **Text to ask the market** gives a text to copy. It names no source; you send it |
 
@@ -151,7 +151,7 @@ Below it, under **Values and forms to check**: stores and forms from a market, s
 | You want to | Do |
 |---|---|
 | Confirm one or many | **Confirm**, or tick and **Confirm selected**. The line stays about 6 seconds with **Undo**; only then is it recorded. Each is confirmed on its own; a refused one stays with the reason |
-| Confirm a number of sensors or a date a source states | OCS has no value and one is stated: the line shows how many sensors and of which type. Every type named: **Confirm** is one press, also for many ticked. Otherwise write why and choose the model or colour that is missing. A line OCS refuses, for example a date without a complete site card, stays with the reason. Several values, or OCS has its own: **Choose on the store** |
+| Confirm a number of sensors or a date a source states | OCS has no value and one is stated: the line shows how many sensors and of which type. Every type named: **Confirm** is one press, also for many ticked. A missing colour means white. No type named: write why and choose the model. A line OCS refuses, for example a date without a complete site card, stays with the reason. Several values, or OCS has its own: **Choose on the store** |
 | Refuse a wrong record | **Reject**, or tick and **Reject selected**, write the reason beside the list and press **Reject records**. It goes to the archive and to **Decided this week**. After a refused DPIA or LPA the record before it is in force again; the devices of a refused shipment are free for another one; after a refused new version of a file the confirmed one stays |
 | Refuse a form, a store or a file from a market | Open it by its link; a suggested form answer has **Reject** right there. For another file, ask the market in the form |
 | Refuse a version changed in the DingTalk folder | Put it right in DingTalk: the file there is the main one |

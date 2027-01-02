@@ -41,7 +41,7 @@ import { recordWords } from '../record-words.ts';
 import { refreshNavCounts } from '../nav-counts.ts';
 import { answerText } from '../market-input.ts';
 import { inWords, proposalTitle } from '../proposal-text.ts';
-import { confirmStated, openTypes, SensorModelField, sensorsText, type Picks } from '../stated-value.tsx';
+import { confirmStated, SensorModelField, sensorsText } from '../stated-value.tsx';
 import { useAddress } from '../use-address.ts';
 import { ConfirmRecords } from './confirm-records.tsx';
 import { DecisionQuestions } from './decision-questions.tsx';
@@ -52,11 +52,11 @@ import { StoreProposalReview } from './store-proposal.tsx';
 /** Ticked for one press: the suggested answers of a form, and the only value stated for a store. */
 const canPick = (r: Confirmation) => r.kind === 'formAnswer' || onlyValue(r) !== undefined;
 
-/** What a person still chooses for the sensors of a record. */
-const asksOf = (r: Confirmation) => (r.stated?.fact === 'sensor_count' ? openTypes(r.stated.sensors) : []);
+/** Sensors whose model the source does not name: a person chooses it. */
+const asksModel = (r: Confirmation) => r.stated?.fact === 'sensor_count' && !r.stated.sensors;
 /** The only number stated, with every sensor named: nothing is left to choose, so one press confirms it. */
 const complete = (r: Confirmation) =>
-  r.stated?.fact === 'sensor_count' && onlyValue(r) !== undefined && asksOf(r).length === 0;
+  r.stated?.fact === 'sensor_count' && onlyValue(r) !== undefined && !asksModel(r);
 
 const TABS = ['ai', 'records', 'questions', 'decided'] as const;
 
@@ -150,11 +150,11 @@ export function ProposalsPage() {
   /** The reason typed for the ticked records, and what it is for; null while nobody is asked for one. */
   const [reason, setReason] = useState<string | null>(null);
   /** What the sources leave open about the sensors of the ticked stores: a colour, or the model. */
-  const [picks, setPicks] = useState<Picks>({});
+  const [model, setModel] = useState('');
   const [money, setMoney] = useState<CommercialPortfolioRow[] | undefined>();
   const ask = () => {
     setReason('');
-    setPicks({});
+    setModel('');
   };
   const clear = () => {
     setPicked([]);
@@ -210,7 +210,7 @@ export function ProposalsPage() {
       if (!r.siteId || !r.stated || value === undefined) continue;
       const { fact, source, sensors } = r.stated;
       const reasonOf = why || t('facts.asStated', { source }).slice(0, 500);
-      const said = { fact, value, reason: reasonOf, source, sensors, picks };
+      const said = { fact, value, reason: reasonOf, source, sensors, model };
       const outcome = await confirmStated(r.siteId, said).catch(() => 'refused' as const);
       if (outcome !== 'ok')
         refused[r.id] =
@@ -237,8 +237,7 @@ export function ProposalsPage() {
   const others = records.filter(({ r }) => !canConfirmHere(r.kind));
   const here = others.flatMap(({ r }) => (canPick(r) ? [r] : []));
   const chosen = here.filter((r) => picked.includes(r.id));
-  const asks = [...new Set(chosen.flatMap(asksOf))];
-  const catalogueOf = chosen.find((r) => asksOf(r).length > 0)?.siteId;
+  const catalogueOf = chosen.find(asksModel)?.siteId;
   const kind = (command: string) => t(`aiProposals.target.${command}` as MessageKey);
   const byId = new Map(staff.map((x) => [x.id, x.name]));
   /** A value of a store as "Sensors: No value yet → 3"; everything else by its own label. */
@@ -549,27 +548,19 @@ export function ProposalsPage() {
                       }}
                     />
                   )}
-                  {reason !== null && catalogueOf
-                    ? asks.map((type) => (
-                        <SensorModelField
-                          key={type}
-                          id={`proposals-model-${type}`}
-                          siteId={catalogueOf}
-                          type={type}
-                          value={picks[type] ?? ''}
-                          onChange={(code) => {
-                            setPicks({ ...picks, [type]: code });
-                          }}
-                        />
-                      ))
-                    : null}
+                  {reason !== null && catalogueOf ? (
+                    <SensorModelField
+                      id="proposals-model"
+                      siteId={catalogueOf}
+                      value={model}
+                      onChange={setModel}
+                    />
+                  ) : null}
                   <Button
                     size="sm"
                     variant="primary"
                     disabled={
-                      sending ||
-                      reason?.trim() === '' ||
-                      (reason !== null && asks.some((type) => !picks[type]))
+                      sending || reason?.trim() === '' || (reason !== null && Boolean(catalogueOf) && !model)
                     }
                     onClick={() => {
                       // Which value of a store is right is settled with a reason (D-85).

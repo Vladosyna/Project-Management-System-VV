@@ -3348,7 +3348,7 @@ export const en = {
   'proposals.kind.storeFact': 'Value to check',
   'proposals.chooseValue': 'Choose on the store',
   'facts.model': 'Sensor model for the plan',
-  'facts.colour': 'Colour of the {model}',
+  'facts.noColour': 'colour not stated',
   'facts.asStated': 'As stated: {source}',
   'facts.noTypes': 'type not stated',
   'facts.noModel': 'Not known yet: confirm the number only',

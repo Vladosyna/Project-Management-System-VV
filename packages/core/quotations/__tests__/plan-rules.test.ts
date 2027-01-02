@@ -1,5 +1,6 @@
 // D-60 examples: the plan's quoted devices and the change between versions.
 import { describe, expect, it } from 'vitest';
+import { catalogue } from '../rules/catalogue.config.ts';
 import { planChanges, quotedDevices } from '../rules/plan.ts';
 import { sensorsOf } from '../rules/quotation.ts';
 
@@ -50,4 +51,9 @@ describe('installation plan (D-60)', () => {
       { item: 'BRACKET-W', from: 6, to: 0 },
     ]);
   });
+});
+
+it('D-104: every sensor model has a white variant, its code is the model without spaces and "-W"', () => {
+  for (const { model = '' } of catalogue.filter((c) => c.kind === 'sensor'))
+    expect(catalogue.map((c) => c.code)).toContain(`${model.replace(/ /g, '').toUpperCase()}-W`);
 });
