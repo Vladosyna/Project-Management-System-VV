@@ -91,3 +91,14 @@ it('a point not in operation is named with its reason until it is back', async (
   await set(null);
   expect((await read()).notInOperation).toEqual([]);
 });
+
+it('one more test of a point is summed with the one before, or takes its place', async () => {
+  const on = (day: string, over: object = {}) => ({
+    ...{ windowFrom: `2026-12-${day}T10:00:00Z`, windowTo: `2026-12-${day}T10:10:00Z`, ...over },
+  });
+  await load([row('Door 7', 8, 9, on('18')), row('Door 7', 11, 11, on('19', { adds: true }))]);
+  const door = async () => (await read()).results.find((x) => x.name === 'Door 7');
+  expect(await door()).toMatchObject({ systemCount: 19, manualCount: 20, percent: 95, attempts: 2 });
+  await load([row('Door 7', 30, 30, on('21'))]);
+  expect(await door()).toMatchObject({ systemCount: 30, manualCount: 30, attempts: 3 });
+});
