@@ -20,17 +20,27 @@ import {
   setAccuracyThreshold,
   type SiteAccuracy as Accuracy,
 } from '../api.ts';
+import { storeClock, storeMoment } from '../store-time.ts';
+import { AccuracyImport } from './accuracy-import.tsx';
 import { DeviceLink } from './device-log.tsx';
 import { loadPart } from '../load-part.ts';
 
-const METRICS = ['people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
+const METRICS = ['traffic', 'people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'] as const;
 const TEST = { sn: '', metric: 'people_in', from: '', to: '', system: '', manual: '', note: '' };
 const LIMIT = { metric: 'people_in', minPercent: '', sourceRef: '' };
 type Outcome = 'ok' | 'forbidden' | 'invalid' | 'failed';
 type Change = (e: { currentTarget: { value: string } }) => void;
 
-export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boolean }) {
-  const { t, language } = useI18n();
+export function SiteAccuracy({
+  siteId,
+  countryCode,
+  canSet,
+}: {
+  siteId: string;
+  countryCode: string;
+  canSet: boolean;
+}) {
+  const { t } = useI18n();
   const [data, setData] = useState<Accuracy | 'forbidden' | 'failed' | null>(null);
   const [sns, setSns] = useState<readonly string[]>([]);
   const [test, setTest] = useState(TEST);
@@ -83,17 +93,19 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
     />
   );
   const save = () => {
-    const [from, to] = [new Date(test.from), new Date(test.to)];
+    const [from, to] = [test.from, test.to].map((x) =>
+      storeMoment(x.slice(0, 10), x.slice(11, 16), countryCode),
+    );
     const input = () => ({
       sn: test.sn,
       metric: test.metric,
-      windowFrom: from.toISOString(),
-      windowTo: to.toISOString(),
+      windowFrom: from,
+      windowTo: to,
       systemCount: Number(test.system),
       manualCount: Number(test.manual),
       ...(test.note.trim() ? { note: test.note } : {}),
     });
-    const bad = Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || test.system === '';
+    const bad = !from || !to || test.system === '';
     return run(
       () => (bad ? Promise.resolve('invalid' as const) : recordAccuracyTest(siteId, input())),
       () => {
@@ -101,8 +113,7 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
       },
     );
   };
-  const time = (iso: string) =>
-    new Date(iso).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' });
+  const time = (iso: string) => Object.values(storeClock(iso, countryCode)).join(' ');
   return (
     <div className="ocs-stack">
       {data.thresholds.length === 0 ? <p>{t('accuracy.noThreshold')}</p> : null}
@@ -115,6 +126,26 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
           })}
         </p>
       ))}
+      {data.totals.length > 0 ? (
+        <ul>
+          {data.totals.map((x) => (
+            <li key={`${x.level ?? ''} ${x.metric}`}>
+              {t('accuracy.total', {
+                what: [x.level, t(`accuracy.metric.${x.metric}`)].filter(Boolean).join(' · '),
+                points: String(x.points),
+                percent: String(x.percent),
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {data.retest.length > 0 ? (
+        <FormMessage tone="error">
+          {t('accuracy.retest', {
+            points: data.retest.map((x) => `${x.place} (${String(x.percent)} %)`).join(', '),
+          })}
+        </FormMessage>
+      ) : null}
       {data.tests.length === 0 ? (
         <p>{t('accuracy.none')}</p>
       ) : (
@@ -124,11 +155,16 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
           rowId={(x) => x.id}
           columns={[
             {
-              key: 'sn',
-              label: t('accuracy.sn'),
+              key: 'place',
+              label: t('accuracy.place'),
               phone: 'title',
-              render: (x) => <DeviceLink siteId={siteId} sn={x.sn} />,
+              render: (x) => (
+                <>
+                  {x.place} {x.sn ? <DeviceLink siteId={siteId} sn={x.sn} /> : null}
+                </>
+              ),
             },
+            { key: 'level', label: t('accuracy.level'), render: (x) => x.level ?? '—' },
             { key: 'metric', label: t('accuracy.metric'), render: (x) => t(`accuracy.metric.${x.metric}`) },
             { key: 'from', label: t('accuracy.from'), render: (x) => time(x.windowFrom) },
             { key: 'to', label: t('accuracy.to'), render: (x) => time(x.windowTo) },
@@ -192,6 +228,10 @@ export function SiteAccuracy({ siteId, canSet }: { siteId: string; canSet: boole
       {outcome ? (
         <FormMessage tone={outcome === 'ok' ? 'ok' : 'error'}>{t(`accuracy.outcome.${outcome}`)}</FormMessage>
       ) : null}
+      <details onToggle={loadSns}>
+        <summary>{t('accuracySheet.title')}</summary>
+        <AccuracyImport siteId={siteId} countryCode={countryCode} sns={sns} onDone={reload} />
+      </details>
       <details onToggle={loadSns}>
         <summary>{t('accuracy.record')}</summary>
         <Form onSubmit={save}>

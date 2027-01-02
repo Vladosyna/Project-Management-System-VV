@@ -138,6 +138,8 @@ Never write a password or a network link here.
 
 **Record a test**: device, what was counted, from and to, system and manual count. OCS shows the accuracy and, once a PM or director has **Set what the client accepts**, whether it passed.
 
+**Load a test sheet** records all tests of a store at once: copy the sheet from Excel with its headings (counting point, level, date, start and end, system and manual count; `点位`, `点位等级`, `日期`, `开始时间`, `结束时间`, `系统人次`, `人工人次` work too), check what OCS read, and record it. Load the same sheet again when it has new lines: what is recorded already stays. Times are those of the store. Gender and age go in columns such as `Male system`, `Male manual`, `19-35 system`. Above the table stand the results per level, from the last test of each point, and the points to test again.
+
 ![Accuracy tests](img/store-accuracy.jpg)
 
 Click a serial number for the log of that device: what was done, when, the result, photos. The log stays with the device when it moves to another store. **Take back** a wrong entry with a reason.
