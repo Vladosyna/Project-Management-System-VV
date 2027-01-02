@@ -121,6 +121,8 @@ After the installation OCS watches: no confirmed PO (R14), no approved DPIA (R24
 
 ![An installed store waits for acceptance](img/store-installed.jpg)
 
+**Handover document for the client** (the link under **What is left**) puts the documents the client gets into one page: the summary with the dates and the warranty, the Equipment Handover List (serial number, MAC address, place), the accuracy results and the open items you type in. Above it OCS says what is still missing. **Print or save as PDF**, check it and send it yourself. Broken and lost devices, addresses of the network and internal notes are never in it.
+
 Open **Installation Acceptance Form** (S) or **Acceptance Certificate** (L) under **Market input → Open a form**. When every item is settled, the *Accepted* step offers **Use the checklist as proof**. Five working days after acceptance without a client invoice the PM gets an action (R5).
 
 ## 2.8 On hold, closed, moved to someone else
