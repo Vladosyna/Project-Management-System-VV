@@ -136,7 +136,7 @@ Never write a password or a network link here.
 
 ## 6.8 Accuracy tests and the device log
 
-**Record a test**: device, what was counted, from and to, system and manual count. OCS shows the accuracy and, once a PM or director has **Set what the client accepts**, whether it passed.
+**Record a test**: the counting point or its device, what was counted, the level, from and to, system and manual count; for gender and age the counts per class. Were there several tests of the point? Press **Add another test** and choose: the last one counts, or they are summed (for example to reach twenty people). A later test takes the place of an earlier one unless you sum them; every test stays in the table. OCS shows the accuracy and, once a PM or director has **Set what the client accepts**, whether it passed.
 
 **Load a test sheet** records all tests of a store at once: copy the sheet from Excel with its headings (counting point, level, date, start and end, system and manual count; `点位`, `点位等级`, `日期`, `开始时间`, `结束时间`, `系统人次`, `人工人次` work too), check what OCS read, and record it. Load the same sheet again when it has new lines: what is recorded already stays. Times are those of the store. Gender and age go in columns such as `Male system`, `Male manual`, `19-35 system`. Above the table stand the results per level, and the points to test again.
 

@@ -2701,14 +2701,24 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(accuracy.getByText('the client accepts 95 % or more')).toBeVisible();
   await accuracy.getByText('Record a test').click();
   await accuracy.getByLabel('Device (SN)').selectOption('SN-E2E-AI-2');
+  await accuracy.getByLabel('What was counted').first().selectOption('people_in');
   await accuracy.getByLabel('From (time of the store)').fill('2026-01-10T10:00');
   await accuracy.getByLabel('To (time of the store)').fill('2026-01-10T11:00');
   await accuracy.getByLabel('System count').fill('90');
-  await accuracy.getByLabel('Manual count').fill('100');
+  // Two tests of the same point, summed.
+  await accuracy.getByRole('button', { name: 'Add another test' }).click();
+  const second = accuracy.getByRole('group', { name: 'Test 2' });
+  await second.getByLabel('From (time of the store)').fill('2026-01-10T12:00');
+  await second.getByLabel('To (time of the store)').fill('2026-01-10T12:30');
+  await second.getByLabel('System count').fill('50');
+  await second.getByLabel('Manual count').fill('50');
+  await accuracy.getByLabel('Several tests of this point').selectOption('these');
+  await accuracy.getByLabel('Manual count').first().fill('100');
   await accuracy.getByRole('button', { name: 'Record test' }).click();
-  await expect(accuracy.getByRole('row', { name: /SN-E2E-AI-2 — People in/ })).toContainText(
-    'Below the threshold',
-  );
+  const counted = accuracy.getByRole('row', { name: /SN-E2E-AI-2 — People in/ });
+  await expect(counted).toHaveCount(2);
+  await expect(counted.first()).toContainText('93.3 % from 2 tests summed');
+  await expect(counted.first()).toContainText('Below the threshold');
   // D-108: the sheet of the engineers, pasted from Excel.
   await accuracy.getByText('Load a test sheet').click();
   const heads = ['点位', '点位等级', '日期', '开始时间', '结束时间', '系统人次', '人工人次'];
@@ -2723,7 +2733,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
 
   // D-76: from the serial number to the page of the device; an entry of its log with a photo.
   const technical = new URL(pm.url()).pathname;
-  await accuracy.getByRole('link', { name: 'SN-E2E-AI-2' }).click();
+  await accuracy.getByRole('link', { name: 'SN-E2E-AI-2' }).first().click();
   const log = pm.getByRole('region', { name: 'Device log' });
   await log.getByLabel('When (your time)').fill('2026-01-10T10:30');
   await log.getByLabel('What was done and the result').fill('Angle set to 30 degrees');

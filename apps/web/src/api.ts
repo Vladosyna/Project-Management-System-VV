@@ -2454,8 +2454,6 @@ export const addDeviceRecord = (siteId: string, input: Record<string, unknown>) 
   send('POST', deviceLogPath(siteId), input);
 export const takeBackDeviceRecord = (id: string, reason: string) =>
   send('POST', `/api/device-records/${encodeURIComponent(id)}/archive`, { reason });
-export const recordAccuracyTest = (siteId: string, input: Record<string, unknown>) =>
-  send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy`, input);
 /** D-108: a whole test sheet; says how many were new. */
 export async function importAccuracyTests(siteId: string, input: object) {
   const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/accuracy/import`, {
