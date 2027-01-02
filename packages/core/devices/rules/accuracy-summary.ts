@@ -37,7 +37,7 @@ export function pointResults(tests: readonly Tested[]) {
     const manualCount = total(counted, (x) => x.manualCount);
     return [
       {
-        ...{ name: last.place ?? last.sn ?? '', level: last.level, metric: last.metric },
+        ...{ name: last.place ?? last.sn ?? '', sn: last.sn, level: last.level, metric: last.metric },
         systemCount: total(counted, (x) => x.systemCount),
         manualCount,
         classes:
