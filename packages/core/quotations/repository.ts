@@ -145,6 +145,8 @@ export async function quotationRows(tx: Tx, by: { readonly id?: string; readonly
     .where(
       and(
         isNull(clientQuotation.archivedAt),
+        // D-106: not those of a client in the archive.
+        sql`NOT EXISTS (SELECT 1 FROM client gone WHERE gone.id = ${clientQuotation.clientId} AND gone.archived_at IS NOT NULL)`,
         by.id === undefined ? undefined : eq(clientQuotation.id, by.id),
         by.clientId === undefined ? undefined : eq(clientQuotation.clientId, by.clientId),
       ),

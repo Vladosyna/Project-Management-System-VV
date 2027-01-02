@@ -260,7 +260,7 @@ export async function allShipments(tx: Tx) {
     .select({ s: shipment, clientCode: client.shortCode })
     .from(shipment)
     .innerJoin(client, eq(client.id, shipment.clientId))
-    .where(isNull(shipment.archivedAt))
+    .where(and(isNull(shipment.archivedAt), isNull(client.archivedAt)))
     .orderBy(desc(shipment.createdAt));
 }
 export async function itemsOf(tx: Tx, ids: readonly string[]) {
