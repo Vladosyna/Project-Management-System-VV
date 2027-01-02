@@ -49,7 +49,9 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `commercial.warranty.set` | Record how long the warranty of a client runs and from which step, for every country or for one, with where it is stated (SOP-DEL-01 A5, D-107); an AI agent proposes it. | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |  |  |  |
 | `commercial.weeklyChanges.read` | Friday weekly report per client (E11 AC1, D-44): the client's commercial records (quotation, PO, invoice, DPIA, price list) added, confirmed or archived in one week | ✓ | ✓ |  |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `devices.accuracy.read` | I8: a store's accuracy tests with their percent and the verdict by the client's threshold. | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
+| `devices.accuracyPoint.setOut` | D-108: note a counting point that cannot be tested yet and why, or that it is back. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.accuracyTest.archive` | I8: take back a wrong accuracy test, with the reason; it is archived, never deleted. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
+| `devices.accuracyTest.import` | D-108: record the accuracy tests of a store from one test sheet. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.accuracyTest.record` | I8: record a counting point compared with a manual count, on a device of the store. | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |  |  |  |
 | `devices.accuracyThreshold.set` | I8: set the accuracy a client accepts per metric, with where it was agreed. | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
 | `devices.batchIssues.read` | R47: stores with devices from a batch with a known problem (system only) |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |

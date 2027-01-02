@@ -51,6 +51,8 @@ import {
   addDeviceRecord,
   deviceLog,
   recordAccuracyTest,
+  importAccuracyTests,
+  setPointOut,
   takeBackDeviceRecord,
   recordFirmwareIssue,
   registerDevice,
@@ -1267,6 +1269,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
   api.post('/sites/:siteId/accuracy', async (c) => {
     const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
     return c.json(await rt.kernel.execute(recordAccuracyTest, c.get('actor'), input, 'web'), 201);
+  });
+  // D-108: a whole test sheet, and a counting point that cannot be tested yet.
+  api.post('/sites/:siteId/accuracy/import', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(importAccuracyTests, c.get('actor'), input, 'web'));
+  });
+  api.post('/sites/:siteId/accuracy/point-out', async (c) => {
+    const input = { ...(await c.req.json<object>()), siteId: c.req.param('siteId') };
+    return c.json(await rt.kernel.execute(setPointOut, c.get('actor'), input, 'web'));
   });
   // D-76: the log of one device, by its serial number; photos and files go through /sites/:siteId/files.
   api.get('/sites/:siteId/device-log', async (c) =>
