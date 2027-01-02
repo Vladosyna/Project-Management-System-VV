@@ -29,3 +29,6 @@ export { documentShares, fmtCents, signedCents, toEurCents } from './rules/docum
 /** I3 (D-58): a letter of commitment instead of the client PO, until a date. */
 export { approvePoException, requestPoException, withdrawPoException } from './commands/po-exception.ts';
 export { poExceptionQuery } from './queries/po-exception.ts';
+/** D-107: the warranty of a client's stores. */
+export { setWarranty } from './commands/set-warranty.ts';
+export { warranty } from './queries/warranty.ts';

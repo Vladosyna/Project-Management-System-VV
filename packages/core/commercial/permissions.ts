@@ -84,5 +84,14 @@ export const commercialPermissions = {
       "I3: a store's letter of commitment, the day its PO is due and whether the sponsor accepted it.",
     roles: ['director', 'pm', 'sales', 'finance', 'management', 'sponsor', 'ai_agent'],
   }),
+  setWarranty: permission('commercial.warranty.set', {
+    description:
+      'Record how long the warranty of a client runs and from which step, for every country or for one, with where it is stated (SOP-DEL-01 A5, D-107); an AI agent proposes it.',
+    roles: ['director', 'pm', 'finance'],
+  }),
+  warranty: permission('commercial.warranty.read', {
+    description: 'Whether a store is in warranty, until when and by which terms (SOP-DEL-01 A5, D-107).',
+    roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'ai_agent'],
+  }),
   // gen:permissions — `pnpm gen:command` and `pnpm gen:query` add entries above this line.
 };

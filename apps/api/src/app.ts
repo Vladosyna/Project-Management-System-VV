@@ -148,6 +148,8 @@ import {
   linkSites,
   unlinkSite,
   poExceptionQuery,
+  setWarranty,
+  warranty,
   portfolio as commercialPortfolio,
   proposeRecord,
   requestPoException,
@@ -1629,6 +1631,14 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
       ),
     ),
   );
+  // D-107: the warranty of a store, and the terms of its client.
+  api.get('/sites/:siteId/warranty', async (c) =>
+    c.json(await rt.kernel.read(warranty, c.get('actor'), { siteId: c.req.param('siteId') })),
+  );
+  api.post('/clients/:clientId/warranty', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(setWarranty, c.get('actor'), input, 'web'));
+  });
   api.get('/sites/:siteId/handover-needed', async (c) =>
     c.json(await rt.kernel.read(handoverNeeded, c.get('actor'), { siteId: c.req.param('siteId') })),
   );
