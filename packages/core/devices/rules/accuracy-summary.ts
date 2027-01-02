@@ -19,8 +19,8 @@ export interface Tested extends Counted {
 const total = <T>(rows: readonly T[], of: (x: T) => number) => rows.reduce((n, x) => n + of(x), 0);
 
 /** The result of each counting point, per level and metric. */
-export function pointResults<T extends Tested>(tests: readonly T[]) {
-  const points = new Map<string, T[]>();
+export function pointResults(tests: readonly Tested[]) {
+  const points = new Map<string, Tested[]>();
   for (const x of [...tests].sort((a, b) => a.windowTo.getTime() - b.windowTo.getTime())) {
     const key = [(x.place ?? x.sn ?? '').toLowerCase(), x.level, x.metric].join('\n');
     points.set(key, [...(points.get(key) ?? []), x]);
@@ -58,10 +58,7 @@ export function pointResults<T extends Tested>(tests: readonly T[]) {
   });
 }
 
-export function accuracySummary<T extends Tested>(
-  tests: readonly T[],
-  minOf: (metric: string) => number | null,
-) {
+export function accuracySummary(tests: readonly Tested[], minOf: (metric: string) => number | null) {
   const results = pointResults(tests).map((x) => {
     const percent = accuracyPercent(x);
     return { ...x, percent, verdict: verdict(percent, minOf(x.metric)) };
