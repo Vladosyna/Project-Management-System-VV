@@ -3259,7 +3259,7 @@ export const zh = {
   'proposals.kind.storeFact': '待核对的数值',
   'proposals.chooseValue': '在门店页面选择',
   'facts.model': '计划中的传感器型号',
-  'facts.colour': '{model} 的颜色',
+  'facts.noColour': '未说明颜色',
   'facts.asStated': '按来源：{source}',
   'facts.noTypes': '未说明型号',
   'facts.noModel': '暂不清楚：仅确认数量',

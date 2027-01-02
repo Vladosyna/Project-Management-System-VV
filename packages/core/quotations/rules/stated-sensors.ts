@@ -1,5 +1,5 @@
-// D-85, D-103: which sensors a source states: a catalogue code, or a model where it names no colour. A person picks the colour
-// then; it is never guessed.
+// D-85, D-103: which sensors a source states: a catalogue code, or a model where it names no colour:
+// kept as stated, planned as the white one (D-104).
 import { z } from 'zod';
 import { catalogue } from './catalogue.config.ts';
 
