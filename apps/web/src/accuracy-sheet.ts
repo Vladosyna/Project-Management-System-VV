@@ -86,7 +86,9 @@ export function sheetTime(text: string): string | undefined {
   const hour = half ? (Number(found[1]) % 12) + (half === 'p' ? 12 : 0) : Number(found[1]);
   return hour > 23 || Number(found[2]) > 59 ? undefined : `${pad(String(hour))}:${String(found[2])}`;
 }
-const count = (text: string | undefined) => (text && /^\d+$/.test(text) ? Number(text) : undefined);
+/** A whole number, or undefined. */
+export const readCount = (text: string | undefined) =>
+  text && /^\d+$/.test(text) ? Number(text) : undefined;
 
 export function readAccuracySheet(text: string, countryCode: string): AccuracySheet {
   const lines = text
@@ -136,7 +138,7 @@ export function readAccuracySheet(text: string, countryCode: string): AccuracySh
       const found: SheetTest[] = [];
       let bad = false;
       if (get('system') !== '' || get('manual') !== '') {
-        const [systemCount, manualCount] = [count(get('system')), count(get('manual'))];
+        const [systemCount, manualCount] = [readCount(get('system')), readCount(get('manual'))];
         if (systemCount === undefined || !manualCount) bad = true;
         // L2 counts twenty people; fewer means the whole window had fewer.
         else
@@ -147,7 +149,7 @@ export function readAccuracySheet(text: string, countryCode: string): AccuracySh
       }
       for (const metric of ['gender', 'age'] as const) {
         const given = classes.flatMap((c, n) =>
-          c?.metric === metric && values[n]?.trim() ? [{ ...c, value: count(values[n].trim()) }] : [],
+          c?.metric === metric && values[n]?.trim() ? [{ ...c, value: readCount(values[n].trim()) }] : [],
         );
         if (given.length === 0) continue;
         const of = (name: string, side: 'system' | 'manual') =>
