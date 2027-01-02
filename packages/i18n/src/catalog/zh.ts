@@ -2076,6 +2076,10 @@ export const zh = {
   'accuracy.class.36-55': '36-55 岁',
   'accuracy.class.56+': '56+ 岁',
   'accuracySheet.several': '表中部分点位有多次测试',
+  'accuracy.out': '未启用的点位（{count}）',
+  'accuracy.outReason': '原因（客户会在报告中看到）',
+  'accuracy.outSave': '标记为未启用',
+  'accuracy.back': '已恢复启用',
   'accuracySheet.title': '导入测试表',
   'accuracySheet.intro':
     '从 Excel 复制整张表（含表头）：点位、点位等级、日期、开始时间、结束时间、系统人次、人工人次。性别和年龄用“男 系统”“男 人工”“19-35 系统”这样的列。时间为门店当地时间。',

@@ -2467,6 +2467,9 @@ export async function importAccuracyTests(siteId: string, input: object) {
   if (!res.ok) throw new Error(`POST accuracy import → ${String(res.status)}`);
   return (await res.json()) as { readonly recorded: number; readonly known: number };
 }
+/** D-108: a counting point that cannot be tested yet; null when it is back. */
+export const setPointOut = (siteId: string, place: string, reason: string | null) =>
+  send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy/point-out`, { place, reason });
 export const archiveAccuracyTest = (id: string, reason: string) =>
   send('POST', `/api/accuracy-tests/${encodeURIComponent(id)}/archive`, { reason });
 export const setAccuracyThreshold = (input: Record<string, unknown>) =>
