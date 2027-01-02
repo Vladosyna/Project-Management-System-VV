@@ -112,13 +112,7 @@ describe('org.client.setArchived', () => {
     await runAsOwner(testDb.url, `UPDATE site SET platform_ref = 'mall-1' WHERE id = $1`, [sites[0]]);
     await set(true);
     const other = await t.kernel.execute(createClient, director, { shortCode: 'CLIENTC', name: 'C' }, 'test');
-    const place = {
-      countryCode: 'PT',
-      cityCode: 'OPO',
-      cityName: 'Porto',
-      name: 'Site 009',
-      standard: 'S',
-    };
+    const place = { countryCode: 'PT', cityCode: 'OPO', cityName: 'Porto', name: 'Site 9', standard: 'S' };
     const { id } = await t.kernel.execute(createSite, director, { clientId: other.id, ...place }, 'test');
     await runAsOwner(testDb.url, `UPDATE site SET platform_ref = 'mall-1' WHERE id = $1`, [id]);
     await expect(set(false)).rejects.toThrow('CLIENTA-PT-LIS-001');

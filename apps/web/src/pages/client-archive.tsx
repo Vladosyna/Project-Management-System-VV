@@ -32,7 +32,7 @@ export function ClientArchive(props: { clients: readonly ClientSummary[]; onDone
     setAttempt((n) => n + 1);
     props.onDone();
   };
-  const option = (c: ClientSummary, label: string) => ({ value: c.id, label });
+  const nameOf = (c: ClientSummary) => `${c.shortCode} — ${c.name}`;
   return (
     <details className="ocs-more">
       <summary>{t('clientArchive.title', { count: String(gone.length) })}</summary>
@@ -44,8 +44,8 @@ export function ClientArchive(props: { clients: readonly ClientSummary[]; onDone
           value={clientId}
           options={[
             { value: '', label: t('clientArchive.pick') },
-            ...props.clients.map((c) => option(c, `${c.shortCode} — ${c.name}`)),
-            ...gone.map((c) => option(c, t('clientArchive.gone', { client: `${c.shortCode} — ${c.name}` }))),
+            ...props.clients.map((c) => ({ value: c.id, label: nameOf(c) })),
+            ...gone.map((c) => ({ value: c.id, label: t('clientArchive.gone', { client: nameOf(c) }) })),
           ]}
           onChange={(e) => {
             setClientId(e.currentTarget.value);
