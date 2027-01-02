@@ -15,6 +15,7 @@ import { letterProposalsJob } from './jobs/letter-proposals.ts';
 import { runCaseAlertsJob } from './jobs/case-alerts.ts';
 import { runCommercialAlertsJob } from './jobs/commercial-alerts.ts';
 import { runInstallerAlertsJob } from './jobs/installer-alerts.ts';
+import { runCrewPassportsJob } from './jobs/crew-passports.ts';
 import { runIntakeConditionsJob } from './jobs/intake-conditions.ts';
 import { runFormRecheckJob } from './jobs/form-recheck.ts';
 import { runFormRemindersJob } from './jobs/form-reminders.ts';
@@ -337,6 +338,15 @@ const queue = await startScheduledJobs(env('OCS_QUEUE_DATABASE_URL') || env('OCS
     run: async () => {
       const run = await runIntakeConditionsJob(runtime.kernel);
       console.log(JSON.stringify({ job: 'intake-conditions', ...run }));
+    },
+  },
+  {
+    // D-101: passport numbers go a week after the visit.
+    name: 'crew-passports',
+    everyMinutes: 1440,
+    run: async () => {
+      const run = await runCrewPassportsJob(runtime.kernel);
+      console.log(JSON.stringify({ job: 'crew-passports', ...run }));
     },
   },
   {

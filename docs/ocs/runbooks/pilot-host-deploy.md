@@ -80,7 +80,7 @@ If the scanner stops, uploads fail and nothing unscanned is kept.
 
 Each group has its own switch in `packages/core/permissions/checker.ts`: `MARKET_ACCESS_ENABLED`, `PARTNER_ACCESS_ENABLED`,
 `CLIENT_ACCESS_ENABLED`. A switch is turned on in an `arch/` PR with a decisions-log entry, after a person's security
-review of that scope (03-engineering-rules §7). On the host first:
+review of that scope (03-engineering-rules §7); for the market the audit of 1 Jan 2027 counts (D-102). On the host first:
 
 1. The client address (sign-in rate limits, above) and the virus scan with file storage (above).
 2. nginx, in the `location` of the pages (`/ocs/`), where the API's own headers do not reach:

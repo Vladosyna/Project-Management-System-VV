@@ -850,6 +850,14 @@ export async function crewOfVisit(tx: Tx, siteId: string, on: string): Promise<C
   return members;
 }
 
+/** D-101: takes the passport numbers out of the lists of visits before this day (0100); how many lists had one. */
+export async function eraseCrewPassports(tx: Tx, before: string): Promise<number> {
+  const { rows } = await tx.execute<{ lists: number }>(
+    sql`SELECT app.erase_crew_passports(${before}) AS lists`,
+  );
+  return rows[0]?.lists ?? 0;
+}
+
 export async function settleCrew(
   tx: Tx,
   id: string,

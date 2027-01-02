@@ -11,8 +11,8 @@ export const CLIENT_ACCESS_ENABLED = false;
 /** Installers with their own account (D-83): their visits, photos and scanned cameras. */
 export const PARTNER_ACCESS_ENABLED = false;
 /**
- * The market link alone (D-37): a named person fills their own country's forms. Off until its scoped security review by
- * a person (03-engineering-rules §7); turning it on is an architect-role change with a decisions-log entry.
+ * The market link alone (D-37): a named person fills their own country's forms. Its security review is the audit of
+ * 1 Jan 2027 (D-102); off until the host items of the runbook are done. Turning it on is an architect-role change with a decisions-log entry.
  */
 export const MARKET_ACCESS_ENABLED = false;
 
