@@ -2701,14 +2701,24 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await expect(accuracy.getByText('the client accepts 95 % or more')).toBeVisible();
   await accuracy.getByText('Record a test').click();
   await accuracy.getByLabel('Device (SN)').selectOption('SN-E2E-AI-2');
-  await accuracy.getByLabel('From (your time)').fill('2026-01-10T10:00');
-  await accuracy.getByLabel('To (your time)').fill('2026-01-10T11:00');
+  await accuracy.getByLabel('From (time of the store)').fill('2026-01-10T10:00');
+  await accuracy.getByLabel('To (time of the store)').fill('2026-01-10T11:00');
   await accuracy.getByLabel('System count').fill('90');
   await accuracy.getByLabel('Manual count').fill('100');
   await accuracy.getByRole('button', { name: 'Record test' }).click();
-  await expect(accuracy.getByRole('row', { name: /SN-E2E-AI-2 People in/ })).toContainText(
+  await expect(accuracy.getByRole('row', { name: /SN-E2E-AI-2 — People in/ })).toContainText(
     'Below the threshold',
   );
+  // D-108: the sheet of the engineers, pasted from Excel.
+  await accuracy.getByText('Load a test sheet').click();
+  const heads = ['点位', '点位等级', '日期', '开始时间', '结束时间', '系统人次', '人工人次'];
+  const lines = [heads, ['Door 1', 'L2', '2026-01-10', '17:00', '17:10', '20', '20']];
+  await accuracy.getByLabel('Test sheet', { exact: true }).fill(lines.map((l) => l.join('\t')).join('\n'));
+  await accuracy.getByLabel('Where it comes from').fill('Sheet of 10 Jan');
+  await accuracy.screenshot({ path: 'test-results/accuracy-sheet-en.png' });
+  await accuracy.getByRole('button', { name: 'Record the tests (1)' }).click();
+  await expect(accuracy.getByText('1 recorded, 0 were recorded before.')).toBeVisible();
+  await expect(accuracy.getByText('L2 · People in and out: 100 % over 1 points')).toBeVisible();
   await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });
 
   // D-76: from the serial number to the page of the device; an entry of its log with a photo.

@@ -46,6 +46,7 @@ const work: InstallationWorkbench = {
 const test = (sn: string, day: string, percent: number, verdict: 'passed' | 'failed') => ({
   id: sn + day,
   sn,
+  ...{ place: null, level: null, lowTraffic: false, classes: null, note: null },
   metric: 'people_in' as const,
   windowFrom: `${day}T10:00:00Z`,
   windowTo: `${day}T11:00:00Z`,
@@ -57,7 +58,7 @@ const test = (sn: string, day: string, percent: number, verdict: 'passed' | 'fai
 const accuracy = (tests: SiteAccuracy['tests']): SiteAccuracy => ({
   clientId: 'c',
   thresholds: [{ metric: 'people_in', minPercent: 95, sourceRef: 'SOURCE-SECRET' }],
-  tests,
+  ...{ tests, totals: [], retest: [], notInOperation: [] },
 });
 const life = (...steps: [string, string][]) => ({
   steps: steps.map(([step, doneOn]) => ({
@@ -109,6 +110,17 @@ describe('handoverDocument (SOP-DEL-04 CIP-L §5)', () => {
       ['SN-B', '2027-01-04', 97, 95],
     ]);
     expect(d.missing.map((m) => m.key)).toEqual(['notInstalled', 'noPlace', 'belowThreshold']);
+  });
+
+  it('a test of a counting point named on the sheet counts for the sensor at that place (D-108)', () => {
+    const named = { ...test('SN-X', '2027-01-04', 98, 'passed'), sn: null };
+    const tests = [
+      { ...named, place: 'north gate, left door' },
+      { ...named, id: 'x2', place: 'Shop 7' },
+    ];
+    const d = handoverDocument([device('SN-B')], work, accuracy(tests), life(['installed', '2027-01-02']));
+    expect(d.tests.map((x) => x.name)).toEqual(['north gate, left door', 'Shop 7']);
+    expect(d.missing).toEqual([]);
   });
 
   it('carries nothing internal: no address, switch, note, source, problem or partner', () => {

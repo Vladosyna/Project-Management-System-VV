@@ -356,6 +356,7 @@ export function SitePage(props: { siteId: string; tab?: SiteTab; roles: readonly
           <Card title={t('accuracy.title')} titleId="site-accuracy">
             <SiteAccuracy
               siteId={props.siteId}
+              countryCode={site.countryCode}
               canSet={props.roles.some((r) => r === 'director' || r === 'pm')}
             />
           </Card>

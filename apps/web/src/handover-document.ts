@@ -12,7 +12,9 @@ export interface EquipmentRow {
   readonly place: string | null;
 }
 export interface TestRow {
-  readonly sn: string;
+  /** The counting point, or the sensor when the test named no point. */
+  readonly name: string;
+  readonly sn: string | null;
   readonly metric: SiteAccuracy['tests'][number]['metric'];
   readonly on: string;
   readonly system: number;
@@ -60,10 +62,12 @@ export function handoverDocument(
     .sort((a, b) => (a.pointNo ?? Infinity) - (b.pointNo ?? Infinity) || a.sn.localeCompare(b.sn));
 
   const known = new Set(equipment.map((e) => e.sn));
+  const nameOf = (x: { sn: string | null; place: string | null }) => x.place ?? x.sn ?? '';
   const last = new Map<string, TestRow>();
   for (const x of [...(accuracy?.tests ?? [])].sort((a, b) => a.windowTo.localeCompare(b.windowTo)))
-    if (known.has(x.sn))
-      last.set(`${x.sn} ${x.metric}`, {
+    if (x.sn === null || known.has(x.sn))
+      last.set(`${nameOf(x).toLowerCase()} ${x.metric}`, {
+        name: nameOf(x),
         sn: x.sn,
         metric: x.metric,
         on: x.windowTo.slice(0, 10),
@@ -74,9 +78,9 @@ export function handoverDocument(
         verdict: x.verdict,
       });
   const tests = [...last.values()].sort(
-    (a, b) => a.sn.localeCompare(b.sn) || a.metric.localeCompare(b.metric),
+    (a, b) => a.name.localeCompare(b.name) || a.metric.localeCompare(b.metric),
   );
-  const tested = new Set(tests.map((x) => x.sn));
+  const tested = new Set(tests.flatMap((x) => [x.sn, x.name.toLowerCase()]));
   const dayOf = (step: string) => life.steps.find((s) => s.step === step)?.doneOn ?? null;
   const sns = (rows: readonly { sn: string }[]) => [...new Set(rows.map((r) => r.sn))];
   const gaps: readonly (readonly [Missing, readonly string[] | boolean])[] = [
@@ -84,8 +88,8 @@ export function handoverDocument(
     ['noDevices', equipment.length === 0],
     ['noMac', sns(equipment.filter((e) => e.mac === null))],
     ['noPlace', sns(equipment.filter((e) => e.place === null))],
-    ['noTest', sns(equipment.filter((e) => !tested.has(e.sn)))],
-    ['belowThreshold', sns(tests.filter((x) => x.verdict === 'failed'))],
+    ['noTest', sns(equipment.filter((e) => !tested.has(e.sn) && !tested.has(e.place?.toLowerCase() ?? '')))],
+    ['belowThreshold', sns(tests.flatMap((x) => (x.verdict === 'failed' ? [{ sn: x.name }] : [])))],
     ['noThreshold', tests.some((x) => x.min === null)],
   ];
   return {

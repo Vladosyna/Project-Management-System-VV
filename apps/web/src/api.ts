@@ -2348,7 +2348,7 @@ export const recordSystemAccess = (input: Record<string, unknown>) =>
 export const changeSystemAccess = (id: string, what: 'extend' | 'revoke', input: Record<string, unknown>) =>
   send('POST', `/api/system-access/${encodeURIComponent(id)}/${what}`, input);
 
-type AccuracyMetric = 'people_in' | 'people_out' | 'gender' | 'age' | 'queue' | 'engagement';
+type AccuracyMetric = 'traffic' | 'people_in' | 'people_out' | 'gender' | 'age' | 'queue' | 'engagement';
 /** I8: a store's accuracy tests and what its client accepts. */
 export interface SiteAccuracy {
   readonly clientId: string;
@@ -2359,7 +2359,14 @@ export interface SiteAccuracy {
   }[];
   readonly tests: readonly {
     readonly id: string;
-    readonly sn: string;
+    /** Empty when the sheet named only the counting point. */
+    readonly sn: string | null;
+    readonly place: string | null;
+    readonly level: 'L1' | 'L2' | 'LD' | null;
+    readonly lowTraffic: boolean;
+    readonly classes:
+      readonly { readonly name: string; readonly system: number; readonly manual: number }[] | null;
+    readonly note: string | null;
     readonly metric: AccuracyMetric;
     readonly windowFrom: string;
     readonly windowTo: string;
@@ -2367,6 +2374,28 @@ export interface SiteAccuracy {
     readonly manualCount: number;
     readonly percent: number;
     readonly verdict: 'passed' | 'failed' | null;
+  }[];
+  /** D-108: the last test of each counting point, summed per level. */
+  readonly totals: readonly {
+    readonly level: 'L1' | 'L2' | 'LD' | null;
+    readonly metric: AccuracyMetric;
+    readonly points: number;
+    readonly systemCount: number;
+    readonly manualCount: number;
+    readonly percent: number;
+    readonly minPercent: number | null;
+    readonly verdict: 'passed' | 'failed' | null;
+  }[];
+  /** Points whose last test is below what the client accepts. */
+  readonly retest: readonly {
+    readonly place: string;
+    readonly metric: AccuracyMetric;
+    readonly percent: number;
+  }[];
+  readonly notInOperation: readonly {
+    readonly id: string;
+    readonly place: string;
+    readonly reason: string;
   }[];
 }
 export async function loadAccuracy(siteId: string): Promise<SiteAccuracy | 'forbidden'> {
@@ -2411,6 +2440,19 @@ export const takeBackDeviceRecord = (id: string, reason: string) =>
   send('POST', `/api/device-records/${encodeURIComponent(id)}/archive`, { reason });
 export const recordAccuracyTest = (siteId: string, input: Record<string, unknown>) =>
   send('POST', `/api/sites/${encodeURIComponent(siteId)}/accuracy`, input);
+/** D-108: a whole test sheet; says how many were new. */
+export async function importAccuracyTests(siteId: string, input: object) {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/accuracy/import`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.status === 403) return 'forbidden' as const;
+  if (res.status === 400 || res.status === 404) return 'invalid' as const;
+  if (!res.ok) throw new Error(`POST accuracy import → ${String(res.status)}`);
+  return (await res.json()) as { readonly recorded: number; readonly known: number };
+}
 export const archiveAccuracyTest = (id: string, reason: string) =>
   send('POST', `/api/accuracy-tests/${encodeURIComponent(id)}/archive`, { reason });
 export const setAccuracyThreshold = (input: Record<string, unknown>) =>

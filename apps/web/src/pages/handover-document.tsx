@@ -198,7 +198,7 @@ export function HandoverDocumentPage(props: { siteId: string }) {
           <ReportSection id="hd-tests" title={t('handoverDoc.tests')}>
             <table className="ocs-table">
               {head(
-                t('handoverDoc.sn'),
+                t('accuracy.place'),
                 t('accuracy.metric'),
                 t('handoverDoc.testedOn'),
                 t('accuracy.system'),
@@ -208,8 +208,8 @@ export function HandoverDocumentPage(props: { siteId: string }) {
               )}
               <tbody>
                 {doc.tests.map((x) => (
-                  <tr key={`${x.sn} ${x.metric}`}>
-                    <td>{x.sn}</td>
+                  <tr key={`${x.name} ${x.metric}`}>
+                    <td>{x.name}</td>
                     <td>{t(`accuracy.metric.${x.metric}`)}</td>
                     <td>{day(x.on)}</td>
                     <td>{x.system}</td>
