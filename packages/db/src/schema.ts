@@ -1878,6 +1878,8 @@ export const storeFact = pgTable('store_fact', {
   siteId: uuid('site_id').notNull(),
   fact: text('fact', { enum: STORE_FACTS }).notNull(),
   value: text('value').notNull(),
+  /** Which sensors make up the number, null when the source does not say. Type: a catalogue code, or a model without its colour. */
+  sensors: jsonb('sensors').$type<readonly { readonly type: string; readonly count: number }[]>(),
   sourceKind: text('source_kind', { enum: FACT_SOURCES }).notNull(),
   sourceRef: text('source_ref').notNull(),
   statedOn: date('stated_on', { mode: 'string' }).notNull(),

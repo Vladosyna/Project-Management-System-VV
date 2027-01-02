@@ -117,7 +117,7 @@ describe('quotations.proposal.save / read — P1 (D-43)', () => {
     );
     const none = await t.kernel.read(siteProposal, pm, { siteId: id });
     expect([none.active, none.earlier]).toEqual([null, []]);
-    expect(none.catalogue).toContainEqual({ code: 'MOUNT-BRACKET-B', kind: 'accessory' });
+    expect(none.catalogue).toContainEqual({ code: 'MOUNT-BRACKET-B', kind: 'accessory', model: null });
   });
 
   it('refuses no lines, a zero count, an item twice, an item not in the catalogue, no sensor, and an unknown store', async () => {

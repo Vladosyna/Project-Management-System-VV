@@ -108,3 +108,20 @@ it('sensors: "05" is 5, and without a plan any count is to confirm', async () =>
   const sensors = (await t.kernel.read(storeFacts, pm, { siteId })).find((f) => f.fact === 'sensor_count');
   expect(sensors).toMatchObject({ used: null, state: 'confirm', statements: [{ value: '5' }] });
 });
+
+it('D-103: a source may name the types; they add up, and the same source read again may add them', async () => {
+  const sensors = [
+    { type: 'G6S-B', count: 1 },
+    { type: 'G6', count: 4 },
+  ];
+  const as = (more: object, value = '5') =>
+    state(value, 'Layout v3', { fact: 'sensor_count', sourceKind: 'file', ...more });
+  for (const wrong of [{ sensors: [{ type: 'G6', count: 4 }] }, { sensors: [{ type: 'X1', count: 5 }] }])
+    await expect(as(wrong)).rejects.toThrow(ValidationFailed);
+  await expect(state('2027-02-02', 'Mail', { sensors })).rejects.toThrow(ValidationFailed);
+  // The number alone stands already (above): with its types it is kept as well, once.
+  expect((await as({ sensors })).id).not.toBeNull();
+  expect((await as({ sensors: [...sensors].reverse() })).id).toBeNull();
+  const read = (await t.kernel.read(storeFacts, pm, { siteId })).find((f) => f.fact === 'sensor_count');
+  expect(read?.statements.map((x) => x.sensors)).toEqual([null, [...sensors].reverse()]);
+});

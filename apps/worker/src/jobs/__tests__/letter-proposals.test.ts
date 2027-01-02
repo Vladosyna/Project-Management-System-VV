@@ -183,6 +183,21 @@ it('enters everything one letter says: facts as stated, a note and a task as pro
   ]);
 });
 
+it('D-103: the types of the cameras go with their number; types that do not fit are left out', async () => {
+  const count = (type: string, n: number) => ({
+    ...{ kind: 'sensor_count', projectId: store1, value: '6' },
+    sensors: [{ type, count: n }],
+  });
+  const { written, kernel } = set([letter('1')]);
+  const { reader } = fakeLetterReader(() => found(count('G6-W', 6), count('G6', 4), count('X1', 6)));
+  await letterProposalsJob(kernel, reader)(now);
+  expect(written.map((w) => (w.input as { sensors?: unknown }).sensors)).toEqual([
+    [{ type: 'G6-W', count: 6 }],
+    undefined,
+    undefined,
+  ]);
+});
+
 it('one finding OCS refuses does not hold up the others, and the letter is not read again', async () => {
   const { written, kernel } = set([letter('1')], [], 'lifecycle.storeFact.record');
   const { asked, reader } = fakeLetterReader(() => found(...several));

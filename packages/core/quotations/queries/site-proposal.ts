@@ -34,7 +34,7 @@ export const siteProposal = defineQuery({
       active: versions.find((v) => !v.archived) ?? null,
       earlier: versions.filter((v) => v.archived),
       // The items a plan may hold (D-60), for the plan table.
-      catalogue: catalogue.map((c) => ({ code: c.code, kind: c.kind })),
+      catalogue: catalogue.map((c) => ({ code: c.code, kind: c.kind, model: 'model' in c ? c.model : null })),
     };
   },
 });

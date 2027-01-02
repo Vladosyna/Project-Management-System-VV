@@ -464,6 +464,7 @@ export interface Confirmation {
     readonly used: string | null;
     readonly values: readonly string[];
     readonly source: string;
+    readonly sensors?: StatedSensors | null;
   };
   readonly decided?: {
     readonly decision: 'confirmed' | 'accepted' | 'rejected' | 'returned';
@@ -660,7 +661,11 @@ interface ProposalVersion {
 export interface SiteProposal {
   readonly active: ProposalVersion | null;
   readonly earlier: readonly ProposalVersion[];
-  readonly catalogue: readonly { code: string; kind: 'sensor' | 'edge' | 'accessory' }[];
+  readonly catalogue: readonly {
+    code: string;
+    kind: 'sensor' | 'edge' | 'accessory';
+    model: string | null;
+  }[];
 }
 /** Undefined when the role may not see it (403). */
 export async function loadProposal(siteId: string): Promise<SiteProposal | undefined> {
@@ -2633,6 +2638,8 @@ export const loadSubmission = (requestId: string, revision: string) =>
 
 /** R49 (D-85): a value of a store, what OCS uses and what sources state. */
 export type StatedFact = 'sensor_count' | 'installation_date';
+/** Type: a catalogue code, or a model where the source names no colour. */
+export type StatedSensors = readonly { readonly type: string; readonly count: number }[];
 export type FactSource = 'email' | 'file' | 'record' | 'person';
 export interface StoreFact {
   readonly fact: StatedFact;
@@ -2642,6 +2649,7 @@ export interface StoreFact {
   readonly statements: readonly {
     readonly id: string;
     readonly value: string;
+    readonly sensors: StatedSensors | null;
     readonly sourceKind: FactSource;
     readonly sourceRef: string;
     readonly statedOn: string;
