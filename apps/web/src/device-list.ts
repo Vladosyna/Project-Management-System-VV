@@ -17,7 +17,7 @@ const COLUMNS: Record<DeviceField, readonly string[]> = {
   status: ['status', '状态'],
 };
 
-function cells(line: string, separator: string): string[] {
+export function cells(line: string, separator: string): string[] {
   const out: string[] = [];
   let cell = '';
   let quoted = false;
