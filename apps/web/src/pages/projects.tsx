@@ -82,8 +82,9 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
   const pm = address.get('pm');
   const engineer = address.get('engineer');
   const view = PROJECT_VIEWS.find((v) => v === address.get('view')) ?? PROJECT_VIEWS[0];
-  /** The client list and commercial data do not depend on the filters: loaded once (review of #142). */
-  const [lists] = useState(() => Promise.all([loadPortfolio(), loadCommercialPortfolio()]));
+  /** The client list and commercial data do not depend on the filters: loaded once (review of #142), again after an archive. */
+  const readLists = () => Promise.all([loadPortfolio(), loadCommercialPortfolio()]);
+  const [lists, setLists] = useState(readLists);
   /** Read again after stores were marked as installed. */
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -482,7 +483,15 @@ export function ProjectsPage(props: { roles: readonly string[] }) {
       {data === null ? <p>{t('common.loading')}</p> : null}
       {data === 'forbidden' ? <p>{t('projects.noAccess')}</p> : null}
       {data === 'failed' ? <FormMessage tone="error">{t('projects.failed')}</FormMessage> : null}
-      {showClients ? <PortfolioClients /> : null}
+      {showClients ? (
+        <PortfolioClients
+          mayArchive={props.roles.includes('director')}
+          onChanged={() => {
+            setLists(readLists());
+            address.set({ client: ALL, country: ALL });
+          }}
+        />
+      ) : null}
       {loaded ? (
         <>
           <nav className="ocs-tabs" aria-label={t('projects.views')}>

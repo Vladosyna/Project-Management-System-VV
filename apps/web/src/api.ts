@@ -642,6 +642,22 @@ export const setComplianceScope = (clientId: string, scope: string) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/compliance-scope`, { scope });
 
 /** D-98: whether this client approves every calibration first. */
+/** D-106: the clients in the archive; archiving and restoring take a reason. */
+export const loadArchivedClients = () => getJson<ClientSummary[]>('/api/clients?archived=true');
+export async function saveClientArchived(
+  clientId: string,
+  archived: boolean,
+  reason: string,
+): Promise<WriteOutcome | 'conflict'> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/archived`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ archived, reason }),
+  });
+  if (res.status === 409) return 'conflict';
+  return writeOutcome(res, 'POST', 'client archive');
+}
 export const saveCalibrationApproval = (clientId: string, required: boolean) =>
   send('POST', `/api/clients/${encodeURIComponent(clientId)}/calibration-approval`, { required });
 

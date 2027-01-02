@@ -247,6 +247,7 @@ External roles (`client`, `partner`) are switched off in the checker until the V
 | `org.calibrationApproval.set` | Set whether a client approves every calibration in its own system before it starts (D-98); large sites (L) never wait for it. | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `org.client.create` | Create a client (top of the SOP-DEL-02 hierarchy) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.client.list` | See the clients the signed-in person may see: short code and name (E1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  | ✓ |
+| `org.client.setArchived` | Archive a client with its stores when none of them is open, or restore it, with a reason; a person only (D-106) | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `org.complianceScope.set` | Set whether a client agrees DPIA and LPA per store or once per country (D-45); per country, a country record covers every store. | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
 | `org.partner.assign` | Assign a partner to a client under the next Partner letter | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |
 | `org.partner.create` | Register a partner company (real name, staff only) | ✓ |  |  |  |  |  |  | ✓ |  |  |  |  |  |
