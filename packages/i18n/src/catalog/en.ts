@@ -827,6 +827,12 @@ export const en = {
     'The handover is off for all stores of this client in {country} since {since}. Reason: {reason}',
   'intake.switch.off': 'Switch the handover off for {country}',
   'intake.switch.on': 'Switch the handover on for {country}',
+  'intake.switch.isOffAll':
+    'The handover is off for all stores of this client, in every country, since {since}. Reason: {reason}',
+  'intake.switch.offAll': 'Switch it off for the whole client, every country',
+  'intake.switch.onAll': 'Switch it on for the whole client, every country',
+  'intake.switch.hintAll':
+    'This changes every store of this client, also in countries added later. Cards already written stay.',
   'intake.switch.reason': 'Reason',
   'intake.switch.hint': 'This changes every store of this client in {country}. Cards already written stay.',
   'intake.none': 'No Handover Card yet. Sales starts it here.',

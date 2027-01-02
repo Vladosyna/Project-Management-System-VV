@@ -106,7 +106,7 @@ describe('intake.conditions.expire', () => {
 
   it('a market with the handover off gets no card and no alert until it is on again (D-71)', async () => {
     clock.advance({ hours: 24 });
-    const set = (needed: boolean, actor = director, countryCode = 'GB') =>
+    const set = (needed: boolean, actor = director, countryCode: string | null = 'GB') =>
       t.kernel.execute(
         setHandoverNeeded,
         actor,
@@ -120,12 +120,23 @@ describe('intake.conditions.expire', () => {
     expect(await off()).toBeNull();
     await set(false);
     await expect(set(false)).rejects.toBeInstanceOf(Conflict);
-    expect(await off()).toEqual({ reason: 'Running rollout', since: '2026-11-25' });
+    expect(await off()).toEqual({ reason: 'Running rollout', since: '2026-11-25', wholeClient: false });
     expect((await expire()).expired).toEqual([]);
     await expect(
       t.kernel.execute(submitHandoverCard, sales, { siteId: siteA }, 'test'),
     ).rejects.toBeInstanceOf(RuleViolation);
     await set(true);
+    expect(await off()).toBeNull();
+    // D-105: the client in every country; one country is then not switched on by itself.
+    await expect(set(true, director, null)).rejects.toBeInstanceOf(Conflict);
+    await set(false, director, null);
+    expect(await off()).toMatchObject({ wholeClient: true });
+    expect((await expire()).expired).toEqual([]);
+    await expect(
+      t.kernel.execute(submitHandoverCard, sales, { siteId: siteA }, 'test'),
+    ).rejects.toBeInstanceOf(RuleViolation);
+    await expect(set(true)).rejects.toThrow('every country');
+    await set(true, director, null);
     expect(await off()).toBeNull();
   });
 

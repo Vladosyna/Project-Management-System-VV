@@ -15,7 +15,14 @@ export const handoverNeeded = defineQuery({
     return {
       clientId,
       countryCode,
-      off: off ? { reason: off.reason, since: off.createdAt.toISOString().slice(0, 10) } : null,
+      off: off
+        ? {
+            reason: off.reason,
+            since: off.createdAt.toISOString().slice(0, 10),
+            /** D-105: off for the client in every country, not for this market only. */
+            wholeClient: off.countryCode === null,
+          }
+        : null,
     };
   },
 });
