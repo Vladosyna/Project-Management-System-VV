@@ -11,6 +11,11 @@ export const orgPermissions = {
     description: 'See the clients the signed-in person may see: short code and name (E1)',
     roles: ['director', 'pm', 'sales', 'rnd', 'finance', 'management', 'sponsor', 'admin', 'ai_agent'],
   }),
+  setClientArchived: permission('org.client.setArchived', {
+    description:
+      'Archive a client with its stores when none of them is open, or restore it, with a reason; a person only (D-106)',
+    roles: ['director'],
+  }),
   createSite: permission('org.site.create', {
     description: 'Create a project/site; generates its Project ID',
     roles: ['director', 'admin'],

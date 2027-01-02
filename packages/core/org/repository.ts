@@ -5,6 +5,7 @@ import {
   authUser,
   client,
   eq,
+  isNotNull,
   isNull,
   partner,
   partnerAssignment,
@@ -42,6 +43,41 @@ export async function lockActiveClient(tx: Tx, id: string): Promise<ClientRow | 
       .where(and(eq(client.id, id), isNull(client.archivedAt)))
       .for('update')
   )[0];
+}
+
+/** D-106: a client, archived or not, locked until the transaction ends. */
+export async function lockClient(tx: Tx, id: string): Promise<ClientRow | undefined> {
+  return (await tx.select().from(client).where(eq(client.id, id)).for('update'))[0];
+}
+/** Clients in the archive, by short code. */
+export async function listArchivedClients(tx: Tx): Promise<ClientRow[]> {
+  return tx.select().from(client).where(isNotNull(client.archivedAt)).orderBy(asc(client.shortCode));
+}
+/** The stores that would come back with the client while another active store has their mall: Project IDs. */
+export async function sitesOnTakenMalls(tx: Tx, c: ClientRow): Promise<string[]> {
+  if (c.archivedAt === null) return [];
+  const rows = await tx
+    .select({ projectId: site.projectId })
+    .from(site)
+    .where(
+      and(
+        eq(site.clientId, c.id),
+        eq(site.archivedAt, c.archivedAt),
+        sql`EXISTS (SELECT 1 FROM site o WHERE o.platform_ref = ${site.platformRef} AND o.archived_at IS NULL)`,
+      ),
+    )
+    .orderBy(asc(site.projectId));
+  return rows.map((r) => r.projectId);
+}
+/** The client and its stores go at the same moment; that moment tells which stores come back with it. How many stores. */
+export async function setClientArchived(tx: Tx, c: ClientRow, archivedAt: Date | null): Promise<number> {
+  const mine = and(
+    eq(site.clientId, c.id),
+    c.archivedAt === null ? isNull(site.archivedAt) : eq(site.archivedAt, c.archivedAt),
+  );
+  const stores = await tx.update(site).set({ archivedAt }).where(mine).returning({ id: site.id });
+  await tx.update(client).set({ archivedAt }).where(eq(client.id, c.id));
+  return stores.length;
 }
 
 /** Highest running number used for this client and city, archived sites included (never reused). */

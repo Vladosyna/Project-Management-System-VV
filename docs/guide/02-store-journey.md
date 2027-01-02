@@ -129,6 +129,7 @@ Store → **Overview → Settings**. Each line says what is true now; **Change**
 
 ![Settings of a store](img/store-settings.jpg)
 
+- **Archive a client** (director only, a person): **Projects → Clients → Archive a client**, with a reason. For a client that is over or was only a test. None of its stores may be open. The client and its stores leave every list, count and alert; nothing is deleted, and **Restore the client** in the same place brings them back.
 - **Store status** (PM, director): **On hold** or **Closed** needs a reason. The store leaves counts, alerts and the schedule, and stays under **Projects → On hold, closed**. Set it to **Open** and it comes back with its date. Tasks people gave each other stay.
 - **Engineer** (director): who looks after the calibration, the devices and the data of the store. For many stores at once: tick them on **Projects**, choose the person, **As engineer**.
 - **Added project managers** (director): they see the store as their own, get the same reminders and read the restricted notes. The main PM answers for the store.

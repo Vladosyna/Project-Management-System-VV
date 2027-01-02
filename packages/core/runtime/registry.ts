@@ -62,6 +62,8 @@ const NOT_FOR_AGENTS = new Set([
   // Role changes are made by a person on the Admin screen, never by an agent.
   'identity.user.assignRoles',
   'identity.partnerUser.invite',
+  // D-106: a whole client leaves the lists.
+  'org.client.setArchived',
   'installers.point.read',
   // PC AC2: names and phones of installers stay out of the reach of agents.
   'installers.crew.name',

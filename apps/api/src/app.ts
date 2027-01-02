@@ -248,6 +248,7 @@ import {
   createClient,
   createSite,
   setCalibrationApproval,
+  setClientArchived,
   setComplianceScope,
   setDeviceAlerts,
   setSiteStatus,
@@ -697,7 +698,15 @@ export function createApp(rt: Runtime, options: AppOptions = {}): Hono {
     return c.json(await rt.kernel.execute(revokeMarketLink, c.get('actor'), input, 'web'));
   });
   // E1: what the actor may see of clients and sites (RLS limits the rows).
-  api.get('/clients', async (c) => c.json(await rt.kernel.read(clientList, c.get('actor'), {})));
+  api.get('/clients', async (c) => {
+    const input = c.req.query('archived') === 'true' ? { archived: true } : {};
+    return c.json(await rt.kernel.read(clientList, c.get('actor'), input));
+  });
+  // D-106: a client leaves the lists with its stores, or comes back.
+  api.post('/clients/:clientId/archived', async (c) => {
+    const input = { ...(await c.req.json<Record<string, unknown>>()), clientId: c.req.param('clientId') };
+    return c.json(await rt.kernel.execute(setClientArchived, c.get('actor'), input, 'web'));
+  });
   // E15 AC1 (D-40, D-51): a client's quotation settings per country; directors, the sponsor and finance save them.
   api.get('/clients/:clientId/quotation-settings', async (c) =>
     c.json(await rt.kernel.read(quotationSettings, c.get('actor'), { clientId: c.req.param('clientId') })),

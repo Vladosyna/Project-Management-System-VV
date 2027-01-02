@@ -13,6 +13,7 @@ import {
   type SiteSummary,
 } from '../api.ts';
 import { dayLabel } from '../dates.ts';
+import { ClientArchive } from './client-archive.tsx';
 
 interface Data {
   clients: ClientSummary[];
@@ -46,9 +47,10 @@ export function clientRow(client: ClientSummary, d: Data, today: string) {
 type Row = ReturnType<typeof clientRow>;
 
 /** Clients at a glance, on top of Projects (interface revision, Vlad 21 Dec). */
-export function PortfolioClients() {
+export function PortfolioClients(props: { mayArchive: boolean; onChanged: () => void }) {
   const { t, language } = useI18n();
   const [data, setData] = useState<Data | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     Promise.all([
       loadPortfolio(),
@@ -62,7 +64,7 @@ export function PortfolioClients() {
         setData('failed');
       },
     );
-  }, []);
+  }, [attempt]);
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
@@ -133,6 +135,15 @@ export function PortfolioClients() {
                 : []),
             ]}
           />
+          {props.mayArchive ? (
+            <ClientArchive
+              clients={data.clients}
+              onDone={() => {
+                setAttempt((n) => n + 1);
+                props.onChanged();
+              }}
+            />
+          ) : null}
         </Card>
       ) : null}
     </>
