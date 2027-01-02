@@ -17,8 +17,8 @@ export const setWarranty = defineCommand({
       .regex(/^[A-Z]{2}$/)
       .nullable(),
     months: z.number().int().min(1).max(240).nullable(),
-    /** The step whose date starts the warranty. */
-    startsAt: z.enum(['installed', 'accepted']),
+    /** What starts the warranty: the hardware delivered to the store, the installation or the acceptance. */
+    startsAt: z.enum(['delivered', 'installed', 'accepted']),
     /** Where the terms are stated: contract and clause, quotation or e-mail; or why they are taken away. */
     reference: z.string().trim().min(1).max(300),
   }),
