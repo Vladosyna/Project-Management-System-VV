@@ -65,7 +65,12 @@ export const importAccuracyTests = defineCommand({
         : [];
     });
     if (wrong.length > 0) throw new ValidationFailed(wrong);
-    interface Keyed { place: string | null; sn: string | null; metric: string; level: string | null }
+    interface Keyed {
+      place: string | null;
+      sn: string | null;
+      metric: string;
+      level: string | null;
+    }
     const keyOf = (x: Keyed, from: Date, to: Date) =>
       JSON.stringify([(x.place ?? x.sn)?.toLowerCase(), x.metric, x.level, from.getTime(), to.getTime()]);
     const known = new Set(
