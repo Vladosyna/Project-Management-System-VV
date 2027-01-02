@@ -17,11 +17,13 @@ import {
   loadAccuracy,
   loadSiteDevices,
   setAccuracyThreshold,
+  setPointOut,
   type SiteAccuracy as Accuracy,
 } from '../api.ts';
 import { storeClock } from '../store-time.ts';
 import { AccuracyEntry } from './accuracy-entry.tsx';
 import { AccuracyImport } from './accuracy-import.tsx';
+import { AccuracyPointsOut } from './accuracy-points-out.tsx';
 import { DeviceLink } from './device-log.tsx';
 import { loadPart } from '../load-part.ts';
 
@@ -216,6 +218,15 @@ export function SiteAccuracy({
         <summary>{t('accuracySheet.title')}</summary>
         <AccuracyImport siteId={siteId} countryCode={countryCode} sns={sns} onDone={reload} />
       </details>
+      <AccuracyPointsOut
+        points={data.notInOperation}
+        onSet={async (place, reason) => {
+          const r = await setPointOut(siteId, place, reason).catch(() => 'failed' as const);
+          setOutcome(r);
+          if (r === 'ok') reload();
+          return r === 'ok';
+        }}
+      />
       <details onToggle={loadSns}>
         <summary>{t('accuracy.record')}</summary>
         <AccuracyEntry

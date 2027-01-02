@@ -2134,6 +2134,10 @@ export const en = {
   'accuracy.class.36-55': 'Age 36-55',
   'accuracy.class.56+': 'Age 56+',
   'accuracySheet.several': 'Some points have several tests on this sheet',
+  'accuracy.out': 'Points not in operation ({count})',
+  'accuracy.outReason': 'Why (the client reads this in the report)',
+  'accuracy.outSave': 'Not in operation',
+  'accuracy.back': 'In operation again',
   'accuracySheet.title': 'Load a test sheet',
   'accuracySheet.intro':
     'Copy the sheet from Excel with its headings: counting point, level, date, start and end, system and manual count. Gender and age go in columns such as “Male system”, “Male manual”, “19-35 system”. The times are those of the store.',

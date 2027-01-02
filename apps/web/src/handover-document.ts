@@ -1,5 +1,5 @@
 // SOP-DEL-04 CIP-L §5: what the client gets at handover, from what OCS already holds: the equipment list (serial number, MAC
-// address, place), the last accuracy test per sensor and the dates. Only what the client may read is picked here, field by
+// address, place), the accuracy result per point and the dates. Only what the client may read is picked here, field by
 // field: no IP address, switch, note, case or partner. What is missing comes apart, for staff, and is never printed.
 import type { InstallationWorkbench } from '@ocs/contracts';
 import type { SiteAccuracy, SiteDevice, SiteLifecycle } from './api.ts';
@@ -62,24 +62,14 @@ export function handoverDocument(
     .sort((a, b) => (a.pointNo ?? Infinity) - (b.pointNo ?? Infinity) || a.sn.localeCompare(b.sn));
 
   const known = new Set(equipment.map((e) => e.sn));
-  const nameOf = (x: { sn: string | null; place: string | null }) => x.place ?? x.sn ?? '';
-  const last = new Map<string, TestRow>();
-  for (const x of [...(accuracy?.tests ?? [])].sort((a, b) => a.windowTo.localeCompare(b.windowTo)))
-    if (x.sn === null || known.has(x.sn))
-      last.set(`${nameOf(x).toLowerCase()} ${x.metric}`, {
-        name: nameOf(x),
-        sn: x.sn,
-        metric: x.metric,
-        on: x.windowTo.slice(0, 10),
-        system: x.systemCount,
-        manual: x.manualCount,
-        percent: x.percent,
-        min: accuracy?.thresholds.find((y) => y.metric === x.metric)?.minPercent ?? null,
-        verdict: x.verdict,
-      });
-  const tests = [...last.values()].sort(
-    (a, b) => a.name.localeCompare(b.name) || a.metric.localeCompare(b.metric),
-  );
+  const tests: TestRow[] = (accuracy?.results ?? [])
+    .filter((x) => x.sn === null || known.has(x.sn))
+    .map((x) => ({
+      ...{ name: x.name, sn: x.sn, metric: x.metric, on: (x.windows.at(-1)?.to ?? '').slice(0, 10) },
+      ...{ system: x.systemCount, manual: x.manualCount, percent: x.percent, verdict: x.verdict },
+      min: accuracy?.thresholds.find((y) => y.metric === x.metric)?.minPercent ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.metric.localeCompare(b.metric));
   const tested = new Set(tests.flatMap((x) => [x.sn, x.name.toLowerCase()]));
   const dayOf = (step: string) => life.steps.find((s) => s.step === step)?.doneOn ?? null;
   const sns = (rows: readonly { sn: string }[]) => [...new Set(rows.map((r) => r.sn))];
