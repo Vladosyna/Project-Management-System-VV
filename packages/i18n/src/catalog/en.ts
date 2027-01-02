@@ -2112,7 +2112,7 @@ export const en = {
   'accuracy.place': 'Counting point',
   'accuracy.level': 'Level',
   'accuracy.window': 'Test window',
-  'accuracy.total': '{what}: {percent} % over {points} points, last test of each',
+  'accuracy.total': '{what}: {percent} % over {points} points',
   'accuracy.retest': 'Below what the client accepts, test again: {points}',
   'accuracySheet.title': 'Load a test sheet',
   'accuracySheet.intro':
@@ -2131,7 +2131,7 @@ export const en = {
   'accuracySheet.strange': 'Not a device of this store: {sns}',
   'accuracySheet.read': '{count} tests read',
   'accuracySheet.source': 'Where it comes from (file name or letter)',
-  'accuracySheet.save': 'Record {count} tests',
+  'accuracySheet.save': 'Record the tests ({count})',
   'accuracySheet.done': '{recorded} recorded, {known} were recorded before.',
   'accuracy.metric.people_in': 'People in',
   'accuracy.metric.people_out': 'People out',

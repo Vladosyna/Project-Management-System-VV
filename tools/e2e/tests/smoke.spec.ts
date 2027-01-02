@@ -2716,7 +2716,7 @@ test('Devices tab: an AI agent proposes a device through MCP; the PM edits the S
   await accuracy.getByLabel('Test sheet', { exact: true }).fill(lines.map((l) => l.join('\t')).join('\n'));
   await accuracy.getByLabel('Where it comes from').fill('Sheet of 10 Jan');
   await accuracy.screenshot({ path: 'test-results/accuracy-sheet-en.png' });
-  await accuracy.getByRole('button', { name: 'Record 1 tests' }).click();
+  await accuracy.getByRole('button', { name: 'Record the tests (1)' }).click();
   await expect(accuracy.getByText('1 recorded, 0 were recorded before.')).toBeVisible();
   await expect(accuracy.getByText('L2 · People in and out: 100 % over 1 points')).toBeVisible();
   await accuracy.screenshot({ path: 'test-results/accuracy-en.png' });

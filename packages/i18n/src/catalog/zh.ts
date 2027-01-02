@@ -2054,7 +2054,7 @@ export const zh = {
   'accuracy.place': '点位',
   'accuracy.level': '等级',
   'accuracy.window': '测试时段',
-  'accuracy.total': '{what}：{percent} %，共 {points} 个点位（各取最近一次测试）',
+  'accuracy.total': '{what}：{percent} %，共 {points} 个点位',
   'accuracy.retest': '低于客户要求，需重新测试：{points}',
   'accuracySheet.title': '导入测试表',
   'accuracySheet.intro':
