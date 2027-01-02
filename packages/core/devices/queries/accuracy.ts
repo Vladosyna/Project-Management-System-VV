@@ -33,7 +33,7 @@ export const accuracy = defineQuery({
     });
     return {
       ...{ projectId: store.projectId, clientId: store.clientId, thresholds, tests },
-      /** D-108: the last test of each point, summed per level, and the points to test again. */
+      /** D-108: the result of each point from its tests, the sums per level, and the points to test again. */
       ...accuracySummary(rows, minOf),
       notInOperation: await pointsOut(ctx.tx, store.id),
     };

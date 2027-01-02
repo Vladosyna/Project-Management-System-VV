@@ -1859,6 +1859,8 @@ export const accuracyTest = pgTable('accuracy_test', {
   place: text('place'),
   level: text('level', { enum: ['L1', 'L2', 'LD'] }),
   lowTraffic: boolean('low_traffic').notNull().default(false),
+  /** Summed with the test of this point before it; otherwise it takes its place. */
+  adds: boolean('adds').notNull().default(false),
   classes: jsonb('classes').$type<{ name: string; system: number; manual: number }[]>(),
   caseId: uuid('case_id'),
   testedBy: uuid('tested_by').notNull(),

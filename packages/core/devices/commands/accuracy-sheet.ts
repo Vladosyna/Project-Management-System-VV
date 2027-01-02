@@ -16,8 +16,8 @@ import {
 
 const count = z.number().int().min(0).max(10_000_000);
 const sheetRow = z.object({
-  /** The counting point, or for gender and age the store, as on the sheet. */
-  place: z.string().trim().min(1).max(200),
+  /** The counting point, or for gender and age the store, as on the sheet; without it the sensor is named. */
+  place: z.string().trim().min(1).max(200).nullable().default(null),
   sn: z.string().trim().min(1).max(100).nullable().default(null),
   level: z.enum(['L1', 'L2', 'LD']).nullable().default(null),
   metric: z.enum(ACCURACY_METRICS),
@@ -27,7 +27,9 @@ const sheetRow = z.object({
   manualCount: count.min(1),
   /** Fewer people passed than the level asks for; the whole window was counted. */
   lowTraffic: z.boolean().default(false),
-  /** Gender and age: the counts per class. */
+  /** One more test of the same point: true sums it with the one before, false takes its place. */
+  adds: z.boolean().default(false),
+  /** Gender and age: the counts per class; LD always has them. */
   classes: z
     .array(z.object({ name: z.string().trim().min(1).max(30), system: count, manual: count }))
     .min(2)
@@ -53,17 +55,19 @@ export const importAccuracyTests = defineCommand({
     const sns = new Map((await snsOfSite(ctx.tx, store.id)).map((sn) => [sn.toUpperCase(), sn]));
     const wrong = i.tests.flatMap((x, n) => {
       const bad = (field: string, message: string) => [{ path: `tests.${String(n)}.${field}`, message }];
-      if (x.sn && !sns.has(x.sn.toUpperCase())) return bad('sn', `${x.place}: ${x.sn} is not on this store`);
-      if (new Date(x.windowTo) <= new Date(x.windowFrom))
-        return bad('windowTo', `${x.place}: after the start`);
-      if (new Date(x.windowTo) > ctx.now) return bad('windowTo', `${x.place}: not in the future`);
-      return (x.metric === 'gender' || x.metric === 'age') && !x.classes
-        ? bad('classes', `${x.place}: the counts per class`)
+      const at = x.place ?? x.sn;
+      if (!at) return bad('place', 'the counting point or the sensor');
+      if (x.sn && !sns.has(x.sn.toUpperCase())) return bad('sn', `${at}: ${x.sn} is not on this store`);
+      if (new Date(x.windowTo) <= new Date(x.windowFrom)) return bad('windowTo', `${at}: after the start`);
+      if (new Date(x.windowTo) > ctx.now) return bad('windowTo', `${at}: not in the future`);
+      return x.level === 'LD' && (x.metric === 'gender' || x.metric === 'age') && !x.classes
+        ? bad('classes', `${at}: the counts per class`)
         : [];
     });
     if (wrong.length > 0) throw new ValidationFailed(wrong);
-    const keyOf = (x: { place: string | null; metric: string; level: string | null }, from: Date, to: Date) =>
-      JSON.stringify([x.place?.toLowerCase(), x.metric, x.level, from.getTime(), to.getTime()]);
+    interface Keyed { place: string | null; sn: string | null; metric: string; level: string | null }
+    const keyOf = (x: Keyed, from: Date, to: Date) =>
+      JSON.stringify([(x.place ?? x.sn)?.toLowerCase(), x.metric, x.level, from.getTime(), to.getTime()]);
     const known = new Set(
       (await testsOfSite(ctx.tx, store.id)).map((x) => keyOf(x, x.windowFrom, x.windowTo)),
     );

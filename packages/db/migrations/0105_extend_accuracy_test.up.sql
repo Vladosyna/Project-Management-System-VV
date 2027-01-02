@@ -1,6 +1,7 @@
 -- 0105_extend_accuracy_test — additive and reversible (ocs-db-migration); never edit once on main.
 -- D-108: an accuracy test as the client's report shows it: all passages of a counting point (in and out), named as on the test
--- sheet, with its level (L1 video, L2 twenty people, LD gender and age), the counts per class, and whether traffic was low.
+-- sheet, with its level (L1 video, L2 twenty people, LD gender and age), the counts per class, and whether traffic was low. A point may be
+-- tested several times: the last test counts, or is summed with those before it (`adds`).
 ALTER TABLE accuracy_test DROP CONSTRAINT accuracy_test_metric_check;
 ALTER TABLE accuracy_test ADD CONSTRAINT accuracy_test_metric_check
   CHECK (metric IN ('traffic', 'people_in', 'people_out', 'gender', 'age', 'queue', 'engagement'));
@@ -12,6 +13,7 @@ ALTER TABLE accuracy_test
   ADD COLUMN place text CHECK (btrim(place) <> ''),
   ADD COLUMN level text CHECK (level IN ('L1', 'L2', 'LD')),
   ADD COLUMN low_traffic boolean NOT NULL DEFAULT false,
+  ADD COLUMN adds boolean NOT NULL DEFAULT false,
   ADD COLUMN classes jsonb CHECK (jsonb_typeof(classes) = 'array'),
   ADD CONSTRAINT accuracy_test_named CHECK (sn IS NOT NULL OR place IS NOT NULL);
 
