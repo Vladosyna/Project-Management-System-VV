@@ -18,11 +18,14 @@ import {
   supplierInvoice,
   quoteApproval,
   site,
+  shipment,
+  shipmentItem,
   siteStep,
   sql,
   userRole,
   type Tx,
   client,
+  warrantyTerm,
 } from '@ocs/db';
 
 export type CommercialRow = typeof commercialRecord.$inferSelect;
@@ -537,4 +540,71 @@ export async function pendingPoExceptions(
         : and(isNull(poException.approvedAt), isNull(poException.archivedAt)),
     );
   return rows.map((r) => ({ kind: 'poLetter', ...r }));
+}
+
+/** D-107: the active warranty terms of a client for exactly this scope (null: every country), locked. */
+export async function warrantyOf(tx: Tx, clientId: string, countryCode: string | null) {
+  const scope = sql`${warrantyTerm.countryCode} IS NOT DISTINCT FROM ${countryCode}`;
+  return (
+    await tx
+      .select()
+      .from(warrantyTerm)
+      .where(and(eq(warrantyTerm.clientId, clientId), scope, isNull(warrantyTerm.archivedAt)))
+      .for('update')
+  )[0];
+}
+export async function archiveWarranty(tx: Tx, id: string, at: Date): Promise<void> {
+  await tx.update(warrantyTerm).set({ archivedAt: at }).where(eq(warrantyTerm.id, id));
+}
+/** False when someone else set terms for this scope at the same moment. */
+export async function insertWarranty(tx: Tx, row: typeof warrantyTerm.$inferInsert): Promise<boolean> {
+  const done = await tx
+    .insert(warrantyTerm)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: warrantyTerm.id });
+  return done.length > 0;
+}
+/** D-107: a store with the terms it follows (its country's first) and the first and last day they give. */
+export async function storeWarranty(tx: Tx, siteId: string) {
+  const [s] = await tx
+    .select({ clientId: site.clientId, countryCode: site.countryCode })
+    .from(site)
+    .where(and(eq(site.id, siteId), isNull(site.archivedAt)));
+  if (!s) return undefined;
+  const [terms] = await tx
+    .select()
+    .from(warrantyTerm)
+    .where(
+      and(
+        eq(warrantyTerm.clientId, s.clientId),
+        sql`coalesce(${warrantyTerm.countryCode}, ${s.countryCode}) = ${s.countryCode}`,
+        isNull(warrantyTerm.archivedAt),
+      ),
+    )
+    .orderBy(sql`${warrantyTerm.countryCode} NULLS LAST`)
+    .limit(1);
+  if (!terms) return { ...s, terms: null, from: null, until: null };
+  const done = (
+    step: string,
+  ) => sql`(SELECT ${siteStep.doneOn} FROM ${siteStep} WHERE ${siteStep.siteId} = ${siteId}
+    AND ${siteStep.step} = ${step} AND ${siteStep.archivedAt} IS NULL)`;
+  // The hardware of the installation, complete: its last delivery by the installation day. Spares, replacements and what is
+  // sent later for more points do not move the start.
+  const delivered = sql`(SELECT max(${shipment.deliveredOn}) FROM ${shipment} WHERE ${shipment.archivedAt} IS NULL
+    AND ${shipment.confirmedAt} IS NOT NULL AND ${shipment.purpose} = 'installation'
+    AND ${shipment.deliveredOn} <= coalesce(${done('installed')}, 'infinity'::date)
+    AND EXISTS (SELECT 1 FROM ${shipmentItem} WHERE ${shipmentItem.shipmentId} = ${shipment.id}
+      AND ${shipmentItem.siteId} = ${siteId} AND ${shipmentItem.archivedAt} IS NULL))`;
+  const start = terms.startsAt === 'delivered' ? delivered : done(terms.startsAt);
+  const [days] = await tx
+    .select({
+      from: sql<string | null>`${start}::text`,
+      until: sql<
+        string | null
+      >`(${start} + make_interval(months => ${terms.months}::int) - interval '1 day')::date::text`,
+    })
+    .from(site)
+    .where(eq(site.id, siteId));
+  return { ...s, terms, from: days?.from ?? null, until: days?.until ?? null };
 }

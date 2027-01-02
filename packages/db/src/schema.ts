@@ -615,6 +615,19 @@ export const handoverOff = pgTable('handover_off', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
 });
 
+/** D-107 (0104): the warranty of a client's stores, for one country or (null) every country. Internal. */
+export const warrantyTerm = pgTable('warranty_term', {
+  id: uuid('id').primaryKey(),
+  clientId: uuid('client_id').notNull(),
+  countryCode: text('country_code'),
+  months: integer('months').notNull(),
+  startsAt: text('starts_at', { enum: ['delivered', 'installed', 'accepted'] }).notNull(),
+  reference: text('reference').notNull(),
+  setBy: uuid('set_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+});
+
 /** MI-5 (0057): the link through which one client's market fills its forms; only the token's hash. Internal. */
 export const marketLink = pgTable('market_link', {
   id: uuid('id').primaryKey(),
