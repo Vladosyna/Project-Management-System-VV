@@ -351,7 +351,7 @@ export async function arrivedDevices(tx: Tx) {
       clientCode: client.shortCode,
       sn: shipmentItem.sn,
       deviceId: shipmentItem.deviceId,
-      model: shipmentItem.model,
+      model: sentModel,
       awb: shipment.awb,
     })
     .from(shipmentItem)
