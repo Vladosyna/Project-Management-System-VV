@@ -1,7 +1,7 @@
 // /blockers — Vlad, 30 Nov: everything that blocks projects, in one list, for the Monday pack and the weekly call.
 // Four kinds, worst first: open alerts (E8, each with its owner and due date), projects with readiness at risk (R9),
 // projects not installed without an installation date, and open P0/P1 cases. Filter by client and country; each line
-// names the owner and links to where the work is done. A store that can be calibrated (R50) is work, not a blocker; many
+// names the owner and links to where the work is done. A store to calibrate (R50, R58) is work, not a blocker; many
 // stores with the same alert are one line (visual audit, 26 Dec). Internal (staff) view. Every string is an i18n key.
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
@@ -95,7 +95,7 @@ export function BlockersPage(props: { userId: string }) {
         .filter(
           (a) =>
             a.source.kind === 'alert' &&
-            ruleOf(a.source) !== 'R50' &&
+            !['R50', 'R58'].includes(ruleOf(a.source) ?? '') &&
             a.projectId !== null &&
             inScope(byProject.get(a.projectId)),
         )

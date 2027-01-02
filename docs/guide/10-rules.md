@@ -54,6 +54,7 @@ An alert is an action OCS raises by itself, once per store and rule. It goes awa
 | R56 | Installed, and on the next working day the installation visit has no record (installations from 1 Jan 2027) | PM | P1 |
 | R4 | The planned day has passed, no installation recorded | PM | P2 |
 | R50 | Installed with an approved DPIA, not calibrated yet | PM | P2 |
+| R58 | The platform calls the store pending opening and its cameras are up, no calibration asked for or done | Engineer, else PM | P2 |
 | R51 | A calibration is asked for: get the client's approval, where that client approves; elsewhere only to know | Director | P1, P2 |
 | R52 | A store can be calibrated, with the hours of access | Engineer of the store, or PM if there is none | P1 |
 | R3 | Not calibrated 7 days after the installation | PM | P1 |

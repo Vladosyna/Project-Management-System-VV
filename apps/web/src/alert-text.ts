@@ -8,7 +8,23 @@ import { dayLabel } from './dates.ts';
 type T = ReturnType<typeof useI18n>['t'];
 
 /** The whole sentence is the rule's. */
-const FIXED = ['R3', 'R5', 'R7', 'R10', 'R13', 'R14', 'R24', 'R25', 'R26', 'R27', 'R34', 'R40', 'R46', 'R50'];
+const FIXED = [
+  'R3',
+  'R5',
+  'R7',
+  'R10',
+  'R13',
+  'R14',
+  'R24',
+  'R25',
+  'R26',
+  'R27',
+  'R34',
+  'R40',
+  'R46',
+  'R50',
+  'R58',
+];
 /** The rule's sentence with the installation day. */
 const DATED = ['R4', 'R8', 'R9', 'R32', 'R55', 'R56', 'R57'];
 /** The rule's sentence about one case, task or letter. */

@@ -6,12 +6,14 @@
 //      registered in OCS, and the other way round — replaced when the lists change, withdrawn when they empty;
 //   5. for an open store: one action when it is not set up on the platform — no entrance, or a camera on neither an
 //      entrance nor a zone (Vlad, 25 Dec; the platform has no field that says "calibrated");
-//      A mall the platform calls closed or pending opening is not checked (plazaStatus, 2 Jan 2027);
-//   6. one action for the PM when the platform calls a store closed that is open in OCS; a person decides which is right.
+//      A mall the platform calls closed (plazaStatus), or pending opening and without cameras, is not checked;
+//   6. one action for the PM when the platform calls a store closed that is open in OCS; a person decides which is right;
+//   7. R58: a store pending opening whose cameras are up has to be calibrated (Vlad, 2 Jan 2027).
 // The others go to the store's engineer, or to its PM where there is none (D-98).
-// Then 7. R15: one "find the cause" action per device offline more than 24 h (devices.offline.due checks the
+// Then 8. R15: one "find the cause" action per device offline more than 24 h (devices.offline.due checks the
 // checkbox). Internal actions only; nothing is sent to anyone outside (CLAUDE.md §3 rule 4). A project that
 // fails is reported and the run goes on. Logs carry counts, never device or client details.
+import { calibrationGaps } from '@ocs/core/lifecycle';
 import { createHash } from 'node:crypto';
 import { offlineDue, platformSites, syncDevices, syncZones } from '@ocs/core/devices';
 import { systemActor, type Kernel } from '@ocs/core/kernel';
@@ -34,6 +36,8 @@ export interface DevicePlatformRun {
   readonly setupRaised: number;
   /** Open in OCS, closed on the platform: new actions. */
   readonly closedRaised: number;
+  /** R58: cameras up in a store pending opening: new actions. */
+  readonly calibrateRaised: number;
   readonly withdrawn: number;
 }
 
@@ -55,6 +59,7 @@ export function setupGaps(gates: readonly Gate[], devices: readonly Device[]): s
 /** R15 ref of one offline episode; the sync and the due query give the same ISO time. */
 export const r15Ref = (deviceId: string, offlineSince: string) => `R15:${deviceId}:${offlineSince}`;
 
+export const r58Ref = (siteId: string) => `R58:${siteId}`;
 export const closedRef = (siteId: string) => `CLOSED:${siteId}`;
 
 /** The engineer owns what the platform shows about a store's devices (D-98); without one the action goes to the PM. */
@@ -72,6 +77,8 @@ export async function runDevicePlatformJob(
   // Without the list (address down) no store's status is known: nothing is raised or withdrawn for it.
   const malls = sites.length > 0 ? await platform.malls().catch(() => []) : [];
   const statusOn = new Map(malls.map((m) => [m.plazaUnid, storeStatusOf(m)]));
+  /** Stores pending opening on the platform: are their cameras up? Left out when the store could not be read. */
+  const camerasUp = new Map<string, boolean>();
   for (const site of sites) {
     const onPlatform = statusOn.get(site.platformRef) ?? null;
     try {
@@ -93,6 +100,8 @@ export async function runDevicePlatformJob(
       await kernel.execute(syncZones, actor, { siteId: site.siteId, zones }, 'system');
 
       const listed = await platform.devices(site.platformRef);
+      const hasCameras = listed.some((d) => statusOf(d.status) !== 'disabled');
+      if (onPlatform === 'pending') camerasUp.set(site.siteId, hasCameras);
       const devices = listed.flatMap((d) => {
         const status = statusOf(d.status);
         if (status === 'unknown') return [];
@@ -131,7 +140,7 @@ export async function runDevicePlatformJob(
       if (site.status === 'open') {
         // Not behind the alerts checkbox: an open store that counts nobody is a problem whatever the devices do.
         const prefix = `SETUP:${site.siteId}:`;
-        const notOpen = onPlatform === 'closed' || onPlatform === 'pending';
+        const notOpen = onPlatform === 'closed' || (onPlatform === 'pending' && !hasCameras);
         const gaps = notOpen ? [] : setupGaps(gates, listed);
         let keep: string | null = null;
         if (gaps.length > 0) {
@@ -255,6 +264,41 @@ export async function runDevicePlatformJob(
     withdrawn += r.withdrawn.length;
   }
 
+  const opening = sites.filter((s) => s.status === 'open' && camerasUp.get(s.siteId));
+  const gaps = opening.length > 0 ? (await kernel.read(calibrationGaps, actor, {})).stores : [];
+  // R3 and R50 already ask for the calibration of a store that is installed.
+  const toCalibrate = opening.filter((s) =>
+    gaps.some((g) => g.siteId === s.siteId && !g.calibrated && g.runningId === null && !g.r3 && !g.r50),
+  );
+  const calibrate =
+    toCalibrate.length > 0
+      ? await kernel.execute(
+          raiseAlert,
+          actor,
+          {
+            alerts: toCalibrate.map((s) => ({
+              siteId: s.siteId,
+              ref: r58Ref(s.siteId),
+              level: 'P2' as const,
+              title: `${s.projectId}: cameras are up and the store is about to open, calibrate it; the DPIA has to be approved first (R58)`,
+              ...ownedBy(s.engineerId),
+            })),
+          },
+          'system',
+        )
+      : null;
+  const settled = sites.filter(
+    (s) =>
+      !toCalibrate.includes(s) &&
+      ((statusOn.get(s.platformRef) ?? 'pending') !== 'pending' || camerasUp.has(s.siteId)),
+  );
+  if (settled.length > 0) {
+    const refs = settled.map((s) => r58Ref(s.siteId));
+    const reason = 'Calibration asked for or done, or the store is not about to open';
+    const r = await kernel.execute(resolveAlert, actor, { refs, reason }, 'system');
+    withdrawn += r.withdrawn.length;
+  }
+
   const due = await kernel.read(offlineDue, actor, {});
   const alerts = due.map((d) => {
     const since = d.offlineSince.toISOString();
@@ -273,6 +317,7 @@ export async function runDevicePlatformJob(
     offlineRaised: raised?.created.length ?? 0,
     setupRaised,
     closedRaised: closed?.created.length ?? 0,
+    calibrateRaised: calibrate?.created.length ?? 0,
     withdrawn,
   };
 }

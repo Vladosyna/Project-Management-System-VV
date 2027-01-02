@@ -581,6 +581,7 @@ export const zh = {
   'alert.setup.some': '未绑定出入口或区域的摄像头：{list}',
   'blockers.stores': '{count} 家门店',
   'alert.R50': '可以校准：已安装，DPIA 已批准',
+  'alert.R58': '摄像头已安装，门店即将开业：请进行校准。须先获得 DPIA 批准',
   'sites.title': '站点',
   'sites.failed': '无法加载站点，请重试。',
   'sites.col.client': '客户',

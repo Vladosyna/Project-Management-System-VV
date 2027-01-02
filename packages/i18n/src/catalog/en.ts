@@ -601,6 +601,8 @@ export const en = {
   'alert.setup.some': 'cameras on neither an entrance nor a zone: {list}',
   'blockers.stores': '{count} stores',
   'alert.R50': 'Can be calibrated: installed, DPIA approved',
+  'alert.R58':
+    'The cameras are up and the store is about to open: calibrate it. The DPIA has to be approved first',
   'sites.title': 'Sites',
   'sites.failed': 'The sites could not be loaded. Try again.',
   'sites.col.client': 'Client',

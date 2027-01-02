@@ -2,7 +2,7 @@
 // integration tests; here a recording kernel stands in for them.
 import { describe, expect, it } from 'vitest';
 import { fakeDevicePlatform, PlatformError, sampleWorld } from '../../adapters/device-platform/index.ts';
-import { closedRef, r15Ref, runDevicePlatformJob, setupGaps } from '../device-platform.ts';
+import { closedRef, r15Ref, r58Ref, runDevicePlatformJob, setupGaps } from '../device-platform.ts';
 
 interface Call {
   name: string;
@@ -21,11 +21,19 @@ function recordingKernel(answers: {
   sync?: Partial<{ offlineEnded: unknown[]; notRegistered: string[]; notOnPlatform: string[] }>;
   due?: unknown[];
   failZonesFor?: string;
+  gap?: object;
 }) {
   const calls: Call[] = [];
   const reply = (name: string, input: Record<string, unknown>): unknown => {
     calls.push({ name, input });
     if (name === 'devices.platformSites.read') return answers.sites;
+    if (name === 'lifecycle.calibrationGaps.read')
+      return {
+        stores: answers.sites.map((s) => ({
+          ...{ siteId: s.siteId, calibrated: false, runningId: null, r3: false, r50: false },
+          ...answers.gap,
+        })),
+      };
     if (name === 'devices.offline.due') return answers.due ?? [];
     if (name === 'devices.platform.syncZones' && input.siteId === answers.failZonesFor)
       throw new Error('boom');
@@ -257,20 +265,41 @@ describe('device platform job', () => {
       expect(k.calls.some((c) => c.name === 'org.site.setStatus')).toBe(false);
     });
 
-    it('pending opening: not checked for its set-up; open: checked as before, and the action goes', async () => {
-      const pending = recordingKernel({ sites: [open] });
-      await runDevicePlatformJob(pending.kernel, fakeDevicePlatform(withStatus('3')));
-      expect(refs(pending.calls)).toEqual([]);
+    it('R58: pending opening with cameras has to be calibrated, by its engineer; without cameras nothing is asked', async () => {
+      const raisedFor = async (world: ReturnType<typeof withStatus>, gap = {}) => {
+        const k = recordingKernel({ sites: [{ ...open, engineerId: 'eng' }], gap });
+        await runDevicePlatformJob(k.kernel, fakeDevicePlatform(world));
+        return refs(k.calls);
+      };
+      const pending = { ...withStatus('3'), gates: sampleWorld().gates };
+      expect(await raisedFor(pending)).toEqual([[r58Ref('site-a'), 'eng']]);
+      expect(await raisedFor({ ...withStatus(3), devices: {} })).toEqual([]);
+      for (const gap of [{ calibrated: true }, { runningId: 'c1' }, { r50: true }])
+        expect(await raisedFor(pending, gap)).toEqual([]);
+      // Its set-up is needed for the calibration.
+      expect((await raisedFor(withStatus(3))).map(([ref]) => ref)).toEqual([
+        'SETUP:site-a',
+        r58Ref('site-a'),
+      ]);
+    });
+
+    it('open: checked as before, and the actions about its status go', async () => {
       const live = recordingKernel({ sites: [open] });
       await runDevicePlatformJob(live.kernel, fakeDevicePlatform(withStatus(1)));
       expect(refs(live.calls)).toEqual([['SETUP:site-a', undefined]]);
-      expect(of(live.calls, 'work.alert.resolve').at(-1)?.refs).toEqual([closedRef('site-a')]);
+      expect(of(live.calls, 'work.alert.resolve').flatMap((c) => c.refs)).toEqual([
+        closedRef('site-a'),
+        r58Ref('site-a'),
+      ]);
     });
 
     it('closed in OCS too: the action goes; no list, no status or an unknown code: nothing is raised or withdrawn', async () => {
       const both = recordingKernel({ sites: [{ ...open, status: 'closed' }] });
       await runDevicePlatformJob(both.kernel, fakeDevicePlatform(withStatus(2)));
-      expect(of(both.calls, 'work.alert.resolve').map((c) => c.refs)).toEqual([[closedRef('site-a')]]);
+      expect(of(both.calls, 'work.alert.resolve').flatMap((c) => c.refs)).toEqual([
+        closedRef('site-a'),
+        r58Ref('site-a'),
+      ]);
       const down = { malls: () => Promise.reject(new PlatformError('/api/v2/base/plazaInfo: unreachable')) };
       for (const platform of [
         { ...fakeDevicePlatform(withStatus(2)), ...down },

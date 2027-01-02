@@ -30,6 +30,7 @@ export const calibrationGaps = defineQuery({
         siteId: s.id,
         projectId: s.projectId,
         runningId: running?.id ?? null,
+        calibrated: mine.some((c) => c.doneOn !== null && c.archivedAt === null),
         accessUntil: running?.accessUntil?.toISOString() ?? null,
         /** Done or withdrawn: nothing to warn about any more. */
         endedIds: mine.filter((c) => c !== running).map((c) => c.id),
