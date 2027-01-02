@@ -3,8 +3,9 @@
 import { z } from 'zod';
 import { defineQuery, NotFound } from '../../kernel/index.ts';
 import { devicesPermissions } from '../permissions.ts';
-import { findActiveSite, testsOfSite, thresholdsOf } from '../repository.ts';
+import { findActiveSite, pointsOut, testsOfSite, thresholdsOf } from '../repository.ts';
 import { accuracyPercent, verdict } from '../rules/accuracy.ts';
+import { accuracySummary } from '../rules/accuracy-summary.ts';
 
 export const accuracy = defineQuery({
   name: 'devices.accuracy.read',
@@ -18,17 +19,23 @@ export const accuracy = defineQuery({
       minPercent: Number(x.minPercent),
       sourceRef: x.sourceRef,
     }));
-    const tests = (await testsOfSite(ctx.tx, store.id)).map((x) => {
+    const minOf = (metric: string) => thresholds.find((y) => y.metric === metric)?.minPercent ?? null;
+    const rows = await testsOfSite(ctx.tx, store.id);
+    const tests = rows.map((x) => {
       const percent = accuracyPercent(x);
-      const min = thresholds.find((y) => y.metric === x.metric)?.minPercent ?? null;
       return {
         ...x,
         windowFrom: x.windowFrom.toISOString(),
         windowTo: x.windowTo.toISOString(),
         percent,
-        verdict: verdict(percent, min),
+        verdict: verdict(percent, minOf(x.metric)),
       };
     });
-    return { projectId: store.projectId, clientId: store.clientId, thresholds, tests };
+    return {
+      ...{ projectId: store.projectId, clientId: store.clientId, thresholds, tests },
+      /** D-108: the result of each point from its tests, the sums per level, and the points to test again. */
+      ...accuracySummary(rows, minOf),
+      notInOperation: await pointsOut(ctx.tx, store.id),
+    };
   },
 });
