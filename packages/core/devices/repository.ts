@@ -497,6 +497,7 @@ const selectTests = (tx: Tx, which: Parameters<typeof and>[number]) =>
       place: accuracyTest.place,
       level: accuracyTest.level,
       lowTraffic: accuracyTest.lowTraffic,
+      adds: accuracyTest.adds,
       classes: accuracyTest.classes,
       caseNumber: supportCase.number,
       testedBy: authUser.name,
