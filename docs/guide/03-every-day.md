@@ -30,7 +30,7 @@ Every alert and who gets it: [alerts](10-rules.md#102-alerts).
 - The views count: **Installing in 14 days**, **Readiness at risk**, **Date passed**, **On hold, closed**, **Waiting for calibration** ([6.7](06-devices.md)), **Cameras to check** ([6.6](06-devices.md)). A store on hold or closed is in no other view.
 - **What is missing** lists the stores with **No date**, **No PM**, **No next step** or **No client PO**, each with its count.
 - Filter by **Client**, **Country**, **PM**, **Engineer**. View and filters are in the address: copy it to send a colleague the same list.
-- **Export CSV** is what you see; **Download full tracker** follows client and country and adds PO, DPIA and LPA if your role sees them.
+- **Export** has three choices: **What you see** is the list on the screen; **Download full tracker** (CSV or XLSX) follows client and country and adds PO, DPIA and LPA if your role sees them.
 
 Tick stores for a bulk change:
 

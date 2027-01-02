@@ -1066,10 +1066,16 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   );
   expect(refetched).toEqual([]);
   await pm.screenshot({ path: 'test-results/projects-en.png', fullPage: true });
-  // Export CSV downloads what is shown: Client A in ES only.
+  // Export → What you see: Client A in ES only. The menu closes after each choice, and on Escape.
+  const openExport = () => pm.locator('summary', { hasText: 'Export' }).click();
+  await openExport();
+  await pm.screenshot({ path: 'test-results/projects-export.png' });
+  await pm.keyboard.press('Escape');
+  await expect(pm.getByRole('button', { name: 'What you see (CSV)' })).toBeHidden();
+  await openExport();
   const [download] = await Promise.all([
     pm.waitForEvent('download'),
-    pm.getByRole('button', { name: 'Export CSV' }).click(),
+    pm.getByRole('button', { name: 'What you see (CSV)' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^programme-tracker-ES-\d{4}-\d{2}-\d{2}\.csv$/);
   const csv = await readFile(await download.path(), 'utf8');
@@ -1077,6 +1083,7 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(csv).toContain('"CLIENTA-ES-MAD-001"');
   expect(csv).not.toContain('CLIENTC-');
   // The full tracker comes from the API with the configured columns (key dates, gates), same filters.
+  await openExport();
   const [full] = await Promise.all([
     pm.waitForEvent('download'),
     pm.getByRole('link', { name: 'Download full tracker (CSV)' }).click(),
@@ -1087,9 +1094,10 @@ test('Projects is the programme tracker: projects by country with stage, dates a
   expect(fullCsv).toContain('"CLIENTA-ES-MAD-001"');
   expect(fullCsv).not.toContain('CLIENTC-');
   // The same full tracker as XLSX (same columns and filters).
+  await openExport();
   const [xlsx] = await Promise.all([
     pm.waitForEvent('download'),
-    pm.getByRole('link', { name: 'Download (XLSX)' }).click(),
+    pm.getByRole('link', { name: 'Download full tracker (XLSX)' }).click(),
   ]);
   expect(xlsx.suggestedFilename()).toMatch(/^programme-tracker-ES-\d{4}-\d{2}-\d{2}\.xlsx$/);
   const strings = readXlsxParts(await readFile(await xlsx.path())).get('xl/sharedStrings.xml') ?? '';

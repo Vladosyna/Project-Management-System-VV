@@ -595,6 +595,35 @@ a.ocs-source {
   color: var(--ocs-ink-muted);
   font-weight: 400;
 }
+.ocs-menu {
+  position: relative;
+}
+.ocs-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.ocs-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.ocs-menu > summary::after {
+  content: '▾';
+  margin-left: var(--ocs-space-2);
+}
+.ocs-menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--ocs-space-1));
+  z-index: var(--ocs-layer-dropdown);
+  display: grid;
+  padding: var(--ocs-space-1);
+  background: var(--ocs-surface);
+  border: 1px solid var(--ocs-rule);
+  box-shadow: var(--ocs-shadow-overlay);
+}
+.ocs-menu__list > * {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
 .ocs-more > summary {
   cursor: pointer;
   font-size: var(--ocs-type-ui-table-size);

@@ -22,6 +22,7 @@ export { ReportPage, ReportSection } from './components/report-page.tsx';
 export { DataTable } from './components/data-table.tsx';
 export type { Column } from './components/data-table.tsx';
 export { FilterBar } from './components/filter-bar.tsx';
+export { MenuButton } from './components/menu-button.tsx';
 export { GateTrack } from './components/gate-track.tsx';
 export type { GateMark, GateState } from './components/gate-track.tsx';
 export { ShareBar } from './components/share-bar.tsx';
