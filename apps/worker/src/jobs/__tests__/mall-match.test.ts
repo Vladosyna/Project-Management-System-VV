@@ -65,6 +65,13 @@ describe('matchMalls', () => {
     expect(matchMalls([store(1, 'Bravo Northgate')], malls, []).exact).toHaveLength(1);
   });
 
+  it('a mall the platform calls closed is no candidate: a store that moved gets its new mall', () => {
+    const old = { ...mall(1, 'Acme Northgate'), plazaStatus: 2 };
+    const r = matchMalls([store(1, 'Northgate')], [...filler, old, mall(2, 'Acme Boutique Northgate')], own);
+    expect(r.exact.map((e) => e.mall.plazaUnid)).toEqual(['mall-2']);
+    expect(matchMalls([store(1, 'Northgate')], [...filler, old], own)).toEqual({ exact: [], likely: [] });
+  });
+
   it('two stores with the same name are not linked by the system', () => {
     const r = matchMalls(
       [store(1, 'Northgate'), store(2, 'Northgate')],

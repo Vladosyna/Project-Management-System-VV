@@ -8,7 +8,23 @@ import { dayLabel } from './dates.ts';
 type T = ReturnType<typeof useI18n>['t'];
 
 /** The whole sentence is the rule's. */
-const FIXED = ['R3', 'R5', 'R7', 'R10', 'R13', 'R14', 'R24', 'R25', 'R26', 'R27', 'R34', 'R40', 'R46', 'R50'];
+const FIXED = [
+  'R3',
+  'R5',
+  'R7',
+  'R10',
+  'R13',
+  'R14',
+  'R24',
+  'R25',
+  'R26',
+  'R27',
+  'R34',
+  'R40',
+  'R46',
+  'R50',
+  'R58',
+];
 /** The rule's sentence with the installation day. */
 const DATED = ['R4', 'R8', 'R9', 'R32', 'R55', 'R56', 'R57'];
 /** The rule's sentence about one case, task or letter. */
@@ -107,6 +123,7 @@ export function alertText(
   const told = (own && a.title.startsWith(own) ? a.title.slice(own.length) : a.title).trim();
   const end = rule ? ` (${rule})` : '';
   const stored = end && told.endsWith(end) ? told.slice(0, -end.length) : told;
+  if (a.source.ref?.startsWith('CLOSED:')) return t('alert.closed');
   if (rule && FIXED.includes(rule)) return t(`alert.${rule}` as MessageKey);
   const day = /\d{4}-\d\d-\d\d/.exec(stored)?.[0];
   if (rule && DATED.includes(rule) && day)

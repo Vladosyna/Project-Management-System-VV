@@ -1,14 +1,14 @@
 // Which mall on the device platform is which store in OCS (Vlad, 24 Dec): by name. The platform spells the same store
 // differently (the brand and the kind of store before the place, full-width spaces, a country code in brackets), so names
 // are compared without case, spacing and brackets, and without the words most mall names share. Only a mall no store uses
-// yet is matched. Once a day: one store, one free mall, the same name and no foreign brand -> linked by the system, alerts
+// yet, and that the platform does not call closed, is matched. Once a day: one store, one free mall, the same name and no foreign brand -> linked by the system, alerts
 // off (a person switches them on). A likely pair -> a P2 action for the store's PM to check and link on the store page.
 // Logs carry counts, never names.
 import { DomainError, systemActor, type Kernel } from '@ocs/core/kernel';
 import { mallMatch } from '@ocs/core/devices';
 import { setDeviceAlerts } from '@ocs/core/org';
 import { raiseAlert, resolveAlert } from '@ocs/core/work';
-import type { DevicePlatform } from '../adapters/device-platform/index.ts';
+import { storeStatusOf, type DevicePlatform } from '../adapters/device-platform/index.ts';
 
 /** Words for the kind of store, not the place. */
 const KINDS = ['boutique', 'btq', 'store', 'shop', 'island', 'flagship', 'corner'];
@@ -42,6 +42,7 @@ export interface StoreToMatch {
 export interface MallToMatch {
   readonly plazaUnid: string;
   readonly plazaName: string;
+  readonly plazaStatus?: number | string | null | undefined;
 }
 export interface MallMatches {
   /** One store, one mall, the same name: linked by the system. */
@@ -59,7 +60,7 @@ export function matchMalls(
   const words = (name: string) => tokens(name).filter((w) => !generic.has(w));
   const key = (name: string) => words(name).join('');
   const usedBy = new Map(linked.map((l) => [l.platformRef, l.clientId]));
-  const free = malls.filter((m) => !usedBy.has(m.plazaUnid));
+  const free = malls.filter((m) => !usedBy.has(m.plazaUnid) && storeStatusOf(m) !== 'closed');
   // The key leaves the brand out, and the platform holds malls of every client: another client's mall in the same street has
   // the same key. The system links only when the brand is in the store's name or on the client's malls linked already.
   const shared = (name: string) => tokens(name).filter((w) => generic.has(w) && !KINDS.includes(w));

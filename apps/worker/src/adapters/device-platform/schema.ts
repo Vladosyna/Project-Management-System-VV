@@ -23,6 +23,8 @@ export const Plaza = z.object({
   timeZone: z.string().nullish(),
   provinceName: z.string().nullish(),
   cityName: z.string().nullish(),
+  /** 1 = open, 2 = closed, 3 = pending opening (eu only so far, 2 Jan 2027); read with storeStatusOf. */
+  plazaStatus: z.union([z.number(), z.string()]).nullish(),
 });
 export type Plaza = z.infer<typeof Plaza>;
 
@@ -65,6 +67,15 @@ export const Device = z.object({
     .nullish(),
 });
 export type Device = z.infer<typeof Device>;
+
+const storeStatuses: Readonly<Record<string, 'open' | 'closed' | 'pending' | undefined>> = {
+  1: 'open',
+  2: 'closed',
+  3: 'pending',
+};
+/** The mall's own status; null where the address does not send it, or sends a code nobody has explained. */
+export const storeStatusOf = (mall: { readonly plazaStatus?: number | string | null | undefined }) =>
+  storeStatuses[String(mall.plazaStatus ?? '').trim()] ?? null;
 
 export const platformStatus = { 0: 'offline', 1: 'online', 3: 'disabled' } as const;
 export type PlatformStatus = (typeof platformStatus)[keyof typeof platformStatus] | 'unknown';

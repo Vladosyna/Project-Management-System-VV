@@ -5,5 +5,5 @@ export { fieldsOf } from './fields.ts';
 export { combinePlatforms } from './many.ts';
 export { fakeDevicePlatform, sampleWorld } from './fake.ts';
 export type { FakePlatformWorld } from './fake.ts';
-export { statusOf } from './schema.ts';
+export { statusOf, storeStatusOf } from './schema.ts';
 export type { Device, Gate, Plaza, PlatformStatus } from './schema.ts';

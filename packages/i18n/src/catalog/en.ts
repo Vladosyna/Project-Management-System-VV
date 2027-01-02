@@ -593,12 +593,16 @@ export const en = {
   'alert.R41.calculated': '{sum} by the price list',
   'alert.R41.quoted': '{sum} quoted',
   'alert.R44': 'Installation {date}: short of {list}',
+  'alert.closed':
+    'Closed on the device platform, open in OCS. Close it in OCS with a reason, or ask the platform team to correct it',
   'alert.setup': 'Not set up on the device platform: {gaps}. Set it up there or ask the platform team',
   'alert.setup.entrance': 'no entrance',
   'alert.setup.cameras': 'no camera on an entrance or a zone',
   'alert.setup.some': 'cameras on neither an entrance nor a zone: {list}',
   'blockers.stores': '{count} stores',
   'alert.R50': 'Can be calibrated: installed, DPIA approved',
+  'alert.R58':
+    'The cameras are up and the store is about to open: calibrate it. The DPIA has to be approved first',
   'sites.title': 'Sites',
   'sites.failed': 'The sites could not be loaded. Try again.',
   'sites.col.client': 'Client',

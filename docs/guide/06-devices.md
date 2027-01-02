@@ -78,7 +78,8 @@ Store → **Installation**: which camera hangs where.
 | The serial number is active on another project | Left out, or refused (R6). A MAC may change and is not checked |
 | Offline for more than 24 hours | Action (R15) for the engineer of the store, or its PM where there is none, if **Offline alerts** is on in the store's settings |
 | Cameras on the platform and in OCS differ | One action for the same person, with the serial numbers, also behind **Offline alerts** |
-| An open store has no entrance on the platform, or a camera on neither an entrance nor a zone | One action for the same person, whatever the switch says |
+| The platform calls a store closed that is open in OCS | One action for the PM: close it in OCS with a reason, or ask the platform team to correct it. OCS never closes a store by itself |
+| An open store has no entrance on the platform, or a camera on neither an entrance nor a zone | One action for the same person, whatever the switch says; not while the platform calls the store closed, or pending opening without cameras |
 | A device of a bad batch | One action per store (R47), gone once the problem is archived |
 
 **Projects → Cameras to check** lists the open stores with something to look at, by the last reading of the platform. An engineer filters it by **Engineer** to see their own:
@@ -110,6 +111,7 @@ A director ticks the clients that approve first: **Projects → Waiting for cali
 | DPIA not approved | Neither access nor calibration can be recorded (R10). No way around |
 | Less than 6 hours of access left | Action for the PM (R11) |
 | Installed, DPIA approved, not calibrated | A reminder for the PM until it is (R50) |
+| The platform calls the store pending opening and its cameras are up | An action for the engineer, or the PM: calibrate it, with the DPIA approved first (R58) |
 | 7 days after the installation, not calibrated | Action for the PM (R3), in place of the reminder |
 
 **Projects → Waiting for calibration** lists every store that is installed and not calibrated, and calibrations under way, grouped by status, what can be done now first:
