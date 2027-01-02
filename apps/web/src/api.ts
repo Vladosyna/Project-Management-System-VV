@@ -1301,6 +1301,43 @@ export async function setHandoverNeeded(
   return res.ok;
 }
 
+/** D-107: whether a store is in warranty, until when and by which terms. */
+export interface Warranty {
+  readonly clientId: string;
+  readonly countryCode: string;
+  readonly state: 'no_terms' | 'not_started' | 'running' | 'ended';
+  readonly from: string | null;
+  readonly until: string | null;
+  readonly terms: {
+    readonly months: number;
+    readonly startsAt: 'delivered' | 'installed' | 'accepted';
+    readonly reference: string;
+    readonly wholeClient: boolean;
+  } | null;
+}
+/** Undefined when the role may not see it. */
+export async function loadWarranty(siteId: string): Promise<Warranty | undefined> {
+  const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/warranty`, {
+    credentials: 'same-origin',
+  });
+  if (res.status === 403) return undefined;
+  if (!res.ok) throw new Error(`GET warranty → ${String(res.status)}`);
+  return (await res.json()) as Warranty;
+}
+export async function saveWarranty(
+  clientId: string,
+  terms: { countryCode: string | null; months: number; startsAt: string; reference: string },
+): Promise<WriteOutcome | 'conflict'> {
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/warranty`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(terms),
+  });
+  if (res.status === 409) return 'conflict';
+  return writeOutcome(res, 'POST', 'warranty');
+}
+
 /** E2 writes on a project: 'rule' = refused by the SOP (422), 'conflict' = under review (409). */
 export async function intakeWrite(
   siteId: string,

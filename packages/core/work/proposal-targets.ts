@@ -6,6 +6,7 @@ import {
   confirmRecord,
   linkSites,
   requestPoException,
+  setWarranty,
   unlinkSite,
 } from '../commercial/index.ts';
 import { importDevices, recordFirmwareIssue, registerDevice } from '../devices/index.ts';
@@ -62,6 +63,7 @@ export const proposalTargets = {
   'shipments.deviceCode.import': importDeviceCodes,
   'forms.template.create': createTemplate,
   'intake.handover.setNeeded': setHandoverNeeded,
+  'commercial.warranty.set': setWarranty,
   'work.leaver.flag': flagLeaver,
   'work.owner.transfer': transferOwner,
   'org.site.setStatus': setSiteStatus,
@@ -107,6 +109,7 @@ export const REHEARSED: ReadonlySet<ProposalTarget> = new Set([
   'shipments.deviceCode.import',
   'forms.template.create',
   'intake.handover.setNeeded',
+  'commercial.warranty.set',
   'work.leaver.flag',
   'work.owner.transfer',
   'org.site.setStatus',
@@ -127,6 +130,7 @@ export const WITHOUT_STORE: ReadonlySet<ProposalTarget> = new Set([
   'shipments.deviceCode.import',
   'forms.template.create',
   'intake.handover.setNeeded',
+  'commercial.warranty.set',
   'work.leaver.flag',
   'work.owner.transfer',
   'knowledge.article.save',

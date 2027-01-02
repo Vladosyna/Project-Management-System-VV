@@ -24,6 +24,7 @@ import { dayLabel } from '../dates.ts';
 import { RecordFiles } from './record-files.tsx';
 import { SiteCountryRecords } from './site-country-records.tsx';
 import { PoCheck, StorePricing } from './site-po-check.tsx';
+import { SiteWarranty } from './site-warranty.tsx';
 
 const KINDS = ['client_quote', 'client_po', 'dpia', 'client_invoice', 'price_list'] as const;
 type Kind = (typeof KINDS)[number];
@@ -482,6 +483,7 @@ export function SiteCommercial(props: { siteId: string }) {
         </FormButton>
       ) : null}
       {inForm ? null : said}
+      <SiteWarranty siteId={props.siteId} />
     </>
   );
 }
