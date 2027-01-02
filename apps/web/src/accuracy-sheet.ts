@@ -1,5 +1,6 @@
 // D-108: the accuracy test sheet of the engineers, copied from Excel or a CSV file: one line per test, in Chinese or English
 // columns. One line may carry the passages and the counts per gender and age. Nothing is guessed: a line OCS cannot read is named.
+import type { SiteAccuracy } from './api.ts';
 import { cells } from './device-list.ts';
 import { storeMoment } from './store-time.ts';
 
@@ -25,7 +26,7 @@ const GENDERS: Readonly<Record<string, string>> = {
   female: 'female',
   女: 'female',
 };
-const AGES = ['0-6', '7-12', '13-18', '19-35', '36-55', '56+'];
+export const AGES = ['0-6', '7-12', '13-18', '19-35', '36-55', '56+'] as const;
 
 interface ClassCount {
   name: string;
@@ -33,15 +34,17 @@ interface ClassCount {
   manual: number;
 }
 export interface SheetTest {
-  readonly place: string;
+  readonly place: string | null;
   readonly sn?: string;
   readonly level?: 'L1' | 'L2' | 'LD';
-  readonly metric: 'traffic' | 'gender' | 'age';
+  readonly metric: SiteAccuracy['tests'][number]['metric'];
   readonly windowFrom: string;
   readonly windowTo: string;
   readonly systemCount: number;
   readonly manualCount: number;
   readonly lowTraffic?: boolean;
+  /** Summed with the test of this point before it. */
+  readonly adds?: boolean;
   readonly classes?: readonly ClassCount[];
   readonly note?: string;
 }
@@ -168,4 +171,20 @@ export function readAccuracySheet(text: string, countryCode: string): AccuracySh
     ...{ tests, refused, stores: [...stores], problem: null },
     unknown: names.filter((name, n) => !fields[n] && !classes[n] && !IGNORED.includes(tidy(name))),
   };
+}
+
+/** Several tests of one point: the last counts, these are summed, or these and the ones recorded before. */
+export type Summing = 'last' | 'these' | 'all';
+const pointOf = (x: SheetTest) => [(x.place ?? x.sn ?? '').toLowerCase(), x.level ?? '', x.metric].join('\n');
+export const hasSeveral = (tests: readonly SheetTest[]) => new Set(tests.map(pointOf)).size < tests.length;
+
+export function sumTests(tests: readonly SheetTest[], how: Summing): SheetTest[] {
+  const seen = new Set<string>();
+  return [...tests]
+    .sort((a, b) => a.windowTo.localeCompare(b.windowTo))
+    .map((x) => {
+      const first = !seen.has(pointOf(x));
+      seen.add(pointOf(x));
+      return how === 'all' || (how === 'these' && !first) ? { ...x, adds: true } : x;
+    });
 }
